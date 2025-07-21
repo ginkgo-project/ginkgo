@@ -68,7 +68,7 @@ public:
 
 protected:
     bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* one_changed,
+                    array<stopping_status>* stop_status, bool* indicators,
                     const Updater&) override;
 
     explicit Combined(std::shared_ptr<const gko::Executor> exec);

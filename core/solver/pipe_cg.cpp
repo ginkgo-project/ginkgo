@@ -157,7 +157,10 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
+            auto& stop_indicators = this->template create_workspace_array<bool>(
+                GKO_SOLVER_TRAITS::indicators, 2);
+            stop_indicators.set_executor(this->get_executor()->get_master());
+            stop_indicators.get_data()[0] = false;
 
             // needs to match the size of the combined rhodelta
             auto& stop_status =
@@ -197,13 +200,14 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                     converted_b, [](const AbstractMultiVector*) {}),
                 converted_x, r);
             int iter = 0;
-            bool all_stopped = stop_criterion->update()
-                                   .num_iterations(iter)
-                                   .residual(r)
-                                   .implicit_sq_residual_norm(rho)
-                                   .solution(converted_x)
-                                   .check(RelativeStoppingId, true,
-                                          &stop_status, &one_changed);
+            bool all_stopped =
+                stop_criterion->update()
+                    .num_iterations(iter)
+                    .residual(r)
+                    .implicit_sq_residual_norm(rho)
+                    .solution(converted_x)
+                    .check(RelativeStoppingId, true, &stop_status,
+                           stop_indicators.get_data());
             this->template log<log::Logger::iteration_complete>(
                 this, converted_b, converted_x, iter, r, nullptr, rho,
                 &stop_status, all_stopped);
@@ -264,13 +268,14 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                 rw->compute_conj_dot(z, rhodelta, reduction_tmp);
                 // check
                 ++iter;
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(iter)
-                                       .residual(r)
-                                       .implicit_sq_residual_norm(rho)
-                                       .solution(converted_x)
-                                       .check(RelativeStoppingId, true,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(iter)
+                        .residual(r)
+                        .implicit_sq_residual_norm(rho)
+                        .solution(converted_x)
+                        .check(RelativeStoppingId, true, &stop_status,
+                               stop_indicators.get_data());
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -319,7 +324,7 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<PipeCg<ValueType>>::num_arrays(const Solver&)
 {
-    return 2;
+    return 3;
 }
 
 

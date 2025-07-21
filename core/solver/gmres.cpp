@@ -412,7 +412,6 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
             GKO_SOLVER_STOP_REDUCTION_ARRAYS(converted_b->get_size()[1]);
             auto& final_iter_nums =
                 this->template create_workspace_array<size_type>(
@@ -528,13 +527,14 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
              */
             while (true) {
                 ++total_iter;
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(total_iter)
-                                       .residual(residual)
-                                       .residual_norm(residual_norm)
-                                       .solution(converted_x)
-                                       .check(RelativeStoppingId, false,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(total_iter)
+                        .residual(residual)
+                        .residual_norm(residual_norm)
+                        .solution(converted_x)
+                        .check(RelativeStoppingId, false, &stop_status,
+                               stop_indicators.get_data());
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, total_iter, residual,
                     residual_norm, nullptr, &stop_status, all_stopped);
@@ -780,7 +780,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
 template <typename ValueType>
 int workspace_traits<Gmres<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 4;
 }
 
 

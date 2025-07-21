@@ -102,7 +102,7 @@ ResidualNormBase<ValueType>::ResidualNormBase(
 template <typename ValueType>
 bool ResidualNormBase<ValueType>::check_impl(
     uint8 stopping_id, bool set_finalized, array<stopping_status>* stop_status,
-    bool* one_changed, const Criterion::Updater& updater)
+    bool* indicators, const Criterion::Updater& updater)
 {
     const NormVector* dense_tau;
     if (updater.residual_norm_ != nullptr) {
@@ -133,7 +133,7 @@ bool ResidualNormBase<ValueType>::check_impl(
         dense_tau->get_const_device_view(),
         starting_tau_->get_const_device_view(), reduction_factor_, stopping_id,
         set_finalized, *stop_status, device_storage_, &all_converged,
-        one_changed));
+        indicators));
 
     return all_converged;
 }
@@ -142,7 +142,7 @@ bool ResidualNormBase<ValueType>::check_impl(
 template <typename ValueType>
 bool ImplicitResidualNorm<ValueType>::check_impl(
     uint8 stopping_id, bool set_finalized, array<stopping_status>* stop_status,
-    bool* one_changed, const Criterion::Updater& updater)
+    bool* indicators, const Criterion::Updater& updater)
 {
     const Vector* dense_tau;
     if (updater.implicit_sq_residual_norm_ != nullptr) {
@@ -157,7 +157,7 @@ bool ImplicitResidualNorm<ValueType>::check_impl(
             dense_tau->get_const_device_view(),
             this->starting_tau_->get_const_device_view(),
             this->reduction_factor_, stopping_id, set_finalized, *stop_status,
-            this->device_storage_, &all_converged, one_changed));
+            this->device_storage_, &all_converged, indicators));
 
     return all_converged;
 }

@@ -334,6 +334,8 @@ struct workspace_traits<Gmres<ValueType>> {
     constexpr static int tmp = 1;
     // final iteration number array
     constexpr static int final_iter_nums = 2;
+    // stopping indicator array
+    constexpr static int indicators = 3;
 };
 
 

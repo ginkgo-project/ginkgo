@@ -71,16 +71,18 @@ TYPED_TEST(ResidualNorm, CanIgorneResidualNorm)
     auto criterion =
         this->factory->generate(nullptr, rhs, nullptr, initial_res.get());
     constexpr gko::uint8 RelativeStoppingId{1};
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     gko::array<gko::stopping_status> stop_status(this->ref, 1);
     stop_status.get_data()[0].reset();
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().ignore_residual_check(true).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
-    ASSERT_THROW(criterion->update().check(RelativeStoppingId, true,
-                                           &stop_status, &one_changed),
-                 gko::NotSupported);
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
+    ASSERT_THROW(
+        criterion->update().check(RelativeStoppingId, true, &stop_status,
+                                  stop_indicators.get_data()),
+        gko::NotSupported);
 }
 
 
@@ -109,16 +111,18 @@ TYPED_TEST(ResidualNorm, CheckIfResZeroConverges)
                              .on(this->exec)
                              ->generate(mtx, rhs, x.get(), nullptr);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         gko::array<gko::stopping_status> stop_status(this->ref, 1);
         stop_status.get_data()[0].reset();
         stop_status.set_executor(this->exec);
 
         EXPECT_TRUE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         EXPECT_TRUE(stop_status.get_data()[0].has_converged());
-        EXPECT_TRUE(one_changed);
+        EXPECT_TRUE(stop_indicators.get_const_data()[0]);
     }
 }
 
@@ -140,82 +144,94 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoal)
         auto rhs_norm = gko::initialize<NormVector>({100.0}, this->exec);
         rhs->compute_norm2(rhs_norm);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         gko::array<gko::stopping_status> stop_status(this->ref, 1);
         stop_status.get_data()[0].reset();
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 1.1 * read(res_norm, 0, 0));
         ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-        ASSERT_FALSE(one_changed);
+        ASSERT_FALSE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(res_norm, 0, 0));
         ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
     {
         auto res_norm = gko::initialize<NormVector>({100.0}, this->exec);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         gko::array<gko::stopping_status> stop_status(this->ref, 1);
         stop_status.get_data()[0].reset();
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 1.1 * read(res_norm, 0, 0));
         ASSERT_FALSE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-        ASSERT_FALSE(one_changed);
+        ASSERT_FALSE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(res_norm, 0, 0));
         ASSERT_TRUE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
     {
         auto res_norm = gko::initialize<NormVector>({100.0}, this->exec);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         gko::array<gko::stopping_status> stop_status(this->ref, 1);
         stop_status.get_data()[0].reset();
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 1.1);
         ASSERT_FALSE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-        ASSERT_FALSE(one_changed);
+        ASSERT_FALSE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9);
         ASSERT_TRUE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
 }
@@ -241,7 +257,8 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoalMultipleRHS)
         auto rhs_norm =
             gko::initialize<NormVector>({I<T_nc>{100.0, 100.0}}, this->exec);
         rhs->compute_norm2(rhs_norm);
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         constexpr gko::uint8 RelativeStoppingId{1};
         gko::array<gko::stopping_status> stop_status(this->ref, 2);
         stop_status.get_data()[0].reset();
@@ -249,28 +266,32 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoalMultipleRHS)
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 0));
         ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 1, r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 1));
         ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
     {
         auto res_norm =
             gko::initialize<NormVector>({I<T_nc>{100.0, 100.0}}, this->exec);
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         constexpr gko::uint8 RelativeStoppingId{1};
         gko::array<gko::stopping_status> stop_status(this->ref, 2);
         stop_status.get_data()[0].reset();
@@ -278,28 +299,32 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoalMultipleRHS)
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(res_norm, 0, 0));
         ASSERT_FALSE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 1, r<TypeParam>::value * 0.9 * read(res_norm, 0, 1));
         ASSERT_TRUE(rel_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
     {
         auto res_norm =
             gko::initialize<NormVector>({I<T_nc>{100.0, 100.0}}, this->exec);
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         constexpr gko::uint8 RelativeStoppingId{1};
         gko::array<gko::stopping_status> stop_status(this->ref, 2);
         stop_status.get_data()[0].reset();
@@ -307,22 +332,25 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoalMultipleRHS)
         stop_status.set_executor(this->exec);
 
         ASSERT_FALSE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
 
         write(res_norm, 0, 0, r<TypeParam>::value * 0.9);
         ASSERT_FALSE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
 
         write(res_norm, 0, 1, r<TypeParam>::value * 0.9);
         ASSERT_TRUE(abs_criterion->update().residual_norm(res_norm).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+            RelativeStoppingId, true, &stop_status,
+            stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-        ASSERT_TRUE(one_changed);
+        ASSERT_TRUE(stop_indicators.get_const_data()[0]);
         stop_status.set_executor(this->exec);
     }
 }
@@ -358,29 +386,30 @@ TYPED_TEST(ResidualNormWithInitialResnorm, WaitsTillResidualGoal)
     auto res_norm = gko::initialize<NormVector>({100.0}, this->exec);
     auto criterion =
         this->factory->generate(nullptr, rhs, nullptr, initial_res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 1);
     stop_status.get_data()[0].reset();
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 1.1 * read(res_norm, 0, 0));
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-    ASSERT_FALSE(one_changed);
+    ASSERT_FALSE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(res_norm, 0, 0));
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -397,7 +426,8 @@ TYPED_TEST(ResidualNormWithInitialResnorm, WaitsTillResidualGoalMultipleRHS)
     std::shared_ptr<Mtx> rhs =
         gko::initialize<Mtx>({I<T>{10.0, 10.0}}, this->exec);
     auto criterion = this->factory->generate(nullptr, rhs, nullptr, res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 2);
     stop_status.get_data()[0].reset();
@@ -405,22 +435,22 @@ TYPED_TEST(ResidualNormWithInitialResnorm, WaitsTillResidualGoalMultipleRHS)
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(res_norm, 0, 0));
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 1, r<TypeParam>::value * 0.9 * read(res_norm, 0, 1));
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -459,29 +489,30 @@ TYPED_TEST(ResidualNormWithRhsNorm, WaitsTillResidualGoal)
     auto res_norm = gko::initialize<NormVector>({100.0}, this->exec);
     auto criterion =
         this->factory->generate(nullptr, rhs, nullptr, initial_res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 1);
     stop_status.get_data()[0].reset();
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 1.1 * read(rhs_norm, 0, 0));
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-    ASSERT_FALSE(one_changed);
+    ASSERT_FALSE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 0));
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -501,7 +532,8 @@ TYPED_TEST(ResidualNormWithRhsNorm, WaitsTillResidualGoalMultipleRHS)
         gko::initialize<NormVector>({I<T_nc>{0.0, 0.0}}, this->exec);
     rhs->compute_norm2(rhs_norm);
     auto criterion = this->factory->generate(nullptr, rhs, nullptr, res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 2);
     stop_status.get_data()[0].reset();
@@ -509,22 +541,22 @@ TYPED_TEST(ResidualNormWithRhsNorm, WaitsTillResidualGoalMultipleRHS)
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 0));
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 1, r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 1));
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -575,18 +607,19 @@ TYPED_TEST(ImplicitResidualNorm, CheckIfResZeroConverges)
                              .on(this->exec)
                              ->generate(mtx, rhs, x.get(), nullptr);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+        stop_indicators.get_data()[0] = false;
         gko::array<gko::stopping_status> stop_status(this->ref, 1);
         stop_status.get_data()[0].reset();
         stop_status.set_executor(this->exec);
 
-        EXPECT_TRUE(
-            criterion->update()
-                .implicit_sq_residual_norm(implicit_sq_res_norm)
-                .check(RelativeStoppingId, true, &stop_status, &one_changed));
+        EXPECT_TRUE(criterion->update()
+                        .implicit_sq_residual_norm(implicit_sq_res_norm)
+                        .check(RelativeStoppingId, true, &stop_status,
+                               stop_indicators.get_data()));
         stop_status.set_executor(this->ref);
         EXPECT_TRUE(stop_status.get_data()[0].has_converged());
-        EXPECT_TRUE(one_changed);
+        EXPECT_TRUE(stop_indicators.get_const_data()[0]);
     }
 }
 
@@ -603,31 +636,32 @@ TYPED_TEST(ImplicitResidualNorm, WaitsTillResidualGoal)
     rhs->compute_norm2(rhs_norm);
     auto criterion =
         this->factory->generate(nullptr, rhs, nullptr, initial_res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 1);
     stop_status.get_data()[0].reset();
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0,
           std::pow(r<TypeParam>::value * 1.1 * read(rhs_norm, 0, 0), 2));
     ASSERT_FALSE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-    ASSERT_FALSE(one_changed);
+    ASSERT_FALSE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 0,
           std::pow(r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 0), 2));
     ASSERT_TRUE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -646,7 +680,8 @@ TYPED_TEST(ImplicitResidualNorm, WaitsTillResidualGoalMultipleRHS)
         gko::initialize<NormVector>({I<T_nc>{0.0, 0.0}}, this->exec);
     rhs->compute_norm2(rhs_norm);
     auto criterion = this->factory->generate(nullptr, rhs, nullptr, res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 2);
     stop_status.get_data()[0].reset();
@@ -654,24 +689,24 @@ TYPED_TEST(ImplicitResidualNorm, WaitsTillResidualGoalMultipleRHS)
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0,
           std::pow(r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 0), 2));
     ASSERT_FALSE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 1,
           std::pow(r<TypeParam>::value * 0.9 * read(rhs_norm, 0, 1), 2));
     ASSERT_TRUE(criterion->update().implicit_sq_residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -706,29 +741,30 @@ TYPED_TEST(ResidualNormWithAbsolute, WaitsTillResidualGoal)
     auto res_norm = gko::initialize<NormVector>({100.0}, this->exec);
     auto criterion =
         this->factory->generate(nullptr, rhs, nullptr, initial_res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 1);
     stop_status.get_data()[0].reset();
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 1.1);
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_FALSE(stop_status.get_data()[0].has_converged());
-    ASSERT_FALSE(one_changed);
+    ASSERT_FALSE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9);
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }
 
@@ -745,7 +781,8 @@ TYPED_TEST(ResidualNormWithAbsolute, WaitsTillResidualGoalMultipleRHS)
     std::shared_ptr<Mtx> rhs =
         gko::initialize<Mtx>({I<T>{10.0, 10.0}}, this->exec);
     auto criterion = this->factory->generate(nullptr, rhs, nullptr, res.get());
-    bool one_changed{};
+    gko::array<bool> stop_indicators(this->exec->get_master(), 2);
+    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     gko::array<gko::stopping_status> stop_status(this->ref, 2);
     stop_status.get_data()[0].reset();
@@ -753,21 +790,21 @@ TYPED_TEST(ResidualNormWithAbsolute, WaitsTillResidualGoalMultipleRHS)
     stop_status.set_executor(this->exec);
 
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
 
     write(res_norm, 0, 0, r<TypeParam>::value * 0.9);
     ASSERT_FALSE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[0].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 
     write(res_norm, 0, 1, r<TypeParam>::value * 0.9);
     ASSERT_TRUE(criterion->update().residual_norm(res_norm).check(
-        RelativeStoppingId, true, &stop_status, &one_changed));
+        RelativeStoppingId, true, &stop_status, stop_indicators.get_data()));
     stop_status.set_executor(this->ref);
     ASSERT_TRUE(stop_status.get_data()[1].has_converged());
-    ASSERT_TRUE(one_changed);
+    ASSERT_TRUE(stop_indicators.get_const_data()[0]);
     stop_status.set_executor(this->exec);
 }

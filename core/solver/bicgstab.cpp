@@ -120,7 +120,6 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
             GKO_SOLVER_STOP_REDUCTION_ARRAYS(converted_b->get_size()[1]);
 
             // r = converted_b
@@ -172,13 +171,14 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                 ++iter;
                 rr->compute_conj_dot(r, rho, reduction_tmp);
 
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(iter)
-                                       .residual(r)
-                                       .implicit_sq_residual_norm(rho)
-                                       .solution(converted_x)
-                                       .check(RelativeStoppingId, true,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(iter)
+                        .residual(r)
+                        .implicit_sq_residual_norm(rho)
+                        .solution(converted_x)
+                        .check(RelativeStoppingId, true, &stop_status,
+                               stop_indicators.get_data());
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -219,8 +219,8 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .implicit_sq_residual_norm(rho)
                         // .solution(converted_x) // outdated at this point
                         .check(RelativeStoppingId, false, &stop_status,
-                               &one_changed);
-                if (one_changed) {
+                               stop_indicators.get_data());
+                if (stop_indicators.get_const_data()[0]) {
                     exec->run(bicgstab::make_finalize(
                         converted_x
                             ->template get_local_device_view<ValueType>(),
@@ -279,7 +279,7 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<Bicgstab<ValueType>>::num_arrays(const Solver&)
 {
-    return 2;
+    return 3;
 }
 
 

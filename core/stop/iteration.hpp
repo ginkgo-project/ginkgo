@@ -40,14 +40,14 @@ public:
 
 protected:
     bool check_impl(uint8 stopping_id, bool set_finalized,
-                    array<stopping_status>* stop_status, bool* one_changed,
+                    array<stopping_status>* stop_status, bool* indicators,
                     const Updater& updater) override
     {
         if (updater.num_iterations_ < this->get_parameters().min_iters) {
             return false;
         }
         return inner_criterion_->check(stopping_id, set_finalized, stop_status,
-                                       one_changed, updater);
+                                       indicators, updater);
     }
 
     explicit MinIterationWrapper(std::shared_ptr<const gko::Executor> exec)
