@@ -117,9 +117,12 @@ bool ResidualNormBase<ValueType>::check_impl(
     } else if (updater.solution_ != nullptr && system_matrix_ != nullptr &&
                b_ != nullptr) {
         auto exec = this->get_executor();
-        auto dense_r = b_->clone();
-        system_matrix_->apply(neg_one_, updater.solution_, one_, dense_r);
-        dense_r->compute_norm2(u_dense_tau_, reduction_tmp_);
+        if (!this->rhs_) {
+            this->rhs_ = AbstractMultiVector::create_with_config_of(b_);
+        }
+        this->rhs_->copy_from(b_);
+        system_matrix_->apply(neg_one_, updater.solution_, one_, this->rhs_);
+        this->rhs_->compute_norm2(u_dense_tau_, reduction_tmp_);
         dense_tau = u_dense_tau_.get();
     } else {
         GKO_NOT_SUPPORTED(nullptr);
