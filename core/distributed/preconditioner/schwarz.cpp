@@ -205,8 +205,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
         auto exec = this->get_executor();
 
         using Csr = matrix::Csr<ValueType, LocalIndexType>;
-        auto diag_matrix_csr =
-            temporary_conversion<const Csr>::create(diag_matrix.get());
+        auto diag_matrix_csr = Csr::create(exec);
+        as<ConvertibleTo<Csr>>(diag_matrix)->convert_to(diag_matrix_csr);
 
         auto off_diag_matrix = copy_and_convert_to<Csr>(
             exec, as<Matrix<ValueType, LocalIndexType, GlobalIndexType>>(
@@ -223,12 +223,12 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
             exec, diag_matrix->get_size()[0], std::move(l1_diag_arr));
         auto l1_diag_csr = Csr::create(exec);
         l1_diag->move_to(l1_diag_csr);
-        l1_diag_csr->sort_by_column_index();  // spgeam requires sorting for
-                                              // some backends
         auto id = matrix::Identity<ValueType>::create(
             exec, diag_matrix->get_size()[0]);
         auto one = initialize<matrix::MultiVector<ValueType>>(
             {::gko::one<ValueType>()}, exec);
+        diag_matrix_csr->sort_by_column_index();  // spgeam requires sorting
+                                                  // for some backends
 
         this->set_solver(gko::share(parameters_.local_solver->generate(
             l1_diag_csr->scale_add(one, one, diag_matrix_csr.get()))));
