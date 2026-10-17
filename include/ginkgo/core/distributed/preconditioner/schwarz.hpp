@@ -14,12 +14,12 @@
 
 #include <ginkgo/core/base/abstract_factory.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
+#include <ginkgo/core/base/workspace.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/config/type_descriptor.hpp>
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/distributed/vector.hpp>
-#include <ginkgo/core/distributed/vector_cache.hpp>
 #include <ginkgo/core/solver/solver_base.hpp>
 
 
@@ -64,7 +64,7 @@ namespace preconditioner {
  */
 template <typename ValueType = default_precision,
           typename LocalIndexType = int32, typename GlobalIndexType = int64>
-class Schwarz : public LinOp {
+class Schwarz : public LinOp, public gko::detail::WorkspaceHolder {
     GKO_ASSERT_SUPPORTED_VALUE_AND_DIST_INDEX_TYPE;
 
 public:
@@ -178,6 +178,7 @@ protected:
     explicit Schwarz(const Factory* factory, LinOpGenerateComponents components)
         : LinOp(factory->get_executor(),
                 gko::transpose(components.system_matrix->get_size())),
+          gko::detail::WorkspaceHolder(factory->get_executor(), components),
           parameters_{factory->get_parameters()},
           system_matrix_{components.system_matrix}
     {
@@ -188,6 +189,16 @@ protected:
      * Generates the preconditioner.
      */
     void generate(std::shared_ptr<const LinOp> system_matrix);
+
+    /**
+     * Generate an inner LinOp, threading the workspace view through to the
+     * factory when one is available. Otherwise falls back to the workspace-
+     * less generate overload. `tag` names the child node created under the
+     * Schwarz workspace.
+     */
+    std::unique_ptr<LinOp> generate_inner(const LinOpFactory* factory,
+                                          std::shared_ptr<const LinOp> matrix,
+                                          const std::string& tag);
 
     void apply_impl(const AbstractMultiVector* b,
                     AbstractMultiVector* x) const override;
@@ -208,11 +219,10 @@ private:
     std::shared_ptr<const LinOp> local_solver_;
     std::shared_ptr<const LinOp> system_matrix_;
 
-    // Used for advanced apply
-    detail::VectorCache<ValueType> cache_;
-    // Used in apply for two-level method
-    detail::VectorCache<ValueType> csol_cache_;
-    detail::VectorCache<ValueType> crhs_cache_;
+    // workspace slots
+    static constexpr int x_copy_id = 0;
+    static constexpr int coarse_solution_id = 1;
+    static constexpr int coarse_rhs_id = 2;
 
     std::shared_ptr<const LinOp> coarse_level_;
     std::shared_ptr<const LinOp> coarse_solver_;

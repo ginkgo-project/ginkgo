@@ -120,19 +120,33 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                 auto cs_local_size = dim<2>(cs_local_nrows, cs_ncols);
                 auto cs_global_size = dim<2>(cs_global_nrows, cs_ncols);
                 auto comm = coarse_op->get_communicator();
-                csol_cache_.init(exec, comm, cs_global_size, cs_local_size);
-                crhs_cache_.init(exec, comm, cs_global_size, cs_local_size);
+                this->set_workspace_size(3, 0);
+                auto coarse_vector = [&](int id) {
+                    return this
+                        ->template create_workspace_op_if<Vector<ValueType>>(
+                            id,
+                            [&](const Vector<ValueType>& v) {
+                                return v.get_executor() != exec ||
+                                       v.get_size() != cs_global_size ||
+                                       v.get_local_size() != cs_local_size;
+                            },
+                            [&] {
+                                return Vector<ValueType>::create(
+                                    exec, comm, cs_global_size, cs_local_size);
+                            });
+                };
+                auto csol = coarse_vector(coarse_solution_id);
+                auto crhs = coarse_vector(coarse_rhs_id);
 
                 // Additive apply of coarse correction
-                restrict_op->apply(dense_b, crhs_cache_.get());
-                // TODO: Does it make sense to restrict dense_x (to csol_cache)
+                restrict_op->apply(dense_b, crhs);
+                // TODO: Does it make sense to restrict dense_x (to csol)
                 // to provide a good initial guess for the coarse solver ?
                 if (this->coarse_solver_->apply_uses_initial_guess()) {
-                    csol_cache_->copy_from(crhs_cache_.get());
+                    csol->copy_from(crhs);
                 }
-                this->coarse_solver_->apply(crhs_cache_.get(),
-                                            csol_cache_.get());
-                prolong_op->apply(this->coarse_weight_, csol_cache_.get(),
+                this->coarse_solver_->apply(crhs, csol);
+                prolong_op->apply(this->coarse_weight_, csol,
                                   this->local_weight_, dense_x);
             } else if (this->local_solver_ != nullptr) {
                 this->local_solver_->apply(dense_b->get_local_vector(),
@@ -151,11 +165,21 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
     // only dispatch distributed case
     auto dense_x =
         as<Vector<ValueType>>(x->as_precision(precision_v<ValueType>));
-    cache_.init_from(dense_x.get());
-    cache_->copy_from(dense_x.get());
-    this->apply_impl(b, cache_.get());
+    this->set_workspace_size(3, 0);
+    auto x_copy = this->template create_workspace_op_if<Vector<ValueType>>(
+        x_copy_id,
+        [&](const Vector<ValueType>& v) {
+            return v.get_executor() != dense_x->get_executor() ||
+                   v.get_size() != dense_x->get_size() ||
+                   v.get_local_size() != dense_x->get_local_size();
+        },
+        [&] {
+            return Vector<ValueType>::create_with_config_of(dense_x.get());
+        });
+    x_copy->copy_from(dense_x.get());
+    this->apply_impl(b, x_copy);
     dense_x->scale(beta);
-    dense_x->add_scaled(alpha, cache_.get());
+    dense_x->add_scaled(alpha, x_copy);
 }
 
 
@@ -170,6 +194,18 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::set_solver(
         }
     }
     this->local_solver_ = new_solver;
+}
+
+
+template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
+std::unique_ptr<LinOp>
+Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate_inner(
+    const LinOpFactory* factory, std::shared_ptr<const LinOp> matrix,
+    const std::string& tag)
+{
+    return gko::detail::generate_with_view(
+        factory, std::move(matrix),
+        this->get_workspace_node()->get_or_create_child(tag));
 }
 
 
@@ -233,11 +269,13 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
                                             ? sorted_diag_matrix.get()
                                             : diag_matrix_csr.get();
 
-        this->set_solver(gko::share(parameters_.local_solver->generate(
-            l1_diag_csr->scale_add(one, one, diag_matrix_to_add))));
+        this->set_solver(gko::share(this->generate_inner(
+            parameters_.local_solver.get(),
+            l1_diag_csr->scale_add(one, one, diag_matrix_to_add),
+            "local_solver")));
     } else {
-        this->set_solver(
-            gko::share(parameters_.local_solver->generate(diag_matrix)));
+        this->set_solver(gko::share(this->generate_inner(
+            parameters_.local_solver.get(), diag_matrix, "local_solver")));
     }
 
     gko::remove_complex<ValueType> cweight =
@@ -258,8 +296,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
     }
 
     if (parameters_.coarse_level && parameters_.coarse_solver) {
-        this->coarse_level_ =
-            share(parameters_.coarse_level->generate(system_matrix));
+        this->coarse_level_ = share(this->generate_inner(
+            parameters_.coarse_level.get(), system_matrix, "coarse_level"));
         if (this->coarse_level_ == nullptr) {
             GKO_NOT_SUPPORTED(this->coarse_level_);
         }
@@ -275,8 +313,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
                     " coarse rows for " +
                     std::to_string(dist_mat->get_size()[0]) + " rows");
             }
-            this->coarse_solver_ =
-                share(parameters_.coarse_solver->generate(coarse_mat));
+            this->coarse_solver_ = share(this->generate_inner(
+                parameters_.coarse_solver.get(), coarse_mat, "coarse_solver"));
             if (this->coarse_solver_ == nullptr) {
                 GKO_NOT_SUPPORTED(this->coarse_solver_);
             }
