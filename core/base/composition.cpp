@@ -140,7 +140,8 @@ void Composition<ValueType>::apply_impl(const AbstractMultiVector* b,
         [this](auto b_, auto x_) {
             if (operators_.size() > 1) {
                 operators_[0]->apply(
-                    apply_inner_operators(operators_, storage_, b_), x_);
+                    apply_inner_operators(operators_, this->get_storage(), b_),
+                    x_);
             } else {
                 operators_[0]->apply(b_, x_);
             }
@@ -159,7 +160,8 @@ void Composition<ValueType>::apply_impl(const AbstractMultiVector* alpha,
         [this, alpha, beta](auto b_, auto x_) {
             if (operators_.size() > 1) {
                 operators_[0]->apply(
-                    alpha, apply_inner_operators(operators_, storage_, b_),
+                    alpha,
+                    apply_inner_operators(operators_, this->get_storage(), b_),
                     beta, x_);
             } else {
                 operators_[0]->apply(alpha, b_, beta, x_);

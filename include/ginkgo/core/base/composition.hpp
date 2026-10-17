@@ -11,6 +11,7 @@
 
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
+#include <ginkgo/core/base/workspace.hpp>
 
 
 namespace gko {
@@ -36,7 +37,9 @@ namespace gko {
  * @ingroup LinOp
  */
 template <typename ValueType = default_precision>
-class Composition : public LinOp, public Transposable {
+class Composition : public LinOp,
+                    public Transposable,
+                    public gko::detail::WorkspaceHolder {
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
@@ -116,7 +119,7 @@ protected:
     }
 
     explicit Composition(std::shared_ptr<const Executor> exec)
-        : LinOp(exec), storage_{exec}
+        : LinOp(exec), gko::detail::WorkspaceHolder(exec)
     {}
 
     template <typename Iterator,
@@ -151,8 +154,14 @@ protected:
                     AbstractMultiVector* x) const override;
 
 private:
+    // the storage of the intermediate vectors, in the workspace
+    array<ValueType>& get_storage() const
+    {
+        this->set_workspace_size(0, 1);
+        return this->template create_workspace_array<ValueType>(0);
+    }
+
     std::vector<std::shared_ptr<const LinOp>> operators_;
-    mutable array<ValueType> storage_;
 };
 
 
