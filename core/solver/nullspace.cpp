@@ -123,7 +123,7 @@ std::shared_ptr<const AbstractMultiVector> Nullspace<ValueType>::get_basis()
 
 template <typename ValueType>
 Nullspace<ValueType>::Nullspace(std::shared_ptr<const Executor> exec)
-    : LinOp(exec), contains_constant_{false}, reduction_tmp_{exec}
+    : LinOp(exec), gko::detail::WorkspaceHolder(exec), contains_constant_{false}
 {}
 
 
@@ -133,8 +133,8 @@ Nullspace<ValueType>::Nullspace(
     std::vector<std::shared_ptr<const AbstractMultiVector>> basis,
     bool contains_constant)
     : LinOp(exec, size),
-      contains_constant_{contains_constant},
-      reduction_tmp_{exec}
+      gko::detail::WorkspaceHolder(exec),
+      contains_constant_{contains_constant}
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(size);
     if (!basis.empty()) {
@@ -255,12 +255,16 @@ void Nullspace<ValueType>::compute_components(const AbstractMultiVector* v,
         static_cast<absolute_type>(1.0 / static_cast<double>(v->get_size()[0]));
     // coefficients = [ mean(v) ; V^H v ] in one pass over v, then combined
     // over all ranks with a single all-reduce
-    coefficients_.init(exec, dim<2>{num_const + num_basis, v->get_size()[1]});
+    this->set_workspace_size(1, 1);
+    auto coefficients =
+        this->template create_workspace_op<matrix::MultiVector<ValueType>>(
+            0, dim<2>{num_const + num_basis, v->get_size()[1]});
+    auto& reduction_tmp = this->template create_workspace_array<char>(0);
     exec->run(nullspace::make_compute_coefficients(
         v->template get_const_local_device_view<ValueType>(),
         basis_view<ValueType>(basis, local_rows), has_constant, inv_size,
-        coefficients_->get_device_view(), reduction_tmp_));
-    sum_over_ranks(v, coefficients_.get(), host_coefficients_);
+        coefficients->get_device_view(), reduction_tmp));
+    sum_over_ranks(v, coefficients, host_coefficients_);
 }
 
 
@@ -273,7 +277,7 @@ void Nullspace<ValueType>::subtract_components(
     // constant, so both components can be removed at once
     this->get_executor()->run(nullspace::make_subtract_projection(
         basis_view<ValueType>(basis_local, v->get_local_size()[0]),
-        has_constant, coefficients_->get_const_device_view(),
+        has_constant, this->get_coefficients()->get_const_device_view(),
         v->template get_const_local_device_view<ValueType>(),
         result->template get_local_device_view<ValueType>()));
 }
@@ -291,6 +295,14 @@ void Nullspace<ValueType>::remove_components(
     this->compute_components(v_exec.get(), basis_local, has_constant);
     this->subtract_components(v_exec.get(), v_exec.get(), basis_local,
                               has_constant);
+}
+
+
+template <typename ValueType>
+matrix::MultiVector<ValueType>* Nullspace<ValueType>::get_coefficients() const
+{
+    return static_cast<matrix::MultiVector<ValueType>*>(
+        this->get_workspace_node()->get_mutable_vector(0));
 }
 
 
@@ -329,7 +341,7 @@ void Nullspace<ValueType>::apply_impl(const AbstractMultiVector* alpha,
     if (has_components) {
         this->compute_components(converted_b.get(), basis_.get(),
                                  contains_constant_);
-        coefficients_->scale(converted_alpha.get());
+        this->get_coefficients()->scale(converted_alpha.get());
     }
     converted_x->scale(converted_beta.get());
     converted_x->add_scaled(converted_alpha.get(), converted_b.get());
@@ -406,15 +418,23 @@ bool is_constant_only_nullspace(const LinOp* param)
 template <typename ValueType>
 std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace(
     std::shared_ptr<const LinOp> param, const char* name, const LinOp* op,
-    size_type size, std::shared_ptr<const Executor> exec)
+    size_type size, std::shared_ptr<const Executor> exec, Workspace* parent)
 {
+    // the copy keeps its scratch buffers in its own node of the workspace
+    auto keep_in_workspace = [&](std::unique_ptr<Nullspace<ValueType>> ns) {
+        if (parent) {
+            gko::detail::attach_workspace(ns.get(),
+                                          parent->get_or_create_child(name));
+        }
+        return std::shared_ptr<const Nullspace<ValueType>>(std::move(ns));
+    };
     if (!param) {
         return nullptr;
     }
     if (is_constant_only_nullspace<ValueType>(param.get())) {
         // the constant does not depend on the size or value type
-        return Nullspace<ValueType>::create_from_constant(exec,
-                                                          dim<2>{size, size});
+        return keep_in_workspace(Nullspace<ValueType>::create_from_constant(
+            exec, dim<2>{size, size}));
     }
     auto ns = std::dynamic_pointer_cast<const Nullspace<ValueType>>(param);
     if (!ns) {
@@ -446,14 +466,15 @@ std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace(
     }
     // a separate copy keeps the scratch buffers of operators generated from
     // the same parameter apart
-    return gko::clone(exec, ns);
+    return keep_in_workspace(gko::clone(exec, ns));
 }
 
 
 #define GKO_DECLARE_PREPARE_NULLSPACE(ValueType)                               \
     std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace<ValueType>(  \
         std::shared_ptr<const LinOp> param, const char* name, const LinOp* op, \
-        size_type size, std::shared_ptr<const Executor> exec)
+        size_type size, std::shared_ptr<const Executor> exec,                  \
+        Workspace* parent)
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_PREPARE_NULLSPACE);
 
 

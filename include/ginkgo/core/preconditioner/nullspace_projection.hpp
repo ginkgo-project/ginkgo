@@ -11,6 +11,7 @@
 #include <ginkgo/core/base/abstract_factory.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/polymorphic_object.hpp>
+#include <ginkgo/core/base/workspace.hpp>
 #include <ginkgo/core/config/property_tree.hpp>
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/config/type_descriptor.hpp>
@@ -47,7 +48,9 @@ namespace preconditioner {
  * @ingroup LinOp
  */
 template <typename ValueType = default_precision>
-class NullspaceProjection : public LinOp, public Transposable {
+class NullspaceProjection : public LinOp,
+                            public Transposable,
+                            public gko::detail::WorkspaceHolder {
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
@@ -152,12 +155,20 @@ protected:
                     AbstractMultiVector* x) const override;
 
 private:
+    // workspace slots
+    static constexpr int projected_input_id = 0;
+    static constexpr int result_id = 1;
+
+    /**
+     * Returns workspace vector `id`, recreated unless it has the type,
+     * precision, executor, global and local size of `like`.
+     */
+    template <typename VectorType>
+    VectorType* workspace_vector_like(int id, const VectorType* like) const;
+
     std::shared_ptr<const LinOp> preconditioner_;
     std::shared_ptr<const solver::Nullspace<ValueType>> nullspace_;
     std::shared_ptr<const solver::Nullspace<ValueType>> left_nullspace_;
-    // vectors of the same kind as the input
-    mutable std::unique_ptr<AbstractMultiVector> projected_input_;
-    mutable std::unique_ptr<AbstractMultiVector> result_;
 };
 
 
