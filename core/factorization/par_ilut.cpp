@@ -196,11 +196,12 @@ ParIlut<ValueType, IndexType>::parse(
 
 
 template <typename ValueType, typename IndexType>
-ParIlut<ValueType, IndexType>::ParIlut(
-    const Factory* factory, std::shared_ptr<const LinOp> system_matrix)
+ParIlut<ValueType, IndexType>::ParIlut(const Factory* factory,
+                                       LinOpGenerateComponents components)
     : Composition<ValueType>(factory->get_executor()),
       parameters_(factory->get_parameters())
 {
+    auto system_matrix = std::move(components.system_matrix);
     using CsrMatrix = matrix::Csr<ValueType, IndexType>;
 
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);

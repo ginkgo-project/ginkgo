@@ -272,7 +272,7 @@ public:
 
 protected:
     explicit ParIlut(const Factory* factory,
-                     std::shared_ptr<const LinOp> system_matrix);
+                     LinOpGenerateComponents components);
 };
 
 

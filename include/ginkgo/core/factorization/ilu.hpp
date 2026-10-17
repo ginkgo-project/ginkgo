@@ -182,8 +182,7 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    Ilu(const Factory* factory,
-        std::shared_ptr<const gko::LinOp> system_matrix);
+    Ilu(const Factory* factory, LinOpGenerateComponents components);
 };
 
 

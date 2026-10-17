@@ -171,7 +171,7 @@ protected:
                                        initial_guess_mode guess) const override;
 
     explicit Chebyshev(const Factory* factory,
-                       std::shared_ptr<const LinOp> system_matrix);
+                       LinOpGenerateComponents components);
 
 private:
     std::shared_ptr<const LinOp> solver_{};

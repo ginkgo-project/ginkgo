@@ -316,10 +316,11 @@ void Minres<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 
 template <typename ValueType>
 Minres<ValueType>::Minres(const Factory* factory,
-                          std::shared_ptr<const LinOp> system_matrix)
-    : LinOp(factory->get_executor(), gko::transpose(system_matrix->get_size())),
+                          LinOpGenerateComponents components)
+    : LinOp(factory->get_executor(),
+            gko::transpose(components.system_matrix->get_size())),
       EnablePreconditionedIterativeSolver<ValueType, Minres>{
-          std::move(system_matrix), factory->get_parameters()},
+          std::move(components.system_matrix), factory->get_parameters()},
       parameters_{factory->get_parameters()}
 {}
 

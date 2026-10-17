@@ -130,8 +130,7 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override;
 
-    explicit Minres(const Factory* factory,
-                    std::shared_ptr<const LinOp> system_matrix);
+    explicit Minres(const Factory* factory, LinOpGenerateComponents components);
 };
 
 
