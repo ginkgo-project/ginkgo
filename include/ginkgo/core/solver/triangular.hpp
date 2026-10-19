@@ -146,6 +146,7 @@ protected:
         : LinOp(factory->get_executor(),
                 gko::transpose(components.system_matrix->get_size())),
           EnableSolverBase<LowerTrs<ValueType, IndexType>, CsrMatrix>{
+              factory->get_executor(),
               copy_and_convert_to<CsrMatrix>(factory->get_executor(),
                                              components.system_matrix)},
           parameters_{factory->get_parameters()}
@@ -283,6 +284,7 @@ protected:
         : LinOp(factory->get_executor(),
                 gko::transpose(components.system_matrix->get_size())),
           EnableSolverBase<UpperTrs<ValueType, IndexType>, CsrMatrix>{
+              factory->get_executor(),
               copy_and_convert_to<CsrMatrix>(factory->get_executor(),
                                              components.system_matrix)},
           parameters_{factory->get_parameters()}

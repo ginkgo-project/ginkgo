@@ -226,8 +226,10 @@ protected:
     explicit Ir(const Factory* factory, LinOpGenerateComponents components)
         : LinOp(factory->get_executor(),
                 gko::transpose(components.system_matrix->get_size())),
-          EnableSolverBase<Ir>{std::move(components.system_matrix)},
+          EnableSolverBase<Ir>{factory->get_executor(),
+                               std::move(components.system_matrix)},
           EnableIterativeBase<Ir>{
+              factory->get_executor(),
               stop::combine(factory->get_parameters().criteria)},
           parameters_{factory->get_parameters()}
     {

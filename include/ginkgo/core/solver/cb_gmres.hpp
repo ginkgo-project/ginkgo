@@ -195,7 +195,8 @@ protected:
         : LinOp(factory->get_executor(),
                 transpose(components.system_matrix->get_size())),
           EnablePreconditionedIterativeSolver<ValueType, CbGmres<ValueType>>{
-              std::move(components.system_matrix), factory->get_parameters()},
+              factory->get_executor(), std::move(components.system_matrix),
+              factory->get_parameters()},
           parameters_{factory->get_parameters()}
     {}
 };

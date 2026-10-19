@@ -278,13 +278,7 @@ struct workspace_traits {
  * clone on the correct executor if necessary.
  *
  * @tparam DerivedType  The type that this Mixin is used in. It must provide
- *                      get_size() and get_executor() functions that return
- *                      correctly initialized values when the
- *                      EnablePreconditionable constructor is called, i.e. the
- *                      constructor must be provided by a base class added
- *                      before EnablePreconditionable, since the member
- *                      initialization order also applying to multiple
- *                      inheritance.
+ *                      get_size() and get_executor() functions.
  */
 template <typename DerivedType>
 class EnablePreconditionable : public Preconditionable {
@@ -297,22 +291,21 @@ public:
      */
     void set_preconditioner(std::shared_ptr<const LinOp> new_precond) override
     {
-        auto exec = self()->get_executor();
-        if (new_precond) {
-            GKO_ASSERT_EQUAL_DIMENSIONS(self(), new_precond);
-            GKO_ASSERT_IS_SQUARE_MATRIX(new_precond);
-            if (new_precond->get_executor() != exec) {
-                new_precond = gko::clone(exec, new_precond);
-            }
-        }
-        Preconditionable::set_preconditioner(new_precond);
+        this->store_preconditioner(self()->get_executor(), self()->get_size(),
+                                   std::move(new_precond));
     }
 
     EnablePreconditionable() = default;
 
-    EnablePreconditionable(std::shared_ptr<const LinOp> preconditioner)
+    /**
+     * Sets the preconditioner of a solver with executor `exec` and size
+     * `size`, cloning it onto `exec` if executors don't match.
+     */
+    EnablePreconditionable(std::shared_ptr<const Executor> exec, dim<2> size,
+                           std::shared_ptr<const LinOp> preconditioner)
     {
-        set_preconditioner(std::move(preconditioner));
+        this->store_preconditioner(std::move(exec), size,
+                                   std::move(preconditioner));
     }
 
     EnablePreconditionable(const EnablePreconditionable&) = delete;
@@ -322,6 +315,23 @@ public:
     EnablePreconditionable& operator=(const EnablePreconditionable&) = delete;
 
     EnablePreconditionable& operator=(EnablePreconditionable&&) = delete;
+
+protected:
+    /**
+     * Like set_preconditioner(), but usable while DerivedType is constructed.
+     */
+    void store_preconditioner(std::shared_ptr<const Executor> exec, dim<2> size,
+                              std::shared_ptr<const LinOp> new_precond)
+    {
+        if (new_precond) {
+            GKO_ASSERT_EQUAL_DIMENSIONS(size, new_precond);
+            GKO_ASSERT_IS_SQUARE_MATRIX(new_precond);
+            if (new_precond->get_executor() != exec) {
+                new_precond = gko::clone(exec, new_precond);
+            }
+        }
+        Preconditionable::set_preconditioner(new_precond);
+    }
 
 private:
     DerivedType* self() { return static_cast<DerivedType*>(this); }
@@ -536,12 +546,23 @@ protected:
 template <typename DerivedType, typename MatrixType = LinOp>
 class EnableSolverBase : public SolverBase<MatrixType> {
 public:
-    EnableSolverBase() : SolverBase<MatrixType>{self()->get_executor()} {}
+    /**
+     * Creates the base of a solver with executor `exec` without a system
+     * matrix.
+     */
+    explicit EnableSolverBase(std::shared_ptr<const Executor> exec)
+        : SolverBase<MatrixType>{std::move(exec)}
+    {}
 
-    EnableSolverBase(std::shared_ptr<const MatrixType> system_matrix)
-        : SolverBase<MatrixType>{self()->get_executor()}
+    /**
+     * Stores the system matrix of a solver with executor `exec`, cloning it
+     * onto `exec` if executors don't match.
+     */
+    EnableSolverBase(std::shared_ptr<const Executor> exec,
+                     std::shared_ptr<const MatrixType> system_matrix)
+        : SolverBase<MatrixType>{exec}
     {
-        set_system_matrix(std::move(system_matrix));
+        this->store_system_matrix(std::move(exec), std::move(system_matrix));
     }
 
     int get_num_workspace_ops() const override
@@ -579,15 +600,11 @@ public:
 protected:
     void set_system_matrix(std::shared_ptr<const MatrixType> new_system_matrix)
     {
-        auto exec = self()->get_executor();
         if (new_system_matrix) {
             GKO_ASSERT_EQUAL_DIMENSIONS(self(), new_system_matrix);
-            GKO_ASSERT_IS_SQUARE_MATRIX(new_system_matrix);
-            if (new_system_matrix->get_executor() != exec) {
-                new_system_matrix = gko::clone(exec, new_system_matrix);
-            }
         }
-        this->set_system_matrix_base(new_system_matrix);
+        this->store_system_matrix(self()->get_executor(),
+                                  std::move(new_system_matrix));
     }
 
     void setup_workspace() const
@@ -598,6 +615,18 @@ protected:
     }
 
 private:
+    void store_system_matrix(std::shared_ptr<const Executor> exec,
+                             std::shared_ptr<const MatrixType> system_matrix)
+    {
+        if (system_matrix) {
+            GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
+            if (system_matrix->get_executor() != exec) {
+                system_matrix = gko::clone(exec, system_matrix);
+            }
+        }
+        this->set_system_matrix_base(std::move(system_matrix));
+    }
+
     DerivedType* self() { return static_cast<DerivedType*>(this); }
 
     const DerivedType* self() const
@@ -658,10 +687,16 @@ class EnableIterativeBase : public IterativeBase {
 public:
     EnableIterativeBase() = default;
 
+    /**
+     * Sets the stopping criterion factory of a solver with executor `exec`.
+     * Throws NotSupported if the factory is on another executor.
+     */
     EnableIterativeBase(
+        std::shared_ptr<const Executor> exec,
         std::shared_ptr<const stop::CriterionFactory> stop_factory)
     {
-        set_stop_criterion_factory(std::move(stop_factory));
+        this->store_stop_criterion_factory(std::move(exec),
+                                           std::move(stop_factory));
     }
 
     EnableIterativeBase(const EnableIterativeBase&) = delete;
@@ -682,18 +717,25 @@ public:
     void set_stop_criterion_factory(
         std::shared_ptr<const stop::CriterionFactory> new_stop_factory) override
     {
-        if (new_stop_factory &&
-            new_stop_factory->get_executor() != self()->get_executor()) {
+        this->store_stop_criterion_factory(self()->get_executor(),
+                                           std::move(new_stop_factory));
+    }
+
+private:
+    void store_stop_criterion_factory(
+        std::shared_ptr<const Executor> exec,
+        std::shared_ptr<const stop::CriterionFactory> new_stop_factory)
+    {
+        if (new_stop_factory && new_stop_factory->get_executor() != exec) {
             const auto& factory = *new_stop_factory;
             throw NotSupported(
                 __FILE__, __LINE__,
-                std::string{__func__} + " with a factory on another executor",
+                "set_stop_criterion_factory with a factory on another executor",
                 name_demangling::get_type_name(typeid(factory)));
         }
         IterativeBase::set_stop_criterion_factory(new_stop_factory);
     }
 
-private:
     DerivedType* self() { return static_cast<DerivedType*>(this); }
 
     const DerivedType* self() const
@@ -750,23 +792,42 @@ class EnablePreconditionedIterativeSolver
       public EnableIterativeBase<DerivedType>,
       public EnablePreconditionable<DerivedType> {
 public:
-    EnablePreconditionedIterativeSolver() = default;
+    /**
+     * Creates the base of a solver with executor `exec` without a system
+     * matrix, stopping criterion and preconditioner.
+     */
+    explicit EnablePreconditionedIterativeSolver(
+        std::shared_ptr<const Executor> exec)
+        : EnableSolverBase<DerivedType>{std::move(exec)}
+    {}
 
+    /**
+     * Stores the system matrix, stopping criterion factory and preconditioner
+     * of a solver with executor `exec`, cloning the system matrix and
+     * preconditioner onto `exec` if executors don't match.
+     */
     EnablePreconditionedIterativeSolver(
+        std::shared_ptr<const Executor> exec,
         std::shared_ptr<const LinOp> system_matrix,
         std::shared_ptr<const stop::CriterionFactory> stop_factory,
         std::shared_ptr<const LinOp> preconditioner)
-        : EnableSolverBase<DerivedType>(std::move(system_matrix)),
-          EnableIterativeBase<DerivedType>{std::move(stop_factory)},
-          EnablePreconditionable<DerivedType>{std::move(preconditioner)}
+        : EnableSolverBase<DerivedType>(exec, system_matrix),
+          EnableIterativeBase<DerivedType>{exec, std::move(stop_factory)},
+          EnablePreconditionable<DerivedType>{
+              exec, get_solver_size(system_matrix), std::move(preconditioner)}
     {}
 
+    /**
+     * Creates the base of a solver with executor `exec` from its factory
+     * parameters.
+     */
     template <typename FactoryParameters>
     EnablePreconditionedIterativeSolver(
+        std::shared_ptr<const Executor> exec,
         std::shared_ptr<const LinOp> system_matrix,
         const FactoryParameters& params)
         : EnablePreconditionedIterativeSolver{
-              system_matrix, stop::combine(params.criteria),
+              exec, system_matrix, stop::combine(params.criteria),
               generate_preconditioner(system_matrix, params)}
     {
         using traits = nullspace_traits<DerivedType>;
@@ -777,7 +838,6 @@ public:
                 name_demangling::get_type_name(typeid(DerivedType)));
         }
         if (system_matrix) {
-            auto exec = get_solver_executor();
             nullspace_ = detail::prepare_nullspace<ValueType>(
                 params.nullspace, "nullspace", system_matrix.get(),
                 system_matrix->get_size()[1], exec);
@@ -795,7 +855,9 @@ public:
         }
         if (nullspace_) {
             // wraps the preconditioner in the nullspace projection
-            this->set_preconditioner(this->get_preconditioner());
+            this->store_projected_preconditioner(exec,
+                                                 get_solver_size(system_matrix),
+                                                 this->get_preconditioner());
         }
     }
 
@@ -824,11 +886,9 @@ public:
      */
     void set_preconditioner(std::shared_ptr<const LinOp> new_precond) override
     {
-        if (new_precond && nullspace_ &&
-            !removes_nullspaces(new_precond.get())) {
-            new_precond = project_preconditioner(std::move(new_precond));
-        }
-        EnablePreconditionable<DerivedType>::set_preconditioner(
+        this->store_projected_preconditioner(
+            get_solver_executor(),
+            static_cast<const DerivedType*>(this)->get_size(),
             std::move(new_precond));
     }
 
@@ -940,8 +1000,26 @@ private:
         return static_cast<const DerivedType*>(this)->get_executor();
     }
 
+    static dim<2> get_solver_size(
+        const std::shared_ptr<const LinOp>& system_matrix)
+    {
+        return system_matrix ? gko::transpose(system_matrix->get_size())
+                             : dim<2>{};
+    }
+
+    void store_projected_preconditioner(std::shared_ptr<const Executor> exec,
+                                        dim<2> size,
+                                        std::shared_ptr<const LinOp> precond)
+    {
+        if (precond && nullspace_ && !removes_nullspaces(precond.get())) {
+            precond = project_preconditioner(exec, std::move(precond));
+        }
+        this->store_preconditioner(std::move(exec), size, std::move(precond));
+    }
+
     // wraps the preconditioner M into P M or, for two-sided solvers, P M Q
     std::shared_ptr<const LinOp> project_preconditioner(
+        std::shared_ptr<const Executor> exec,
         std::shared_ptr<const LinOp> precond) const
     {
         auto projection_params =
@@ -951,7 +1029,7 @@ private:
         if (nullspace_traits<DerivedType>::two_sided_projection) {
             projection_params.with_left_nullspace(left_nullspace_);
         }
-        return projection_params.on(get_solver_executor())
+        return projection_params.on(std::move(exec))
             ->generate(this->get_system_matrix());
     }
 
