@@ -5,6 +5,22 @@
 #ifndef GKO_OMP_COMPONENTS_ATOMIC_HPP_
 #define GKO_OMP_COMPONENTS_ATOMIC_HPP_
 
+#ifndef __NVCOMPILER
+#define GKO_ATOMIC_UPDATE_RELAXED _Pragma("omp atomic update relaxed")
+#define GKO_ATOMIC_WRITE_RELAXED _Pragma("omp atomic write relaxed")
+#define GKO_ATOMIC_WRITE_RELEASE _Pragma("omp atomic write release")
+#define GKO_ATOMIC_READ_RELAXED _Pragma("omp atomic read relaxed")
+#define GKO_ATOMIC_READ_ACQUIRE _Pragma("omp atomic read acquire")
+#else
+// NVHPC doesn't support OpenMP's memory order clauses, see:
+// https://docs.nvidia.com/hpc-sdk/compilers/hpc-compilers-user-guide/index.html#openmp-subset
+#define GKO_ATOMIC_UPDATE_RELAXED _Pragma("omp atomic update")
+#define GKO_ATOMIC_WRITE_RELAXED _Pragma("omp atomic write")
+#define GKO_ATOMIC_WRITE_RELEASE _Pragma("omp atomic write")
+#define GKO_ATOMIC_READ_RELAXED _Pragma("omp atomic read")
+#define GKO_ATOMIC_READ_ACQUIRE _Pragma("omp atomic read")
+#endif
+
 
 #include <type_traits>
 
@@ -21,7 +37,7 @@ template <typename ValueType,
           std::enable_if_t<!is_complex<ValueType>()>* = nullptr>
 void atomic_add(ValueType& out, ValueType val)
 {
-#pragma omp atomic
+    GKO_ATOMIC_UPDATE_RELAXED
     out += val;
 }
 
@@ -76,25 +92,25 @@ inline void atomic_add(bfloat16& out, bfloat16 val)
 // templated version is implemented. GCC doesn't throw an error.
 inline void store(double* addr, double val)
 {
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *addr = val;
 }
 
 inline void store(float* addr, float val)
 {
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *addr = val;
 }
 
 inline void store(int32* addr, int32 val)
 {
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *addr = val;
 }
 
 inline void store(int64* addr, int64 val)
 {
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *addr = val;
 }
 
@@ -102,7 +118,7 @@ inline void store(float16* addr, float16 val)
 {
     auto uint_addr = copy_cast<uint16_t*>(addr);
     auto uint_val = copy_cast<uint16_t>(val);
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *uint_addr = uint_val;
 }
 
@@ -110,7 +126,7 @@ inline void store(bfloat16* addr, bfloat16 val)
 {
     auto uint_addr = copy_cast<uint16_t*>(addr);
     auto uint_val = copy_cast<uint16_t>(val);
-#pragma omp atomic write
+    GKO_ATOMIC_WRITE_RELAXED
     *uint_addr = uint_val;
 }
 
@@ -127,7 +143,7 @@ inline void store(std::complex<T>* addr, std::complex<T> val)
 inline float load(float* addr)
 {
     float val;
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     val = *addr;
     return val;
 }
@@ -135,7 +151,7 @@ inline float load(float* addr)
 inline double load(double* addr)
 {
     double val;
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     val = *addr;
     return val;
 }
@@ -143,7 +159,7 @@ inline double load(double* addr)
 inline int32 load(int32* addr)
 {
     int32 val;
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     val = *addr;
     return val;
 }
@@ -151,7 +167,7 @@ inline int32 load(int32* addr)
 inline int64 load(int64* addr)
 {
     int64 val;
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     val = *addr;
     return val;
 }
@@ -160,7 +176,7 @@ inline float16 load(float16* addr)
 {
     uint16_t uint_val;
     auto uint_addr = copy_cast<uint16_t*>(addr);
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     uint_val = *uint_addr;
     return copy_cast<float16>(uint_val);
 }
@@ -169,7 +185,7 @@ inline bfloat16 load(bfloat16* addr)
 {
     uint16_t uint_val;
     auto uint_addr = copy_cast<uint16_t*>(addr);
-#pragma omp atomic read
+    GKO_ATOMIC_READ_RELAXED
     uint_val = *uint_addr;
     return copy_cast<bfloat16>(uint_val);
 }
