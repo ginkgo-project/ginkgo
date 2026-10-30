@@ -287,7 +287,7 @@ is_nan_exact(const T& value)
 }
 
 
-template <bool is_upper, typename arithmetic_type, typename InputValueType,
+template <bool is_upper, typename ArithmeticType, typename InputValueType,
           typename MatrixValueType, typename OutputValueType,
           typename IndexType>
 __global__ void sptrsv_naive_legacy_kernel(
@@ -320,29 +320,29 @@ __global__ void sptrsv_naive_legacy_kernel(
     const auto row_diag = is_upper ? rowptrs[row] : rowptrs[row + 1] - 1;
     const int row_step = is_upper ? -1 : 1;
 
-    arithmetic_type sum = 0.0;
+    auto sum = zero<ArithmeticType>();
     auto j = row_begin;
     while (j != row_diag + row_step) {
         auto col = colidxs[j];
         auto x_val = load_relaxed(x + col * x_stride + rhs);
-        while (!is_nan(x_val)) {
-            sum += static_cast<arithmetic_type>(vals[j]) *
-                   static_cast<arithmetic_type>(x_val);
+        while (!is_nan_exact(x_val)) {
+            sum += static_cast<ArithmeticType>(vals[j]) *
+                   static_cast<ArithmeticType>(x_val);
             j += row_step;
             col = colidxs[j];
             x_val = load_relaxed(x + col * x_stride + rhs);
         }
         if (row == col) {
             const auto diag = unit_diag
-                                  ? one<arithmetic_type>()
-                                  : static_cast<arithmetic_type>(vals[row_diag]);
+                                  ? one<ArithmeticType>()
+                                  : static_cast<ArithmeticType>(vals[row_diag]);
             const auto r =
-                (static_cast<arithmetic_type>(b[row * b_stride + rhs]) - sum) /
+                (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
             store_relaxed(x + row * x_stride + rhs,
                           static_cast<OutputValueType>(r));
             j += row_step;
-            if (is_nan(r)) {
+            if (is_nan_exact(r)) {
                 store_relaxed(x + row * x_stride + rhs,
                               zero<OutputValueType>());
                 *nan_produced = true;
@@ -369,7 +369,7 @@ void sptrsv_naive_caching(
     bool unit_diag, matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> x)
 {
-    using arithmetic_type =
+    using ArithmeticType =
         highest_precision<InputValueType, MatrixValueType, OutputValueType>;
 
     const auto n = matrix.size[0];
@@ -386,7 +386,7 @@ void sptrsv_naive_caching(
     const dim3 block_size(default_block_size, 1, 1);
     const dim3 grid_size(ceildiv(n * nrhs, block_size.x), 1, 1);
 
-    sptrsv_naive_legacy_kernel<is_upper, hip_type<arithmetic_type>>
+    sptrsv_naive_legacy_kernel<is_upper, hip_type<ArithmeticType>>
         <<<grid_size, block_size>>>(
             matrix.row_ptrs, matrix.col_idxs, as_hip_type(matrix.values),
             as_hip_type(b.values), b.stride, as_hip_type(x.values), x.stride, n,
