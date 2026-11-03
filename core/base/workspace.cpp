@@ -93,6 +93,18 @@ void Workspace::set_size(int num_operators, int num_arrays)
 }
 
 
+int Workspace::get_num_operators() const
+{
+    return static_cast<int>(vectors_.size());
+}
+
+
+int Workspace::get_num_arrays() const
+{
+    return static_cast<int>(arrays_.size());
+}
+
+
 const AbstractMultiVector* Workspace::get_vector(int op_id) const
 {
     GKO_ASSERT(op_id >= 0 && op_id < vectors_.size());
