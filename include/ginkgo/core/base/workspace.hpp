@@ -46,6 +46,12 @@ void claim_workspace(Workspace& node, const std::type_info& user);
 class WorkspaceHolder;
 
 
+// whether `op` is on another communicator than `vec`, which only distributed
+// vectors can be
+bool has_other_communicator(const AbstractMultiVector& op,
+                            const AbstractMultiVector& vec);
+
+
 /**
  * Type-erased container for any gko::array<T>. Used internally by Workspace
  * to back the workspace_array slots without templating the workspace itself
@@ -323,13 +329,15 @@ protected:
         int vector_id, const AbstractMultiVector* vec) const
     {
         // distributed vectors of the same global size may be partitioned
-        // differently, so the local size is compared as well
+        // differently or be on another communicator, so the local size and
+        // the communicator are compared as well
         return this->create_workspace_op_if(
             vector_id,
             [vec](const AbstractMultiVector& op) {
                 return typeid(op) != typeid(*vec) ||
                        op.get_size() != vec->get_size() ||
-                       op.get_local_size() != vec->get_local_size();
+                       op.get_local_size() != vec->get_local_size() ||
+                       has_other_communicator(op, *vec);
             },
             [vec] { return AbstractMultiVector::create_with_config_of(vec); });
     }
@@ -340,13 +348,14 @@ protected:
     {
         auto node = this->get_workspace_node();
         // the local size changes when the same global size is partitioned
-        // differently
+        // differently, and the communicator may change as well
         return this->create_workspace_op_if(
             vector_id,
             [&](const AbstractMultiVector& op) {
                 return typeid(op) != typeid(*vec) ||
                        op.get_size() != global_size ||
-                       op.get_local_size() != local_size;
+                       op.get_local_size() != local_size ||
+                       has_other_communicator(op, *vec);
             },
             [&] {
                 return AbstractMultiVector::create_with_type_of(

@@ -5,10 +5,25 @@
 #include <utility>
 
 #include <ginkgo/core/base/workspace.hpp>
+#include <ginkgo/core/distributed/base.hpp>
 
 
 namespace gko {
 namespace detail {
+
+
+bool has_other_communicator(const AbstractMultiVector& op,
+                            const AbstractMultiVector& vec)
+{
+#if GINKGO_BUILD_MPI
+    auto op_dist = dynamic_cast<const distributed::DistributedBase*>(&op);
+    auto vec_dist = dynamic_cast<const distributed::DistributedBase*>(&vec);
+    return op_dist && vec_dist &&
+           op_dist->get_communicator() != vec_dist->get_communicator();
+#else
+    return false;
+#endif
+}
 
 
 void claim_workspace(Workspace& node, const std::type_info& user)
