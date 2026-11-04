@@ -301,6 +301,29 @@ TEST_F(Workspace, ClearResetsOperators)
 }
 
 
+TEST_F(Workspace, IsNotEmptyWithAnOperator)
+{
+    auto ws_ptr = gko::Workspace::create(exec);
+    auto& ws = *ws_ptr;
+    ws.set_size(1, 1);
+    ws.create_or_get_vector(0, [&] { return Vector1::create(exec); },
+                            typeid(Vector1), {});
+
+    ASSERT_FALSE(ws.empty());
+}
+
+
+TEST_F(Workspace, IsNotEmptyWithAnArray)
+{
+    auto ws_ptr = gko::Workspace::create(exec);
+    auto& ws = *ws_ptr;
+    ws.set_size(1, 1);
+    ws.create_or_get_array<int>(0, 2);
+
+    ASSERT_FALSE(ws.empty());
+}
+
+
 TEST_F(Workspace, MoveTransfersOperatorsToDestination)
 {
     auto ws_ptr = gko::Workspace::create(exec);

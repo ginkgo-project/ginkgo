@@ -492,6 +492,36 @@ TEST_F(LinOpFactory, CopiesLinOpToOtherExecutor)
 }
 
 
+TEST_F(LinOpFactory, CopiesLinOpToOtherExecutorWithWorkspace)
+{
+    auto ref2 = gko::ReferenceExecutor::create();
+    auto dummy = gko::share(DummyLinOp::create(ref2, gko::dim<2>{3, 5}));
+    auto factory = DummyLinOpWithFactory<>::build().on(ref);
+
+    auto op = factory->generate(dummy, gko::Workspace::create(ref));
+
+    ASSERT_EQ(op->op_->get_executor(), ref);
+    ASSERT_NE(op->op_.get(), dummy.get());
+    ASSERT_TRUE(op->got_workspace);
+}
+
+
+TEST_F(LinOpFactory, ComponentsMoveAssignmentTakesOverTheWorkspace)
+{
+    auto dummy = gko::share(DummyLinOp::create(ref, gko::dim<2>{3, 3}));
+    auto ws = gko::Workspace::create(ref);
+    auto ws_ptr = ws.get();
+    gko::LinOpGenerateComponents source{dummy, std::move(ws)};
+    gko::LinOpGenerateComponents target{nullptr};
+
+    target = std::move(source);
+
+    ASSERT_EQ(target.system_matrix, dummy);
+    ASSERT_TRUE(target.has_owned_workspace());
+    ASSERT_EQ(target.take_owned_workspace().get(), ws_ptr);
+}
+
+
 // a class template, like most LinOps, with its reuse constructor and check
 // private, so the macro's friend declaration is exercised
 template <typename T = int>
