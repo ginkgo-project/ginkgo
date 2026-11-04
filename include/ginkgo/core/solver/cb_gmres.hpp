@@ -191,10 +191,6 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override;
 
-    explicit CbGmres(std::shared_ptr<const Executor> exec)
-        : LinOp(std::move(exec))
-    {}
-
     explicit CbGmres(const Factory* factory,
                      std::shared_ptr<const LinOp> system_matrix)
         : LinOp(factory->get_executor(), transpose(system_matrix->get_size())),

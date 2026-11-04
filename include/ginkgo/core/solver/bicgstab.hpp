@@ -116,10 +116,6 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override;
 
-    explicit Bicgstab(std::shared_ptr<const Executor> exec)
-        : LinOp(std::move(exec))
-    {}
-
     explicit Bicgstab(const Factory* factory,
                       std::shared_ptr<const LinOp> system_matrix)
         : LinOp(factory->get_executor(),

@@ -136,9 +136,6 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override;
 
-    explicit Cgs(std::shared_ptr<const Executor> exec) : LinOp(std::move(exec))
-    {}
-
     explicit Cgs(const Factory* factory,
                  std::shared_ptr<const LinOp> system_matrix)
         : LinOp(factory->get_executor(),
