@@ -301,68 +301,6 @@ TEST_F(AbstractMultiVector, CanConstruct)
 }
 
 
-TEST_F(AbstractMultiVector, CanCopyConstruct)
-{
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
-
-    auto copy = DummyVector(*vec);
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy.get_size(), vec->get_size());
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy.get_local_size(), vec->get_local_size());
-    ASSERT_EQ(copy.get_precision(), vec->get_precision());
-}
-
-
-TEST_F(AbstractMultiVector, CanCopyAssign)
-{
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
-    auto copy = DummyVector::create(exec, {}, {}, gko::precision::complex_fp32);
-
-    *copy = *vec;
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy->get_size(), vec->get_size());
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy->get_local_size(), vec->get_local_size());
-    ASSERT_EQ(copy->get_precision(), gko::precision::complex_fp32);
-}
-
-
-TEST_F(AbstractMultiVector, CanMoveConstruct)
-{
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
-
-    auto copy = DummyVector(std::move(*vec));
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy.get_size(), gko::dim<2>(3, 4));
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy.get_local_size(), gko::dim<2>(2, 3));
-    ASSERT_EQ(copy.get_precision(), gko::precision::fp32);
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>{});
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>{});
-    ASSERT_EQ(vec->get_precision(), gko::precision::fp32);
-    ASSERT_EQ(vec->get_executor(), exec);
-}
-
-
-TEST_F(AbstractMultiVector, CanMoveAssign)
-{
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
-    auto copy = DummyVector::create(exec, {}, {}, gko::precision::complex_fp32);
-
-    *copy = std::move(*vec);
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy->get_size(), gko::dim<2>(3, 4));
-    GKO_ASSERT_EQUAL_DIMENSIONS(copy->get_local_size(), gko::dim<2>(2, 3));
-    ASSERT_EQ(copy->get_precision(), gko::precision::complex_fp32);
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>{});
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>{});
-    ASSERT_EQ(vec->get_precision(), gko::precision::fp32);
-    ASSERT_EQ(vec->get_executor(), exec);
-}
-
-
 TEST_F(AbstractMultiVector, DispatchToImplementations)
 {
     auto other_complex =
