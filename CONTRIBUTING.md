@@ -39,6 +39,7 @@ look at our coding guidelines before proposing a pull request.
  * [Developer targeted notes](#developer-targeted-notes)
  * [Whitespaces](#whitespaces)
  * [Documenting examples](#documenting-examples)
+ * [Spelling](#spelling)
 
 [Other programming comments](#other-programming-comments)
  * [C++ standard stream objects](#c-standard-stream-objects)
@@ -159,7 +160,7 @@ improvements from code reviews.
   Review` when it is ready for others to review it.
 * Assignees to the PR should be the ones responsible for merging that PR.
   Currently, it is only possible to assign members within the `ginkgo-project`.
-* Each pull request requires at least two approvals before merging.
+* Each pull request requires at least one approval before merging.
 * PR's created from within the repository will automatically trigger two CI
   pipelines on pushing to the branch from the which the PR has been created. The
   Github Actions pipeline tests our framework on Mac OSX and on Windows
@@ -422,6 +423,14 @@ pointer<int> x, y;  // both x and y are pointers
 For this reason, __always__ declare each variable on a separate line, with its
 own _type-specifier_.
 
+#### Member access
+
+Call member functions through `this->`, e.g. `this->get_executor()` or
+`this->get_size()`. Inside class templates this is required for members of a
+dependent base class, and since most Ginkgo classes are templates, we use it
+for all member function calls to keep them uniform. Data members are
+recognizable by their trailing underscore and are usually accessed directly.
+
 ### CMake coding style
 
 #### Whitespaces
@@ -568,6 +577,12 @@ There are two main steps:
    [examples.hpp.in](https://github.com/ginkgo-project/ginkgo/blob/develop/doc/examples/examples.hpp.in)
    file. You add the name of the example in the main section and in the section
    that you specified in the `doc/kind` file in the example documentation.
+
+### Spelling
+
+Use US English in documentation, comments, error messages and identifiers
+(behavior, neighbor, initialize). The spell check in CI catches typos, but it
+accepts British spellings as well.
 
 
 ## Other programming comments
