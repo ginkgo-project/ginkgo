@@ -392,43 +392,6 @@ TYPED_TEST(VectorCreationHelpers, CanCreateWithConfigOf)
 }
 
 
-TYPED_TEST(VectorCreationHelpers, CanCreateWithTypeOfDefaultParameter)
-{
-    using vec_type = typename TestFixture::vec_type;
-
-    auto new_vector = vec_type::create_with_type_of(this->src, this->ref);
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_size(), gko::dim<2>{});
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_size(), gko::dim<2>{});
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_vector()->get_size(),
-                                gko::dim<2>{});
-    ASSERT_EQ(new_vector->get_local_vector()->get_stride(), 0);
-    ASSERT_EQ(new_vector->get_executor(), this->ref);
-    ASSERT_EQ(new_vector->get_communicator(), this->src->get_communicator());
-}
-
-
-TYPED_TEST(VectorCreationHelpers, CanCreateWithTypeOf)
-{
-    using vec_type = typename TestFixture::vec_type;
-    gko::dim<2> new_local_size{3, 7};
-    gko::dim<2> new_global_size{new_local_size[0] * this->comm.size(),
-                                new_local_size[1]};
-    gko::size_type new_stride{14};
-
-    auto new_vector = vec_type::create_with_type_of(
-        this->src, this->ref, new_global_size, new_local_size, new_stride);
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_size(), new_global_size);
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_size(), new_local_size);
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_vector()->get_size(),
-                                new_local_size);
-    ASSERT_EQ(new_vector->get_local_vector()->get_stride(), new_stride);
-    ASSERT_EQ(new_vector->get_executor(), this->ref);
-    ASSERT_EQ(new_vector->get_communicator(), this->src->get_communicator());
-}
-
-
 template <typename ValueType>
 class VectorReductions : public CommonMpiTestFixture {
 public:

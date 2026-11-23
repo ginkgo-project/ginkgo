@@ -147,16 +147,6 @@ void MultiVector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
 
 
 template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_with_type_of(
-    ptr_param<const MultiVector> other, std::shared_ptr<const Executor> exec,
-    const dim<2>& size, size_type stride)
-{
-    return other->create_with_type_of_impl(exec, size, stride);
-}
-
-
-template <typename ValueType>
 void MultiVector<ValueType>::convert_to(MultiVector* result) const
 {
     if (this != result) {
@@ -1308,17 +1298,6 @@ MultiVector<ValueType>::create_column_view_impl(span columns) const
 
 template <typename ValueType>
 std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_with_type_of_impl(
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size, size_type stride) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(global_size, local_size);
-    return create_with_type_of_impl(std::move(exec), global_size, stride);
-}
-
-
-template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
 MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns)
 {
     return create_subview_impl(rows, columns,
@@ -1716,6 +1695,21 @@ MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
         GKO_ENSURE_IN_BOUNDS((size[0] - 1) * stride + size[1] - 1,
                              values_.get_size());
     }
+}
+
+
+template <typename ValueType>
+std::unique_ptr<Cloneable> MultiVector<ValueType>::create_default_impl() const
+{
+    return MultiVector::create(this->get_executor());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<Cloneable> MultiVector<ValueType>::create_default_impl(
+    std::shared_ptr<const Executor> exec) const
+{
+    return MultiVector::create(std::move(exec));
 }
 
 
