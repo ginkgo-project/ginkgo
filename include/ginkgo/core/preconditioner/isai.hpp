@@ -192,11 +192,12 @@ public:
          * @brief Entry budget of the sparsity pattern, relative to
          * nnz(tril(A)).
          *
-         * If positive, only the ceil(filter_budget * nnz(tril(A))) entries of
-         * the power-`sparsity_power` pattern with the largest
-         * |L(i, j)| * sqrt(|A(j, j)|) are kept (always the diagonal), and the
-         * inverse is computed again on them. 0 disables the filter. Only
-         * supported for spd ISAI.
+         * If positive, the ceil(filter_budget * nnz(tril(A))) entries of the
+         * power-`sparsity_power` pattern with the largest
+         * |L(i, j)| * sqrt(|A(j, j)|) are kept, together with every diagonal
+         * entry and every entry whose weight ties the smallest kept one, and
+         * the inverse is computed again on them. 0 disables the filter; it
+         * must not be negative. Only supported for spd ISAI.
          */
         double GKO_FACTORY_PARAMETER_SCALAR(filter_budget, 0.0);
     };

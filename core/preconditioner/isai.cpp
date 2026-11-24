@@ -122,9 +122,9 @@ std::shared_ptr<Csr> filter_spd_pattern(std::shared_ptr<const Executor> exec,
     const matrix::view::csr<const value_type, const index_type> weighted{
         inverse->get_size(), nnz, weights.get_const_data(),
         inverse->get_const_row_ptrs(), inverse->get_const_col_idxs()};
-    // the entries at or above the rank-th smallest weight stay (as in ParICT)
-    const auto rank =
-        static_cast<index_type>(nnz > keep + 1 ? nnz - keep - 1 : 0);
+    // the threshold is the keep-th largest weight; entries tied with it stay
+    // too
+    const auto rank = static_cast<index_type>(nnz > keep ? nnz - keep : 0);
     array<value_type> select_tmp{exec};
     array<remove_complex<value_type>> select_tmp2{exec};
     remove_complex<value_type> threshold{};
@@ -185,6 +185,9 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     if (!is_spd && filter_budget != 0.0) {
         GKO_NOT_SUPPORTED(this);
     }
+    if (!(filter_budget >= 0.0)) {
+        GKO_INVALID_STATE("filter_budget must be a non-negative number");
+    }
     auto exec = this->get_executor();
     auto is_lower = IsaiType == isai_type::lower;
     auto is_general = IsaiType == isai_type::general;
@@ -227,14 +230,22 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
         exec->run(isai::make_generate_spd_inverse(
             to_invert->get_const_device_view(), inverted->get_device_view(),
             /* workspace_bytes */ size_type{}));
-        const auto keep = static_cast<size_type>(
-            std::ceil(filter_budget * static_cast<double>(lower_nnz)));
-        if (filter_budget > 0.0 && keep < inverted->get_num_stored_elements()) {
-            inverted =
-                filter_spd_pattern(exec, to_invert.get(), inverted.get(), keep);
-            exec->run(isai::make_generate_spd_inverse(
-                to_invert->get_const_device_view(), inverted->get_device_view(),
-                size_type{}));
+        if (filter_budget > 0.0) {
+            const auto target =
+                std::ceil(filter_budget * static_cast<double>(lower_nnz));
+            const auto nnz_before = inverted->get_num_stored_elements();
+            if (target < static_cast<double>(nnz_before)) {
+                const auto keep = static_cast<size_type>(target);
+                auto filtered = filter_spd_pattern(exec, to_invert.get(),
+                                                   inverted.get(), keep);
+                // ties at the threshold may keep every entry: L is final then
+                if (filtered->get_num_stored_elements() < nnz_before) {
+                    inverted = std::move(filtered);
+                    exec->run(isai::make_generate_spd_inverse(
+                        to_invert->get_const_device_view(),
+                        inverted->get_device_view(), size_type{}));
+                }
+            }
         }
     } else {
         // This stores the beginning of the RHS for the sparse block associated

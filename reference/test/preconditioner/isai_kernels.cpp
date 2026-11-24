@@ -1993,6 +1993,107 @@ TYPED_TEST(Isai, SpdIsaiFilterBudgetBelowOneAtPower1)
 }
 
 
+TYPED_TEST(Isai, SpdIsaiFilterHonoursBudgetWithTiedWeights)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    SKIP_IF_HALF(value_type);
+    // tridiag(-1, 2, -1): the interior rows of L at power 2 have equal weights
+    const index_type n = 50;
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>(n, n)};
+    for (index_type i = 0; i < n; ++i) {
+        if (i > 0) {
+            data.nonzeros.emplace_back(i, i - 1, -1.0);
+        }
+        data.nonzeros.emplace_back(i, i, 2.0);
+        if (i < n - 1) {
+            data.nonzeros.emplace_back(i, i + 1, -1.0);
+        }
+    }
+    auto a = gko::share(Csr::create(this->exec));
+    a->read(data);
+
+    const auto filtered = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).with_filter_budget(1.0).on(
+            this->exec),
+        a);
+
+    const auto expected = this->lower_pattern(a);
+    GKO_ASSERT_MTX_EQ_SPARSITY(filtered, expected);
+    this->assert_isai_conditions(a, filtered, 1e3 * r<value_type>::value);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiFilterJustBelowFullPatternDropsOneEntry)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_HALF(value_type);
+    const auto a = this->spd_csr_longrow;
+    const auto n1 = this->lower_pattern(a)->get_num_stored_elements();
+    const auto nnz2 =
+        spd_lower<Csr>(SpdIsai::build().with_sparsity_power(2).on(this->exec),
+                       a)
+            ->get_num_stored_elements();
+
+    // ceil(budget * n1) = nnz2 - 1
+    const auto l = spd_lower<Csr>(
+        SpdIsai::build()
+            .with_sparsity_power(2)
+            .with_filter_budget((static_cast<double>(nnz2) - 1.5) / n1)
+            .on(this->exec),
+        a);
+
+    ASSERT_EQ(l->get_num_stored_elements(), nnz2 - 1);
+    this->assert_isai_conditions(a, l, 1e3 * r<value_type>::value);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiTinyFilterBudgetGivesDiagonalRows)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    SKIP_IF_HALF(value_type);
+    const auto a = this->spd_csr_longrow;
+    const auto n = static_cast<index_type>(a->get_size()[0]);
+    const auto diag = a->extract_diagonal();
+
+    const auto l = spd_lower<Csr>(
+        SpdIsai::build().with_filter_budget(1e-9).on(this->exec), a);
+
+    // one entry of weight budget, plus every diagonal
+    ASSERT_LE(l->get_num_stored_elements(), n + 1);
+    const auto row_ptrs = l->get_const_row_ptrs();
+    index_type diagonal_rows = 0;
+    for (index_type row = 0; row < n; ++row) {
+        if (row_ptrs[row + 1] - row_ptrs[row] == 1) {
+            ++diagonal_rows;
+            GKO_ASSERT_NEAR(l->get_const_values()[row_ptrs[row]],
+                            gko::one<value_type>() /
+                                gko::sqrt(diag->get_const_values()[row]),
+                            r<value_type>::value);
+        }
+    }
+    ASSERT_GE(diagonal_rows, n - 1);
+}
+
+
+TYPED_TEST(Isai, NegativeFilterBudgetThrows)
+{
+    using SpdIsai = typename TestFixture::SpdIsai;
+
+    auto factory = SpdIsai::build().with_filter_budget(-1.0).on(this->exec);
+
+    ASSERT_THROW(factory->generate(this->spd_csr_longrow),
+                 gko::InvalidStateError);
+}
+
+
 TYPED_TEST(Isai, FilterBudgetOnNonSpdIsaiThrows)
 {
     using LowerIsai = typename TestFixture::LowerIsai;
