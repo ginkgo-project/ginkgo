@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <random>
 #include <type_traits>
@@ -16,6 +17,7 @@
 #include <ginkgo/core/base/mtx_io.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
@@ -1829,6 +1831,175 @@ TYPED_TEST(Isai, GenerateSpdInverseOfEmptyMatrix)
 
     ASSERT_NO_THROW(gko::kernels::reference::isai::generate_spd_inverse(
         this->exec, a->get_const_device_view(), result->get_device_view(), 0));
+}
+
+
+// the lower factor L of an spd ISAI generated with `factory`
+template <typename Csr, typename Factory, typename Mtx>
+std::shared_ptr<const Csr> spd_lower(Factory&& factory, Mtx a)
+{
+    return gko::as<Csr>(
+        factory->generate(a)->get_approximate_inverse()->get_operators()[1]);
+}
+
+
+// whether (row, col) is an entry of the sorted csr matrix m
+template <typename Csr, typename IndexType>
+bool has_entry(const Csr* m, IndexType row, IndexType col)
+{
+    const auto begin = m->get_const_col_idxs() + m->get_const_row_ptrs()[row];
+    const auto end = m->get_const_col_idxs() + m->get_const_row_ptrs()[row + 1];
+    return std::binary_search(begin, end, col);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiFilterBudgetZeroIsUnchanged)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_HALF(value_type);
+
+    const auto plain =
+        spd_lower<Csr>(SpdIsai::build().with_sparsity_power(2).on(this->exec),
+                       this->spd_csr_longrow);
+    const auto zero = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).with_filter_budget(0.0).on(
+            this->exec),
+        this->spd_csr_longrow);
+
+    GKO_ASSERT_MTX_EQ_SPARSITY(zero, plain);
+    GKO_ASSERT_MTX_NEAR(zero, plain, 0.0);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiLargeFilterBudgetKeepsFullPattern)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_HALF(value_type);
+
+    const auto plain =
+        spd_lower<Csr>(SpdIsai::build().with_sparsity_power(2).on(this->exec),
+                       this->spd_csr_longrow);
+    const auto large = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).with_filter_budget(1000.0).on(
+            this->exec),
+        this->spd_csr_longrow);
+
+    GKO_ASSERT_MTX_EQ_SPARSITY(large, plain);
+    GKO_ASSERT_MTX_NEAR(large, plain, 0.0);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiFilteredPower2KeepsBudget)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    SKIP_IF_HALF(value_type);
+    const auto a = this->spd_csr_longrow;
+    const auto n = a->get_size()[0];
+    const auto n1 = this->lower_pattern(a)->get_num_stored_elements();
+    const auto l2 = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).on(this->exec), a);
+
+    const auto l = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).with_filter_budget(1.0).on(
+            this->exec),
+        a);
+
+    const auto nnz = l->get_num_stored_elements();
+    ASSERT_LT(nnz, l2->get_num_stored_elements());
+    ASSERT_GE(nnz, n1);
+    ASSERT_LE(nnz, n1 + n + 1);
+    const auto row_ptrs = l->get_const_row_ptrs();
+    const auto cols = l->get_const_col_idxs();
+    for (index_type row = 0; row < static_cast<index_type>(n); ++row) {
+        ASSERT_EQ(cols[row_ptrs[row + 1] - 1], row);
+        for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+            ASSERT_TRUE(has_entry(l2.get(), row, cols[nz]))
+                << "row " << row << ", col " << cols[nz];
+        }
+    }
+    this->assert_isai_conditions(a, l, 1e3 * r<value_type>::value);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiFilterKeepsLargestWeights)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using real_type = gko::remove_complex<value_type>;
+    SKIP_IF_HALF(value_type);
+    const auto a = this->spd_csr_longrow;
+    const auto diag = a->extract_diagonal();
+    const auto l2 = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).on(this->exec), a);
+
+    const auto l = spd_lower<Csr>(
+        SpdIsai::build().with_sparsity_power(2).with_filter_budget(1.0).on(
+            this->exec),
+        a);
+
+    auto min_kept = std::numeric_limits<real_type>::max();
+    auto max_dropped = real_type{};
+    const auto row_ptrs = l2->get_const_row_ptrs();
+    const auto cols = l2->get_const_col_idxs();
+    const auto vals = l2->get_const_values();
+    for (index_type row = 0; row < static_cast<index_type>(a->get_size()[0]);
+         ++row) {
+        for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+            const auto col = cols[nz];
+            if (col == row) {
+                continue;
+            }
+            const real_type weight =
+                gko::abs(vals[nz]) *
+                gko::sqrt(gko::abs(diag->get_const_values()[col]));
+            if (has_entry(l.get(), row, col)) {
+                min_kept = std::min(min_kept, weight);
+            } else {
+                max_dropped = std::max(max_dropped, weight);
+            }
+        }
+    }
+    ASSERT_GT(max_dropped, real_type{});
+    ASSERT_GE(min_kept, max_dropped);
+}
+
+
+TYPED_TEST(Isai, SpdIsaiFilterBudgetBelowOneAtPower1)
+{
+    using Csr = typename TestFixture::Csr;
+    using SpdIsai = typename TestFixture::SpdIsai;
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_HALF(value_type);
+    const auto a = this->spd_csr_longrow;
+    const auto n = a->get_size()[0];
+    const auto n1 = this->lower_pattern(a)->get_num_stored_elements();
+
+    const auto l = spd_lower<Csr>(
+        SpdIsai::build().with_filter_budget(0.5).on(this->exec), a);
+
+    const auto nnz = l->get_num_stored_elements();
+    ASSERT_LT(nnz, n1);
+    ASSERT_LE(nnz, (n1 + 1) / 2 + n + 1);
+    this->assert_isai_conditions(a, l, 1e3 * r<value_type>::value);
+}
+
+
+TYPED_TEST(Isai, FilterBudgetOnNonSpdIsaiThrows)
+{
+    using LowerIsai = typename TestFixture::LowerIsai;
+
+    auto factory = LowerIsai::build().with_filter_budget(1.0).on(this->exec);
+
+    ASSERT_THROW(factory->generate(this->l_csr), gko::NotSupported);
 }
 
 

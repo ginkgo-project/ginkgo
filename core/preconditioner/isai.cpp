@@ -4,6 +4,7 @@
 
 #include "ginkgo/core/preconditioner/isai.hpp"
 
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <type_traits>
@@ -13,7 +14,9 @@
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/config/registry.hpp>
+#include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
@@ -25,6 +28,8 @@
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
 #include "core/factorization/factorization_kernels.hpp"
+#include "core/factorization/par_ilut_kernels.hpp"
+#include "core/matrix/csr_builder.hpp"
 #include "core/preconditioner/isai_kernels.hpp"
 
 
@@ -43,6 +48,11 @@ GKO_REGISTER_OPERATION(generate_spd_inverse, isai::generate_spd_inverse);
 GKO_REGISTER_OPERATION(initialize_row_ptrs_l,
                        factorization::initialize_row_ptrs_l);
 GKO_REGISTER_OPERATION(initialize_l, factorization::initialize_l);
+GKO_REGISTER_OPERATION(compute_filter_weights, isai::compute_filter_weights);
+GKO_REGISTER_OPERATION(threshold_select,
+                       par_ilut_factorization::threshold_select);
+GKO_REGISTER_OPERATION(threshold_filter,
+                       par_ilut_factorization::threshold_filter);
 
 
 }  // anonymous namespace
@@ -89,6 +99,45 @@ std::shared_ptr<Csr> extend_sparsity(std::shared_ptr<const Executor>& exec,
 }
 
 
+/**
+ * @internal
+ *
+ * Returns the pattern of the `keep` entries of the sorted lower `inverse` with
+ * the largest |L(i, j)| sqrt(|A(j, j)|), always with the diagonal; its values
+ * are these weights.
+ */
+template <typename Csr>
+std::shared_ptr<Csr> filter_spd_pattern(std::shared_ptr<const Executor> exec,
+                                        const Csr* system, const Csr* inverse,
+                                        size_type keep)
+{
+    using value_type = typename Csr::value_type;
+    using index_type = typename Csr::index_type;
+    const auto nnz = inverse->get_num_stored_elements();
+    const auto diag = system->extract_diagonal();
+    array<value_type> weights{exec, nnz};
+    exec->run(isai::make_compute_filter_weights(
+        inverse->get_const_device_view(), diag->get_const_values(),
+        weights.get_data()));
+    const matrix::view::csr<const value_type, const index_type> weighted{
+        inverse->get_size(), nnz, weights.get_const_data(),
+        inverse->get_const_row_ptrs(), inverse->get_const_col_idxs()};
+    // the entries at or above the rank-th smallest weight stay (as in ParICT)
+    const auto rank =
+        static_cast<index_type>(nnz > keep + 1 ? nnz - keep - 1 : 0);
+    array<value_type> select_tmp{exec};
+    array<remove_complex<value_type>> select_tmp2{exec};
+    remove_complex<value_type> threshold{};
+    exec->run(isai::make_threshold_select(weighted, rank, select_tmp,
+                                          select_tmp2, threshold));
+    auto result = share(Csr::create(exec, inverse->get_size()));
+    exec->run(isai::make_threshold_filter(
+        weighted, threshold, matrix::make_builder_unique_ptr(result).get(),
+        static_cast<matrix::Coo<value_type, index_type>*>(nullptr), true));
+    return result;
+}
+
+
 template <isai_type IsaiType, typename ValueType, typename IndexType>
 typename Isai<IsaiType, ValueType, IndexType>::parameters_type
 Isai<IsaiType, ValueType, IndexType>::parse(
@@ -132,13 +181,18 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     using Gmres = solver::Gmres<ValueType>;
     using Bj = preconditioner::Jacobi<ValueType, IndexType>;
     GKO_ASSERT_IS_SQUARE_MATRIX(input);
+    auto is_spd = IsaiType == isai_type::spd;
+    if (!is_spd && filter_budget != 0.0) {
+        GKO_NOT_SUPPORTED(this);
+    }
     auto exec = this->get_executor();
     auto is_lower = IsaiType == isai_type::lower;
     auto is_general = IsaiType == isai_type::general;
-    auto is_spd = IsaiType == isai_type::spd;
     auto to_invert = convert_to_with_sorting<Csr>(exec, input, skip_sorting);
     auto num_rows = to_invert->get_size()[0];
     std::shared_ptr<Csr> inverted;
+    // nnz(tril(A)), the reference for filter_budget
+    size_type lower_nnz{};
     if (!is_spd) {
         inverted = extend_sparsity(exec, to_invert, power);
     } else {
@@ -163,6 +217,7 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
                                           inverted_base->get_device_view(),
                                           false));
 
+        lower_nnz = inverted_base->get_num_stored_elements();
         inverted = power == 1
                        ? std::move(inverted_base)
                        : extend_sparsity<Csr>(exec, inverted_base, power);
@@ -172,6 +227,15 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
         exec->run(isai::make_generate_spd_inverse(
             to_invert->get_const_device_view(), inverted->get_device_view(),
             /* workspace_bytes */ size_type{}));
+        const auto keep = static_cast<size_type>(
+            std::ceil(filter_budget * static_cast<double>(lower_nnz)));
+        if (filter_budget > 0.0 && keep < inverted->get_num_stored_elements()) {
+            inverted =
+                filter_spd_pattern(exec, to_invert.get(), inverted.get(), keep);
+            exec->run(isai::make_generate_spd_inverse(
+                to_invert->get_const_device_view(), inverted->get_device_view(),
+                size_type{}));
+        }
     } else {
         // This stores the beginning of the RHS for the sparse block associated
         // with each row of inverted_l
