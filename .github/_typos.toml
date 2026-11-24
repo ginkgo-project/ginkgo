@@ -21,3 +21,4 @@ set_complex_subpsace = "set_complex_subpsace" # mentioned in CHANGELOG.md
 HSA_HEADER = "HSA_HEADER"
 conj_operaton = "conj_operaton" # mentioned in CHANGELOG.md
 pmix_iof_write_output = "pmix_iof_write_output" # PMIx function, iof = I/O forwarding
+cudaDevAttrMaxSharedMemoryPerBlockOptin = "cudaDevAttrMaxSharedMemoryPerBlockOptin" # CUDA device attribute
