@@ -187,6 +187,18 @@ public:
         remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
             excess_solver_reduction,
             static_cast<remove_complex<value_type>>(1e-6));
+
+        /**
+         * @brief Entry budget of the sparsity pattern, relative to
+         * nnz(tril(A)).
+         *
+         * If positive, only the ceil(filter_budget * nnz(tril(A))) entries of
+         * the power-`sparsity_power` pattern with the largest
+         * |L(i, j)| * sqrt(|A(j, j)|) are kept (always the diagonal), and the
+         * inverse is computed again on them. 0 disables the filter. Only
+         * supported for spd ISAI.
+         */
+        double GKO_FACTORY_PARAMETER_SCALAR(filter_budget, 0.0);
     };
 
     GKO_ENABLE_LIN_OP_FACTORY(Isai, parameters, Factory);
@@ -234,7 +246,8 @@ protected:
         const auto excess_limit = parameters_.excess_limit;
         generate_inverse(system_matrix, skip_sorting, power, excess_limit,
                          static_cast<remove_complex<value_type>>(
-                             parameters_.excess_solver_reduction));
+                             parameters_.excess_solver_reduction),
+                         parameters_.filter_budget);
         if (IsaiType == isai_type::spd) {
             auto inv = share(as<Csr>(approximate_inverse_));
             auto inv_transp = share(inv->conj_transpose());
@@ -267,10 +280,13 @@ private:
      *
      * @param skip_sorting  dictates if the sorting of the input matrix should
      *                      be skipped.
+     *
+     * @param filter_budget  see parameters_type::filter_budget
      */
     void generate_inverse(std::shared_ptr<const LinOp> to_invert,
                           bool skip_sorting, int power, index_type excess_limit,
-                          remove_complex<value_type> excess_solver_reduction);
+                          remove_complex<value_type> excess_solver_reduction,
+                          double filter_budget);
 
     std::shared_ptr<LinOp> approximate_inverse_;
 };

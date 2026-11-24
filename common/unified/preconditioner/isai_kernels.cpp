@@ -139,6 +139,26 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_ROWWISE_KERNEL);
 
 
+template <typename ValueType, typename IndexType>
+void compute_filter_weights(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType> inverse,
+    const ValueType* diag, ValueType* weights)
+{
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto nz, auto values, auto cols, auto diag,
+                      auto weights) {
+            weights[nz] = abs(values[nz]) * sqrt(abs(diag[cols[nz]]));
+        },
+        inverse.num_stored_elements, inverse.values, inverse.col_idxs, diag,
+        weights);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_ISAI_COMPUTE_FILTER_WEIGHTS_KERNEL);
+
+
 }  // namespace isai
 }  // namespace GKO_DEVICE_NAMESPACE
 }  // namespace kernels

@@ -1832,6 +1832,28 @@ TYPED_TEST(Isai, GenerateSpdInverseOfEmptyMatrix)
 }
 
 
+TYPED_TEST(Isai, ComputeFilterWeightsScalesByColumnDiagonal)
+{
+    using Csr = typename TestFixture::Csr;
+    using Dense = typename TestFixture::Dense;
+    using value_type = typename TestFixture::value_type;
+    auto l = Csr::create(this->exec);
+    gko::initialize<Dense>({{2.0, 0.0, 0.0}, {1.0, 3.0, 0.0}, {-4.0, 5.0, 6.0}},
+                           this->exec)
+        ->convert_to(l);
+    const gko::array<value_type> diag{this->exec, {4.0, 9.0, 16.0}};
+    gko::array<value_type> weights{this->exec, 6};
+
+    gko::kernels::reference::isai::compute_filter_weights(
+        this->exec, l->get_const_device_view(), diag.get_const_data(),
+        weights.get_data());
+
+    const gko::array<value_type> expected{this->exec,
+                                          {4.0, 2.0, 9.0, 8.0, 15.0, 24.0}};
+    GKO_ASSERT_ARRAY_EQ(weights, expected);
+}
+
+
 TYPED_TEST(Isai, SpdIsaiIgnoresExcessSolverForLongRows)
 {
     using Csr = typename TestFixture::Csr;

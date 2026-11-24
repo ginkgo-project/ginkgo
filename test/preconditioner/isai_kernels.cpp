@@ -12,6 +12,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
@@ -849,6 +850,33 @@ TEST_F(Isai, GenerateSpdInverseFallsBackToIdentityRowInLongRows)
                 args...);
         },
         1);
+}
+
+
+TEST_F(Isai, ComputeFilterWeightsIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 8);
+    auto l = lower_pattern(a.get());
+    gko::kernels::reference::isai::generate_spd_inverse(
+        ref, a->get_const_device_view(), l->get_device_view(), 0);
+    const auto diag = a->extract_diagonal();
+    const auto nnz = l->get_num_stored_elements();
+    const gko::array<value_type> diag_values{
+        ref, diag->get_const_values(),
+        diag->get_const_values() + a->get_size()[0]};
+    auto d_l = gko::clone(exec, l);
+    const gko::array<value_type> d_diag_values{exec, diag_values};
+    gko::array<value_type> weights{ref, nnz};
+    gko::array<value_type> d_weights{exec, nnz};
+
+    gko::kernels::reference::isai::compute_filter_weights(
+        ref, l->get_const_device_view(), diag_values.get_const_data(),
+        weights.get_data());
+    gko::kernels::GKO_DEVICE_NAMESPACE::isai::compute_filter_weights(
+        exec, d_l->get_const_device_view(), d_diag_values.get_const_data(),
+        d_weights.get_data());
+
+    GKO_ASSERT_ARRAY_NEAR(d_weights, weights, r<value_type>::value);
 }
 
 

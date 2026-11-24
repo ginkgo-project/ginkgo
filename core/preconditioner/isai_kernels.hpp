@@ -66,6 +66,12 @@ namespace kernels {
         matrix::view::csr<ValueType, IndexType> inverse,                \
         size_type workspace_bytes)
 
+#define GKO_DECLARE_ISAI_COMPUTE_FILTER_WEIGHTS_KERNEL(ValueType, IndexType) \
+    void compute_filter_weights(                                             \
+        std::shared_ptr<const DefaultExecutor> exec,                         \
+        matrix::view::csr<const ValueType, const IndexType> inverse,         \
+        const ValueType* diag, ValueType* weights)
+
 #define GKO_DECLARE_ALL_AS_TEMPLATES                                        \
     constexpr int row_size_limit = 32;                                      \
     template <typename ValueType, typename IndexType>                       \
@@ -79,7 +85,10 @@ namespace kernels {
     template <typename ValueType, typename IndexType>                       \
     GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_KERNEL(ValueType, IndexType);     \
     template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_ROWWISE_KERNEL(ValueType, IndexType)
+    GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_ROWWISE_KERNEL(ValueType,         \
+                                                         IndexType);        \
+    template <typename ValueType, typename IndexType>                       \
+    GKO_DECLARE_ISAI_COMPUTE_FILTER_WEIGHTS_KERNEL(ValueType, IndexType)
 
 
 GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(isai, GKO_DECLARE_ALL_AS_TEMPLATES);

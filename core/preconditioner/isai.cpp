@@ -123,7 +123,8 @@ Isai<IsaiType, ValueType, IndexType>::parse(
 template <isai_type IsaiType, typename ValueType, typename IndexType>
 void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     std::shared_ptr<const LinOp> input, bool skip_sorting, int power,
-    IndexType excess_limit, remove_complex<ValueType> excess_solver_reduction)
+    IndexType excess_limit, remove_complex<ValueType> excess_solver_reduction,
+    double filter_budget)
 {
     using MultiVector = matrix::MultiVector<ValueType>;
     using LowerTrs = solver::LowerTrs<ValueType, IndexType>;
