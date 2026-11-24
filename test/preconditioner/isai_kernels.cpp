@@ -901,3 +901,50 @@ TEST_F(Isai, SpdIsaiIsEquivalentToRef)
                             1e3 * r<value_type>::value);
     }
 }
+
+
+TEST_F(Isai, SpdIsaiFilteredIsEquivalentToRef)
+{
+    using SpdIsai = gko::preconditioner::SpdIsai<value_type, index_type>;
+    struct config {
+        int power;
+        gko::size_type bandwidth;
+        double budget;
+    };
+    // bandwidth 40 at power 2 gives rows above 128 entries (T2 on CUDA/HIP)
+    for (auto c : {config{2, 8, 1.0}, config{2, 8, 1.5}, config{2, 40, 1.0},
+                   config{1, 80, 0.5}}) {
+        SCOPED_TRACE(c.power);
+        SCOPED_TRACE(c.bandwidth);
+        SCOPED_TRACE(c.budget);
+        auto a = gko::share(generate_hpd<value_type>(300, c.bandwidth));
+        auto d_a = gko::share(gko::clone(exec, a));
+        auto unfiltered =
+            SpdIsai::build().with_sparsity_power(c.power).on(ref)->generate(a);
+
+        auto isai = SpdIsai::build()
+                        .with_sparsity_power(c.power)
+                        .with_filter_budget(c.budget)
+                        .on(ref)
+                        ->generate(a);
+        auto d_isai = SpdIsai::build()
+                          .with_sparsity_power(c.power)
+                          .with_filter_budget(c.budget)
+                          .on(exec)
+                          ->generate(d_a);
+
+        const auto ops = isai->get_approximate_inverse()->get_operators();
+        const auto d_ops = d_isai->get_approximate_inverse()->get_operators();
+        ASSERT_EQ(d_ops.size(), 2);
+        ASSERT_LT(gko::as<Csr>(ops[1])->get_num_stored_elements(),
+                  gko::as<Csr>(
+                      unfiltered->get_approximate_inverse()->get_operators()[1])
+                      ->get_num_stored_elements());
+        GKO_ASSERT_MTX_EQ_SPARSITY(gko::as<Csr>(d_ops[1]),
+                                   gko::as<Csr>(ops[1]));
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[1]), gko::as<Csr>(ops[1]),
+                            1e3 * r<value_type>::value);
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[0]), gko::as<Csr>(ops[0]),
+                            1e3 * r<value_type>::value);
+    }
+}
