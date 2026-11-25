@@ -940,7 +940,7 @@ public:
      * Scales the matrix with a scalar.
      *
      * @param alpha  The entire matrix is scaled by alpha. alpha has to be a 1x1
-     *               MultiVector matrix.
+     *               MultiVector.
      */
     void scale(ptr_param<const AbstractMultiVector> alpha)
     {
@@ -953,7 +953,7 @@ public:
      * Scales the matrix with the inverse of a scalar.
      *
      * @param alpha  The entire matrix is scaled by 1 / alpha. alpha has to be a
-     *               1x1 MultiVector matrix.
+     *               1x1 MultiVector.
      */
     void inv_scale(ptr_param<const AbstractMultiVector> alpha)
     {
@@ -1181,18 +1181,18 @@ protected:
     void make_srow(index_type max_nnz_per_row);
 
     /**
-     * @copydoc scale(const LinOp *)
+     * @copydoc scale(ptr_param<const AbstractMultiVector>)
      *
      * @note  Other implementations of Csr should override this function
-     *        instead of scale(const LinOp *alpha).
+     *        instead of scale(ptr_param<const AbstractMultiVector> alpha).
      */
     virtual void scale_impl(const AbstractMultiVector* alpha);
 
     /**
-     * @copydoc inv_scale(const LinOp *)
+     * @copydoc inv_scale(ptr_param<const AbstractMultiVector>)
      *
      * @note  Other implementations of Csr should override this function
-     *        instead of inv_scale(const LinOp *alpha).
+     *        instead of inv_scale(ptr_param<const AbstractMultiVector> alpha).
      */
     virtual void inv_scale_impl(const AbstractMultiVector* alpha);
 
