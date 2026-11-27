@@ -13,6 +13,7 @@
 #include <ginkgo/core/base/range.hpp>
 
 #include "core/base/dispatch_helper.hpp"
+#include "core/base/vector_collection.hpp"
 #include "core/config/solver_config.hpp"
 #include "core/solver/pipe_cg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
@@ -91,46 +92,19 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             auto exec = this->get_executor();
             this->setup_workspace();
 
-            // we combine the two vectors r and w, formerly created with
-            // GKO_SOLVER_VECTOR(r, converted_b);
-            // GKO_SOLVER_VECTOR(w, converted_b);
-            // into rw that we later slice for efficient dot product computation
-            auto local_original_size =
-                converted_b->template get_const_local_device_view<ValueType>()
-                    .size;
-            auto global_original_size = converted_b->get_size();
-            dim<2> local_conjoined_size = {local_original_size[0],
-                                           local_original_size[1] * 2};
-            dim<2> global_conjoined_size = {global_original_size[0],
-                                            local_original_size[1] * 2};
+            const auto num_rhs = converted_b->get_size()[1];
 
-            AbstractMultiVector* rw = this->create_workspace_op_with_type_of(
-                GKO_SOLVER_TRAITS::rw, converted_b, global_conjoined_size,
-                local_conjoined_size);
-            auto r_unique = rw->create_subview(
-                local_span{0, local_original_size[0]},
-                local_span{0, local_original_size[1]}, global_original_size);
-            auto* r = r_unique.get();
-            auto w_unique = rw->create_subview(
-                local_span{0, local_original_size[0]},
-                local_span{local_original_size[1],
-                           local_original_size[1] + local_original_size[1]},
-                global_original_size);
-            auto* w = w_unique.get();
+            // rw holds the two vectors r and w
+            auto rw = VectorCollection<ValueType>::create_with_config_of(
+                converted_b, 2);
+            auto r = rw->at(0);
+            auto w = rw->at(1);
 
-            // z now consists of two identical repeating parts: z1 and z2,
-            // again, for the same reason
-            GKO_SOLVER_VECTOR(z, rw);
-            auto z1_unique = z->create_subview(
-                local_span{0, local_original_size[0]},
-                local_span{0, local_original_size[1]}, global_original_size);
-            auto* z1 = z1_unique.get();
-            auto z2_unique = z->create_subview(
-                local_span{0, local_original_size[0]},
-                local_span{local_original_size[1],
-                           local_original_size[1] + local_original_size[1]},
-                global_original_size);
-            auto* z2 = z2_unique.get();
+            // z consists of two identical vectors z1 and z2
+            auto z = VectorCollection<ValueType>::create_with_config_of(
+                converted_b, 2);
+            auto z1 = z->at(0);
+            auto z2 = z->at(1);
 
             GKO_SOLVER_VECTOR(p, converted_b);
             GKO_SOLVER_VECTOR(m, converted_b);
@@ -139,17 +113,14 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             GKO_SOLVER_VECTOR(f, converted_b);
             GKO_SOLVER_VECTOR(g, converted_b);
 
-            // rho and delta become combined as well
-            GKO_SOLVER_SCALAR(rhodelta, rw);
-            auto rho_unique = rhodelta->create_subview(
-                local_span{0, 1}, local_span{0, local_original_size[1]},
-                dim<2>{1, global_original_size[1]});
+            // rho and delta are stored next to each other
+            auto rhodelta = this->template create_workspace_scalar<ValueType>(
+                GKO_SOLVER_TRAITS::rhodelta, 2 * num_rhs);
+            auto rho_unique = rhodelta->create_subview(local_span{0, 1},
+                                                       local_span{0, num_rhs});
             auto* rho = rho_unique.get();
             auto delta_unique = rhodelta->create_subview(
-                local_span{0, 1},
-                local_span{local_original_size[1],
-                           local_original_size[1] + local_original_size[1]},
-                dim<2>{1, global_original_size[1]});
+                local_span{0, 1}, local_span{num_rhs, 2 * num_rhs});
             auto* delta = delta_unique.get();
 
             GKO_SOLVER_SCALAR(beta, converted_b);
@@ -158,10 +129,9 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             GKO_SOLVER_ONE_MINUS_ONE();
 
 
-            // needs to match the size of the combined rhodelta
             auto& stop_status =
                 this->template create_workspace_array<stopping_status>(
-                    GKO_SOLVER_TRAITS::stop, global_original_size[1]);
+                    GKO_SOLVER_TRAITS::stop, num_rhs);
             auto& reduction_tmp = this->template create_workspace_array<char>(
                 GKO_SOLVER_TRAITS::tmp);
 
@@ -184,10 +154,10 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             this->get_preconditioner()->apply(w, m);
             // n = A * m
             this->get_system_matrix()->apply(m, n);
-            // merged dot products
             // rho = dot(r, z1)
             // delta = dot(w, z2)
-            rw->compute_conj_dot(z, rhodelta, reduction_tmp);
+            r->compute_conj_dot(z1, rho, reduction_tmp);
+            w->compute_conj_dot(z2, delta, reduction_tmp);
 
             // check for an early termination
             auto stop_criterion = this->get_stop_criterion_factory()->generate(
@@ -258,10 +228,10 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                 this->get_system_matrix()->apply(m, n);
                 // prev_rho = rho
                 prev_rho->copy_from(rho);
-                // merged dot products
                 // rho = dot(r, z1)
                 // delta = dot(w, z2)
-                rw->compute_conj_dot(z, rhodelta, reduction_tmp);
+                r->compute_conj_dot(z1, rho, reduction_tmp);
+                w->compute_conj_dot(z2, delta, reduction_tmp);
                 // check
                 ++iter;
                 bool all_stopped =
