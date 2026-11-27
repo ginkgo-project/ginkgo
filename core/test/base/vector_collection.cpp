@@ -160,3 +160,129 @@ TEST_F(VectorCollection, CanGetDeviceViewConst)
         }
     }
 }
+
+
+TEST_F(VectorCollection, CanConvertTo)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto result =
+        gko::VectorCollection<value_type>::create_with_config_of(mtx, 1);
+
+    collection->convert_to(result);
+
+    ASSERT_EQ(result->get_executor(), exec);
+    ASSERT_EQ(result->get_size(), 3);
+    ASSERT_EQ(result->get_element_size(), gko::dim<2>(2, 2));
+    for (gko::size_type i = 0; i < 3; ++i) {
+        ASSERT_NE(result->at(i), collection->at(i));
+        assert_equal(result->at(i), vectors[i].get());
+    }
+    auto view = result->get_device_view();
+    ASSERT_EQ(view.size, 3);
+    ASSERT_EQ(view.element_size, gko::dim<2>(2, 2));
+    EXPECT_EQ(view(0, 0, 0), 1.0);
+    EXPECT_EQ(view(1, 0, 1), 6.0);
+    EXPECT_EQ(view(2, 1, 1), 12.0);
+}
+
+
+TEST_F(VectorCollection, ConvertToCreatesIndependentCopy)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto result =
+        gko::VectorCollection<value_type>::create_with_config_of(mtx, 0);
+
+    collection->convert_to(result);
+    collection->get_device_view()(1, 0, 0) = -1.0;
+    result->get_device_view()(2, 1, 1) = -2.0;
+
+    EXPECT_EQ(dynamic_cast<Vec*>(result->at(1))->at(0, 0), 5.0);
+    EXPECT_EQ(dynamic_cast<Vec*>(collection->at(2))->at(1, 1), 12.0);
+    EXPECT_EQ(dynamic_cast<Vec*>(result->at(2))->at(1, 1), -2.0);
+}
+
+
+TEST_F(VectorCollection, CanConvertToEmpty)
+{
+    auto collection = create_collection(vectors.end(), vectors.end());
+    auto result = create_collection(vectors.begin(), vectors.end());
+
+    collection->convert_to(result);
+
+    ASSERT_EQ(result->get_size(), 0);
+    ASSERT_EQ(result->get_element_size(), gko::dim<2>{});
+    ASSERT_EQ(result->get_device_view().size, 0);
+}
+
+
+TEST_F(VectorCollection, CanConvertToFromEmpty)
+{
+    auto collection = create_collection(vectors.end(), vectors.end());
+    auto result = create_collection(vectors.begin(), vectors.end());
+
+    collection->convert_to(result);
+
+    ASSERT_EQ(result->get_size(), 0);
+    ASSERT_EQ(result->get_element_size(), gko::dim<2>{});
+    ASSERT_EQ(result->get_device_view().size, 0);
+}
+
+
+TEST_F(VectorCollection, CanMoveTo)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    std::vector<gko::AbstractMultiVector*> elements;
+    for (gko::size_type i = 0; i < 3; ++i) {
+        elements.push_back(collection->at(i));
+    }
+    auto result =
+        gko::VectorCollection<value_type>::create_with_config_of(mtx, 1);
+
+    collection->move_to(result);
+
+    ASSERT_EQ(result->get_size(), 3);
+    ASSERT_EQ(result->get_element_size(), gko::dim<2>(2, 2));
+    for (gko::size_type i = 0; i < 3; ++i) {
+        ASSERT_EQ(result->at(i), elements[i]);
+        assert_equal(result->at(i), vectors[i].get());
+    }
+    auto view = result->get_device_view();
+    ASSERT_EQ(view.size, 3);
+    EXPECT_EQ(view(0, 0, 0), 1.0);
+    EXPECT_EQ(view(1, 0, 1), 6.0);
+    EXPECT_EQ(view(2, 1, 1), 12.0);
+    ASSERT_EQ(collection->get_size(), 0);
+    ASSERT_EQ(collection->get_element_size(), gko::dim<2>{});
+    ASSERT_EQ(collection->get_device_view().size, 0);
+}
+
+
+TEST_F(VectorCollection, CanCopyFromViaConvertTo)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto result =
+        gko::VectorCollection<value_type>::create_with_config_of(mtx, 0);
+
+    result->copy_from(collection);
+
+    ASSERT_EQ(result->get_size(), 3);
+    for (gko::size_type i = 0; i < 3; ++i) {
+        assert_equal(result->at(i), vectors[i].get());
+    }
+}
+
+
+TEST_F(VectorCollection, CanMoveFromViaMoveTo)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto result =
+        gko::VectorCollection<value_type>::create_with_config_of(mtx, 0);
+
+    result->move_from(collection);
+
+    ASSERT_EQ(result->get_size(), 3);
+    for (gko::size_type i = 0; i < 3; ++i) {
+        assert_equal(result->at(i), vectors[i].get());
+    }
+    ASSERT_EQ(collection->get_size(), 0);
+}
