@@ -9,6 +9,9 @@
 #include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
 
+#include "allocator.hpp"
+#include "index_range.hpp"
+
 
 namespace gko {
 namespace matrix::view {
@@ -19,12 +22,17 @@ struct vector_collection {
     size_type size;
     dim<2> element_size;
     size_type stride;
-    ValueType* values;
+    ValueType* const* values;
+
+    constexpr vector_collection(size_type size, dim<2> element_size,
+                                size_type stride, ValueType* const* values)
+        : size{size}, element_size{element_size}, stride{stride}, values{values}
+    {}
 
     constexpr auto at(size_type index) const -> dense<ValueType>
     {
-        return {element_size, stride,
-                values + index * stride * element_size[0]};
+        GKO_ASSERT(index < size);
+        return {element_size, stride, values[index]};
     }
 
     constexpr auto operator()(size_type index, size_type row,
@@ -39,125 +47,81 @@ struct vector_collection {
 }  // namespace matrix::view
 
 
+template <typename ValueType>
 class VectorCollection : public PolymorphicObject {
 public:
-    template <typename ValueType>
     using device_view = matrix::view::vector_collection<ValueType>;
+    using const_device_view = matrix::view::vector_collection<const ValueType>;
 
-
-    static auto create_with_type_of(
+    static auto create_with_config_of(
         ptr_param<const AbstractMultiVector> blueprint,
-        std::shared_ptr<const Executor> exec, size_type collection_size,
-        dim<2> size, dim<2> local_size) -> std::unique_ptr<VectorCollection>
+        size_type collection_size) -> std::unique_ptr<VectorCollection>
     {
         return std::unique_ptr<VectorCollection>(
-            new VectorCollection(blueprint.get(), std::move(exec),
-                                 collection_size, size, local_size));
+            new VectorCollection(blueprint, collection_size));
     }
 
-    static auto create(ptr_param<const AbstractMultiVector> vectors)
-        -> std::unique_ptr<VectorCollection>
+    auto at(size_type index) -> AbstractMultiVector*
     {
-        std::vector<std::shared_ptr<const AbstractMultiVector>> vector_ptrs;
-        for (size_type i = 0; i < vectors->get_size()[1]; ++i) {
-            vector_ptrs.push_back(vectors->create_subview(
-                local_span(0, vectors->get_local_size()[0]), local_span(i)));
-        }
-        return create(vector_ptrs.begin(), vector_ptrs.end());
+        return vectors_.at(index).get();
     }
 
-    template <typename VectorIterator>
-    static auto create(VectorIterator begin, VectorIterator end)
-        -> std::unique_ptr<VectorCollection>
+    auto at(size_type index) const -> const AbstractMultiVector*
     {
-        return std::unique_ptr<VectorCollection>(
-            new VectorCollection(begin, end));
-    }
-
-    auto at(size_type index) -> std::unique_ptr<AbstractMultiVector>
-    {
-        return compact_vectors_->create_subview(
-            local_span(index * element_local_size_[0],
-                       (index + 1) * element_local_size_[0]),
-            local_span(0, element_local_size_[1]));
-    }
-
-    auto at(size_type index) const -> std::unique_ptr<const AbstractMultiVector>
-    {
-        return compact_vectors_->create_subview(
-            local_span(index * element_local_size_[0],
-                       (index + 1) * element_local_size_[0]),
-            local_span(0, element_local_size_[1]));
+        return vectors_.at(index).get();
     }
 
     auto get_size() const -> size_type { return size_; }
 
-    auto get_element_size() const -> dim<2> { return element_local_size_; }
+    auto get_element_size() const -> dim<2> { return element_size_; }
 
-    template <typename ValueType>
-    device_view<ValueType> get_device_view()
+    device_view get_device_view()
     {
-        auto compact =
-            compact_vectors_->template get_local_device_view<ValueType>();
-        return {size_, element_size_, compact.stride, compact.values};
+        auto stride = size_ > 0
+                          ? vectors_.front()
+                                ->template get_local_device_view<ValueType>()
+                                .stride
+                          : 0;
+        return {size_, element_size_, stride, vectors_ptrs_.get_data()};
     }
 
-    template <typename ValueType>
-    device_view<const ValueType> get_device_view() const
+    const_device_view get_device_view() const
     {
-        auto compact =
-            compact_vectors_->template get_local_device_view<ValueType>();
-        return {size_, element_size_, compact.stride, compact.values};
+        auto stride = size_ > 0
+                          ? vectors_.front()
+                                ->template get_local_device_view<ValueType>()
+                                .stride
+                          : 0;
+        return {size_, element_size_, stride, vectors_ptrs_.get_const_data()};
     }
 
 private:
     VectorCollection(ptr_param<const AbstractMultiVector> blueprint,
-                     std::shared_ptr<const Executor> exec,
-                     size_type collection_size, dim<2> size, dim<2> local_size)
-        : PolymorphicObject(exec),
+                     size_type collection_size)
+        : PolymorphicObject(blueprint->get_executor()),
           size_{collection_size},
-          element_size_{size},
-          element_local_size_{local_size}
+          element_size_{blueprint->get_size()},
+          vectors_(this->get_executor()->get_master())
     {
-        compact_vectors_ = AbstractMultiVector::create_with_type_of(
-            blueprint, exec, {size[0] * collection_size, size[1]},
-            {local_size[0] * collection_size, local_size[1]});
-    }
-
-    template <typename Iterator>
-    static auto safe_access(Iterator begin, Iterator end)
-    {
-        if (begin == end) {
-            GKO_INVALID_STATE(
-                "VectorCollection cannot be created from empty "
-                "range");
+        vector<ValueType*> vectors_ptrs_host(
+            this->get_executor()->get_master());
+        for (auto _ : irange(static_cast<int64_t>(collection_size))) {
+            vectors_.emplace_back(
+                AbstractMultiVector::create_with_config_of(blueprint));
+            vectors_ptrs_host.push_back(
+                vectors_.back()
+                    ->template get_local_device_view<ValueType>()
+                    .values);
         }
-        return *begin;
-    }
-
-    template <typename Iterator>
-    VectorCollection(Iterator begin, Iterator end)
-        : VectorCollection(
-              safe_access(begin, end), safe_access(begin, end)->get_executor(),
-              std::distance(begin, end), safe_access(begin, end)->get_size(),
-              safe_access(begin, end)->get_local_size())
-    {
-        for (auto it = begin; it != end; ++it) {
-            if (typeid(**it) != typeid(*safe_access(begin, end)) ||
-                (*it)->get_size() != element_size_ ||
-                (*it)->get_local_size() != element_local_size_) {
-                GKO_INVALID_STATE(
-                    "VectorCollection cannot be created from vectors with "
-                    "different types or sizes");
-            }
-            this->at(std::distance(begin, it))->copy_from(*it);
-        }
+        vectors_ptrs_ =
+            array<ValueType*>(this->get_executor(), vectors_ptrs_host.begin(),
+                              vectors_ptrs_host.end());
     }
 
     size_type size_;
     dim<2> element_size_;
-    dim<2> element_local_size_;
-    std::unique_ptr<AbstractMultiVector> compact_vectors_;
+    vector<std::unique_ptr<AbstractMultiVector>> vectors_;
+    array<ValueType*> vectors_ptrs_;
 };
 
 
