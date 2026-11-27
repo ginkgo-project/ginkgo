@@ -1,0 +1,36 @@
+core/test/base/vector_collection.cpp
+  s_76af04486347ef::t_a022dd0bcea14c 174,176,178-179,186,202,215,222,224,230,232,234-235,241,244,255-259,269-275,287
+  s_76af04486347ef::t_5ba4945cc43290 171-173
+  s_76af04486347ef::t_d3dcc1c1cf154a 175
+  s_76af04486347ef::t_d5e4aeb67a773c 177
+  s_76af04486347ef::t_1d378b6bd52637 180-185
+  s_76af04486347ef::t_50cc95ecb90dfe 187-189,199-201
+  s_76af04486347ef::t_68672bb8d2727b 203-205,212-214
+  s_76af04486347ef::t_7ba00afe3d036f 216-221
+  s_76af04486347ef::t_7dc051e98c2ba2 223
+  s_76af04486347ef::t_547c82cb2a80f0 225-229
+  s_76af04486347ef::t_4e12bb2f998cff 231
+  s_76af04486347ef::t_85304765d772d3 233
+  s_76af04486347ef::t_a62734ad8a9f6e 236-240
+  s_76af04486347ef::t_0b4f19b72280c0 242-243
+  s_76af04486347ef::t_e0b9c0e73abc7a 245-247,252-254
+  s_76af04486347ef::t_a44701bf51cbe8 260-262,266-268
+  s_76af04486347ef::t_2aca148951f84d 276-278,284-286
+  s_76af04486347ef::t_f7b8ef577f55f9 288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "93d4340147cb4b9c637c9ce8641d34b327455495",
+  "prompts": {},
+  "sessions": {
+    "s_76af04486347ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47cbffa7-31e3-4635-9180-680522754eef",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
