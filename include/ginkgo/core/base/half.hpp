@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -468,55 +468,28 @@ private:
         }
     }
 
-    static constexpr std::uint32_t half2float(std::uint16_t data_) noexcept
+    static std::uint32_t half2float(std::uint16_t data_) noexcept
     {
         using conv = detail::precision_converter<half, float>;
-        if (f16_traits::is_inf(data_)) {
-            return conv::shift_sign(data_) | f32_traits::exponent_mask;
-        } else if (f16_traits::is_nan(data_)) {
-            return conv::shift_sign(data_) | f32_traits::exponent_mask |
-                   f32_traits::significand_mask;
-        } else if (f16_traits::is_denom(data_)) {
-            if (!(data_ & f16_traits::significand_mask)) {
-                return conv::shift_sign(data_);
-            }
+        using bits_type = f32_traits::bits_type;
+        const std::uint16_t exponent = data_ & f16_traits::exponent_mask;
+        const std::uint16_t significand = data_ & f16_traits::significand_mask;
+        const bits_type sign = conv::shift_sign(data_);
 
-            int leading_zeros{};
-
-// Counts leading zeros in the significand to determine the
-// normalization shift
-#if defined(_MSC_VER)
-            unsigned long index{};
-            _BitScanReverse(&index, static_cast<std::uint32_t>(
-                                        f16_traits::significand_mask & data_));
-
-            leading_zeros = f16_traits::significand_bits - index - 1;
-#else
-            leading_zeros = __builtin_clz(static_cast<std::uint32_t>(
-                                f16_traits::significand_mask & data_)) -
-                            f16_traits::exponent_bits - f16_traits::sign_bits -
-                            CHAR_BIT * (sizeof(conv::result_bits) -
-                                        sizeof(conv::source_bits));
-#endif
-
-            // Computes the new exponent, 0xxxxxxxx000...00
-            auto new_exponent =
-                ((conv::bias_change >> f32_traits::significand_bits) -
-                 leading_zeros)
-                << f32_traits::significand_bits;
-
-            // Shifts the original significand to normalize it, remove the
-            // implicit '1', and align it in the new 23-bit field
-            auto new_significand =
-                (static_cast<f32_traits::bits_type>(data_)
-                 << (conv::significand_offset + leading_zeros + 1)) &
-                f32_traits::significand_mask;
-
-            return conv::shift_sign(data_) | new_exponent | new_significand;
-        } else {
-            return conv::shift_sign(data_) | conv::shift_exponent(data_) |
-                   conv::shift_significand(data_);
+        if (exponent != 0 && exponent != f16_traits::exponent_mask) {
+            return sign | ((static_cast<bits_type>(exponent | significand)
+                            << conv::significand_offset) +
+                           conv::bias_change);
         }
+        if (exponent == f16_traits::exponent_mask) {
+            return sign | f32_traits::exponent_mask |
+                   (significand != 0 ? f32_traits::significand_mask : 0);
+        }
+        // denormals are significand * 2^-24, which is a normal float
+        const float denorm_value = static_cast<float>(significand) * 0x1p-24f;
+        bits_type denorm{};
+        std::memcpy(&denorm, &denorm_value, sizeof(float));
+        return sign | denorm;
     }
 
     std::uint16_t data_;
