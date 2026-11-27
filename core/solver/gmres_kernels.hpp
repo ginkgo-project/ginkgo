@@ -26,24 +26,25 @@ namespace gmres {
         matrix::view::dense<const ValueType> residual,                      \
         matrix::view::dense<const remove_complex<ValueType>> residual_norm, \
         matrix::view::dense<ValueType> residual_norm_collection,            \
-        matrix::view::dense<ValueType> krylov_bases,                        \
+        matrix::view::vector_collection<ValueType> krylov_bases,            \
         size_type* final_iter_nums)
 
 
-#define GKO_DECLARE_GMRES_MULTI_AXPY_KERNEL(ValueType)                    \
-    void multi_axpy(std::shared_ptr<const DefaultExecutor> exec,          \
-                    matrix::view::dense<const ValueType> krylov_bases,    \
-                    matrix::view::dense<const ValueType> y,               \
-                    matrix::view::dense<ValueType> before_preconditioner, \
-                    const size_type* final_iter_nums,                     \
-                    stopping_status* stop_status)
+#define GKO_DECLARE_GMRES_MULTI_AXPY_KERNEL(ValueType)                 \
+    void multi_axpy(                                                   \
+        std::shared_ptr<const DefaultExecutor> exec,                   \
+        matrix::view::vector_collection<const ValueType> krylov_bases, \
+        matrix::view::dense<const ValueType> y,                        \
+        matrix::view::dense<ValueType> before_preconditioner,          \
+        const size_type* final_iter_nums, stopping_status* stop_status)
 
 
-#define GKO_DECLARE_GMRES_MULTI_DOT_KERNEL(ValueType)                 \
-    void multi_dot(std::shared_ptr<const DefaultExecutor> exec,       \
-                   matrix::view::dense<const ValueType> krylov_bases, \
-                   matrix::view::dense<const ValueType> next_krylov,  \
-                   matrix::view::dense<ValueType> hessenberg_col)
+#define GKO_DECLARE_GMRES_MULTI_DOT_KERNEL(ValueType)                  \
+    void multi_dot(                                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                   \
+        matrix::view::vector_collection<const ValueType> krylov_bases, \
+        matrix::view::dense<const ValueType> next_krylov,              \
+        matrix::view::dense<ValueType> hessenberg_col)
 
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                \

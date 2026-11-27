@@ -5,6 +5,7 @@
 #include "ginkgo/core/solver/gmres.hpp"
 
 #include <string>
+#include <utility>
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/dense_cache.hpp>
@@ -19,6 +20,7 @@
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/solver_config.hpp"
 #include "core/distributed/helpers.hpp"
@@ -168,11 +170,10 @@ struct help_compute_norm {
 // Orthogonalization helper functions
 template <typename ValueType>
 void orthogonalize_mgs(matrix::MultiVector<ValueType>* hessenberg_iter,
-                       AbstractMultiVector* krylov_bases,
+                       const VectorCollection<ValueType>* krylov_bases,
                        AbstractMultiVector* next_krylov,
                        array<char>& reduction_tmp, size_type restart_iter,
-                       size_type num_rows, size_type num_rhs,
-                       size_type local_num_rows)
+                       size_type num_rhs)
 {
     for (size_type i = 0; i <= restart_iter; i++) {
         // orthogonalize against krylov_bases(:, i):
@@ -182,9 +183,7 @@ void orthogonalize_mgs(matrix::MultiVector<ValueType>* hessenberg_iter,
         // i)
         auto hessenberg_entry = hessenberg_iter->create_subview(
             local_span{i, i + 1}, local_span{0, num_rhs});
-        auto krylov_basis = krylov_bases->create_subview(
-            local_span{local_num_rows * i, local_num_rows * (i + 1)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+        auto krylov_basis = krylov_bases->at(i);
         krylov_basis->compute_conj_dot(next_krylov, hessenberg_entry,
                                        reduction_tmp);
         next_krylov->sub_scaled(hessenberg_entry, krylov_basis);
@@ -221,19 +220,15 @@ void finish_reduce(matrix::MultiVector<ValueType>* hessenberg_iter,
 
 template <typename ValueType>
 void orthogonalize_cgs(matrix::MultiVector<ValueType>* hessenberg_iter,
-                       AbstractMultiVector* krylov_bases,
+                       const VectorCollection<ValueType>* krylov_bases,
                        AbstractMultiVector* next_krylov, size_type restart_iter,
-                       size_type num_rows, size_type num_rhs,
-                       size_type local_num_rows)
+                       size_type num_rhs)
 {
     auto exec = hessenberg_iter->get_executor();
     // hessenberg(0:restart_iter, restart_iter) = krylov_basis' *
     // next_krylov
-    auto krylov_basis_small = krylov_bases->create_subview(
-        local_span{0, local_num_rows * (restart_iter + 1)},
-        local_span{0, num_rhs}, dim<2>{num_rows * (restart_iter + 1), num_rhs});
     exec->run(gmres::make_multi_dot(
-        krylov_basis_small->template get_const_local_device_view<ValueType>(),
+        krylov_bases->get_const_device_view(),
         next_krylov->template get_const_local_device_view<ValueType>(),
         hessenberg_iter->get_device_view()));
     finish_reduce(hessenberg_iter, next_krylov, num_rhs, restart_iter);
@@ -242,9 +237,7 @@ void orthogonalize_cgs(matrix::MultiVector<ValueType>* hessenberg_iter,
         // i)
         auto hessenberg_entry = hessenberg_iter->create_subview(
             local_span{i, i + 1}, local_span{0, num_rhs});
-        auto krylov_col = krylov_bases->create_subview(
-            local_span{local_num_rows * i, local_num_rows * (i + 1)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+        auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
 }
@@ -252,21 +245,17 @@ void orthogonalize_cgs(matrix::MultiVector<ValueType>* hessenberg_iter,
 
 template <typename ValueType>
 void orthogonalize_cgs2(matrix::MultiVector<ValueType>* hessenberg_iter,
-                        AbstractMultiVector* krylov_bases,
+                        const VectorCollection<ValueType>* krylov_bases,
                         AbstractMultiVector* next_krylov,
                         matrix::MultiVector<ValueType>* hessenberg_aux,
                         const matrix::MultiVector<ValueType>* one_op,
-                        size_type restart_iter, size_type num_rows,
-                        size_type num_rhs, size_type local_num_rows)
+                        size_type restart_iter, size_type num_rhs)
 {
     auto exec = hessenberg_iter->get_executor();
     // hessenberg(0:restart_iter, restart_iter) = krylov_bases' *
     // next_krylov
-    auto krylov_basis_small = krylov_bases->create_subview(
-        local_span{0, local_num_rows * (restart_iter + 1)},
-        local_span{0, num_rhs}, dim<2>{num_rows * (restart_iter + 1), num_rhs});
     exec->run(gmres::make_multi_dot(
-        krylov_basis_small->template get_const_local_device_view<ValueType>(),
+        krylov_bases->get_const_device_view(),
         next_krylov->template get_const_local_device_view<ValueType>(),
         hessenberg_iter->get_device_view()));
     finish_reduce(hessenberg_iter, next_krylov, num_rhs, restart_iter);
@@ -275,16 +264,14 @@ void orthogonalize_cgs2(matrix::MultiVector<ValueType>* hessenberg_iter,
         // i)
         auto hessenberg_entry = hessenberg_iter->create_subview(
             local_span{i, i + 1}, local_span{0, num_rhs});
-        auto krylov_col = krylov_bases->create_subview(
-            local_span{local_num_rows * i, local_num_rows * (i + 1)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+        auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
     // Re-orthogonalize
     auto hessenberg_aux_iter = hessenberg_aux->create_subview(
         local_span{0, restart_iter + 2}, local_span{0, num_rhs});
     exec->run(gmres::make_multi_dot(
-        krylov_basis_small->template get_const_local_device_view<ValueType>(),
+        krylov_bases->get_const_device_view(),
         next_krylov->template get_const_local_device_view<ValueType>(),
         hessenberg_aux_iter->get_device_view()));
     finish_reduce(hessenberg_aux_iter.get(), next_krylov, num_rhs,
@@ -295,9 +282,7 @@ void orthogonalize_cgs2(matrix::MultiVector<ValueType>* hessenberg_iter,
         // i)
         auto hessenberg_entry = hessenberg_aux->create_subview(
             local_span{i, i + 1}, local_span{0, num_rhs});
-        auto krylov_col = krylov_bases->create_subview(
-            local_span{local_num_rows * i, local_num_rows * (i + 1)},
-            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+        auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
     // Add both Hessenberg columns
@@ -345,26 +330,20 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
             converted_b = this->get_consistent_rhs(
                 converted_b, workspace_traits<Gmres>::proj_rhs);
             const auto is_flexible = this->get_parameters().flexible;
-            const auto num_rows = this->get_size()[0];
-            const auto local_num_rows =
-                converted_b->template get_const_local_device_view<ValueType>()
-                    .size[0];
             const auto num_rhs = converted_b->get_size()[1];
             const auto krylov_dim = this->get_krylov_dim();
             GKO_SOLVER_VECTOR(residual, converted_b);
             GKO_SOLVER_VECTOR(preconditioned_vector, converted_b);
             // TODO: check whether it can be empty when it is flexible GMRES
-            auto krylov_bases = this->create_workspace_op_with_type_of(
-                ws::krylov_bases, converted_b,
-                dim<2>{num_rows * (krylov_dim + 1), num_rhs},
-                dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
-            AbstractMultiVector* preconditioned_krylov_bases = nullptr;
+            auto krylov_bases =
+                VectorCollection<ValueType>::create_with_config_of(
+                    converted_b, krylov_dim + 1);
+            std::unique_ptr<VectorCollection<ValueType>>
+                preconditioned_krylov_bases;
             if (is_flexible) {
                 preconditioned_krylov_bases =
-                    this->create_workspace_op_with_type_of(
-                        ws::preconditioned_krylov_bases, converted_b,
-                        dim<2>{num_rows * (krylov_dim + 1), num_rhs},
-                        dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
+                    VectorCollection<ValueType>::create_with_config_of(
+                        converted_b, krylov_dim + 1);
             }
             // The Hessenberg matrix formed by the Arnoldi process is of shape
             // (krylov_dim + 1) x (krylov_dim) for a single RHS. The (i,j)th
@@ -495,8 +474,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                 residual->template get_const_local_device_view<ValueType>(),
                 residual_norm->get_const_device_view(),
                 residual_norm_collection->get_device_view(),
-                krylov_bases->template get_local_device_view<ValueType>(),
-                final_iter_nums.get_data()));
+                krylov_bases->get_device_view(), final_iter_nums.get_data()));
             record_cycle_start(residual_norm);
 
             auto stop_criterion = this->get_stop_criterion_factory()->generate(
@@ -553,8 +531,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                         stop_status.get_const_data()));
                     // before_preconditioner = krylov_bases * y
                     exec->run(gmres::make_multi_axpy(
-                        krylov_bases
-                            ->template get_const_local_device_view<ValueType>(),
+                        krylov_bases->get_const_device_view(),
                         y->get_const_device_view(),
                         before_preconditioner
                             ->template get_local_device_view<ValueType>(),
@@ -580,30 +557,17 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                             ->template get_const_local_device_view<ValueType>(),
                         residual_norm->get_const_device_view(),
                         residual_norm_collection->get_device_view(),
-                        krylov_bases
-                            ->template get_local_device_view<ValueType>(),
+                        krylov_bases->get_device_view(),
                         final_iter_nums.get_data()));
                     restart_iter = 0;
                     record_cycle_start(residual_norm);
                 }
-                auto this_krylov = krylov_bases->create_subview(
-                    local_span{local_num_rows * restart_iter,
-                               local_num_rows * (restart_iter + 1)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-
-                auto next_krylov = krylov_bases->create_subview(
-                    local_span{local_num_rows * (restart_iter + 1),
-                               local_num_rows * (restart_iter + 2)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-                std::unique_ptr<AbstractMultiVector> preconditioned_krylov;
+                auto this_krylov = krylov_bases->at(restart_iter);
+                auto next_krylov = krylov_bases->at(restart_iter + 1);
                 auto preconditioned_krylov_vector = preconditioned_vector;
                 if (is_flexible) {
-                    preconditioned_krylov =
-                        preconditioned_krylov_bases->create_subview(
-                            local_span{local_num_rows * restart_iter,
-                                       local_num_rows * (restart_iter + 1)},
-                            local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-                    preconditioned_krylov_vector = preconditioned_krylov.get();
+                    preconditioned_krylov_vector =
+                        preconditioned_krylov_bases->at(restart_iter);
                 }
                 // preconditioned_krylov_vector = get_preconditioner() *
                 // this_krylov
@@ -628,21 +592,18 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                                                  next_krylov);
                 if (this->parameters_.ortho_method ==
                     gmres::ortho_method::mgs) {
-                    orthogonalize_mgs(hessenberg_iter.get(), krylov_bases,
-                                      next_krylov.get(), reduction_tmp,
-                                      restart_iter, num_rows, num_rhs,
-                                      local_num_rows);
+                    orthogonalize_mgs(hessenberg_iter.get(), krylov_bases.get(),
+                                      next_krylov, reduction_tmp, restart_iter,
+                                      num_rhs);
                 } else if (this->parameters_.ortho_method ==
                            gmres::ortho_method::cgs) {
-                    orthogonalize_cgs(hessenberg_iter.get(), krylov_bases,
-                                      next_krylov.get(), restart_iter, num_rows,
-                                      num_rhs, local_num_rows);
+                    orthogonalize_cgs(hessenberg_iter.get(), krylov_bases.get(),
+                                      next_krylov, restart_iter, num_rhs);
                 } else if (this->parameters_.ortho_method ==
                            gmres::ortho_method::cgs2) {
-                    orthogonalize_cgs2(hessenberg_iter.get(), krylov_bases,
-                                       next_krylov.get(), hessenberg_aux,
-                                       one_op, restart_iter, num_rows, num_rhs,
-                                       local_num_rows);
+                    orthogonalize_cgs2(
+                        hessenberg_iter.get(), krylov_bases.get(), next_krylov,
+                        hessenberg_aux, one_op, restart_iter, num_rhs);
                 }
                 // normalize next_krylov:
                 // hessenberg(restart_iter+1, restart_iter) = norm(next_krylov)
@@ -654,7 +615,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                     local_span{0, num_rhs});
                 help_compute_norm<ValueType>::
                     compute_next_krylov_norm_into_hessenberg(
-                        next_krylov.get(), hessenberg_norm_entry.get(),
+                        next_krylov, hessenberg_norm_entry.get(),
                         next_krylov_norm_tmp, reduction_tmp);
                 next_krylov->inv_scale(hessenberg_norm_entry);
                 // End of Arnoldi
@@ -704,28 +665,17 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                 final_iter_nums.get_const_data(),
                 stop_status.get_const_data()));
             if (is_flexible) {
-                auto preconditioned_krylov_bases_small =
-                    preconditioned_krylov_bases->create_subview(
-                        local_span{0, local_num_rows * (restart_iter + 1)},
-                        local_span{0, num_rhs},
-                        dim<2>{num_rows * (restart_iter + 1), num_rhs});
                 // after_preconditioner = preconditioned_krylov_bases * y
                 exec->run(gmres::make_multi_axpy(
-                    preconditioned_krylov_bases_small
-                        ->template get_const_local_device_view<ValueType>(),
+                    preconditioned_krylov_bases->get_const_device_view(),
                     y->get_const_device_view(),
                     after_preconditioner
                         ->template get_local_device_view<ValueType>(),
                     final_iter_nums.get_const_data(), stop_status.get_data()));
             } else {
-                auto krylov_bases_small = krylov_bases->create_subview(
-                    local_span{0, local_num_rows * (restart_iter + 1)},
-                    local_span{0, num_rhs},
-                    dim<2>{num_rows * (restart_iter + 1), num_rhs});
                 // before_preconditioner = krylov_bases * y
                 exec->run(gmres::make_multi_axpy(
-                    krylov_bases_small
-                        ->template get_const_local_device_view<ValueType>(),
+                    krylov_bases->get_const_device_view(),
                     y->get_const_device_view(),
                     before_preconditioner
                         ->template get_local_device_view<ValueType>(),
