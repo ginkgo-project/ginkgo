@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2025 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -134,6 +134,30 @@ TEST(FloatToBFloat16, TruncatesLargeNumberRoundToEven)
 }
 
 
+TEST(FloatToBFloat16, ConvertsDenormal)
+{
+    bfloat16 x = create_from_bits<float>("0" "00000000" "10010010000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "1001001"));
+}
+
+
+TEST(FloatToBFloat16, RoundsNegDenormalUpAboveTie)
+{
+    bfloat16 x = create_from_bits<float>("1" "00000000" "00000011000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "0000010"));
+}
+
+
+TEST(FloatToBFloat16, RoundsUpToSmallestNormal)
+{
+    bfloat16 x = create_from_bits<float>("0" "00000000" "11111111000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000001" "0000000"));
+}
+
+
 TEST(Bfloat16ToFloat, ConvertsOne)
 {
     float x = create_from_bits<bfloat16>("0" "01111111" "0000000");
@@ -195,6 +219,22 @@ TEST(Bfloat16ToFloat, ExtendsLargeNumber)
     float x = create_from_bits<bfloat16>("1" "10001110" "1001001");
 
     ASSERT_EQ(get_bits(x), get_bits("1" "10001110" "10010010000000000000000"));
+}
+
+
+TEST(Bfloat16ToFloat, ExtendsDenormal)
+{
+    float x = create_from_bits<bfloat16>("0" "00000000" "1000010");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "10000100000000000000000"));
+}
+
+
+TEST(Bfloat16ToFloat, ExtendsNegDenormal)
+{
+    float x = create_from_bits<bfloat16>("1" "00000000" "0000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "00000010000000000000000"));
 }
 
 
