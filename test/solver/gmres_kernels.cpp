@@ -5,6 +5,7 @@
 #include "core/solver/gmres_kernels.hpp"
 
 #include <random>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -17,6 +18,7 @@
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/solver/common_gmres_kernels.hpp"
 #include "core/test/utils.hpp"
 #include "test/utils/common_fixture.hpp"
@@ -25,6 +27,7 @@
 class Gmres : public CommonTestFixture {
 protected:
     using Mtx = gko::matrix::MultiVector<value_type>;
+    using VC = gko::VectorCollection<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gmres<value_type>;
     using norm_type = gko::remove_complex<value_type>;
@@ -73,8 +76,11 @@ protected:
         y = gen_mtx(gko::solver::gmres_default_krylov_dim, nrhs);
         before_preconditioner = Mtx::create_with_config_of(x);
         b = gen_mtx(m, nrhs);
-        krylov_bases =
-            gen_mtx(m * (gko::solver::gmres_default_krylov_dim + 1), nrhs);
+        krylov_bases = VC::create_with_config_of(
+            x, gko::solver::gmres_default_krylov_dim + 1);
+        for (gko::size_type i = 0; i < krylov_bases->get_size(); ++i) {
+            krylov_bases->at(i)->copy_from(gen_mtx(m, nrhs));
+        }
         hessenberg =
             gen_mtx(gko::solver::gmres_default_krylov_dim,
                     (gko::solver::gmres_default_krylov_dim + 1) * nrhs);
@@ -111,6 +117,16 @@ protected:
         d_final_iter_nums = gko::array<gko::size_type>(exec, final_iter_nums);
     }
 
+    void assert_krylov_bases_near()
+    {
+        ASSERT_EQ(d_krylov_bases->get_size(), krylov_bases->get_size());
+        for (gko::size_type i = 0; i < krylov_bases->get_size(); ++i) {
+            GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_krylov_bases->at(i)),
+                                gko::as<Mtx>(krylov_bases->at(i)),
+                                r<value_type>::value);
+        }
+    }
+
     std::default_random_engine rand_engine;
 
     std::shared_ptr<Dense> mtx;
@@ -122,7 +138,7 @@ protected:
     std::unique_ptr<Mtx> x;
     std::unique_ptr<Mtx> y;
     std::unique_ptr<Mtx> b;
-    std::unique_ptr<Mtx> krylov_bases;
+    std::unique_ptr<VC> krylov_bases;
     std::unique_ptr<Mtx> hessenberg;
     std::unique_ptr<Mtx> hessenberg_iter;
     std::unique_ptr<Mtx> residual;
@@ -137,7 +153,7 @@ protected:
     std::unique_ptr<Mtx> d_before_preconditioner;
     std::unique_ptr<Mtx> d_y;
     std::unique_ptr<Mtx> d_b;
-    std::unique_ptr<Mtx> d_krylov_bases;
+    std::unique_ptr<VC> d_krylov_bases;
     std::unique_ptr<Mtx> d_hessenberg;
     std::unique_ptr<Mtx> d_hessenberg_iter;
     std::unique_ptr<Mtx> d_residual;
@@ -190,7 +206,7 @@ TEST_F(Gmres, GmresKernelRestartIsEquivalentToRef)
     GKO_ASSERT_MTX_NEAR(d_residual_norm, residual_norm, r<value_type>::value);
     GKO_ASSERT_MTX_NEAR(d_residual_norm_collection, residual_norm_collection,
                         r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(d_krylov_bases, krylov_bases, r<value_type>::value);
+    assert_krylov_bases_near();
     GKO_ASSERT_ARRAY_EQ(d_final_iter_nums, final_iter_nums);
 }
 
@@ -220,7 +236,7 @@ TEST_F(Gmres, GmresKernelHessenbergQRIsEquivalentToRef)
                         r<value_type>::value);
     GKO_ASSERT_MTX_NEAR(d_hessenberg_iter, hessenberg_iter,
                         r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(d_krylov_bases, krylov_bases, r<value_type>::value);
+    assert_krylov_bases_near();
     GKO_ASSERT_ARRAY_EQ(d_final_iter_nums, final_iter_nums);
 }
 
@@ -250,7 +266,7 @@ TEST_F(Gmres, GmresKernelHessenbergQROnSingleRHSIsEquivalentToRef)
                         r<value_type>::value);
     GKO_ASSERT_MTX_NEAR(d_hessenberg_iter, hessenberg_iter,
                         r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(d_krylov_bases, krylov_bases, r<value_type>::value);
+    assert_krylov_bases_near();
     GKO_ASSERT_ARRAY_EQ(d_final_iter_nums, final_iter_nums);
 }
 
@@ -294,31 +310,19 @@ TEST_F(Gmres, GmresKernelMultiAxpyIsEquivalentToRef)
 TEST_F(Gmres, GmresKernelMultiDotIsEquivalentToRef)
 {
     initialize_data();
-    auto krylov_basis = krylov_bases->create_subview(
-        gko::local_span{
-            0, x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
-        gko::local_span{0, x->get_size()[1]});
-    auto d_krylov_basis = d_krylov_bases->create_subview(
-        gko::local_span{
-            0, d_x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
-        gko::local_span{0, d_x->get_size()[1]});
-    auto next_krylov = krylov_bases->create_subview(
-        gko::local_span{
-            x->get_size()[0] * gko::solver::gmres_default_krylov_dim,
-            x->get_size()[0] * (gko::solver::gmres_default_krylov_dim + 1)},
-        gko::span{0, x->get_size()[1]});
-    auto d_next_krylov = d_krylov_bases->create_subview(
-        gko::local_span{
-            d_x->get_size()[0] * gko::solver::gmres_default_krylov_dim,
-            d_x->get_size()[0] * (gko::solver::gmres_default_krylov_dim + 1)},
-        gko::span{0, d_x->get_size()[1]});
+    // the last basis vector is used as next_krylov, the kernel only reads
+    // the first hessenberg_iter->get_size()[0] - 1 basis vectors
+    auto next_krylov =
+        gko::as<Mtx>(krylov_bases->at(gko::solver::gmres_default_krylov_dim));
+    auto d_next_krylov =
+        gko::as<Mtx>(d_krylov_bases->at(gko::solver::gmres_default_krylov_dim));
 
     gko::kernels::reference::gmres::multi_dot(
-        ref, krylov_basis->get_const_device_view(),
+        ref, krylov_bases->get_const_device_view(),
         next_krylov->get_const_device_view(),
         hessenberg_iter->get_device_view());
     gko::kernels::GKO_DEVICE_NAMESPACE::gmres::multi_dot(
-        exec, d_krylov_basis->get_const_device_view(),
+        exec, d_krylov_bases->get_const_device_view(),
         d_next_krylov->get_const_device_view(),
         d_hessenberg_iter->get_device_view());
 

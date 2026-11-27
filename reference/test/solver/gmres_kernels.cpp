@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -22,6 +23,7 @@
 #include <ginkgo/core/stop/residual_norm.hpp>
 #include <ginkgo/core/stop/time.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/solver/common_gmres_kernels.hpp"
 #include "core/test/utils.hpp"
 
@@ -36,6 +38,7 @@ protected:
     using rc_value_type = gko::remove_complex<value_type>;
     using Mtx = gko::matrix::MultiVector<value_type>;
     using rc_Mtx = gko::matrix::MultiVector<rc_value_type>;
+    using VC = gko::VectorCollection<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gmres<value_type>;
     Gmres()
@@ -94,9 +97,8 @@ protected:
             rc_Mtx::create(exec, gko::dim<2>{1, small_size[1]});
         small_residual_norm_collection =
             Mtx::create(exec, gko::dim<2>{small_restart + 1, small_size[1]});
-        small_krylov_bases = Mtx::create(
-            exec,
-            gko::dim<2>{small_size[0] * (small_restart + 1), small_size[1]});
+        small_krylov_bases =
+            VC::create_with_config_of(small_residual, small_restart + 1);
 
         small_givens_sin =
             Mtx::create(exec, gko::dim<2>{small_restart, small_size[1]});
@@ -121,7 +123,7 @@ protected:
     std::unique_ptr<Mtx> small_residual;
     std::unique_ptr<rc_Mtx> small_residual_norm;
     std::unique_ptr<Mtx> small_residual_norm_collection;
-    std::unique_ptr<Mtx> small_krylov_bases;
+    std::unique_ptr<VC> small_krylov_bases;
     std::unique_ptr<Mtx> small_givens_sin;
     std::unique_ptr<Mtx> small_givens_cos;
     std::unique_ptr<Mtx> small_y;
@@ -180,15 +182,17 @@ TYPED_TEST(Gmres, KernelRestart)
     this->small_residual->copy_from(this->small_b);
     this->small_residual->compute_norm2(this->small_residual_norm);
     this->small_residual_norm_collection->fill(nan);
-    this->small_krylov_bases->fill(9999);
+    for (gko::size_type k = 0; k < this->small_krylov_bases->get_size(); ++k) {
+        this->small_krylov_bases->at(k)->fill(9999);
+    }
     std::fill_n(this->small_final_iter_nums.get_data(),
                 this->small_final_iter_nums.get_size(), 999);
     auto expected_krylov = gko::clone(this->exec, this->small_krylov_bases);
     const auto small_size = this->small_residual->get_size();
     for (int i = 0; i < small_size[0]; ++i) {
         for (int j = 0; j < small_size[1]; ++j) {
-            expected_krylov
-                ->get_values()[(0 * small_size[0] + i) * small_size[1] + j] =
+            gko::as<Mtx>(expected_krylov->at(0))
+                ->get_values()[i * small_size[1] + j] =
                 this->small_residual
                     ->get_const_values()[i * small_size[1] + j] /
                 this->small_residual_norm->get_const_values()[j];
@@ -209,8 +213,11 @@ TYPED_TEST(Gmres, KernelRestart)
         ASSERT_EQ(this->small_residual_norm_collection->get_const_values()[i],
                   this->small_residual_norm->get_const_values()[i]);
     }
-    GKO_ASSERT_MTX_NEAR(this->small_krylov_bases, expected_krylov,
-                        r<value_type>::value);
+    for (gko::size_type k = 0; k < this->small_krylov_bases->get_size(); ++k) {
+        GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(this->small_krylov_bases->at(k)),
+                            gko::as<Mtx>(expected_krylov->at(k)),
+                            r<value_type>::value);
+    }
 }
 
 
@@ -363,19 +370,11 @@ TYPED_TEST(Gmres, KernelMultiAxpy)
         gko::initialize<Mtx>({I<T>{1., 2.}, I<T>{3., -1.}}, this->exec);
     this->small_final_iter_nums.get_data()[0] = restart;
     this->small_final_iter_nums.get_data()[1] = restart;
-    this->small_krylov_bases = gko::initialize<Mtx>(  // restart+1 x rows x #rhs
-        {
-            I<T>{1, 10},     // 0, 0, x
-            I<T>{2, 11},     // 0, 1, x
-            I<T>{3, 12},     // 0, 2, x
-            I<T>{4, 13},     // 1, 0, x
-            I<T>{5, 14},     // 1, 1, x
-            I<T>{6, 15},     // 1, 2, x
-            I<T>{nan, nan},  // 2, 0, x
-            I<T>{nan, nan},  // 2, 1, x
-            I<T>{nan, nan},  // 2, 2, x
-        },
-        this->exec);
+    this->small_krylov_bases->at(0)->copy_from(gko::initialize<Mtx>(
+        {I<T>{1, 10}, I<T>{2, 11}, I<T>{3, 12}}, this->exec));
+    this->small_krylov_bases->at(1)->copy_from(gko::initialize<Mtx>(
+        {I<T>{4, 13}, I<T>{5, 14}, I<T>{6, 15}}, this->exec));
+    this->small_krylov_bases->at(2)->fill(nan);
     this->small_stop.get_data()[0].stop(7, false);
     gko::stopping_status expected_stop{};
     expected_stop.stop(7, true);
@@ -410,19 +409,12 @@ TYPED_TEST(Gmres, KernelMultiDot)
     this->small_x = gko::initialize<Mtx>(  // next_krylov
         {I<T>{-1.0, 2.3}, I<T>{-14.0, -22.0}, I<T>{8.4, 14.2}}, this->exec);
 
-    this->small_krylov_bases = gko::initialize<Mtx>(  // restart+1 x rows x #rhs
-        {
-            I<T>{1, 10},  // 0, 0, x
-            I<T>{2, 11},  // 0, 1, x
-            I<T>{3, 12},  // 0, 2, x
-            I<T>{4, 13},  // 1, 0, x
-            I<T>{5, 14},  // 1, 1, x
-            I<T>{6, 15},  // 1, 2, x
-            I<T>{7, 16},  // 2, 0, x
-            I<T>{8, 17},  // 2, 1, x
-            I<T>{9, 18},  // 2, 2, x
-        },
-        this->exec);
+    this->small_krylov_bases->at(0)->copy_from(gko::initialize<Mtx>(
+        {I<T>{1, 10}, I<T>{2, 11}, I<T>{3, 12}}, this->exec));
+    this->small_krylov_bases->at(1)->copy_from(gko::initialize<Mtx>(
+        {I<T>{4, 13}, I<T>{5, 14}, I<T>{6, 15}}, this->exec));
+    this->small_krylov_bases->at(2)->copy_from(gko::initialize<Mtx>(
+        {I<T>{7, 16}, I<T>{8, 17}, I<T>{9, 18}}, this->exec));
     gko::kernels::reference::gmres::multi_dot(
         this->exec, this->small_krylov_bases->get_const_device_view(),
         this->small_x->get_const_device_view(),
