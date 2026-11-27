@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -89,6 +89,14 @@ TEST(FloatToHalf, FlushesToNegZero)
 }
 
 
+TEST(FloatToHalf, FlushesDenormalToNegZero)
+{
+    half x = create_from_bits<float>("1" "00000000" "10010000000000010000100");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
+}
+
+
 TEST(FloatToHalf, FlushesToInf)
 {
     half x = create_from_bits<float>("0" "10100000" "10010000000000010000100");
@@ -154,7 +162,8 @@ TEST(FloatToHalf, RoundsDownToEvenNumber)
     ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111010"));
 }
 
-TEST(FloatToHalf, RoundsDownToEvenNumber2)
+
+TEST(FloatToHalf, RoundsUpAboveTie)
 {
     half x = create_from_bits<float>("1" "01101100" "11010100000000000000001");
 
@@ -194,7 +203,7 @@ TEST(FloatToHalf, RandomNumberThatConvertsToNegativeZero)
 }
 
 
-TEST(FloatToHalf, BoundaryTest)
+TEST(FloatToHalf, RoundsUpToSmallestNormal)
 {
     half x = create_from_bits<float>("0" "01110000" "11111111110000000000000");
 
@@ -315,3 +324,17 @@ TEST(HalfToFloat, ConvertsLargestNegativeDenormal)
 
 
 // clang-format on
+
+
+TEST(HalfToFloat, RoundTripsAllDenormals)
+{
+    for (std::uint16_t significand = 1; significand < 0x0400; ++significand) {
+        for (std::uint16_t sign : {0x0000, 0x8000}) {
+            const auto bits = static_cast<std::uint16_t>(sign | significand);
+
+            const half x{static_cast<float>(half::create_from_bits(bits))};
+
+            ASSERT_EQ(get_bits(x), std::bitset<16>(bits));
+        }
+    }
+}
