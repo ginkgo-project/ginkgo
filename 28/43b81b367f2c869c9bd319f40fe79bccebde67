@@ -1,0 +1,22 @@
+common/unified/solver/gcr_kernels.cpp
+  h_0aeb61ed714320 53-54,65-66
+core/solver/gcr.cpp
+  h_0aeb61ed714320 17,111-113,115-116,161-162,225-226,231-232,234,261-262,268-269,273-274,276-277
+core/solver/gcr_kernels.hpp
+  h_0aeb61ed714320 30-35
+reference/solver/gcr_kernels.cpp
+  h_0aeb61ed714320 46-47,52-53
+reference/test/solver/gcr_kernels.cpp
+  h_0aeb61ed714320 24,38,92-94,110-111,158-159,168-169,171-172,190-192,204-209,215-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2843b81b367f2c869c9bd319f40fe79bccebde67",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
