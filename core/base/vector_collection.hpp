@@ -14,37 +14,6 @@
 
 
 namespace gko {
-namespace matrix::view {
-
-
-template <typename ValueType>
-struct vector_collection {
-    size_type size;
-    dim<2> element_size;
-    size_type stride;
-    ValueType* const* values;
-
-    constexpr vector_collection(size_type size, dim<2> element_size,
-                                size_type stride, ValueType* const* values)
-        : size{size}, element_size{element_size}, stride{stride}, values{values}
-    {}
-
-    constexpr auto at(size_type index) const -> dense<ValueType>
-    {
-        GKO_ASSERT(index < size);
-        return {element_size, stride, values[index]};
-    }
-
-    constexpr auto operator()(size_type index, size_type row,
-                              size_type col) const -> ValueType&
-    {
-        auto elem = at(index);
-        return elem(row, col);
-    }
-};
-
-
-}  // namespace matrix::view
 
 
 template <typename ValueType>
