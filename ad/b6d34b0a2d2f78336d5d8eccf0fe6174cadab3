@@ -1,0 +1,34 @@
+common/unified/solver/gmres_kernels.cpp
+  s_76af04486347ef::t_475a7ca2cb924a 29,52,64,72,78,83,99,106,109,115
+core/solver/gmres_kernels.hpp
+  s_76af04486347ef::t_cba0b4e1e60742 33-38,42-46
+  s_76af04486347ef::t_475a7ca2cb924a 29,39,47
+test/solver/gmres_kernels.cpp
+  s_76af04486347ef::t_5b1cf95a902045 8,21,30,79-83,120-129,141,156,209,239,269,296,300,313-314,321,325
+  s_76af04486347ef::t_cba0b4e1e60742 297,315-318
+reference/test/solver/gmres_kernels.cpp
+  s_76af04486347ef::t_60264e92b739c0 9,26,41,100-101,126,186-187,194-195,217-220,373-377,383,412-417,419
+  s_76af04486347ef::t_cba0b4e1e60742 185,216
+core/solver/gmres.cpp
+  s_76af04486347ef::t_cba0b4e1e60742 605-607
+  s_76af04486347ef::t_d831db5d8f8c80 8,23,173,176,186,224,226,232,241,249,253,259,268,275,286,339-343,346-347,479,535,561,566-567,570-571,596-598,601-602,619,671-672,680
+reference/solver/gmres_kernels.cpp
+  s_76af04486347ef::t_cba0b4e1e60742 59
+  s_76af04486347ef::t_475a7ca2cb924a 30,36,47,72,77,81,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "adb6d34b0a2d2f78336d5d8eccf0fe6174cadab3",
+  "prompts": {},
+  "sessions": {
+    "s_76af04486347ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47cbffa7-31e3-4635-9180-680522754eef",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
