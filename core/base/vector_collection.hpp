@@ -17,10 +17,59 @@ namespace gko {
 
 
 template <typename ValueType>
-class VectorCollection : public PolymorphicObject {
+class VectorCollection : public PolymorphicObject,
+                         public EnableCloneable<VectorCollection<ValueType>> {
+    friend class EnableCloneable<VectorCollection>;
+
 public:
     using device_view = matrix::view::vector_collection<ValueType>;
     using const_device_view = matrix::view::vector_collection<const ValueType>;
+
+    using ConvertibleTo<VectorCollection>::convert_to;
+    using ConvertibleTo<VectorCollection>::move_to;
+
+    void convert_to(VectorCollection* result) const override
+    {
+        if (this == result) {
+            return;
+        }
+
+        result->size_ = size_;
+        result->element_size_ = element_size_;
+        result->element_local_size_ = element_local_size_;
+        result->vectors_.clear();
+
+        vector<ValueType*> result_vectors_ptrs(
+            result->get_executor()->get_master());
+
+        for (auto& vec : vectors_) {
+            result->vectors_.emplace_back(clone(result->get_executor(), vec));
+            result_vectors_ptrs.push_back(
+                result->vectors_.back()
+                    ->template get_local_device_view<ValueType>()
+                    .values);
+        }
+
+        result->vectors_ptrs_ = array<ValueType*>(result->get_executor(),
+                                                  result_vectors_ptrs.begin(),
+                                                  result_vectors_ptrs.end());
+    }
+
+    void move_to(VectorCollection* result) override
+    {
+        if (this == result) {
+            return;
+        }
+
+        result->size_ = std::exchange(size_, 0);
+        result->element_size_ = std::exchange(element_size_, dim<2>{});
+        result->element_local_size_ =
+            std::exchange(element_local_size_, dim<2>{});
+        result->vectors_ = std::exchange(
+            vectors_,
+            vector<std::shared_ptr<AbstractMultiVector>>{this->get_executor()});
+        result->vectors_ptrs_ = std::move(vectors_ptrs_);
+    }
 
     static auto create(std::shared_ptr<const Executor> exec)
         -> std::unique_ptr<VectorCollection>
@@ -70,6 +119,18 @@ public:
                           : 0;
         return {size_, element_local_size_, stride,
                 vectors_ptrs_.get_const_data()};
+    }
+
+    VectorCollection& operator=(const VectorCollection& other)
+    {
+        other.convert_to(this);
+        return *this;
+    }
+
+    VectorCollection& operator=(VectorCollection&& other)
+    {
+        other.move_to(this);
+        return *this;
     }
 
 private:
