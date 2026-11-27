@@ -50,8 +50,8 @@ template <typename ValueType>
 void restart(std::shared_ptr<const DefaultExecutor> exec,
              matrix::view::dense<const ValueType> residual,
              matrix::view::dense<const ValueType> A_residual,
-             matrix::view::dense<ValueType> p_bases,
-             matrix::view::dense<ValueType> Ap_bases,
+             matrix::view::vector_collection<ValueType> p_bases,
+             matrix::view::vector_collection<ValueType> Ap_bases,
              size_type* final_iter_nums)
 {
     if (residual.size) {
@@ -62,8 +62,8 @@ void restart(std::shared_ptr<const DefaultExecutor> exec,
                 if (row == 0) {
                     final_iter_nums[col] = 0;
                 }
-                p_bases(row, col) = residual(row, col);
-                Ap_bases(row, col) = A_residual(row, col);
+                p_bases(0, row, col) = residual(row, col);
+                Ap_bases(0, row, col) = A_residual(row, col);
             },
             residual.size, residual.stride, default_stride(residual),
             default_stride(A_residual), p_bases, Ap_bases, final_iter_nums);

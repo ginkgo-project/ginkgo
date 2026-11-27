@@ -14,6 +14,7 @@
 #include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/dispatch_helper.hpp"
+#include "core/base/vector_collection.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/solver_config.hpp"
 #include "core/distributed/helpers.hpp"
@@ -107,15 +108,12 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
             GKO_SOLVER_VECTOR(residual, converted_b);
             GKO_SOLVER_VECTOR(precon_residual, converted_b);
             GKO_SOLVER_VECTOR(A_precon_residual, converted_b);
-            auto krylov_bases_p = this->create_workspace_op_with_type_of(
-                ws::krylov_bases_p, converted_b,
-                dim<2>{num_rows * (krylov_dim + 1), num_rhs},
-                dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
+            auto krylov_bases_p =
+                VectorCollection<ValueType>::create_with_config_of(
+                    converted_b, krylov_dim + 1);
             auto mapped_krylov_bases_Ap =
-                this->create_workspace_op_with_type_of(
-                    ws::mapped_krylov_bases_Ap, converted_b,
-                    dim<2>{num_rows * (krylov_dim + 1), num_rhs},
-                    dim<2>{local_num_rows * (krylov_dim + 1), num_rhs});
+                VectorCollection<ValueType>::create_with_config_of(
+                    converted_b, krylov_dim + 1);
             auto tmp_rAp = this->template create_workspace_scalar<ValueType>(
                 ws::tmp_rAp, num_rhs);
             auto tmp_minus_beta =
@@ -159,9 +157,8 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                     ->template get_const_local_device_view<ValueType>(),
                 A_precon_residual
                     ->template get_const_local_device_view<ValueType>(),
-                krylov_bases_p->template get_local_device_view<ValueType>(),
-                mapped_krylov_bases_Ap
-                    ->template get_local_device_view<ValueType>(),
+                krylov_bases_p->get_device_view(),
+                mapped_krylov_bases_Ap->get_device_view(),
                 final_iter_nums.get_data()));
 
             auto stop_criterion = this->get_stop_criterion_factory()->generate(
@@ -225,24 +222,16 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                             ->template get_const_local_device_view<ValueType>(),
                         A_precon_residual
                             ->template get_const_local_device_view<ValueType>(),
-                        krylov_bases_p
-                            ->template get_local_device_view<ValueType>(),
-                        mapped_krylov_bases_Ap
-                            ->template get_local_device_view<ValueType>(),
+                        krylov_bases_p->get_device_view(),
+                        mapped_krylov_bases_Ap->get_device_view(),
                         final_iter_nums.get_data()));
                     restart_iter = 0;
                 }
 
-                auto Ap = mapped_krylov_bases_Ap->create_subview(
-                    local_span{local_num_rows * restart_iter,
-                               local_num_rows * (restart_iter + 1)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-                auto p = krylov_bases_p->create_subview(
-                    local_span{local_num_rows * restart_iter,
-                               local_num_rows * (restart_iter + 1)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+                auto Ap = mapped_krylov_bases_Ap->at(restart_iter);
+                auto p = krylov_bases_p->at(restart_iter);
                 // compute r*Ap
-                residual->compute_conj_dot(Ap.get(), tmp_rAp, reduction_tmp);
+                residual->compute_conj_dot(Ap, tmp_rAp, reduction_tmp);
                 // normalise
                 auto Ap_norm = Ap_norms->create_subview(
                     local_span{restart_iter, restart_iter + 1},
@@ -269,35 +258,23 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                                                  A_precon_residual);
 
                 // modified Gram-Schmidt
-                auto next_Ap = mapped_krylov_bases_Ap->create_subview(
-                    local_span{local_num_rows * (restart_iter + 1),
-                               local_num_rows * (restart_iter + 2)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-                auto next_p = krylov_bases_p->create_subview(
-                    local_span{local_num_rows * (restart_iter + 1),
-                               local_num_rows * (restart_iter + 2)},
-                    local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+                auto next_Ap = mapped_krylov_bases_Ap->at(restart_iter + 1);
+                auto next_p = krylov_bases_p->at(restart_iter + 1);
                 // Ap = Ar
                 // p = r
                 next_Ap->copy_from(A_precon_residual);
                 next_p->copy_from(precon_residual);
                 for (size_type i = 0; i <= restart_iter; ++i) {
-                    Ap = mapped_krylov_bases_Ap->create_subview(
-                        local_span{local_num_rows * i,
-                                   local_num_rows * (i + 1)},
-                        local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
-                    p = krylov_bases_p->create_subview(
-                        local_span{local_num_rows * i,
-                                   local_num_rows * (i + 1)},
-                        local_span{0, num_rhs}, dim<2>{num_rows, num_rhs});
+                    Ap = mapped_krylov_bases_Ap->at(i);
+                    p = krylov_bases_p->at(i);
                     Ap_norm = Ap_norms->create_subview(local_span{i, i + 1},
                                                        local_span{0, num_rhs});
                     // tmp_minus_beta = -beta = Ar*Ap/Ap*Ap
-                    A_precon_residual->compute_conj_dot(
-                        Ap.get(), tmp_minus_beta, reduction_tmp);
+                    A_precon_residual->compute_conj_dot(Ap, tmp_minus_beta,
+                                                        reduction_tmp);
                     tmp_minus_beta->inv_scale(Ap_norm.get());
-                    next_Ap->sub_scaled(tmp_minus_beta, Ap.get());
-                    next_p->sub_scaled(tmp_minus_beta, p.get());
+                    next_Ap->sub_scaled(tmp_minus_beta, Ap);
+                    next_p->sub_scaled(tmp_minus_beta, p);
                 }
                 restart_iter++;
             }

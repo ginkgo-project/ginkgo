@@ -27,12 +27,12 @@ namespace gcr {
                     stopping_status* stop_status)
 
 
-#define GKO_DECLARE_GCR_RESTART_KERNEL(ValueType)                 \
-    void restart(std::shared_ptr<const DefaultExecutor> exec,     \
-                 matrix::view::dense<const ValueType> residual,   \
-                 matrix::view::dense<const ValueType> A_residual, \
-                 matrix::view::dense<ValueType> p_bases,          \
-                 matrix::view::dense<ValueType> Ap_bases,         \
+#define GKO_DECLARE_GCR_RESTART_KERNEL(ValueType)                     \
+    void restart(std::shared_ptr<const DefaultExecutor> exec,         \
+                 matrix::view::dense<const ValueType> residual,       \
+                 matrix::view::dense<const ValueType> A_residual,     \
+                 matrix::view::vector_collection<ValueType> p_bases,  \
+                 matrix::view::vector_collection<ValueType> Ap_bases, \
                  size_type* final_iter_nums)
 
 
