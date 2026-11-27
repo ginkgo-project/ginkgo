@@ -402,70 +402,51 @@ private:
         data_ = float2half(bit_val);
     }
 
-    static constexpr std::uint16_t float2half(std::uint32_t data_) noexcept
+    static std::uint16_t float2half(std::uint32_t data_) noexcept
     {
         using conv = detail::precision_converter<float, half>;
-        if (f32_traits::is_inf(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask;
-        } else if (f32_traits::is_nan(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask |
-                   f16_traits::significand_mask;
-        } else {
-            const auto exp = conv::shift_exponent(data_);
-            if (f16_traits::is_inf(exp)) {
-                return conv::shift_sign(data_) | exp;
-            } else if (f16_traits::is_denom(exp)) {
-                // gap to fp16 denormal exponents (+1 from normal to denormal
-                // exponent base)
-                const auto gap_to_fp16 =
-                    ((conv::bias_change -
-                      ((data_ & f32_traits::exponent_mask) >>
-                       conv::significand_offset)) >>
-                     f16_traits::significand_bits) +
-                    1;
+        using bits_type = f32_traits::bits_type;
+        constexpr bits_type rebias = conv::bias_change
+                                     << conv::significand_offset;
+        // bits of the smallest normal half and of 2^16, the smallest value
+        // with an all-ones half exponent
+        constexpr bits_type min_normal =
+            rebias + (bits_type{1} << f32_traits::significand_bits);
+        constexpr bits_type inf_threshold =
+            rebias + (static_cast<bits_type>(f16_traits::exponent_mask)
+                      << conv::significand_offset);
+        const bits_type magnitude =
+            data_ & (f32_traits::exponent_mask | f32_traits::significand_mask);
+        const std::uint16_t sign = conv::shift_sign(data_);
 
-                // get the tail length which will be rounding
-                const auto tail_len = gap_to_fp16 + conv::significand_offset;
-
-                if (tail_len > f32_traits::significand_bits + 1) {
-                    return conv::shift_sign(data_);
-                }
-
-                // all significant (including implicitly leading 1) will be
-                // moved after representation field more than one digit (less
-                // than half) such that it will rounding to zero.
-                const auto explicit_significand =
-                    (data_ & f32_traits::significand_mask) |
-                    (1 << f32_traits::significand_bits);
-
-                const auto tail =
-                    explicit_significand &
-                    static_cast<f32_traits::bits_type>((1 << tail_len) - 1);
-
-                auto new_significand = explicit_significand >> tail_len;
-
-                const auto result =
-                    conv::shift_sign(data_) | exp | new_significand;
-
-                const auto half =
-                    static_cast<f32_traits::bits_type>(1 << (tail_len - 1));
-
-                return result +
-                       (tail > half || ((tail == half) && (result & 1)));
-            } else {
-                // Rounding to even
-                const auto result = conv::shift_sign(data_) | exp |
-                                    conv::shift_significand(data_);
-                const auto tail =
-                    data_ & static_cast<f32_traits::bits_type>(
-                                (1 << conv::significand_offset) - 1);
-
-                constexpr auto half = static_cast<f32_traits::bits_type>(
-                    1 << (conv::significand_offset - 1));
-                return result +
-                       (tail > half || ((tail == half) && (result & 1)));
-            }
+        if (magnitude >= min_normal && magnitude < inf_threshold) {
+            // rounds to nearest even: adds just below half of the dropped
+            // bits, plus the lowest kept bit to round ties up only if it is odd
+            const bits_type normal =
+                (magnitude - rebias +
+                 ((bits_type{1} << (conv::significand_offset - 1)) - 1) +
+                 ((magnitude >> conv::significand_offset) & 1)) >>
+                conv::significand_offset;
+            return static_cast<std::uint16_t>(sign | normal);
         }
+        if (magnitude >= inf_threshold) {
+            // overflow and infinity give infinity, NaN gives all significand
+            // bits set
+            return static_cast<std::uint16_t>(
+                sign | f16_traits::exponent_mask |
+                (magnitude > f32_traits::exponent_mask
+                     ? f16_traits::significand_mask
+                     : 0));
+        }
+        // floats in [0.5, 1) are 2^-24 apart like half denormals, so adding
+        // 0.5 rounds to the nearest denormal and leaves it in the low bits
+        float denorm_value{};
+        std::memcpy(&denorm_value, &magnitude, sizeof(float));
+        denorm_value += 0.5f;
+        bits_type denorm{};
+        std::memcpy(&denorm, &denorm_value, sizeof(float));
+        return static_cast<std::uint16_t>(
+            sign | (denorm & f32_traits::significand_mask));
     }
 
     static std::uint32_t half2float(std::uint16_t data_) noexcept
