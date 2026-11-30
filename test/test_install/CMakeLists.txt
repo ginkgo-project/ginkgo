@@ -70,7 +70,6 @@ if(GINKGO_BUILD_CUDA)
         test_install_cuda
         ${CMAKE_CURRENT_BINARY_DIR}/test_install.cu
     )
-    set_target_properties(test_install_cuda PROPERTIES CUDA_STANDARD 17)
     target_compile_definitions(test_install_cuda PRIVATE HAS_CUDA=1)
     target_compile_definitions(
         test_install_cuda
@@ -90,8 +89,6 @@ if(GINKGO_BUILD_HIP)
         test_install_hip
         ${CMAKE_CURRENT_BINARY_DIR}/test_install.hip.cpp
     )
-    set_target_properties(test_install_hip PROPERTIES HIP_STANDARD 17)
-
     target_link_libraries(test_install_hip PRIVATE Ginkgo::ginkgo)
     target_compile_definitions(test_install_hip PRIVATE HAS_HIP=1)
     target_compile_definitions(
