@@ -1,0 +1,14 @@
+test/solver/gmres_kernels.cpp
+  h_0aeb61ed714320 296-297,300,321,325
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c3f74b3d0753f79228152c5fbbfd9d052444aeff",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
