@@ -144,7 +144,7 @@ TEST_F(VectorCollection, CanGetDeviceViewConst)
     std::unique_ptr<const gko::VectorCollection<value_type>> collection =
         create_collection(vectors.begin(), vectors.end());
 
-    auto view = collection->get_device_view();
+    auto view = collection->get_const_device_view();
 
     static_assert(
         std::is_same_v<decltype(view),

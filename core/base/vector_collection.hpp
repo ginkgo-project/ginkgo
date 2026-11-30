@@ -100,7 +100,7 @@ public:
         return {size_, element_size_, stride, vectors_ptrs_.get_data()};
     }
 
-    const_device_view get_device_view() const
+    const_device_view get_const_device_view() const
     {
         auto stride = size_ > 0
                           ? vectors_.front()
