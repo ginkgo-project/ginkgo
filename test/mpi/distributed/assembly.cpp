@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -35,8 +35,7 @@ protected:
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 
@@ -96,7 +95,7 @@ TYPED_TEST(AssemblyHelpers, AddsNonLocalEntries)
     auto input = gko::device_matrix_data<value_type, global_index_type>::
         create_from_host(this->exec, this->dist_input[rank]);
 
-    auto result = gko::experimental::distributed::assemble_rows_from_neighbors<
+    auto result = gko::distributed::assemble_rows_from_neighbors<
         value_type, local_index_type, global_index_type>(this->comm, input,
                                                          this->row_part);
 

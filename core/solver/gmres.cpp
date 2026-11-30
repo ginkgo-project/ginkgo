@@ -198,8 +198,7 @@ void finish_reduce(matrix::MultiVector<ValueType>* hessenberg_iter,
                    const size_type restart_iter)
 {
 #if GINKGO_BUILD_MPI
-    auto dist_vec = dynamic_cast<experimental::distributed::Vector<ValueType>*>(
-        next_krylov);
+    auto dist_vec = dynamic_cast<distributed::Vector<ValueType>*>(next_krylov);
     if (!dist_vec) {
         return;
     }
@@ -212,8 +211,8 @@ void finish_reduce(matrix::MultiVector<ValueType>* hessenberg_iter,
     auto hessenberg_reduce = hessenberg_iter->create_subview(
         local_span{0, restart_iter + 1}, local_span{0, num_rhs});
     gko::detail::DenseCache<ValueType> host_reduction_buffer;
-    experimental::distributed::detail::all_reduce_sum(
-        comm, hessenberg_reduce.get(), host_reduction_buffer);
+    distributed::detail::all_reduce_sum(comm, hessenberg_reduce.get(),
+                                        host_reduction_buffer);
 #else
     return;
 #endif

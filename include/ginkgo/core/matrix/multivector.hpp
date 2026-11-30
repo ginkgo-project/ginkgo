@@ -23,7 +23,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -40,7 +39,6 @@ class VectorCache;
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 
 
 namespace matrix {
@@ -81,8 +79,8 @@ class MultiVector
     friend class Dense<ValueType>;
     friend class MultiVector<to_complex<ValueType>>;
     friend class EnableMultiVector<MultiVector>;
-    friend class experimental::distributed::Vector<ValueType>;
-    friend class experimental::distributed::detail::VectorCache<ValueType>;
+    friend class distributed::Vector<ValueType>;
+    friend class distributed::detail::VectorCache<ValueType>;
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:

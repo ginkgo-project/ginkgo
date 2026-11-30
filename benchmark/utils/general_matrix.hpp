@@ -92,9 +92,8 @@ void permute(std::unique_ptr<gko::matrix::MultiVector<ValueType>>& vec,
 
 
 template <typename ValueType, typename IndexType>
-void permute(
-    std::unique_ptr<gko::experimental::distributed::Vector<ValueType>>& vec,
-    gko::matrix::Permutation<IndexType>* perm)
+void permute(std::unique_ptr<gko::distributed::Vector<ValueType>>& vec,
+             gko::matrix::Permutation<IndexType>* perm)
 {}
 
 

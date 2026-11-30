@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,7 +16,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -53,22 +52,23 @@ public:
      * Access the used mpi::communicator.
      * @return  used mpi::communicator
      */
-    mpi::communicator get_communicator() const { return comm_; }
+    experimental::mpi::communicator get_communicator() const { return comm_; }
 
 protected:
     /**
      * Creates a new DistributedBase with the specified mpi::communicator.
      * @param comm  used mpi::communicator
      */
-    explicit DistributedBase(mpi::communicator comm) : comm_{std::move(comm)} {}
+    explicit DistributedBase(experimental::mpi::communicator comm)
+        : comm_{std::move(comm)}
+    {}
 
 private:
-    mpi::communicator comm_;
+    experimental::mpi::communicator comm_;
 };
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

@@ -42,13 +42,11 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
     using pgm = gko::multigrid::Pgm<value_type, local_index_type>;
 
@@ -278,7 +276,7 @@ TYPED_TEST(Pgm, MultigridCanGenerateReuseFromDistributedMatrix)
     using pgm = typename TestFixture::pgm;
     using value_type = typename TestFixture::value_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using global_index_type = typename TestFixture::global_index_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
     // scaling by a constant keeps the sparsity pattern and the aggregates

@@ -134,23 +134,21 @@ void Pmis<ValueType, IndexType>::generate()
 {
     using csr_type = matrix::Csr<ValueType, IndexType>;
 #if GINKGO_BUILD_MPI
-    if (std::dynamic_pointer_cast<
-            const experimental::distributed::DistributedBase>(system_matrix_)) {
+    if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
+            system_matrix_)) {
         using fst_mtx_type =
-            experimental::distributed::Matrix<ValueType, IndexType, IndexType>;
-        using snd_mtx_type =
-            experimental::distributed::Matrix<ValueType, IndexType, int64>;
+            distributed::Matrix<ValueType, IndexType, IndexType>;
+        using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
         auto convert_fine_op = [&](auto matrix) {
             using global_index_type = typename std::decay_t<
                 decltype(*matrix)>::result_type::global_index_type;
             auto exec = as<LinOp>(matrix)->get_executor();
-            auto comm = as<experimental::distributed::DistributedBase>(matrix)
-                            ->get_communicator();
+            auto comm =
+                as<distributed::DistributedBase>(matrix)->get_communicator();
             auto fine = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm, csr_type::create(exec),
-                        csr_type::create(exec)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm, csr_type::create(exec),
+                           csr_type::create(exec)));
             matrix->convert_to(fine);
             if (!parameters_.skip_sorting) {
                 as<csr_type>(fine->diag_mtx_)->sort_by_column_index();
@@ -167,8 +165,9 @@ void Pmis<ValueType, IndexType>::generate()
                 using global_index_type =
                     typename std::decay_t<decltype(*matrix)>::global_index_type;
                 convert_fine_op(
-                    as<ConvertibleTo<experimental::distributed::Matrix<
-                        ValueType, IndexType, global_index_type>>>(matrix));
+                    as<ConvertibleTo<distributed::Matrix<ValueType, IndexType,
+                                                         global_index_type>>>(
+                        matrix));
             }
         };
         if (auto obj =
@@ -273,9 +272,8 @@ void Pmis<ValueType, IndexType>::generate()
             // exchange_with_neighbors is forward-only; the measure travels
             // halo -> owner, hence the inverse communicator
             auto inverse_comm = coll_comm->create_inverse();
-            auto owner_counts =
-                experimental::distributed::detail::exchange_with_neighbors(
-                    exec, comm, inverse_comm.get(), halo_counts);
+            auto owner_counts = distributed::detail::exchange_with_neighbors(
+                exec, comm, inverse_comm.get(), halo_counts);
             // a row sent to several neighbours appears several times in
             // send_idxs, so this scatter-add has to be atomic
             exec->run(pmis::make_add_at_indices(
@@ -288,14 +286,13 @@ void Pmis<ValueType, IndexType>::generate()
             // a halo entry carries the global row index of its owner, and
             // the random draw is keyed on that index, so the index has to be
             // built before the draw
-            const experimental::distributed::index_map<IndexType,
-                                                       global_index_type>
-                row_imap{exec, matrix->get_row_partition(), comm.rank(),
-                         array<global_index_type>{exec}};
+            const distributed::index_map<IndexType, global_index_type> row_imap{
+                exec, matrix->get_row_partition(), comm.rank(),
+                array<global_index_type>{exec}};
             array<IndexType> local_rows(exec, n_loc);
             exec->run(pmis::make_fill_seq_array(local_rows.get_data(), n_loc));
             const auto global_rows = row_imap.map_to_global(
-                local_rows, experimental::distributed::index_space::local);
+                local_rows, distributed::index_space::local);
             exec->copy_from(exec, n_loc, global_rows.get_const_data(),
                             global_idx.get_data());
             exec->run(pmis::make_initialize_weight_and_status(
@@ -314,9 +311,8 @@ void Pmis<ValueType, IndexType>::generate()
                 send_buffer.resize_and_reset(n_send);
                 exec->run(pmis::make_gather(n_send, src, send_idxs,
                                             send_buffer.get_data()));
-                const auto& recv =
-                    experimental::distributed::detail::exchange_with_neighbors(
-                        exec, comm, coll_comm.get(), send_buffer, scratch);
+                const auto& recv = distributed::detail::exchange_with_neighbors(
+                    exec, comm, coll_comm.get(), send_buffer, scratch);
                 exec->copy_from(exec, n_halo, recv.get_const_data(),
                                 ext + n_loc);
             };
@@ -324,8 +320,7 @@ void Pmis<ValueType, IndexType>::generate()
             auto broadcast_once = [&](auto* ext) {
                 using payload_type = std::decay_t<decltype(*ext)>;
                 array<payload_type> send_buffer{exec};
-                experimental::distributed::detail::neighbor_exchange_buffers<
-                    payload_type>
+                distributed::detail::neighbor_exchange_buffers<payload_type>
                     scratch{exec};
                 broadcast_to_halo(ext, send_buffer, scratch);
             };
@@ -345,8 +340,8 @@ void Pmis<ValueType, IndexType>::generate()
             // the loop below refreshes the halo twice per round, so its
             // buffers are allocated outside of it
             array<int> status_send_buffer{exec};
-            experimental::distributed::detail::neighbor_exchange_buffers<int>
-                status_scratch{exec};
+            distributed::detail::neighbor_exchange_buffers<int> status_scratch{
+                exec};
             auto refresh_status_halo = [&](int* ext) {
                 broadcast_to_halo(ext, status_send_buffer, status_scratch);
             };
@@ -395,9 +390,9 @@ void Pmis<ValueType, IndexType>::generate()
                                                         n_loc + 1));
             const auto local_coarse =
                 static_cast<size_type>(get_element(coarse_map, n_loc));
-            auto coarse_partition = share(
-                experimental::distributed::build_partition_from_local_size<
-                    IndexType, global_index_type>(exec, comm, local_coarse));
+            auto coarse_partition =
+                share(distributed::build_partition_from_local_size<
+                      IndexType, global_index_type>(exec, comm, local_coarse));
             GKO_THROW_IF_INVALID(coarse_partition->get_size() > 0,
                                  "Pmis produced an empty coarse level.");
             // range i of the coarse partition is owned by rank i
@@ -446,11 +441,10 @@ void Pmis<ValueType, IndexType>::generate()
                 prolong_row_ptrs.get_const_data(), n_loc,
                 p_local_rows.get_data()));
             auto p_rows = row_imap.map_to_global(
-                p_local_rows, experimental::distributed::index_space::local);
+                p_local_rows, distributed::index_space::local);
 
             using dist_mtx_type =
-                experimental::distributed::Matrix<ValueType, IndexType,
-                                                  global_index_type>;
+                distributed::Matrix<ValueType, IndexType, global_index_type>;
             device_matrix_data<ValueType, global_index_type> p_data{
                 exec,
                 dim<2>{matrix->get_size()[0], coarse_partition->get_size()},
@@ -460,7 +454,7 @@ void Pmis<ValueType, IndexType>::generate()
             // local_only: every rank emits only the rows it owns
             prolong_op->read_distributed(
                 p_data, matrix->get_row_partition(), coarse_partition,
-                experimental::distributed::assembly_mode::local_only);
+                distributed::assembly_mode::local_only);
 
             // restriction and Galerkin coarse operator
             auto restrict_op = share(dist_mtx_type::create(exec, row_gatherer));

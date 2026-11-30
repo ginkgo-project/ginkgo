@@ -32,14 +32,10 @@ template <typename IndexType>
 class RowScatterer : public CommonMpiTestFixture {
 protected:
     using index_type = IndexType;
-    using part_type =
-        gko::experimental::distributed::Partition<index_type, gko::int64>;
-    using map_type =
-        gko::experimental::distributed::index_map<index_type, gko::int64>;
-    using row_gatherer_type =
-        gko::experimental::distributed::RowGatherer<index_type>;
-    using row_scatterer_type =
-        gko::experimental::distributed::RowScatterer<index_type>;
+    using part_type = gko::distributed::Partition<index_type, gko::int64>;
+    using map_type = gko::distributed::index_map<index_type, gko::int64>;
+    using row_gatherer_type = gko::distributed::RowGatherer<index_type>;
+    using row_scatterer_type = gko::distributed::RowScatterer<index_type>;
 
     RowScatterer() : imap(exec)
     {
@@ -68,10 +64,9 @@ protected:
 
     // ghost values with distinct values per rank and row, so that wrong
     // indices are detected
-    std::unique_ptr<gko::experimental::distributed::Vector<double>>
-    create_ghost_values()
+    std::unique_ptr<gko::distributed::Vector<double>> create_ghost_values()
     {
-        using Vector = gko::experimental::distributed::Vector<double>;
+        using Vector = gko::distributed::Vector<double>;
         auto send_size = static_cast<gko::size_type>(
             rs->get_collective_communicator()->get_send_size());
         auto host_ghost_vals =
@@ -107,7 +102,7 @@ TYPED_TEST(RowScatterer, CanCreateFromGatherer)
 
 TYPED_TEST(RowScatterer, CreateFromIndexMapMatchesCreateFromGatherer)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto rs_imap = TestFixture::row_scatterer_type::create(
         this->exec, this->coll_comm, this->imap);
     auto rs_coll_comm = this->rs->get_collective_communicator();
@@ -144,7 +139,7 @@ TYPED_TEST(RowScatterer, CreateFromIndexMapMatchesCreateFromGatherer)
 
 TYPED_TEST(RowScatterer, CopiedScattererScattersLikeOriginal)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto ghost_vals = this->create_ghost_values();
     auto expected = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
                                    gko::dim<2>{3, 1});
@@ -164,7 +159,7 @@ TYPED_TEST(RowScatterer, CopiedScattererScattersLikeOriginal)
 
 TYPED_TEST(RowScatterer, MovedScattererScattersLikeOriginal)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto ghost_vals = this->create_ghost_values();
     auto expected = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
                                    gko::dim<2>{3, 1});
@@ -186,7 +181,7 @@ TYPED_TEST(RowScatterer, MovedScattererScattersLikeOriginal)
 TYPED_TEST(RowScatterer, ScatterIsGatherTranspose)
 {
     using LocalVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto num_local_rows = static_cast<gko::int64>(3);
@@ -252,7 +247,7 @@ TYPED_TEST(RowScatterer, ScatterIsGatherTranspose)
 TYPED_TEST(RowScatterer, CanScatterConsecutively)
 {
     using LocalVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto num_local_rows = static_cast<gko::int64>(3);
 
@@ -303,7 +298,7 @@ TYPED_TEST(RowScatterer, CanScatterConsecutively)
 
 TYPED_TEST(RowScatterer, ThrowsOnWrongNumberOfLocalRows)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto recv_size = this->rg->get_collective_communicator()->get_recv_size();
     auto local_vals = Vector::create(
         this->mpi_exec, this->comm,
@@ -316,8 +311,8 @@ TYPED_TEST(RowScatterer, ThrowsOnWrongNumberOfLocalRows)
 
 TYPED_TEST(RowScatterer, ThrowsOnValueTypeMismatchBetweenApplyAndAccumulate)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
-    using FloatVector = gko::experimental::distributed::Vector<float>;
+    using Vector = gko::distributed::Vector<double>;
+    using FloatVector = gko::distributed::Vector<float>;
     auto recv_size = this->rg->get_collective_communicator()->get_recv_size();
     auto ghost_vals = Vector::create(
         this->mpi_exec, this->comm, gko::dim<2>{this->rg->get_size()[0], 1},
@@ -333,7 +328,7 @@ TYPED_TEST(RowScatterer, ThrowsOnValueTypeMismatchBetweenApplyAndAccumulate)
 
 TYPED_TEST(RowScatterer, ThrowsOnColumnMismatchBetweenApplyAndAccumulate)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto recv_size = this->rg->get_collective_communicator()->get_recv_size();
     auto ghost_vals = Vector::create(
         this->mpi_exec, this->comm, gko::dim<2>{this->rg->get_size()[0], 1},
@@ -349,7 +344,7 @@ TYPED_TEST(RowScatterer, ThrowsOnColumnMismatchBetweenApplyAndAccumulate)
 
 TYPED_TEST(RowScatterer, ThrowsOnAccumulateWithoutApply)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto target = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
                                  gko::dim<2>{3, 1});
 
@@ -359,7 +354,7 @@ TYPED_TEST(RowScatterer, ThrowsOnAccumulateWithoutApply)
 
 TYPED_TEST(RowScatterer, ThrowsOnApplyWhileScatterIsPending)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto recv_size = this->rg->get_collective_communicator()->get_recv_size();
     auto ghost_vals = Vector::create(
         this->mpi_exec, this->comm, gko::dim<2>{this->rg->get_size()[0], 1},
@@ -378,7 +373,7 @@ TYPED_TEST(RowScatterer, ThrowsOnApplyWhileScatterIsPending)
 TYPED_TEST(RowScatterer, CanScatterFromVectorOnDifferentExecutor)
 {
     using LocalVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2024 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -15,7 +15,7 @@ template <typename LocalIndexType, typename GlobalIndexType>
 struct device_partition {
     using local_index_type = LocalIndexType;
     using global_index_type = GlobalIndexType;
-    using comm_index_type = experimental::distributed::comm_index_type;
+    using comm_index_type = distributed::comm_index_type;
 
     comm_index_type num_parts;
     comm_index_type num_empty_parts;
@@ -38,8 +38,7 @@ struct device_partition {
 template <typename LocalIndexType, typename GlobalIndexType>
 constexpr device_partition<const LocalIndexType, const GlobalIndexType>
 to_device_const(
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition)
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition)
 {
     auto num_ranges = partition->get_num_ranges();
     auto num_parts = partition->get_num_parts();

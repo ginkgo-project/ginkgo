@@ -37,17 +37,16 @@ class NullspaceDistributed : public CommonMpiTestFixture {
 protected:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
-    using dist_mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                              global_index_type>;
+    using dist_vec = gko::distributed::Vector<value_type>;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using multi_vector = gko::matrix::MultiVector<value_type>;
     using Nullspace = gko::solver::Nullspace<value_type>;
-    using schwarz = gko::experimental::distributed::preconditioner::Schwarz<
-        value_type, local_index_type, global_index_type>;
+    using schwarz =
+        gko::distributed::preconditioner::Schwarz<value_type, local_index_type,
+                                                  global_index_type>;
     using jacobi = gko::preconditioner::Jacobi<value_type, local_index_type>;
 
     NullspaceDistributed()

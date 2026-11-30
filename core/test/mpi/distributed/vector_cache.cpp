@@ -18,7 +18,7 @@ template <typename ValueType>
 class VectorCache : public ::testing::Test {
 protected:
     using value_type = ValueType;
-    using vector_type = gko::experimental::distributed::Vector<value_type>;
+    using vector_type = gko::distributed::Vector<value_type>;
 
     VectorCache()
         : comm(gko::experimental::mpi::communicator(MPI_COMM_WORLD)),
@@ -32,7 +32,7 @@ protected:
                                              this->default_local_size))
     {}
 
-    gko::experimental::distributed::detail::VectorCache<value_type> cache;
+    gko::distributed::detail::VectorCache<value_type> cache;
     gko::experimental::mpi::communicator comm;
     std::shared_ptr<gko::ReferenceExecutor> ref;
     int rank;
@@ -49,7 +49,7 @@ TYPED_TEST_SUITE(VectorCache, gko::test::ValueTypesBase, TypenameNameGenerator);
 TYPED_TEST(VectorCache, CanDefaultConstruct)
 {
     using value_type = typename TestFixture::value_type;
-    gko::experimental::distributed::detail::VectorCache<value_type> cache;
+    gko::distributed::detail::VectorCache<value_type> cache;
 
     ASSERT_EQ(cache.get(), nullptr);
 }
@@ -265,8 +265,7 @@ TYPED_TEST(VectorCache, VectorIsNotCopied)
     using value_type = typename TestFixture::value_type;
     this->cache.init(this->ref, this->comm, this->default_global_size,
                      this->default_local_size);
-    gko::experimental::distributed::detail::VectorCache<value_type> cache(
-        this->cache);
+    gko::distributed::detail::VectorCache<value_type> cache(this->cache);
 
     ASSERT_EQ(cache.get(), nullptr);
     GKO_ASSERT_EQUAL_DIMENSIONS(this->cache->get_size(),
@@ -281,7 +280,7 @@ TYPED_TEST(VectorCache, VectorIsNotMoved)
     using value_type = typename TestFixture::value_type;
     this->cache.init(this->ref, this->comm, this->default_global_size,
                      this->default_local_size);
-    gko::experimental::distributed::detail::VectorCache<value_type> cache(
+    gko::distributed::detail::VectorCache<value_type> cache(
         std::move(this->cache));
 
     ASSERT_EQ(cache.get(), nullptr);
@@ -297,7 +296,7 @@ TYPED_TEST(VectorCache, VectorIsNotCopyAssigned)
     using value_type = typename TestFixture::value_type;
     this->cache.init(this->ref, this->comm, this->default_global_size,
                      this->default_local_size);
-    gko::experimental::distributed::detail::VectorCache<value_type> cache;
+    gko::distributed::detail::VectorCache<value_type> cache;
     cache = this->cache;
 
     ASSERT_EQ(cache.get(), nullptr);
@@ -313,7 +312,7 @@ TYPED_TEST(VectorCache, VectorIsNotMoveAssigned)
     using value_type = typename TestFixture::value_type;
     this->cache.init(this->ref, this->comm, this->default_global_size,
                      this->default_local_size);
-    gko::experimental::distributed::detail::VectorCache<value_type> cache;
+    gko::distributed::detail::VectorCache<value_type> cache;
     cache = std::move(this->cache);
 
     ASSERT_EQ(cache.get(), nullptr);
@@ -324,8 +323,7 @@ TYPED_TEST(VectorCache, VectorIsNotMoveAssigned)
 }
 
 
-using generic_accessor =
-    gko::experimental::distributed::detail::GenericVectorCacheAccessor;
+using generic_accessor = gko::distributed::detail::GenericVectorCacheAccessor;
 
 
 template <typename ValueType>
@@ -348,7 +346,7 @@ protected:
     int num_ranks;
     gko::dim<2> default_local_size;
     gko::dim<2> default_global_size;
-    gko::experimental::distributed::detail::GenericVectorCache cache;
+    gko::distributed::detail::GenericVectorCache cache;
 };
 
 TYPED_TEST_SUITE(GenericVectorCache, gko::test::ValueTypes,
@@ -531,8 +529,7 @@ TYPED_TEST(GenericVectorCache, WorkspaceIsNotCopied)
         this->ref, this->comm, this->default_global_size,
         this->default_local_size);
 
-    gko::experimental::distributed::detail::GenericVectorCache cache(
-        this->cache);
+    gko::distributed::detail::GenericVectorCache cache(this->cache);
 
     ASSERT_EQ(generic_accessor::get_workspace(cache).get_size(), 0);
     ASSERT_EQ(generic_accessor::get_workspace(cache).get_executor(), nullptr);
@@ -546,8 +543,7 @@ TYPED_TEST(GenericVectorCache, WorkspaceIsNotMoved)
         this->ref, this->comm, this->default_global_size,
         this->default_local_size);
 
-    gko::experimental::distributed::detail::GenericVectorCache cache(
-        std::move(this->cache));
+    gko::distributed::detail::GenericVectorCache cache(std::move(this->cache));
 
     ASSERT_EQ(generic_accessor::get_workspace(cache).get_size(), 0);
     ASSERT_EQ(generic_accessor::get_workspace(cache).get_executor(), nullptr);
@@ -560,7 +556,7 @@ TYPED_TEST(GenericVectorCache, WorkspaceIsNotCopyAssigned)
     auto buffer = this->cache.template get<value_type>(
         this->ref, this->comm, this->default_global_size,
         this->default_local_size);
-    gko::experimental::distributed::detail::GenericVectorCache cache;
+    gko::distributed::detail::GenericVectorCache cache;
 
     cache = this->cache;
 
@@ -575,7 +571,7 @@ TYPED_TEST(GenericVectorCache, WorkspaceIsNotMoveAssigned)
     auto buffer = this->cache.template get<value_type>(
         this->ref, this->comm, this->default_global_size,
         this->default_local_size);
-    gko::experimental::distributed::detail::GenericVectorCache cache;
+    gko::distributed::detail::GenericVectorCache cache;
 
     cache = std::move(this->cache);
 

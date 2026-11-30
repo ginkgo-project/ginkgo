@@ -35,8 +35,8 @@ inline std::pair<std::string, json> describe_operator(const gko::LinOp* op)
     }
 #if GINKGO_BUILD_MPI
     // the global count; every rank of the matrix's communicator must call this
-    if (auto dist = dynamic_cast<const gko::experimental::distributed::Matrix<
-            etype, itype, gko::int64>*>(op)) {
+    if (auto dist = dynamic_cast<
+            const gko::distributed::Matrix<etype, itype, gko::int64>*>(op)) {
         auto diag = describe_operator(dist->get_diag_matrix().get()).second;
         auto off_diag =
             describe_operator(dist->get_off_diag_matrix().get()).second;

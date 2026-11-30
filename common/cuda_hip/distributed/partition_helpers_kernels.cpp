@@ -20,10 +20,9 @@ namespace partition_helpers {
 
 
 template <typename GlobalIndexType>
-void sort_by_range_start(
-    std::shared_ptr<const DefaultExecutor> exec,
-    array<GlobalIndexType>& range_start_ends,
-    array<experimental::distributed::comm_index_type>& part_ids)
+void sort_by_range_start(std::shared_ptr<const DefaultExecutor> exec,
+                         array<GlobalIndexType>& range_start_ends,
+                         array<distributed::comm_index_type>& part_ids)
 {
     auto num_ranges = range_start_ends.get_size() / 2;
     auto strided_indices = thrust::make_transform_iterator(

@@ -1171,15 +1171,16 @@ using comm_index_type = int;
 
 
 }  // namespace mpi
+}  // namespace experimental
 
 
 namespace distributed {
 
 
 /**
- * Make mpi::comm_index_type available in this namespace
+ * Make experimental::mpi::comm_index_type available in this namespace
  */
-using mpi::comm_index_type;
+using experimental::mpi::comm_index_type;
 
 
 /**
@@ -1198,6 +1199,20 @@ using mpi::comm_index_type;
 
 
 }  // namespace distributed
+
+
+namespace experimental {
+
+
+/**
+ * Alias for backward compatibility, the namespace was moved from
+ * gko::experimental::distributed to gko::distributed.
+ *
+ * @deprecated Please use gko::distributed instead.
+ */
+namespace distributed = gko::distributed;
+
+
 }  // namespace experimental
 }  // namespace gko
 

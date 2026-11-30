@@ -15,11 +15,10 @@ namespace gko {
 namespace kernels {
 
 
-#define GKO_DECLARE_PARTITION_HELPERS_SORT_BY_RANGE_START(IndexType) \
-    void sort_by_range_start(                                        \
-        std::shared_ptr<const DefaultExecutor> exec,                 \
-        array<IndexType>& range_start_ends,                          \
-        array<experimental::distributed::comm_index_type>& part_ids)
+#define GKO_DECLARE_PARTITION_HELPERS_SORT_BY_RANGE_START(IndexType)      \
+    void sort_by_range_start(std::shared_ptr<const DefaultExecutor> exec, \
+                             array<IndexType>& range_start_ends,          \
+                             array<distributed::comm_index_type>& part_ids)
 
 
 #define GKO_DECLARE_PARTITION_HELPERS_CHECK_CONSECUTIVE_RANGES(IndexType)      \

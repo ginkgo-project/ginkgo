@@ -249,14 +249,11 @@ struct DistributedDefaultSystemGenerator {
         const gko::dim<2> local_size, json* spmv_case = nullptr) const
     {
         auto part = gko::share(
-            local_size
-                ? gko::experimental::distributed::
-                      build_partition_from_local_size<itype, global_itype>(
-                          exec, comm, local_size[0])
-                : gko::experimental::distributed::Partition<itype,
-                                                            global_itype>::
-                      build_from_global_size_uniform(exec, comm.size(),
-                                                     data.size[0]));
+            local_size ? gko::distributed::build_partition_from_local_size<
+                             itype, global_itype>(exec, comm, local_size[0])
+                       : gko::distributed::Partition<itype, global_itype>::
+                             build_from_global_size_uniform(exec, comm.size(),
+                                                            data.size[0]));
         auto formats = split(format_name, '-');
         if (formats.size() != 2) {
             throw std::runtime_error{"Invalid distributed format specifier " +

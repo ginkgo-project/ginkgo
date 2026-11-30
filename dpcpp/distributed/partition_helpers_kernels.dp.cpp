@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -38,10 +38,9 @@ struct stride {
 };
 
 template <typename GlobalIndexType>
-void sort_by_range_start(
-    std::shared_ptr<const DefaultExecutor> exec,
-    array<GlobalIndexType>& range_start_ends,
-    array<experimental::distributed::comm_index_type>& part_ids)
+void sort_by_range_start(std::shared_ptr<const DefaultExecutor> exec,
+                         array<GlobalIndexType>& range_start_ends,
+                         array<distributed::comm_index_type>& part_ids)
 {
     auto policy =
         oneapi::dpl::execution::make_device_policy(*exec->get_queue());

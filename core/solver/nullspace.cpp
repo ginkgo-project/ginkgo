@@ -46,10 +46,9 @@ void sum_over_ranks(const AbstractMultiVector* v,
 {
 #if GINKGO_BUILD_MPI
     if (auto distributed =
-            dynamic_cast<const experimental::distributed::DistributedBase*>(
-                v)) {
-        experimental::distributed::detail::all_reduce_sum(
-            distributed->get_communicator(), values, host_buffer);
+            dynamic_cast<const distributed::DistributedBase*>(v)) {
+        distributed::detail::all_reduce_sum(distributed->get_communicator(),
+                                            values, host_buffer);
     }
 #endif
 }
@@ -453,9 +452,8 @@ std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace(
                                 "system_matrix", size, size,
                                 "expected a nullspace of matching size");
     }
-    if (experimental::distributed::detail::is_distributed(op) &&
-        !experimental::distributed::detail::is_distributed(
-            ns->get_basis().get())) {
+    if (distributed::detail::is_distributed(op) &&
+        !distributed::detail::is_distributed(ns->get_basis().get())) {
         throw InvalidStateError(
             __FILE__, __LINE__, __func__,
             std::string{"the "} + name +

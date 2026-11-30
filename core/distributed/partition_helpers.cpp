@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -13,7 +13,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace components {
 namespace {
@@ -44,7 +43,8 @@ GKO_REGISTER_OPERATION(compress_ranges, partition_helpers::compress_ranges);
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_range(std::shared_ptr<const Executor> exec,
-                                 mpi::communicator comm, span local_range)
+                                 experimental::mpi::communicator comm,
+                                 span local_range)
 {
     std::array<GlobalIndexType, 2> range{
         static_cast<GlobalIndexType>(local_range.begin),
@@ -87,7 +87,8 @@ build_partition_from_local_range(std::shared_ptr<const Executor> exec,
                                                      _global_type)         \
     std::unique_ptr<Partition<_local_type, _global_type>>                  \
     build_partition_from_local_range(std::shared_ptr<const Executor> exec, \
-                                     mpi::communicator comm, span local_range)
+                                     experimental::mpi::communicator comm, \
+                                     span local_range)
 GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_BUILD_PARTITION_FROM_LOCAL_RANGE);
 
@@ -95,7 +96,8 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_size(std::shared_ptr<const Executor> exec,
-                                mpi::communicator comm, size_type local_size)
+                                experimental::mpi::communicator comm,
+                                size_type local_size)
 {
     auto local_size_gi = static_cast<GlobalIndexType>(local_size);
     array<GlobalIndexType> sizes(exec->get_master(), comm.size());
@@ -113,12 +115,11 @@ build_partition_from_local_size(std::shared_ptr<const Executor> exec,
 #define GKO_DECLARE_BUILD_PARTITION_FROM_LOCAL_SIZE(_local_type, _global_type) \
     std::unique_ptr<Partition<_local_type, _global_type>>                      \
     build_partition_from_local_size(std::shared_ptr<const Executor> exec,      \
-                                    mpi::communicator comm,                    \
+                                    experimental::mpi::communicator comm,      \
                                     size_type local_range)
 GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_BUILD_PARTITION_FROM_LOCAL_SIZE);
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

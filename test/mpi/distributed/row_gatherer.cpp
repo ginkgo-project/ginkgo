@@ -30,20 +30,17 @@ using CollCommType = gko::experimental::mpi::NeighborhoodCommunicator;
 #endif
 
 
-using gko::experimental::distributed::detail::apply_finalize;
-using gko::experimental::distributed::detail::apply_prepare;
+using gko::distributed::detail::apply_finalize;
+using gko::distributed::detail::apply_prepare;
 
 
 template <typename IndexType>
 class RowGatherer : public CommonMpiTestFixture {
 protected:
     using index_type = IndexType;
-    using part_type =
-        gko::experimental::distributed::Partition<index_type, gko::int64>;
-    using map_type =
-        gko::experimental::distributed::index_map<index_type, gko::int64>;
-    using row_gatherer_type =
-        gko::experimental::distributed::RowGatherer<index_type>;
+    using part_type = gko::distributed::Partition<index_type, gko::int64>;
+    using map_type = gko::distributed::index_map<index_type, gko::int64>;
+    using row_gatherer_type = gko::distributed::RowGatherer<index_type>;
 
     RowGatherer()
     {
@@ -82,7 +79,7 @@ TYPED_TEST_SUITE(RowGatherer, gko::test::IndexTypes, TypenameNameGenerator);
 TYPED_TEST(RowGatherer, CanApplyAsync)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -108,9 +105,9 @@ TYPED_TEST(RowGatherer, CanApplyAsync)
 TYPED_TEST(RowGatherer, CanApplyAsyncWhenCreatedFromScatterer)
 {
     using LocalVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
-    using RowScatterer = gko::experimental::distributed::RowScatterer<
-        typename TestFixture::index_type>;
+    using Vector = gko::distributed::Vector<double>;
+    using RowScatterer =
+        gko::distributed::RowScatterer<typename TestFixture::index_type>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -138,7 +135,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWhenCreatedFromScatterer)
 TYPED_TEST(RowGatherer, CanApplyAsyncConsequetively)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -164,7 +161,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncConsequetively)
 TYPED_TEST(RowGatherer, CanApplyAsyncWithWorkspace)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -191,7 +188,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithWorkspace)
 TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithWorkspace)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b1 = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -228,7 +225,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithWorkspace)
 TYPED_TEST(RowGatherer, CanApplyAsyncWithMultipleColumns)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(
@@ -265,7 +262,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithMultipleColumns)
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEvent)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -292,7 +289,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEvent)
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEventConsequetively)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -320,7 +317,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEventConsequetively)
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEventAndWorkspace)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -348,7 +345,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEventAndWorkspace)
 TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithEventAndWorkspace)
 {
     using MultiVector = gko::matrix::MultiVector<double>;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
     auto b1 = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
@@ -391,7 +388,7 @@ TYPED_TEST(RowGatherer, ThrowsOnNonMatchingExecutor)
     }
 
     using RowGatherer = typename TestFixture::row_gatherer_type;
-    using Vector = gko::experimental::distributed::Vector<double>;
+    using Vector = gko::distributed::Vector<double>;
     auto rg = RowGatherer::create(this->exec, this->comm);
     auto b = Vector::create(this->exec, this->comm);
     auto x = Vector::create(this->exec, this->comm);
@@ -402,8 +399,8 @@ TYPED_TEST(RowGatherer, ThrowsOnNonMatchingExecutor)
 
 TYPED_TEST(RowGatherer, ThrowsOnValueTypeMismatch)
 {
-    using Vector = gko::experimental::distributed::Vector<double>;
-    using FloatVector = gko::experimental::distributed::Vector<float>;
+    using Vector = gko::distributed::Vector<double>;
+    using FloatVector = gko::distributed::Vector<float>;
     int rank = this->comm.rank();
     auto b = Vector::create(this->exec, this->comm, gko::dim<2>{18, 1},
                             gko::dim<2>{3, 1});

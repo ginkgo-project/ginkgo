@@ -38,14 +38,12 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 
@@ -79,10 +77,8 @@ protected:
                       exec, I<global_index_type>{0, 2, 4, 5}));
         col_part = Partition::build_from_mapping(
             exec,
-            gko::array<gko::experimental::distributed::comm_index_type>(
-                exec,
-                I<gko::experimental::distributed::comm_index_type>{1, 1, 2, 0,
-                                                                   0}),
+            gko::array<gko::distributed::comm_index_type>(
+                exec, I<gko::distributed::comm_index_type>{1, 1, 2, 0, 0}),
             3);
 
         dist_mat = dist_mtx_type::create(exec, comm);
@@ -164,7 +160,7 @@ TYPED_TEST(MatrixCreation, ReadsDistributedLocalDataWithCommunicate)
 
     this->dist_mat->read_distributed(
         this->dist_input[rank], this->row_part,
-        gko::experimental::distributed::assembly_mode::communicate);
+        gko::distributed::assembly_mode::communicate);
 
     GKO_ASSERT_MTX_NEAR(gko::as<csr>(this->dist_mat->get_diag_matrix()),
                         res_diag[rank], 0);
@@ -203,7 +199,7 @@ TYPED_TEST(MatrixCreation, ReadsDistributedWithColPartitionAndCommunicate)
 
     this->dist_mat->read_distributed(
         this->dist_input[rank], this->row_part, this->col_part,
-        gko::experimental::distributed::assembly_mode::communicate);
+        gko::distributed::assembly_mode::communicate);
 
     GKO_ASSERT_MTX_NEAR(gko::as<csr>(this->dist_mat->get_diag_matrix()),
                         res_diag[rank], 0);
@@ -221,7 +217,7 @@ TYPED_TEST(MatrixCreation, BuildOnlyLocal)
     using local_index_type = typename TestFixture::local_index_type;
     using matrix_data = gko::matrix_data<value_type, local_index_type>;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     I<I<value_type>> res_diag[] = {
         {{1, 2}, {0, 3}}, {{0, 1}, {-1, 0}}, {{1, 0}, {0, 1}}};
     auto rank = this->comm.rank();
@@ -239,10 +235,8 @@ TYPED_TEST(MatrixCreation, BuildOnlyLocal)
         I<I<value_type>>{{1}, {2}, {3}, {4}, {5}, {6}}};
     auto part = Partition::build_from_mapping(
         this->exec,
-        gko::array<gko::experimental::distributed::comm_index_type>(
-            this->exec,
-            I<gko::experimental::distributed::comm_index_type>{1, 1, 2, 0, 0,
-                                                               2}),
+        gko::array<gko::distributed::comm_index_type>(
+            this->exec, I<gko::distributed::comm_index_type>{1, 1, 2, 0, 0, 2}),
         3);
     I<I<value_type>> result[3] = {{{14}, {15}}, {{2}, {-1}}, {{3}, {6}}};
     x->read_distributed(vec_md, part);
@@ -272,8 +266,8 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
     using input_triple =
         gko::detail::input_triple<value_type, local_index_type>;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
-    using comm_index_type = gko::experimental::distributed::comm_index_type;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
+    using comm_index_type = gko::distributed::comm_index_type;
     auto rank = this->comm.rank();
     I<I<value_type>> res_diag[] = {{{2, 0}, {0, 0}}, {{0, 5}, {0, 0}}, {{0}}};
     std::array<gko::dim<2>, 3> size_diag{{{2, 2}, {2, 2}, {1, 1}}};
@@ -339,14 +333,13 @@ TYPED_TEST(MatrixCreation, BuildFromExistingData)
     using local_index_type = typename TestFixture::local_index_type;
     using Partition = typename TestFixture::Partition;
     using index_map_type =
-        gko::experimental::distributed::index_map<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::index_map<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, local_index_type>;
     using input_triple =
         gko::detail::input_triple<value_type, local_index_type>;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
-    using comm_index_type = gko::experimental::distributed::comm_index_type;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
+    using comm_index_type = gko::distributed::comm_index_type;
     auto rank = this->comm.rank();
     auto row_part = gko::share(Partition::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
@@ -409,13 +402,11 @@ public:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using csr_mtx_type = gko::matrix::Csr<value_type, global_index_type>;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
     using dense_vec_type = gko::matrix::MultiVector<value_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
@@ -427,10 +418,8 @@ public:
                       exec, I<global_index_type>{0, 2, 4, 5}));
         col_part = part_type::build_from_mapping(
             exec,
-            gko::array<gko::experimental::distributed::comm_index_type>(
-                exec,
-                I<gko::experimental::distributed::comm_index_type>{1, 1, 2, 0,
-                                                                   0}),
+            gko::array<gko::distributed::comm_index_type>(
+                exec, I<gko::distributed::comm_index_type>{1, 1, 2, 0, 0}),
             3);
 
         dist_mat = dist_mtx_type::create(exec, comm);
@@ -506,14 +495,14 @@ public:
             std::uniform_int_distribution<int>(0, static_cast<int>(num_rows)),
             std::normal_distribution<>(), engine);
 
-        auto row_mapping = gko::test::generate_random_array<
-            gko::experimental::distributed::comm_index_type>(
-            num_rows, std::uniform_int_distribution<int>(0, num_parts - 1),
-            engine, exec);
-        auto col_mapping = gko::test::generate_random_array<
-            gko::experimental::distributed::comm_index_type>(
-            num_rows, std::uniform_int_distribution<int>(0, num_parts - 1),
-            engine, exec);
+        auto row_mapping =
+            gko::test::generate_random_array<gko::distributed::comm_index_type>(
+                num_rows, std::uniform_int_distribution<int>(0, num_parts - 1),
+                engine, exec);
+        auto col_mapping =
+            gko::test::generate_random_array<gko::distributed::comm_index_type>(
+                num_rows, std::uniform_int_distribution<int>(0, num_parts - 1),
+                engine, exec);
         row_part_large =
             part_type::build_from_mapping(exec, row_mapping, num_parts);
         col_part_large =
@@ -833,9 +822,8 @@ TYPED_TEST(Matrix, ColScaleThrowsOnWrongDimension)
     auto rank = this->comm.rank();
     auto col_part = part_type::build_from_mapping(
         this->exec,
-        gko::array<gko::experimental::distributed::comm_index_type>(
-            this->exec,
-            I<gko::experimental::distributed::comm_index_type>{1, 2, 0, 0}),
+        gko::array<gko::distributed::comm_index_type>(
+            this->exec, I<gko::distributed::comm_index_type>{1, 2, 0, 0}),
         3);
     auto col_scaling_factors = dist_vec_type::create(this->exec, this->comm);
     col_scaling_factors->read_distributed(vec_md, col_part);
@@ -884,8 +872,9 @@ TYPED_TEST(Matrix, CanConvertToNextPrecision)
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherDist = typename gko::experimental::distributed::Matrix<
-        OtherT, local_index_type, global_index_type>;
+    using OtherDist =
+        typename gko::distributed::Matrix<OtherT, local_index_type,
+                                          global_index_type>;
     auto tmp = OtherDist::create(this->ref, this->comm);
     auto res = TestFixture::dist_mtx_type::create(this->ref, this->comm);
     // If OtherT is more precise: 0, otherwise r
@@ -910,8 +899,9 @@ TYPED_TEST(Matrix, CanMoveToNextPrecision)
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherDist = typename gko::experimental::distributed::Matrix<
-        OtherT, local_index_type, global_index_type>;
+    using OtherDist =
+        typename gko::distributed::Matrix<OtherT, local_index_type,
+                                          global_index_type>;
     auto tmp = OtherDist::create(this->ref, this->comm);
     auto res = TestFixture::dist_mtx_type::create(this->ref, this->comm);
     auto clone_dist_mat = gko::clone(this->dist_mat);
@@ -972,10 +962,9 @@ class MatrixInternalBuffers : public CommonMpiTestFixture {
 public:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using dense_vec_type = gko::matrix::MultiVector<value_type>;
 
     MatrixInternalBuffers()

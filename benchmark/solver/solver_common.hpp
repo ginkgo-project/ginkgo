@@ -330,7 +330,7 @@ struct SolverGenerator : DefaultSystemGenerator<> {
         } else {
             gko::dim<2> vec_size{system_matrix->get_size()[0], FLAGS_nrhs};
             gko::dim<2> local_vec_size{
-                gko::experimental::distributed::detail::get_local(system_matrix)
+                gko::distributed::detail::get_local(system_matrix)
                     ->get_size()[1],
                 FLAGS_nrhs};
             if (FLAGS_rhs_generation == "1") {
@@ -356,8 +356,7 @@ struct SolverGenerator : DefaultSystemGenerator<> {
     {
         gko::dim<2> vec_size{system_matrix->get_size()[1], FLAGS_nrhs};
         gko::dim<2> local_vec_size{
-            gko::experimental::distributed::detail::get_local(system_matrix)
-                ->get_size()[1],
+            gko::distributed::detail::get_local(system_matrix)->get_size()[1],
             FLAGS_nrhs};
         if (FLAGS_initial_guess_generation == "0") {
             return create_multi_vector(exec, vec_size, local_vec_size,

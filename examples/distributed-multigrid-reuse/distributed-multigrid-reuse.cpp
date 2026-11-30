@@ -30,17 +30,16 @@ int main(int argc, char* argv[])
     using GlobalIndexType = gko::int64;
     using LocalIndexType = gko::int32;
     using ValueType = double;
-    using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+    using dist_vec = gko::distributed::Vector<ValueType>;
     using dist_mtx =
-        gko::experimental::distributed::Matrix<ValueType, LocalIndexType,
-                                               GlobalIndexType>;
+        gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     using vec = gko::matrix::MultiVector<ValueType>;
     using part_type =
-        gko::experimental::distributed::Partition<LocalIndexType,
-                                                  GlobalIndexType>;
+        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
     using cg = gko::solver::Cg<ValueType>;
-    using schwarz = gko::experimental::distributed::preconditioner::Schwarz<
-        ValueType, LocalIndexType, GlobalIndexType>;
+    using schwarz =
+        gko::distributed::preconditioner::Schwarz<ValueType, LocalIndexType,
+                                                  GlobalIndexType>;
     using bj = gko::preconditioner::Jacobi<ValueType, LocalIndexType>;
     using mg = gko::solver::Multigrid;
     using pgm = gko::multigrid::Pgm<ValueType, LocalIndexType>;
@@ -172,9 +171,8 @@ int main(int argc, char* argv[])
             data.nonzeros.emplace_back(i, i, diag);
         }
         auto A = gko::share(dist_mtx::create(exec, comm));
-        A->read_distributed(
-            data, partition,
-            gko::experimental::distributed::assembly_mode::communicate);
+        A->read_distributed(data, partition,
+                            gko::distributed::assembly_mode::communicate);
         return A;
     };
 

@@ -68,8 +68,7 @@ struct transform_output {
 template <typename LocalIndexType, typename GlobalIndexType>
 array<size_type> compute_range_ids(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        part,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
     const array<GlobalIndexType>& idxs)
 {
     const auto* range_bounds = part->get_range_bounds();
@@ -89,11 +88,10 @@ array<size_type> compute_range_ids(
 template <typename LocalIndexType, typename GlobalIndexType>
 void build_mapping(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        part,
-    experimental::distributed::comm_index_type rank,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
+    distributed::comm_index_type rank,
     const array<GlobalIndexType>& recv_connections,
-    array<experimental::distributed::comm_index_type>& remote_part_ids,
+    array<distributed::comm_index_type>& remote_part_ids,
     array<LocalIndexType>& remote_local_idxs,
     array<GlobalIndexType>& remote_global_idxs, array<int64>& remote_sizes)
 {
@@ -116,9 +114,8 @@ void build_mapping(
     // map input to owning part-id, unless for the same rank which is mapped to
     // the maximal value so that it can be sorted last
     auto same_rank_val =
-        std::numeric_limits<experimental::distributed::comm_index_type>::max();
-    array<experimental::distributed::comm_index_type> full_remote_part_ids(
-        exec, input_size);
+        std::numeric_limits<distributed::comm_index_type>::max();
+    array<distributed::comm_index_type> full_remote_part_ids(exec, input_size);
     auto it_full_remote_part_ids = full_remote_part_ids.get_data();
     thrust::transform(policy, it_range_ids, it_range_ids + input_size,
                       it_full_remote_part_ids,
@@ -135,10 +132,8 @@ void build_mapping(
     auto sort_end = thrust::partition_point(
         policy, sort_it, sort_it + input_size,
         [same_rank_val] __host__ __device__(
-            const thrust::tuple<experimental::distributed::comm_index_type,
-                                GlobalIndexType>& t) {
-            return thrust::get<0>(t) != same_rank_val;
-        });
+            const thrust::tuple<distributed::comm_index_type, GlobalIndexType>&
+                t) { return thrust::get<0>(t) != same_rank_val; });
 
     auto unique_end =
         thrust::unique_by_key(policy, sort_it, sort_end, it_range_ids);
@@ -203,13 +198,11 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 template <typename LocalIndexType, typename GlobalIndexType>
 void map_to_local(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
-    const array<experimental::distributed::comm_index_type>& remote_target_ids,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const array<distributed::comm_index_type>& remote_target_ids,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
-    experimental::distributed::comm_index_type rank,
-    const array<GlobalIndexType>& global_ids,
-    experimental::distributed::index_space is, array<LocalIndexType>& local_ids)
+    distributed::comm_index_type rank, const array<GlobalIndexType>& global_ids,
+    distributed::index_space is, array<LocalIndexType>& local_ids)
 {
     auto part_ids = partition->get_part_ids();
     auto part_sizes = partition->get_part_sizes();
@@ -293,15 +286,15 @@ void map_to_local(
 
     auto transform_it = thrust::make_zip_iterator(
         thrust::make_tuple(global_ids_it, range_ids_it));
-    if (is == experimental::distributed::index_space::local) {
+    if (is == distributed::index_space::local) {
         thrust::transform(policy, transform_it, transform_it + input_size,
                           local_ids_it, map_local);
     }
-    if (is == experimental::distributed::index_space::non_local) {
+    if (is == distributed::index_space::non_local) {
         thrust::transform(policy, transform_it, transform_it + input_size,
                           local_ids_it, map_non_local);
     }
-    if (is == experimental::distributed::index_space::combined) {
+    if (is == distributed::index_space::combined) {
         thrust::transform(policy, transform_it, transform_it + input_size,
                           local_ids_it, map_combined);
     }
@@ -316,10 +309,8 @@ void map_to_global(
     std::shared_ptr<const DefaultExecutor> exec,
     device_partition<const LocalIndexType, const GlobalIndexType> partition,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
-    experimental::distributed::comm_index_type rank,
-    const array<LocalIndexType>& local_idxs,
-    experimental::distributed::index_space is,
-    array<GlobalIndexType>& global_idxs)
+    distributed::comm_index_type rank, const array<LocalIndexType>& local_idxs,
+    distributed::index_space is, array<GlobalIndexType>& global_idxs)
 {
     auto range_bounds = partition.offsets_begin;
     auto starting_indices = partition.starting_indices_begin;
@@ -382,15 +373,15 @@ void map_to_global(
         }
     };
 
-    if (is == experimental::distributed::index_space::local) {
+    if (is == distributed::index_space::local) {
         thrust::transform(policy, local_idxs_it, local_idxs_it + input_size,
                           global_idxs_it, map_local);
     }
-    if (is == experimental::distributed::index_space::non_local) {
+    if (is == distributed::index_space::non_local) {
         thrust::transform(policy, local_idxs_it, local_idxs_it + input_size,
                           global_idxs_it, map_non_local);
     }
-    if (is == experimental::distributed::index_space::combined) {
+    if (is == distributed::index_space::combined) {
         thrust::transform(policy, local_idxs_it, local_idxs_it + input_size,
                           global_idxs_it, map_combined);
     }

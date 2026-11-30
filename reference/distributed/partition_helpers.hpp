@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,8 +21,7 @@ namespace gko {
 template <typename LocalIndexType, typename GlobalIndexType>
 size_type find_range(
     GlobalIndexType idx,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
     const size_type range_id_hint = 0)
 {
     auto range_bounds = partition->get_range_bounds();
@@ -40,8 +39,7 @@ size_type find_range(
 template <typename LocalIndexType, typename GlobalIndexType>
 LocalIndexType map_to_local(
     GlobalIndexType idx,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
     size_type range_id)
 {
     auto range_bounds = partition->get_range_bounds();

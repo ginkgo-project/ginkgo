@@ -238,3 +238,13 @@ auto indicators = criterion->update()
 // indicators.all_converged, indicators.one_changed
 ```
 Custom criteria override `stopping_indicators check_impl(uint8, bool, array<stopping_status>*, const Updater&)` and return both values instead of writing to `one_changed`.
+
+## Distributed namespace is no longer experimental
+The namespace `gko::experimental::distributed` was moved to `gko::distributed`.
+`gko::experimental::distributed` remains available as a deprecated namespace alias of `gko::distributed`, so existing
+code using qualified names like `gko::experimental::distributed::Matrix` still works. Please use `gko::distributed`
+instead.
+Since a namespace alias cannot be reopened, code that declares or specializes entities inside
+`namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
+`namespace gko { namespace distributed { ... } }` instead.
+The MPI wrappers remain in `gko::experimental::mpi`.

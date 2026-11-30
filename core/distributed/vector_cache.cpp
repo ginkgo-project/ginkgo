@@ -12,7 +12,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
@@ -115,5 +114,4 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_GENERIC_VECTOR_CACHE_GET);
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

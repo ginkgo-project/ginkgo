@@ -22,7 +22,7 @@
 namespace {
 
 
-using comm_index_type = gko::experimental::distributed::comm_index_type;
+using comm_index_type = gko::distributed::comm_index_type;
 
 
 template <typename ValueLocalGlobalIndexType>
@@ -73,11 +73,11 @@ protected:
      */
     void act_and_assert(
         gko::dim<2> size,
-        gko::ptr_param<const gko::experimental::distributed::Partition<
-            local_index_type, global_index_type>>
+        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+                                                         global_index_type>>
             row_partition,
-        gko::ptr_param<const gko::experimental::distributed::Partition<
-            local_index_type, global_index_type>>
+        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+                                                         global_index_type>>
             col_partition,
         std::initializer_list<global_index_type> input_rows,
         std::initializer_list<global_index_type> input_cols,
@@ -192,9 +192,8 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagEmpty)
     using vt = typename TestFixture::value_type;
     this->mapping = {this->ref, {1, 0, 2, 2, 0, 1, 1, 2}};
     comm_index_type num_parts = 3;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, this->mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, this->mapping, num_parts);
 
     this->act_and_assert(
         gko::dim<2>{8, 8}, partition, partition, {}, {}, {},
@@ -214,9 +213,8 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagSmall)
     using vt = typename TestFixture::value_type;
     this->mapping = {this->ref, {1, 0}};
     comm_index_type num_parts = 2;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, this->mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, this->mapping, num_parts);
 
     this->act_and_assert(
         gko::dim<2>{2, 2}, partition, partition, {0, 0, 1, 1}, {0, 1, 0, 1},
@@ -235,9 +233,8 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagNoOffDiag)
     using vt = typename TestFixture::value_type;
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, this->mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, this->mapping, num_parts);
 
     this->act_and_assert(
         gko::dim<2>{6, 6}, partition, partition, {0, 0, 1, 1, 2, 3, 4, 5},
@@ -261,9 +258,8 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagNoDiag)
     using vt = typename TestFixture::value_type;
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, this->mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, this->mapping, num_parts);
 
     this->act_and_assert(
         gko::dim<2>{6, 6}, partition, partition, {0, 0, 1, 3, 4, 5},
@@ -286,9 +282,8 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagMixed)
     using vt = typename TestFixture::value_type;
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, this->mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, this->mapping, num_parts);
 
     this->act_and_assert(
         gko::dim<2>{6, 6}, partition, partition,
@@ -319,12 +314,12 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagEmptyWithColPartition)
     this->mapping = {this->ref, {1, 0, 2, 2, 0, 1, 1, 2}};
     comm_index_type num_parts = 3;
     auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, this->mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref,
                                             {0, 0, 2, 2, 2, 1, 1, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(
@@ -346,11 +341,11 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagSmallWithColPartition)
     this->mapping = {this->ref, {1, 0}};
     comm_index_type num_parts = 2;
     auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, this->mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref, {0, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(
@@ -370,11 +365,11 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagNoOffDiagWithColPartition)
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
     auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, this->mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref, {0, 0, 2, 2, 1, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(
@@ -399,11 +394,11 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagNoDiagWithColPartition)
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
     auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, this->mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref, {0, 0, 2, 2, 1, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(
@@ -429,11 +424,11 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagMixedWithColPartition)
     this->mapping = {this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
     auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, this->mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref, {0, 0, 2, 2, 1, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(gko::dim<2>{6, 6}, partition, col_partition,
@@ -464,12 +459,11 @@ TYPED_TEST(Matrix, SeparateDiagOffDiagNonSquare)
     using vt = typename TestFixture::value_type;
     gko::array<comm_index_type> row_mapping{this->ref, {1, 2, 0, 0, 2, 1}};
     comm_index_type num_parts = 3;
-    auto partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
-            this->ref, row_mapping, num_parts);
+    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+        this->ref, row_mapping, num_parts);
     gko::array<comm_index_type> col_mapping{this->ref, {0, 2, 2, 1}};
     auto col_partition =
-        gko::experimental::distributed::Partition<lit, git>::build_from_mapping(
+        gko::distributed::Partition<lit, git>::build_from_mapping(
             this->ref, col_mapping, num_parts);
 
     this->act_and_assert(

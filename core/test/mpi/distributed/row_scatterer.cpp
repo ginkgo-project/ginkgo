@@ -24,12 +24,9 @@ template <typename IndexType>
 class RowScatterer : public ::testing::Test {
 protected:
     using index_type = IndexType;
-    using part_type =
-        gko::experimental::distributed::Partition<index_type, gko::int64>;
-    using map_type =
-        gko::experimental::distributed::index_map<index_type, gko::int64>;
-    using row_scatterer_type =
-        gko::experimental::distributed::RowScatterer<IndexType>;
+    using part_type = gko::distributed::Partition<index_type, gko::int64>;
+    using map_type = gko::distributed::index_map<index_type, gko::int64>;
+    using row_scatterer_type = gko::distributed::RowScatterer<IndexType>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 6); }
 
@@ -93,8 +90,8 @@ TYPED_TEST(RowScatterer, CanConstructFromCollectiveCommAndIndexMap)
 TYPED_TEST(RowScatterer, RecvIdxsMatchSendIdxsOfGatherer)
 {
     using RowScatterer = typename TestFixture::row_scatterer_type;
-    using RowGatherer = gko::experimental::distributed::RowGatherer<
-        typename TestFixture::index_type>;
+    using RowGatherer =
+        gko::distributed::RowGatherer<typename TestFixture::index_type>;
     auto rs = RowScatterer::create(this->ref, this->coll_comm, this->imap);
     auto rg = RowGatherer::create(this->ref, this->coll_comm, this->imap);
     auto send_idxs = gko::make_const_array_view(

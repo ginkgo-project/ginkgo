@@ -21,7 +21,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace matrix {
 namespace {
@@ -77,7 +76,7 @@ void append_global_matrix_data(
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm)
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm)
     : Matrix(exec, RowGatherer<LocalIndexType>::create(exec, comm),
              gko::matrix::Csr<ValueType, LocalIndexType>::create(exec),
              gko::matrix::Csr<ValueType, LocalIndexType>::create(exec))
@@ -108,12 +107,14 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm, dim<2> size,
-    std::shared_ptr<LinOp> diag_linop)
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    dim<2> size, std::shared_ptr<LinOp> diag_linop)
     : LinOp{exec},
       DistributedBase{comm},
       row_gatherer_{RowGatherer<LocalIndexType>::create(
-          exec, mpi::detail::create_default_collective_communicator(comm))},
+          exec,
+          experimental::mpi::detail::create_default_collective_communicator(
+              comm))},
       imap_{exec},
       one_scalar_{exec, 1.0},
       off_diag_mtx_(::gko::matrix::Coo<ValueType, LocalIndexType>::create(
@@ -130,14 +131,15 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
     index_map<LocalIndexType, GlobalIndexType> imap,
     std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop)
     : LinOp{exec},
       DistributedBase{comm},
       row_gatherer_(RowGatherer<LocalIndexType>::create(
           exec,
-          mpi::detail::create_default_collective_communicator(comm)
+          experimental::mpi::detail::create_default_collective_communicator(
+              comm)
               ->create_with_same_type(comm, &imap),
           imap)),
       imap_(std::move(imap)),
@@ -153,7 +155,7 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm)
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm)
 {
     return std::unique_ptr<Matrix>{new Matrix{exec, comm}};
 }
@@ -175,7 +177,7 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
     ptr_param<const LinOp> matrix_template)
 {
     return create(exec, comm, matrix_template, matrix_template);
@@ -185,14 +187,16 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
     ptr_param<const LinOp> diag_matrix_template,
     ptr_param<const LinOp> off_diag_matrix_template)
 {
     return std::unique_ptr<Matrix>{new Matrix{
         exec,
         RowGatherer<LocalIndexType>::create(
-            exec, mpi::detail::create_default_collective_communicator(comm)),
+            exec,
+            experimental::mpi::detail::create_default_collective_communicator(
+                comm)),
         diag_matrix_template, off_diag_matrix_template}};
 }
 
@@ -200,8 +204,8 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm, dim<2> size,
-    std::shared_ptr<LinOp> diag_linop)
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    dim<2> size, std::shared_ptr<LinOp> diag_linop)
 {
     return std::unique_ptr<Matrix>{new Matrix{exec, comm, size, diag_linop}};
 }
@@ -210,8 +214,9 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm, dim<2> size,
-    std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop,
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    dim<2> size, std::shared_ptr<LinOp> diag_linop,
+    std::shared_ptr<LinOp> off_diag_linop,
     std::vector<comm_index_type> recv_sizes,
     std::vector<comm_index_type> recv_offsets,
     array<local_index_type> recv_gather_idxs)
@@ -249,7 +254,7 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
     index_map<LocalIndexType, GlobalIndexType> imap,
     std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop)
 {
@@ -571,7 +576,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                 init_recv_buffers<b_value_type>(
                     exec, row_gatherer_.get(), dense_b->get_size()[1],
                     recv_buffer_, host_recv_buffer_);
-            auto recv_ptr = mpi::requires_host_buffer(exec, comm)
+            auto recv_ptr = experimental::mpi::requires_host_buffer(exec, comm)
                                 ? host_recv_vector.get()
                                 : recv_vector.get();
             if (dense_b->get_executor() ==
@@ -639,7 +644,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                 init_recv_buffers<b_value_type>(
                     exec, row_gatherer_.get(), dense_b->get_size()[1],
                     recv_buffer_, host_recv_buffer_);
-            auto recv_ptr = mpi::requires_host_buffer(exec, comm)
+            auto recv_ptr = experimental::mpi::requires_host_buffer(exec, comm)
                                 ? host_recv_vector.get()
                                 : recv_vector.get();
             if (dense_b->get_executor() ==
@@ -707,7 +712,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::col_scale(
     auto [recv_vector, host_recv_vector] = init_recv_buffers<ValueType>(
         exec, row_gatherer_.get(), scaling_factors->get_size()[1], recv_buffer_,
         host_recv_buffer_);
-    auto recv_ptr = mpi::requires_host_buffer(exec, comm)
+    auto recv_ptr = experimental::mpi::requires_host_buffer(exec, comm)
                         ? host_recv_vector.get()
                         : recv_vector.get();
 
@@ -864,5 +869,4 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

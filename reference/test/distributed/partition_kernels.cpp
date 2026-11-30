@@ -20,7 +20,7 @@
 namespace {
 
 
-using comm_index_type = gko::experimental::distributed::comm_index_type;
+using comm_index_type = gko::distributed::comm_index_type;
 
 
 template <typename T, typename U>
@@ -41,8 +41,7 @@ protected:
     using global_index_type =
         typename std::tuple_element<1, decltype(LocalGlobalIndexType())>::type;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
 
     Partition() : ref(gko::ReferenceExecutor::create()) {}
 
@@ -408,7 +407,7 @@ TYPED_TEST(Partition, DoesNotEqualPartitionWithSameRangesButDifferentParts)
 {
     using part_type = typename TestFixture::part_type;
     using git = typename TestFixture::global_index_type;
-    using ct = gko::experimental::distributed::comm_index_type;
+    using ct = gko::distributed::comm_index_type;
     // Same three ranges over [0, 6), but assigned to parts in a different
     // order, so only the part ids distinguish them.
     auto a = part_type::build_from_mapping(

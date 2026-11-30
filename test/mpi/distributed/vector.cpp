@@ -66,11 +66,10 @@ public:
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using md_type = gko::matrix_data<value_type, global_index_type>;
     using d_md_type = gko::device_matrix_data<value_type, global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using dense_type = gko::matrix::MultiVector<value_type>;
 
     VectorCreation()
@@ -355,7 +354,7 @@ template <typename ValueType>
 class VectorCreationHelpers : public CommonMpiTestFixture {
 public:
     using value_type = ValueType;
-    using vec_type = gko::experimental::distributed::Vector<value_type>;
+    using vec_type = gko::distributed::Vector<value_type>;
 
     VectorCreationHelpers()
         : local_size{4, 11},
@@ -438,9 +437,8 @@ public:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using dense_type = gko::matrix::MultiVector<value_type>;
     using real_dense_type = typename dense_type::real_type;
 
@@ -462,15 +460,13 @@ public:
         tmp = gko::array<char>(exec);
 
         auto num_parts =
-            static_cast<gko::experimental::distributed::comm_index_type>(
-                comm.size());
-        auto mapping = gko::test::generate_random_array<
-            gko::experimental::distributed::comm_index_type>(
-            size[0],
-            std::uniform_int_distribution<
-                gko::experimental::distributed::comm_index_type>(0,
-                                                                 num_parts - 1),
-            engine, ref);
+            static_cast<gko::distributed::comm_index_type>(comm.size());
+        auto mapping =
+            gko::test::generate_random_array<gko::distributed::comm_index_type>(
+                size[0],
+                std::uniform_int_distribution<
+                    gko::distributed::comm_index_type>(0, num_parts - 1),
+                engine, ref);
         auto part = part_type::build_from_mapping(ref, mapping, num_parts);
 
         auto md_x = gko::test::generate_random_matrix_data<value_type,
@@ -747,7 +743,7 @@ public:
     using value_type = ValueType;
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using complex_dist_vec_type = typename dist_vec_type::complex_type;
     using real_dist_vec_type = typename dist_vec_type ::real_type;
     using dense_type = gko::matrix::MultiVector<value_type>;
@@ -819,7 +815,7 @@ TYPED_TEST(VectorLocalOps, ConvertsToPrecision)
 {
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherVector = typename gko::experimental::distributed::Vector<OtherT>;
+    using OtherVector = typename gko::distributed::Vector<OtherT>;
     auto local_tmp = OtherVector::local_vector_type::create(this->exec);
     auto tmp = OtherVector::create(this->exec, this->comm);
     this->init_vectors();
@@ -836,7 +832,7 @@ TYPED_TEST(VectorLocalOps, MovesToPrecision)
 {
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherVector = typename gko::experimental::distributed::Vector<OtherT>;
+    using OtherVector = typename gko::distributed::Vector<OtherT>;
     auto local_tmp = OtherVector::local_vector_type::create(this->exec);
     auto tmp = OtherVector::create(this->exec, this->comm);
     this->init_vectors();

@@ -32,26 +32,25 @@ int main(int argc, char* argv[])
     using ValueType = double;
     // As vector type we use the following, which implements a subset of @ref
     // gko::matrix::MultiVector.
-    using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+    using dist_vec = gko::distributed::Vector<ValueType>;
     // As matrix type we simply use the following type, which can read
     // distributed data and be applied to a distributed vector.
     using dist_mtx =
-        gko::experimental::distributed::Matrix<ValueType, LocalIndexType,
-                                               GlobalIndexType>;
+        gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     // We still need a localized vector type to be used as scalars in the
     // advanced apply operations.
     using vec = gko::matrix::MultiVector<ValueType>;
     // The partition type describes how the rows of the matrices are
     // distributed.
     using part_type =
-        gko::experimental::distributed::Partition<LocalIndexType,
-                                                  GlobalIndexType>;
+        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
     // We can use here the same solver type as you would use in a
     // non-distributed program. Please note that not all solvers support
     // distributed systems at the moment.
     using solver = gko::solver::Cg<ValueType>;
-    using schwarz = gko::experimental::distributed::preconditioner::Schwarz<
-        ValueType, LocalIndexType, GlobalIndexType>;
+    using schwarz =
+        gko::distributed::preconditioner::Schwarz<ValueType, LocalIndexType,
+                                                  GlobalIndexType>;
     using bj = gko::preconditioner::Jacobi<ValueType, LocalIndexType>;
     using pgm = gko::multigrid::Pgm<ValueType, LocalIndexType>;
 
@@ -138,7 +137,7 @@ int main(int argc, char* argv[])
     // Assemble the matrix using a 3-pt stencil and fill the right-hand-side
     // with a sine value. The distributed matrix supports only constructing an
     // empty matrix of zero size and filling in the values with
-    // gko::experimental::distributed::Matrix::read_distributed. Only the data
+    // gko::distributed::Matrix::read_distributed. Only the data
     // that belongs to the rows by this rank will be assembled.
     gko::matrix_data<ValueType, GlobalIndexType> A_data;
     gko::matrix_data<ValueType, GlobalIndexType> b_data;

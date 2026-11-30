@@ -26,7 +26,7 @@ namespace test {
  * @param op  the operator whose (right) nullspace `ns` should be
  * @param ns  the nullspace
  * @param like  a single-column vector (matrix::MultiVector or
- *              experimental::distributed::Vector) with the layout of the
+ *              distributed::Vector) with the layout of the
  *              columns of `op`, which is used for the constant vector
  *
  * @return the largest residual norm

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -18,7 +18,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -43,13 +42,12 @@ class Partition;
  */
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
-    mpi::communicator comm,
+    experimental::mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
     ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition);
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

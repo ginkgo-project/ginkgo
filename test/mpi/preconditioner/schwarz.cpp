@@ -45,14 +45,13 @@ protected:
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
     using csr = gko::matrix::Csr<value_type, local_index_type>;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_vec_type = gko::matrix::MultiVector<value_type>;
     using dist_prec_type =
-        gko::experimental::distributed::preconditioner::Schwarz<
-            value_type, local_index_type, global_index_type>;
+        gko::distributed::preconditioner::Schwarz<value_type, local_index_type,
+                                                  global_index_type>;
     using solver_type = gko::solver::Bicgstab<value_type>;
     using mg_prec_type = gko::solver::Multigrid;
     using local_prec_type =
@@ -64,8 +63,7 @@ protected:
     using non_dist_matrix_type =
         gko::matrix::Csr<value_type, global_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 

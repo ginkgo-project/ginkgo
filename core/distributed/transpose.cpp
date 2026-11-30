@@ -15,7 +15,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -127,5 +126,4 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

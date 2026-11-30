@@ -51,19 +51,17 @@ struct SimpleSolverTest {
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using dist_matrix_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
+        gko::distributed::Matrix<value_type, local_index_type,
+                                 global_index_type>;
     using non_dist_matrix_type =
         gko::matrix::Csr<value_type, global_index_type>;
-    using dist_vector_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vector_type = gko::distributed::Vector<value_type>;
     using non_dist_vector_type = gko::matrix::MultiVector<value_type>;
-    using mixed_dist_vector_type =
-        gko::experimental::distributed::Vector<mixed_value_type>;
+    using mixed_dist_vector_type = gko::distributed::Vector<mixed_value_type>;
     using mixed_non_dist_vector_type =
         gko::matrix::MultiVector<mixed_value_type>;
     using partition_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
 
     static constexpr double tolerance() { return 10 * reduction_factor(); }
 
@@ -238,13 +236,12 @@ protected:
 
     std::shared_ptr<Part> gen_part(int size, int num_active_parts)
     {
-        auto mapping = gko::test::generate_random_array<
-            gko::experimental::distributed::comm_index_type>(
-            size,
-            std::uniform_int_distribution<
-                gko::experimental::distributed::comm_index_type>(
-                0, num_active_parts - 1),
-            rand_engine, ref);
+        auto mapping =
+            gko::test::generate_random_array<gko::distributed::comm_index_type>(
+                size,
+                std::uniform_int_distribution<
+                    gko::distributed::comm_index_type>(0, num_active_parts - 1),
+                rand_engine, ref);
         return gko::share(Part::build_from_mapping(ref, mapping, comm.size()));
     }
 

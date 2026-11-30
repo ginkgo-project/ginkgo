@@ -22,7 +22,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -102,7 +101,7 @@ public:
     /**
      * Get the used collective communicator.
      */
-    std::shared_ptr<const mpi::CollectiveCommunicator>
+    std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
     get_collective_communicator() const;
 
     /**
@@ -136,7 +135,8 @@ public:
                                           sizeof(LocalIndexType)>>
     static std::unique_ptr<RowScatterer> create(
         std::shared_ptr<const Executor> exec,
-        std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
+        std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
+            coll_comm,
         const index_map<LocalIndexType, GlobalIndexType>& imap)
     {
         return std::unique_ptr<RowScatterer>(
@@ -163,7 +163,8 @@ public:
      * Create method for an empty RowScatterer.
      */
     static std::unique_ptr<RowScatterer> create(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm);
+        std::shared_ptr<const Executor> exec,
+        experimental::mpi::communicator comm);
 
     RowScatterer(const RowScatterer& o);
 
@@ -175,30 +176,34 @@ public:
 
 private:
     template <typename GlobalIndexType>
-    RowScatterer(std::shared_ptr<const Executor> exec,
-                 std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
-                 const index_map<LocalIndexType, GlobalIndexType>& imap);
+    RowScatterer(
+        std::shared_ptr<const Executor> exec,
+        std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
+            coll_comm,
+        const index_map<LocalIndexType, GlobalIndexType>& imap);
 
-    RowScatterer(std::shared_ptr<const Executor> exec, mpi::communicator comm);
-
     RowScatterer(std::shared_ptr<const Executor> exec,
-                 std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
-                 array<LocalIndexType> recv_idxs, dim<2> size);
+                 experimental::mpi::communicator comm);
+
+    RowScatterer(
+        std::shared_ptr<const Executor> exec,
+        std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
+            coll_comm,
+        array<LocalIndexType> recv_idxs, dim<2> size);
 
     dim<2> size_;
-    std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm_;
+    std::shared_ptr<const experimental::mpi::CollectiveCommunicator> coll_comm_;
     array<LocalIndexType> recv_idxs_;  // local indices to accumulate into
     mutable gko::detail::GenericDenseCache send_cache_;
     // request and receive buffer of the active apply_async, consumed by
     // wait_and_accumulate
-    mutable mpi::request req_;
+    mutable experimental::mpi::request req_;
     mutable std::shared_ptr<AbstractMultiVector> recv_buffer_;
     mutable gko::detail::GenericDenseCache recv_cache_;
 };
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 #endif

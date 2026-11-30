@@ -24,14 +24,14 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         1, decltype(ValueLocalGlobalIndexType())>::type;
-    using Schwarz = gko::experimental::distributed::preconditioner::Schwarz<
-        value_type, local_index_type, global_index_type>;
+    using Schwarz =
+        gko::distributed::preconditioner::Schwarz<value_type, local_index_type,
+                                                  global_index_type>;
     using Jacobi = gko::preconditioner::Jacobi<value_type, local_index_type>;
     using Pgm = gko::multigrid::Pgm<value_type, local_index_type>;
     using Cg = gko::solver::Cg<value_type>;
-    using Mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
+    using Mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                         global_index_type>;
 
     SchwarzFactory()
         : exec(gko::ReferenceExecutor::create()),

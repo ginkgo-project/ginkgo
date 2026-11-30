@@ -37,15 +37,15 @@ namespace kernels {
  * The sizes array is used to create segmented arrays for both output index
  * arrays.
  */
-#define GKO_DECLARE_INDEX_MAP_BUILD_MAPPING(_ltype, _gtype)                  \
-    void build_mapping(                                                      \
-        std::shared_ptr<const DefaultExecutor> exec,                         \
-        const experimental::distributed::Partition<_ltype, _gtype>* part,    \
-        experimental::distributed::comm_index_type rank,                     \
-        const array<_gtype>& recv_connections,                               \
-        array<experimental::distributed::comm_index_type>& part_ids,         \
-        array<_ltype>& remote_local_idxs, array<_gtype>& remote_global_idxs, \
-        array<int64>& remote_sizes)
+#define GKO_DECLARE_INDEX_MAP_BUILD_MAPPING(_ltype, _gtype)                \
+    void build_mapping(std::shared_ptr<const DefaultExecutor> exec,        \
+                       const distributed::Partition<_ltype, _gtype>* part, \
+                       distributed::comm_index_type rank,                  \
+                       const array<_gtype>& recv_connections,              \
+                       array<distributed::comm_index_type>& part_ids,      \
+                       array<_ltype>& remote_local_idxs,                   \
+                       array<_gtype>& remote_global_idxs,                  \
+                       array<int64>& remote_sizes)
 
 
 /**
@@ -65,16 +65,14 @@ namespace kernels {
  * Any global index that is not in the specified local index space is mapped
  * to invalid_index.
  */
-#define GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL(_ltype, _gtype)                     \
-    void map_to_local(                                                         \
-        std::shared_ptr<const DefaultExecutor> exec,                           \
-        const experimental::distributed::Partition<_ltype, _gtype>* partition, \
-        const array<experimental::distributed::comm_index_type>&               \
-            remote_target_ids,                                                 \
-        device_segmented_array<const _gtype> remote_global_idxs,               \
-        experimental::distributed::comm_index_type rank,                       \
-        const array<_gtype>& global_ids,                                       \
-        experimental::distributed::index_space is, array<_ltype>& local_ids)
+#define GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL(_ltype, _gtype)                  \
+    void map_to_local(                                                      \
+        std::shared_ptr<const DefaultExecutor> exec,                        \
+        const distributed::Partition<_ltype, _gtype>* partition,            \
+        const array<distributed::comm_index_type>& remote_target_ids,       \
+        device_segmented_array<const _gtype> remote_global_idxs,            \
+        distributed::comm_index_type rank, const array<_gtype>& global_ids, \
+        distributed::index_space is, array<_ltype>& local_ids)
 
 
 /**
@@ -90,14 +88,13 @@ namespace kernels {
  * Any local index that is not part of the specified index space is mapped to
  * invalid_index.
  */
-#define GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL(_ltype, _gtype)      \
-    void map_to_global(                                          \
-        std::shared_ptr<const DefaultExecutor> exec,             \
-        device_partition<const _ltype, const _gtype> partition,  \
-        device_segmented_array<const _gtype> remote_global_idxs, \
-        experimental::distributed::comm_index_type rank,         \
-        const array<_ltype>& local_idxs,                         \
-        experimental::distributed::index_space is, array<_gtype>& global_idxs)
+#define GKO_DECLARE_INDEX_MAP_MAP_TO_GLOBAL(_ltype, _gtype)                 \
+    void map_to_global(                                                     \
+        std::shared_ptr<const DefaultExecutor> exec,                        \
+        device_partition<const _ltype, const _gtype> partition,             \
+        device_segmented_array<const _gtype> remote_global_idxs,            \
+        distributed::comm_index_type rank, const array<_ltype>& local_idxs, \
+        distributed::index_space is, array<_gtype>& global_idxs)
 
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                                      \

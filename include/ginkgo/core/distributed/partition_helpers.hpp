@@ -17,7 +17,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -43,7 +42,8 @@ class Partition;
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_range(std::shared_ptr<const Executor> exec,
-                                 mpi::communicator comm, span local_range);
+                                 experimental::mpi::communicator comm,
+                                 span local_range);
 
 
 /**
@@ -61,11 +61,11 @@ build_partition_from_local_range(std::shared_ptr<const Executor> exec,
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_size(std::shared_ptr<const Executor> exec,
-                                mpi::communicator comm, size_type local_size);
+                                experimental::mpi::communicator comm,
+                                size_type local_size);
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

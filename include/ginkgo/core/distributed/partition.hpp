@@ -13,7 +13,6 @@
 
 
 namespace gko {
-namespace experimental {
 /**
  * @brief The distributed namespace.
  *
@@ -304,7 +303,6 @@ private:
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

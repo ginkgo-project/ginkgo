@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -25,9 +25,8 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Schwarz>(
     // index type, which leads the invalid index type <int64, int32> in
     // compile time.
     if (updated.get_index_typestr() == type_string<int32>::str()) {
-        return dispatch<
-            gko::LinOpFactory,
-            gko::experimental::distributed::preconditioner::Schwarz>(
+        return dispatch<gko::LinOpFactory,
+                        gko::distributed::preconditioner::Schwarz>(
             config, context, updated,
             make_type_selector(updated.get_value_typestr(),
                                value_type_list_base()),
@@ -36,9 +35,8 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Schwarz>(
             make_type_selector(updated.get_global_index_typestr(),
                                index_type_list()));
     } else {
-        return dispatch<
-            gko::LinOpFactory,
-            gko::experimental::distributed::preconditioner::Schwarz>(
+        return dispatch<gko::LinOpFactory,
+                        gko::distributed::preconditioner::Schwarz>(
             config, context, updated,
             make_type_selector(updated.get_value_typestr(),
                                value_type_list_base()),

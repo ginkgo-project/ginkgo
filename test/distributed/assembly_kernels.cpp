@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,7 +16,7 @@
 #include "test/utils/common_fixture.hpp"
 
 
-using comm_index_type = gko::experimental::distributed::comm_index_type;
+using comm_index_type = gko::distributed::comm_index_type;
 
 
 template <typename ValueLocalGlobalIndexType>
@@ -32,11 +32,11 @@ protected:
     AssemblyHelpers() : engine(42) {}
 
     void validate(
-        gko::ptr_param<const gko::experimental::distributed::Partition<
-            local_index_type, global_index_type>>
+        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+                                                         global_index_type>>
             row_partition,
-        gko::ptr_param<const gko::experimental::distributed::Partition<
-            local_index_type, global_index_type>>
+        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+                                                         global_index_type>>
             d_row_partition,
         gko::device_matrix_data<value_type, global_index_type> input)
     {
@@ -112,11 +112,11 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesEmptyIsSameAsRef)
     gko::array<comm_index_type> mapping{this->ref, {1, 0, 2, 2, 0, 1, 1, 2}};
     comm_index_type num_parts = 3;
 
-    auto partition = gko::experimental::distributed::Partition<
+    auto partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::experimental::distributed::Partition<
+    auto d_partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -132,26 +132,26 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesLocalSmallIsEquivalentToRef)
     using value_type = typename TestFixture::value_type;
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
-    gko::experimental::distributed::comm_index_type num_parts = 3;
+    gko::distributed::comm_index_type num_parts = 3;
     gko::size_type num_rows = 10;
     gko::size_type num_cols = 10;
-    auto mapping = gko::test::generate_random_array<
-        gko::experimental::distributed::comm_index_type>(
-        num_rows,
-        std::uniform_int_distribution<
-            gko::experimental::distributed::comm_index_type>(0, num_parts - 1),
-        this->engine, this->ref);
+    auto mapping =
+        gko::test::generate_random_array<gko::distributed::comm_index_type>(
+            num_rows,
+            std::uniform_int_distribution<gko::distributed::comm_index_type>(
+                0, num_parts - 1),
+            this->engine, this->ref);
     auto input = gko::test::generate_random_device_matrix_data<
         value_type, global_index_type>(
         num_rows, num_cols,
         std::uniform_int_distribution<int>(0, static_cast<int>(num_cols - 1)),
         std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::experimental::distributed::Partition<
+    auto partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::experimental::distributed::Partition<
+    auto d_partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -165,15 +165,15 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesLocalIsEquivalentToRef)
     using value_type = typename TestFixture::value_type;
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
-    gko::experimental::distributed::comm_index_type num_parts = 13;
+    gko::distributed::comm_index_type num_parts = 13;
     gko::size_type num_rows = 67;
     gko::size_type num_cols = 67;
-    auto mapping = gko::test::generate_random_array<
-        gko::experimental::distributed::comm_index_type>(
-        num_rows,
-        std::uniform_int_distribution<
-            gko::experimental::distributed::comm_index_type>(0, num_parts - 1),
-        this->engine, this->ref);
+    auto mapping =
+        gko::test::generate_random_array<gko::distributed::comm_index_type>(
+            num_rows,
+            std::uniform_int_distribution<gko::distributed::comm_index_type>(
+                0, num_parts - 1),
+            this->engine, this->ref);
     auto input =
         gko::test::generate_random_device_matrix_data<value_type,
                                                       global_index_type>(
@@ -182,11 +182,11 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesLocalIsEquivalentToRef)
                                                static_cast<int>(num_cols - 1)),
             std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::experimental::distributed::Partition<
+    auto partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::experimental::distributed::Partition<
+    auto d_partition = gko::distributed::Partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);

@@ -26,7 +26,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 #if GINKGO_BUILD_MPI
@@ -283,7 +282,6 @@ array<ValueType> exchange_with_neighbors(
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

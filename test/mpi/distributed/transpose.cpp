@@ -31,14 +31,12 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                              global_index_type>;
+    using dist_vec = gko::distributed::Vector<value_type>;
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     // 9x6 on 3 ranks: 3 rows and 2 columns each.

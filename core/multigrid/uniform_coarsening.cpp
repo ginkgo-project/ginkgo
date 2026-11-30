@@ -321,11 +321,10 @@ template <typename GlobalIndexType>
 // TODO: dedup with Pgm::communicate_off_diag_agg into a shared free function.
 array<GlobalIndexType>
 UniformCoarsening<ValueType, IndexType>::communicate_non_local_agg(
-    std::shared_ptr<const experimental::distributed::Matrix<
-        ValueType, IndexType, GlobalIndexType>>
-        matrix,
     std::shared_ptr<
-        experimental::distributed::Partition<IndexType, GlobalIndexType>>
+        const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
+        matrix,
+    std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
         coarse_partition,
     const array<IndexType>& local_agg)
 {
@@ -346,7 +345,7 @@ UniformCoarsening<ValueType, IndexType>::communicate_non_local_agg(
     exec->run(index_map::make_map_to_global(
         to_device_const(coarse_partition.get()),
         device_segmented_array<const GlobalIndexType>{}, comm.rank(), send_agg,
-        experimental::distributed::index_space::local, send_global_agg));
+        distributed::index_space::local, send_global_agg));
 
     array<GlobalIndexType> non_local_agg(exec, total_recv_size);
 
@@ -387,20 +386,19 @@ void UniformCoarsening<ValueType, IndexType>::generate()
     // TODO: dedup the distributed generate() scaffolding with Pgm.
     using csr_type = matrix::Csr<ValueType, IndexType>;
 #if GINKGO_BUILD_MPI
-    if (std::dynamic_pointer_cast<
-            const experimental::distributed::DistributedBase>(system_matrix_)) {
+    if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
+            system_matrix_)) {
         auto convert_fine_op = [&](auto matrix) {
             using global_index_type = typename std::decay_t<
                 decltype(*matrix)>::result_type::global_index_type;
             auto exec = as<LinOp>(matrix)->get_executor();
-            auto comm = as<experimental::distributed::DistributedBase>(matrix)
-                            ->get_communicator();
+            auto comm =
+                as<distributed::DistributedBase>(matrix)->get_communicator();
             auto fine = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm,
-                        matrix::Csr<ValueType, IndexType>::create(exec),
-                        matrix::Csr<ValueType, IndexType>::create(exec)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm,
+                           matrix::Csr<ValueType, IndexType>::create(exec),
+                           matrix::Csr<ValueType, IndexType>::create(exec)));
             matrix->convert_to(fine);
             this->set_fine_op(fine);
         };
@@ -416,15 +414,15 @@ void UniformCoarsening<ValueType, IndexType>::generate()
                 using global_index_type =
                     typename std::decay_t<decltype(*matrix)>::global_index_type;
                 convert_fine_op(
-                    as<ConvertibleTo<experimental::distributed::Matrix<
-                        ValueType, IndexType, global_index_type>>>(matrix));
+                    as<ConvertibleTo<distributed::Matrix<ValueType, IndexType,
+                                                         global_index_type>>>(
+                        matrix));
             }
         };
 
         using fst_mtx_type =
-            experimental::distributed::Matrix<ValueType, IndexType, IndexType>;
-        using snd_mtx_type =
-            experimental::distributed::Matrix<ValueType, IndexType, int64>;
+            distributed::Matrix<ValueType, IndexType, IndexType>;
+        using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
         // setup the fine op using Csr with current ValueType
         // we do not use dispatcher run in the first place because we have
         // the fallback option for that.
@@ -445,9 +443,8 @@ void UniformCoarsening<ValueType, IndexType>::generate()
                 typename std::decay_t<decltype(*matrix)>::global_index_type;
 
             auto exec = gko::as<LinOp>(matrix)->get_executor();
-            auto comm =
-                gko::as<experimental::distributed::DistributedBase>(matrix)
-                    ->get_communicator();
+            auto comm = gko::as<distributed::DistributedBase>(matrix)
+                            ->get_communicator();
             auto local_csr = gko::as<const csr_type>(matrix->get_diag_matrix());
             auto result = this->generate_local(local_csr);
 
@@ -455,9 +452,9 @@ void UniformCoarsening<ValueType, IndexType>::generate()
             auto coarse_local_size =
                 static_cast<int64>(std::get<1>(result)->get_size()[0]);
             auto coarse_partition = gko::share(
-                experimental::distributed::build_partition_from_local_size<
-                    IndexType, global_index_type>(exec, comm,
-                                                  coarse_local_size));
+                distributed::build_partition_from_local_size<IndexType,
+                                                             global_index_type>(
+                    exec, comm, coarse_local_size));
 
             // Get non-local aggregates as coarse global indices
             auto non_local_agg = communicate_non_local_agg(
@@ -485,16 +482,14 @@ void UniformCoarsening<ValueType, IndexType>::generate()
 
             // Create coarse index map from valid non-local aggregates only
             auto coarse_imap =
-                experimental::distributed::index_map<IndexType,
-                                                     global_index_type>(
+                distributed::index_map<IndexType, global_index_type>(
                     exec, coarse_partition, comm.rank(),
                     filtered_non_local_agg);
 
             // Map fine non-local indices to coarse non-local indices.
             // Invalid entries in non_local_agg map to invalid_index here.
             auto non_local_map = coarse_imap.map_to_local(
-                non_local_agg,
-                experimental::distributed::index_space::non_local);
+                non_local_agg, distributed::index_space::non_local);
 
             // Build coarse non-local matrix using generate_coarse
             auto non_local_csr =
@@ -508,26 +503,23 @@ void UniformCoarsening<ValueType, IndexType>::generate()
 
             // Create distributed coarse matrix
             auto coarse = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm, std::move(coarse_imap), std::get<1>(result),
-                        result_non_local_csr));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm, std::move(coarse_imap),
+                           std::get<1>(result), result_non_local_csr));
             // Create distributed restrict operator
             auto restrict_op = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm,
-                        dim<2>(coarse->get_size()[0],
-                               gko::as<LinOp>(matrix)->get_size()[0]),
-                        std::get<2>(result)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm,
+                           dim<2>(coarse->get_size()[0],
+                                  gko::as<LinOp>(matrix)->get_size()[0]),
+                           std::get<2>(result)));
             // Create distributed prolong operator
             auto prolong_op = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm,
-                        dim<2>(gko::as<LinOp>(matrix)->get_size()[0],
-                               coarse->get_size()[0]),
-                        std::get<0>(result)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm,
+                           dim<2>(gko::as<LinOp>(matrix)->get_size()[0],
+                                  coarse->get_size()[0]),
+                           std::get<0>(result)));
             this->set_multigrid_level(prolong_op, coarse, restrict_op);
         };
 

@@ -210,19 +210,17 @@ class ResidualNormFactory : public CriterionFactory {
 #endif
 #if GINKGO_BUILD_MPI
             ,
-            experimental::distributed::Vector<double>,
-            experimental::distributed::Vector<std::complex<double>>,
-            experimental::distributed::Vector<float>,
-            experimental::distributed::Vector<std::complex<float>>
+            distributed::Vector<double>,
+            distributed::Vector<std::complex<double>>,
+            distributed::Vector<float>, distributed::Vector<std::complex<float>>
 #if GINKGO_ENABLE_HALF
             ,
-            experimental::distributed::Vector<half>,
-            experimental::distributed::Vector<std::complex<half>>
+            distributed::Vector<half>, distributed::Vector<std::complex<half>>
 #endif
 #if GINKGO_ENABLE_BFLOAT16
             ,
-            experimental::distributed::Vector<bfloat16>,
-            experimental::distributed::Vector<std::complex<bfloat16>>
+            distributed::Vector<bfloat16>,
+            distributed::Vector<std::complex<bfloat16>>
 #endif
 #endif
             >(args.b, [&](auto dense_b) {
@@ -230,10 +228,11 @@ class ResidualNormFactory : public CriterionFactory {
                 typename std::decay_t<decltype(*dense_b)>::value_type;
             constexpr bool is_distributed =
                 std::is_same_v<std::decay_t<decltype(*dense_b)>,
-                               experimental::distributed::Vector<value_type>>;
-            using vector_type = std::conditional_t<
-                is_distributed, experimental::distributed::Vector<value_type>,
-                matrix::MultiVector<value_type>>;
+                               distributed::Vector<value_type>>;
+            using vector_type =
+                std::conditional_t<is_distributed,
+                                   distributed::Vector<value_type>,
+                                   matrix::MultiVector<value_type>>;
             auto dense_x = as<vector_type>(args.x);
             auto dense_r = as<vector_type>(args.initial_residual);
             auto cast_threshold = static_cast<remove_complex<value_type>>(

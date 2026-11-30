@@ -74,17 +74,15 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                              global_index_type>;
+    using dist_vec = gko::distributed::Vector<value_type>;
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
     using global_csr = gko::matrix::Csr<value_type, global_index_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using MultiVector = gko::matrix::MultiVector<value_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
@@ -697,8 +695,7 @@ TYPED_TEST(DistSpgemm, NeighborhoodCommunicatorMatchesDefault)
     using Partition = typename TestFixture::Partition;
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
-    using row_gatherer_type =
-        gko::experimental::distributed::RowGatherer<local_index_type>;
+    using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
     using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);

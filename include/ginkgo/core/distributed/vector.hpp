@@ -20,7 +20,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
@@ -294,7 +293,7 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(std::shared_ptr<const Executor> exec,
-                                          mpi::communicator comm,
+                                          experimental::mpi::communicator comm,
                                           dim<2> global_size, dim<2> local_size,
                                           size_type stride);
 
@@ -310,7 +309,7 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(std::shared_ptr<const Executor> exec,
-                                          mpi::communicator comm,
+                                          experimental::mpi::communicator comm,
                                           dim<2> global_size = {},
                                           dim<2> local_size = {});
 
@@ -332,8 +331,9 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
-        dim<2> global_size, std::unique_ptr<local_vector_type> local_vector);
+        std::shared_ptr<const Executor> exec,
+        experimental::mpi::communicator comm, dim<2> global_size,
+        std::unique_ptr<local_vector_type> local_vector);
 
     /**
      * Creates a distributed vector from local vectors. The global size will
@@ -354,7 +354,8 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
+        std::shared_ptr<const Executor> exec,
+        experimental::mpi::communicator comm,
         std::unique_ptr<local_vector_type> local_vector);
 
     /**
@@ -370,8 +371,8 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<const Vector> create_const(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
-        dim<2> global_size,
+        std::shared_ptr<const Executor> exec,
+        experimental::mpi::communicator comm, dim<2> global_size,
         std::unique_ptr<const local_vector_type> local_vector);
 
     /**
@@ -387,21 +388,25 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<const Vector> create_const(
-        std::shared_ptr<const Executor> exec, mpi::communicator comm,
+        std::shared_ptr<const Executor> exec,
+        experimental::mpi::communicator comm,
         std::unique_ptr<const local_vector_type> local_vector);
 
 protected:
-    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
-           dim<2> global_size, dim<2> local_size, size_type stride);
+    Vector(std::shared_ptr<const Executor> exec,
+           experimental::mpi::communicator comm, dim<2> global_size,
+           dim<2> local_size, size_type stride);
 
     explicit Vector(std::shared_ptr<const Executor> exec,
-                    mpi::communicator comm, dim<2> global_size = {},
-                    dim<2> local_size = {});
+                    experimental::mpi::communicator comm,
+                    dim<2> global_size = {}, dim<2> local_size = {});
 
-    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
-           dim<2> global_size, std::unique_ptr<local_vector_type> local_vector);
+    Vector(std::shared_ptr<const Executor> exec,
+           experimental::mpi::communicator comm, dim<2> global_size,
+           std::unique_ptr<local_vector_type> local_vector);
 
-    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
+    Vector(std::shared_ptr<const Executor> exec,
+           experimental::mpi::communicator comm,
            std::unique_ptr<local_vector_type> local_vector);
 
     void resize(dim<2> global_size, dim<2> local_size);
@@ -494,7 +499,6 @@ private:
 
 
 }  // namespace distributed
-}  // namespace experimental
 
 
 namespace detail {
@@ -509,15 +513,14 @@ namespace detail {
  * @tparam ValueType ValueType of the target distributed::Vector.
  */
 template <typename ValueType>
-struct conversion_target_helper<experimental::distributed::Vector<ValueType>> {
+struct conversion_target_helper<distributed::Vector<ValueType>> {
     template <typename SourceValueType,
               typename = std::enable_if_t<is_complex<ValueType>() ==
                                           is_complex<SourceValueType>()>>
-    static std::unique_ptr<experimental::distributed::Vector<ValueType>>
-    create_empty(
-        const experimental::distributed::Vector<SourceValueType>* source)
+    static std::unique_ptr<distributed::Vector<ValueType>> create_empty(
+        const distributed::Vector<SourceValueType>* source)
     {
-        return experimental::distributed::Vector<ValueType>::create(
+        return distributed::Vector<ValueType>::create(
             source->get_executor(), source->get_communicator());
     }
 };

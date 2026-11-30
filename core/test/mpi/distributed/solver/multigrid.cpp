@@ -22,9 +22,8 @@ using value_type = float;
 using local_index_type = int;
 using global_index_type = int;
 using dist_mtx_type =
-    gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                           global_index_type>;
-using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    gko::distributed::Matrix<value_type, local_index_type, global_index_type>;
+using dist_vec_type = gko::distributed::Vector<value_type>;
 
 
 class DummyLinOp : public gko::LinOp,
@@ -110,7 +109,7 @@ protected:
 
 class Multigrid : public ::testing::Test {
 protected:
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using multigrid = gko::solver::Multigrid;
     using mg_level = DummyMultigridLevelWithFactory<value_type>;
 
