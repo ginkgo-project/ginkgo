@@ -42,8 +42,8 @@ std::unique_ptr<LinOp> Combination<ValueType>::transpose() const
         operators_.end());
     transposed->set_size(gko::transpose(this->get_size()));
     // copy coefficients
-    for (auto& coef : get_coefficients()) {
-        transposed->coefficients_.push_back(share(coef->clone()));
+    for (auto& coef : transposed->coefficients_) {
+        coef = share(coef->clone());
     }
     // transpose operators
     for (auto& op : transposed->operators_) {
@@ -62,8 +62,8 @@ std::unique_ptr<LinOp> Combination<ValueType>::conj_transpose() const
         operators_.end());
     transposed->set_size(gko::transpose(this->get_size()));
     // conjugate coefficients!
-    for (auto& coef : get_coefficients()) {
-        transposed->coefficients_.push_back(share(coef->conj_transpose()));
+    for (auto& coef : transposed->coefficients_) {
+        coef = share(coef->conj_transpose());
     }
     // transpose operators
     for (auto& op : transposed->operators_) {

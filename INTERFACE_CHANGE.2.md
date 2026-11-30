@@ -200,6 +200,10 @@ If users previously rely on calling `source->clone([exec,] target)`, please use 
 Factory does not support clone, either.
 Users, who want to create the same factory for different executors, please create a factory without specifying executor in the components' factory.
 
+## Meta operators can no longer be copied or moved [#2136](https://github.com/ginkgo-project/ginkgo/pull/2136)
+Like `clone`, the copy and move constructors and assignment operators of the meta operators (`BlockOperator`, `Combination`, `Composition`, and `Perturbation`) are removed.
+Additionally, these operators can no longer be created with an empty state.
+
 ## Remove HWLOC related stuff [#2060](https://github.com/ginkgo-project/ginkgo/pull/2060)
 It removes the HWLOC usage in Ginkgo, `struct machine_topology`, `get_closest_pus()`,  and `get_closest_numa()`.
 
