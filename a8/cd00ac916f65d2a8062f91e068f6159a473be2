@@ -1,0 +1,290 @@
+reference/distributed/matrix_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 26,28
+core/test/mpi/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 27,72
+  s_77bbaa5cd07028::t_814104e3f4f3cf 70-71,357,359,414,416,440,442,514,516,632,663,686,689
+core/distributed/assembly.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 144
+  s_77bbaa5cd07028::t_18ebc57d84924c 31,38,93
+core/multigrid/pgm.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 428,430
+  s_77bbaa5cd07028::t_814104e3f4f3cf 276,278,406-408,454-455,457-459,476-478,537-538,547-548,562-564,573,584,599-601,603-607,609-613,662,759
+common/cuda_hip/distributed/partition_helpers_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 23-25
+core/multigrid/uniform_coarsening.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 348,424
+  s_77bbaa5cd07028::t_814104e3f4f3cf 325-327,389-390,395-396,398-401,417-419,425,446-447,455-457,485,492,506-508,511-515,518-522
+dpcpp/distributed/assembly_kernels.dp.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 20
+omp/distributed/partition_helpers_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 17-19
+common/unified/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 22
+benchmark/utils/generator.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 252-256
+test/mpi/distributed/transpose.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 36
+  s_77bbaa5cd07028::t_814104e3f4f3cf 34-35,39
+core/stop/residual_norm.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 215-216,224-225,233
+  s_77bbaa5cd07028::t_814104e3f4f3cf 217,220,234-237
+include/ginkgo/core/solver/nullspace.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 32,76,127
+core/distributed/vector.cpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 77,91,101,111,121,131,145
+  s_77bbaa5cd07028::t_814104e3f4f3cf 34-35,44-45,52-54,64-65
+include/ginkgo/core/distributed/row_scatterer.hpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 104,195,200
+  s_77bbaa5cd07028::t_814104e3f4f3cf 138-139,166-167,179-183,186-192
+include/ginkgo/core/distributed/assembly.hpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 45
+omp/distributed/matrix_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 30,32
+core/test/utils/nullspace_helpers.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 29
+reference/test/distributed/index_map_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 27,29,118,136,154,172,190,208
+  s_77bbaa5cd07028::t_efbb2704d64d99 19,225,246,266,289,293,312,316
+common/cuda_hip/distributed/index_map_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 92,94,117,202,205,289,293,297,376,380,384
+  s_77bbaa5cd07028::t_814104e3f4f3cf 71,91,118,135-136,201,204,312-313
+core/test/mpi/distributed/preconditioner/schwarz.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 27-29,33-34
+test/mpi/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 41-42,46,81,239,336,405,407-408,422,498-505,826,875-877,902-904,965-966
+  s_77bbaa5cd07028::t_efbb2704d64d99 43,80,163,202,220,238,269-270,341-342,409,421,825,967
+include/ginkgo/core/base/types.hpp
+  s_77bbaa5cd07028::t_ffe4cea08b861d 1174,1181,1183,1202-1215
+core/distributed/partition_helpers_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 18-21
+core/test/mpi/distributed/vector_cache.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 21,35,52,283,299,315,349,559,574
+  s_77bbaa5cd07028::t_814104e3f4f3cf 268,326,532,546
+benchmark/utils/general_matrix.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 95-96
+core/distributed/partition_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 57-78
+reference/distributed/partition_helpers_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 17-19
+core/test/distributed/index_map.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 24,26
+  s_77bbaa5cd07028::t_efbb2704d64d99 13
+test/mpi/solver/solver.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 54,58
+  s_77bbaa5cd07028::t_814104e3f4f3cf 55,60,64,239-244
+test/distributed/vector_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 21,97,104,108,124,139,143,157,172,176
+  s_77bbaa5cd07028::t_814104e3f4f3cf 39-40,42-43,98-103,127-132,160-165
+common/cuda_hip/distributed/vector_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 29
+core/solver/gmres.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 201,214-215
+core/distributed/matrix_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 27-30,57-63
+include/ginkgo/core/base/polymorphic_object.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 471-472
+include/ginkgo/core/distributed/matrix.hpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 579,623,811,820,824
+  s_77bbaa5cd07028::t_efbb2704d64d99 121,252-253
+  s_77bbaa5cd07028::t_814104e3f4f3cf 297,667-668,695-696,716-717,734-735,759-761,781-782
+core/test/mpi/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 29-31,162-163,185-186
+core/distributed/device_partition.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 18
+  s_77bbaa5cd07028::t_814104e3f4f3cf 41
+omp/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 29
+reference/distributed/index_map_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 23,111,114,208-209
+  s_77bbaa5cd07028::t_efbb2704d64d99 24,26,30,112,115,178,185,191,250,252,254
+test/mpi/distributed/assembly.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 38
+  s_77bbaa5cd07028::t_efbb2704d64d99 98
+core/test/config/preconditioner.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 467-469
+reference/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 26,78
+core/distributed/vector_cache_accessor.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 27
+include/ginkgo/core/matrix/multivector.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 82-83
+test/mpi/solver/nullspace.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 42
+  s_77bbaa5cd07028::t_814104e3f4f3cf 40-41,44,47-49
+dpcpp/distributed/index_map_kernels.dp.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 19,34,37,50
+  s_77bbaa5cd07028::t_efbb2704d64d99 20,22,35,38,51
+common/cuda_hip/distributed/matrix_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 58,60,62
+core/test/mpi/distributed/collective_communicator.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 26
+  s_77bbaa5cd07028::t_814104e3f4f3cf 25
+reference/distributed/partition_helpers.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 24,42
+common/unified/distributed/partition_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 19
+  s_77bbaa5cd07028::t_814104e3f4f3cf 128
+reference/test/distributed/partition_helpers_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 23
+test/distributed/index_map_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 24,457,477,497,518,533,554,570,596,617
+  s_77bbaa5cd07028::t_814104e3f4f3cf 30-31,73,113,162,164,307,310,333,336,360,363,384,387,407,410,435,438,453,473,493,514,536,550,573,592,620
+reference/test/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 74-75,124-125
+  s_77bbaa5cd07028::t_efbb2704d64d99 19
+test/distributed/matrix_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 19,101,105,121,136,140,154,171,175,195,199,203,207,223,244,248,252,256,271,294,298,302,306
+  s_77bbaa5cd07028::t_814104e3f4f3cf 35-36,38-39,41-42,44-45,124-129,157-162,226-237,274-285
+include/ginkgo/core/distributed/row_gatherer.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 53-56,60-64,216-217,244-245,265-266,303-304,311-312,318-320,323-324
+  s_77bbaa5cd07028::t_18ebc57d84924c 115,119,142,165,178,284,289,328
+core/distributed/preconditioner/schwarz.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 108-111
+benchmark/utils/preconditioners.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 427,441-442,451-452,465-466,479-480,492-493
+  s_77bbaa5cd07028::t_efbb2704d64d99 113
+include/ginkgo/core/multigrid/pgm.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 301-303
+omp/distributed/index_map_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 29,134,137,254-255
+  s_77bbaa5cd07028::t_efbb2704d64d99 30,32,36,135,138,150,165,202,271,280,286
+benchmark/utils/structure.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 38-39
+include/ginkgo/core/multigrid/uniform_coarsening.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 202-204
+test/distributed/partition_helper_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 16
+test/mpi/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 35-38,67
+  s_77bbaa5cd07028::t_efbb2704d64d99 69,105,142,162,184,250,301,314-315,331,347,357,376
+core/distributed/index_map_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 40-48,68-74,91-96
+  s_77bbaa5cd07028::t_efbb2704d64d99 75,97
+core/distributed/assembly_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 26-27,33-43,47-54
+examples/distributed-multigrid-reuse/distributed-multigrid-reuse.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 33
+  s_77bbaa5cd07028::t_814104e3f4f3cf 35,38,40-42,174-175
+core/test/mpi/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 27-29,93-94
+INTERFACE_CHANGE.2.md
+  s_77bbaa5cd07028::t_a198b182a8c423 218-227
+test/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 35-36,38-39,138-143,171-176
+  s_77bbaa5cd07028::t_efbb2704d64d99 19,115,119,135,150,154,168,185,189
+core/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 79,134,158,180,190,257,579,647,715
+  s_77bbaa5cd07028::t_814104e3f4f3cf 110-111,115-117,141-142,197-199,207-208,217-219
+test/distributed/partition_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 21
+  s_77bbaa5cd07028::t_814104e3f4f3cf 32
+benchmark/utils/distributed_helpers.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 19
+  s_77bbaa5cd07028::t_814104e3f4f3cf 22
+include/ginkgo/core/distributed/vector.hpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 296,312
+  s_77bbaa5cd07028::t_814104e3f4f3cf 334-336,357-358,374-375,391-392,396-398,401-402,404-406,408-409,520
+  s_77bbaa5cd07028::t_efbb2704d64d99 516,521,523
+core/config/schwarz_config.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 28-29,38-39
+test/mpi/distributed/spgemm.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 79
+  s_77bbaa5cd07028::t_814104e3f4f3cf 77-78,85,698
+core/distributed/partition_helpers.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 46-47,90-91,99-100,118
+dpcpp/distributed/matrix_kernels.dp.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 20,22
+core/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_18ebc57d84924c 116,141,208,217,230
+  s_77bbaa5cd07028::t_814104e3f4f3cf 28-29,67-68,158-161,220-222,270-272,296-300
+core/solver/nullspace.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 455
+  s_77bbaa5cd07028::t_814104e3f4f3cf 49-51,456
+dpcpp/distributed/vector_kernels.dp.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 20
+reference/distributed/vector_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 21
+core/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 63-64,104-105,131-133,166-169,176-180,195-208,263-266,328-329,336-339,347-348,358-359,410-412,436-440
+  s_77bbaa5cd07028::t_18ebc57d84924c 30,39,87,96,101,232,243,324,335,370
+test/mpi/preconditioner/schwarz.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 50
+  s_77bbaa5cd07028::t_814104e3f4f3cf 48-49,53-54,66
+include/ginkgo/core/distributed/base.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 62-64
+  s_77bbaa5cd07028::t_18ebc57d84924c 55,67
+test/mpi/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 33-34,82,108,138,164,191,228,265,292,320,348,391,402-403
+  s_77bbaa5cd07028::t_814104e3f4f3cf 41-43,109-110
+include/ginkgo/core/distributed/partition_helpers.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 45-46,64-65
+common/cuda_hip/distributed/assembly_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 30
+core/test/mpi/distributed/solver/multigrid.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 25
+  s_77bbaa5cd07028::t_efbb2704d64d99 26,112
+benchmark/solver/solver_common.hpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 333
+  s_77bbaa5cd07028::t_814104e3f4f3cf 359
+examples/distributed-multigrid-preconditioned-solver/distributed-multigrid-preconditioned-solver.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 35
+  s_77bbaa5cd07028::t_814104e3f4f3cf 39,46,56-58
+core/distributed/vector_kernels.hpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 28-29,34
+core/multigrid/pmis.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 137-138,141,146-147,149-151,168-170,275-276,289-291,314-315,323,343-344,393-395,447
+  s_77bbaa5cd07028::t_efbb2704d64d99 140,295,444,457
+reference/test/distributed/matrix_kernels.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 25,317,322,344,348,368,372,397,401,427,431,466
+  s_77bbaa5cd07028::t_814104e3f4f3cf 76-77,79-80,195-196,216-217,236-237,261-262,285-286,462-463
+dpcpp/distributed/partition_helpers_kernels.dp.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 41-43
+reference/test/distributed/vector_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 39-45
+  s_77bbaa5cd07028::t_efbb2704d64d99 23,82,98,114
+test/mpi/multigrid/pmis.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 115
+  s_77bbaa5cd07028::t_814104e3f4f3cf 109-110,113,489-491,545,617
+benchmark/solver/distributed/solver.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 34
+reference/distributed/partition_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 143
+test/mpi/distributed/partition_helpers.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 33-34,54-55,73-75,91-93
+  s_77bbaa5cd07028::t_efbb2704d64d99 12
+test/mpi/multigrid/uniform_coarsening.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 41-42,45,189-190,193,339-340,343
+core/solver/multigrid.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 124-125,133,797
+  s_77bbaa5cd07028::t_814104e3f4f3cf 358,361,364-368,371-379,500,503,795,800-832
+examples/distributed-solver/distributed-solver.cpp
+  s_77bbaa5cd07028::t_efbb2704d64d99 35,140
+  s_77bbaa5cd07028::t_814104e3f4f3cf 39,46,51-53
+reference/test/distributed/partition_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 44
+  s_77bbaa5cd07028::t_efbb2704d64d99 23,410
+test/mpi/distributed/vector.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 69,440,463-469
+  s_77bbaa5cd07028::t_efbb2704d64d99 72,357,441,746,818,835
+omp/distributed/vector_kernels.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 21
+test/mpi/multigrid/pgm.cpp
+  s_77bbaa5cd07028::t_814104e3f4f3cf 45-46,49
+  s_77bbaa5cd07028::t_efbb2704d64d99 279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a8cd00ac916f65d2a8062f91e068f6159a473be2",
+  "prompts": {},
+  "sessions": {
+    "s_77bbaa5cd07028": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "090ec11b-9f82-4adf-9de0-05be2d549c03",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
