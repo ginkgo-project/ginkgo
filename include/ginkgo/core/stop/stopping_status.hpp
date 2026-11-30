@@ -160,9 +160,9 @@ GKO_ATTRIBUTES GKO_INLINE bool operator!=(const stopping_status& x,
  */
 struct stopping_indicators {
     /** whether all vectors have stopped */
-    bool all_converged;
+    bool all_converged = false;
     /** whether the criterion was met by at least one vector */
-    bool one_changed;
+    bool one_changed = false;
 };
 
 
