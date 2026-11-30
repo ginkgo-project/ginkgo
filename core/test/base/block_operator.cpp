@@ -7,8 +7,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/block_operator.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -182,7 +182,7 @@ TEST_F(BlockOperator, CanApply)
 {
     using vtype = double;
     using Mtx = gko::matrix::Dense<vtype>;
-    using Vec = gko::matrix::MultiVector<vtype>;
+    using Vec = gko::MultiVector<vtype>;
     auto bop = gko::BlockOperator::create(
         exec, {{gko::initialize<Mtx>({{1, 2}, {2, 1}}, exec),
                 gko::initialize<Mtx>({{5, 6}, {6, 5}}, exec)},
@@ -202,7 +202,7 @@ TEST_F(BlockOperator, CanAdvancedApply)
 {
     using vtype = double;
     using Mtx = gko::matrix::Dense<vtype>;
-    using Vec = gko::matrix::MultiVector<vtype>;
+    using Vec = gko::MultiVector<vtype>;
     auto bop = gko::BlockOperator::create(
         exec, {{gko::initialize<Mtx>({{1, 2}, {2, 1}}, exec),
                 gko::initialize<Mtx>({{5, 6}, {6, 5}}, exec)},
@@ -221,7 +221,7 @@ TEST_F(BlockOperator, CanAdvancedApply)
 TEST_F(BlockOperator, CanApplyAndAdvancedApplyLarge)
 {
     using vtype = double;
-    using Mtx = gko::matrix::MultiVector<vtype>;
+    using Mtx = gko::MultiVector<vtype>;
     gko::size_type local_num_rows = 4;
     gko::size_type local_num_cols = 6;
     gko::size_type block_num_rows = 8;

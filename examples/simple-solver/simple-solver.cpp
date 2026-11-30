@@ -21,14 +21,14 @@
 int main(int argc, char* argv[])
 {
     // Use some shortcuts. In Ginkgo, vectors are seen as a
-    // gko::matrix::MultiVector with one column/one row. The advantage of this
+    // gko::MultiVector with one column/one row. The advantage of this
     // concept is that using multiple vectors is a now a natural extension of
     // adding columns/rows are necessary.
     using ValueType = double;
     using RealValueType = gko::remove_complex<ValueType>;
     using IndexType = int;
-    using vec = gko::matrix::MultiVector<ValueType>;
-    using real_vec = gko::matrix::MultiVector<RealValueType>;
+    using vec = gko::MultiVector<ValueType>;
+    using real_vec = gko::MultiVector<RealValueType>;
     // The gko::matrix::Csr class is used here, but any other matrix class such
     // as gko::matrix::Coo, gko::matrix::Hybrid, gko::matrix::Ell or
     // gko::matrix::Sellp could also be used.

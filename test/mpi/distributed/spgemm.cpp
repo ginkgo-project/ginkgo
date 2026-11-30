@@ -11,13 +11,13 @@
 
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/matrix_data.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/distributed/neighborhood_communicator.hpp>
 #include <ginkgo/core/distributed/partition.hpp>
 #include <ginkgo/core/distributed/row_gatherer.hpp>
 #include <ginkgo/core/distributed/vector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "core/test/utils/matrix_generator.hpp"
@@ -80,7 +80,7 @@ protected:
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
     using global_csr = gko::matrix::Csr<value_type, global_index_type>;
     using Dense = gko::matrix::Dense<value_type>;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
     using Partition =
         gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
@@ -379,11 +379,11 @@ TYPED_TEST(DistSpgemm, NonSquareMismatchedPartitions)
 
     // Reference: compute C_ref = A*B as a sequential Dense, then C_ref*x
     auto c_ref = this->compute_sequential_product(a_data, b_data);
-    auto x_ref = gko::matrix::MultiVector<value_type>::create(
-        this->ref, gko::dim<2>{n, 1});
+    auto x_ref =
+        gko::MultiVector<value_type>::create(this->ref, gko::dim<2>{n, 1});
     x_ref->read(x_data);
-    auto y_ref = gko::matrix::MultiVector<value_type>::create(
-        this->ref, gko::dim<2>{m, 1});
+    auto y_ref =
+        gko::MultiVector<value_type>::create(this->ref, gko::dim<2>{m, 1});
     c_ref->apply(x_ref, y_ref);
 
     // Compare only this rank's slice of y

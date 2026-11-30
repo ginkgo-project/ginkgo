@@ -9,11 +9,11 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -31,8 +31,8 @@ protected:
     using Mtx = gko::matrix::Ell<value_type, index_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
     using Dense = gko::matrix::Dense<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
-    using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using Vec = gko::MultiVector<value_type>;
+    using MixedVec = gko::MultiVector<gko::next_precision<value_type>>;
 
     Ell()
         : exec(gko::ReferenceExecutor::create()),
@@ -94,7 +94,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorVector1)
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = typename gko::matrix::MultiVector<next_T>;
+    using Vec = typename gko::MultiVector<next_T>;
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec::create(this->exec, gko::dim<2>{2, 1});
 
@@ -110,7 +110,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorVector2)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     auto x = gko::initialize<Vec1>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec2::create(this->exec, gko::dim<2>{2, 1});
 
@@ -126,7 +126,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorVector3)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<gko::next_precision<T>>;
+    using Vec2 = gko::MultiVector<gko::next_precision<T>>;
     auto x = gko::initialize<Vec2>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec1::create(this->exec, gko::dim<2>{2, 1});
 
@@ -163,7 +163,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorMatrix1)
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::MultiVector<next_T>;
+    using Vec = gko::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec>(
         {I<next_T>{2.0, 3.0},
@@ -188,7 +188,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorMatrix2)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec1>(
         {I<T>{2.0, 3.0},
@@ -213,7 +213,7 @@ TYPED_TEST(Ell, MixedAppliesToMultiVectorMatrix3)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec2>(
         {I<next_T>{2.0, 3.0},
@@ -266,7 +266,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorVector1)
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::MultiVector<next_T>;
+    using Vec = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
@@ -284,7 +284,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorVector2)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec1>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec2>({2.0}, this->exec);
     auto x = gko::initialize<Vec1>({2.0, 1.0, 4.0}, this->exec);
@@ -302,7 +302,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorVector3)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec2>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec1>({2.0}, this->exec);
     auto x = gko::initialize<Vec2>({2.0, 1.0, 4.0}, this->exec);
@@ -345,7 +345,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorMatrix1)
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::MultiVector<next_T>;
+    using Vec = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
     // clang-format off
@@ -374,7 +374,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorMatrix2)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec1>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec2>({2.0}, this->exec);
     // clang-format off
@@ -403,7 +403,7 @@ TYPED_TEST(Ell, MixedAppliesLinearCombinationToMultiVectorMatrix3)
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::MultiVector<next_T>;
+    using Vec2 = gko::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec2>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec1>({2.0}, this->exec);
     // clang-format off

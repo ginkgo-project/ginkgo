@@ -17,14 +17,8 @@
 
 
 namespace gko {
-namespace matrix {
-
-
 template <typename ValueType>
 class MultiVector;
-
-
-}
 
 
 /**
@@ -325,13 +319,13 @@ public:
     /**
      * Scales this multi-vector element-wise by alpha.
      *
-     * @param alpha  A matrix::MultiVector. If its size is 1x1 then this is
+     * @param alpha  A MultiVector. If its size is 1x1 then this is
      *               scaled by alpha. If its size is 1xc then i-th column of
      *               this multi-vector is scaled with the i-th element of alpha
      *               (the number of columns of alpha has to match the number of
      *               columns of the multi-vector).
      *
-     * @throws NotSupported  If alpha isn't a matrix::MultiVector
+     * @throws NotSupported  If alpha isn't a MultiVector
      * @throws DimensionMismatch  If alpha has incompatible dimensions
      */
     void scale(ptr_param<const AbstractMultiVector> alpha);
@@ -339,13 +333,13 @@ public:
     /**
      * Divides this multi-vector element-wise by alpha.
      *
-     * @param alpha  A matrix::MultiVector. If its size is 1x1 then this is
+     * @param alpha  A MultiVector. If its size is 1x1 then this is
      *               scaled by 1 / alpha. If its size is 1xc then i-th column of
      *               this multi-vector is scaled with the inverse of the i-th
      *               element of alpha (the number of columns of alpha has to
      *               match the number of columns of the multi-vector).
      *
-     * @throws NotSupported  If alpha isn't a matrix::MultiVector
+     * @throws NotSupported  If alpha isn't a MultiVector
      * @throws DimensionMismatch  If alpha has incompatible dimensions
      */
     void inv_scale(ptr_param<const AbstractMultiVector> alpha);
@@ -353,14 +347,14 @@ public:
     /**
      * Adds `b` scaled by `alpha` to this (aka: BLAS axpy).
      *
-     * @param alpha  A matrix::MultiVector. If its size is 1x1 then b is scaled
+     * @param alpha  A MultiVector. If its size is 1x1 then b is scaled
      *               by alpha. If its size is 1xc then i-th column of b is
      *               scaled with the i-th element of alpha (the number of
      *               columns of alpha has to match the number of columns of the
      *               multi-vector).
      * @param b  a multi-vector of the same dimension as this
      *
-     * @throws NotSupported  If alpha isn't a matrix::MultiVector
+     * @throws NotSupported  If alpha isn't a MultiVector
      * @throws DimensionMismatch  If alpha or b have incompatible dimensions
      */
     void add_scaled(ptr_param<const AbstractMultiVector> alpha,
@@ -369,14 +363,14 @@ public:
     /**
      * Subtracts `b` scaled by `alpha` from this (aka: BLAS axpy).
      *
-     * @param alpha  A matrix::MultiVector. If its size is 1x1 then b is scaled
+     * @param alpha  A MultiVector. If its size is 1x1 then b is scaled
      *               by alpha. If its size is 1xc then i-th column of  b is
      *               scaled with the i-th element of alpha (the number of
      *               columns of alpha has to match the number of columns of the
      *               multi-vector).
      * @param b  a multi-vector of the same dimension as this
      *
-     * @throws NotSupported  If alpha isn't a matrix::MultiVector
+     * @throws NotSupported  If alpha isn't a MultiVector
      * @throws DimensionMismatch  If alpha or b have incompatible dimensions
      */
     void sub_scaled(ptr_param<const AbstractMultiVector> alpha,

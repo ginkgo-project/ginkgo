@@ -196,17 +196,15 @@ class ResidualNormFactory : public CriterionFactory {
     {
         std::unique_ptr<Criterion> result;
         auto exec = this->get_executor();
-        run<matrix::MultiVector<double>,
-            matrix::MultiVector<std::complex<double>>,
-            matrix::MultiVector<float>, matrix::MultiVector<std::complex<float>>
+        run<MultiVector<double>, MultiVector<std::complex<double>>,
+            MultiVector<float>, MultiVector<std::complex<float>>
 #if GINKGO_ENABLE_HALF
             ,
-            matrix::MultiVector<half>, matrix::MultiVector<std::complex<half>>
+            MultiVector<half>, MultiVector<std::complex<half>>
 #endif
 #if GINKGO_ENABLE_BFLOAT16
             ,
-            matrix::MultiVector<bfloat16>,
-            matrix::MultiVector<std::complex<bfloat16>>
+            MultiVector<bfloat16>, MultiVector<std::complex<bfloat16>>
 #endif
 #if GINKGO_BUILD_MPI
             ,
@@ -232,7 +230,7 @@ class ResidualNormFactory : public CriterionFactory {
             using vector_type =
                 std::conditional_t<is_distributed,
                                    distributed::Vector<value_type>,
-                                   matrix::MultiVector<value_type>>;
+                                   MultiVector<value_type>>;
             auto dense_x = as<vector_type>(args.x);
             auto dense_r = as<vector_type>(args.initial_residual);
             auto cast_threshold = static_cast<remove_complex<value_type>>(

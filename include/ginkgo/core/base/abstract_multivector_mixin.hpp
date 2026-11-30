@@ -12,14 +12,8 @@
 
 
 namespace gko {
-namespace matrix {
-
-
 template <typename ValueType>
 class MultiVector;
-
-
-}
 
 
 /**
@@ -64,7 +58,7 @@ struct vector_traits<ConcreteType<ValueType, Args...>> {
 
 
 /**
- * The allowed matrix::MultiVector<T> type to be used in scaling operations,
+ * The allowed MultiVector<T> type to be used in scaling operations,
  * e.g. in scaled_add.
  *
  * The stored pointer is never null, and it always points to a vector whose
@@ -77,7 +71,7 @@ struct vector_traits<ConcreteType<ValueType, Args...>> {
  */
 template <typename ValueType>
 struct scaling_param {
-    using variant_type = std::variant<const matrix::MultiVector<ValueType>*>;
+    using variant_type = std::variant<const MultiVector<ValueType>*>;
 
     /** The scaling factor with one of the allowed precisions. */
     variant_type variant;
@@ -90,8 +84,8 @@ struct scaling_param {
 template <typename ValueType>
 struct scaling_param<std::complex<ValueType>> {
     using variant_type =
-        std::variant<const matrix::MultiVector<ValueType>*,
-                     const matrix::MultiVector<std::complex<ValueType>>*>;
+        std::variant<const MultiVector<ValueType>*,
+                     const MultiVector<std::complex<ValueType>>*>;
 
     /** The scaling factor with one of the allowed precisions. */
     variant_type variant;
@@ -167,7 +161,7 @@ public:
     /** The target type of the conversions provided by this mixin. */
     using result_type = ConcreteType;
     /** The vector type used to store the results of reductions to norms. */
-    using norm_type = matrix::MultiVector<absolute_value_type>;
+    using norm_type = MultiVector<absolute_value_type>;
     /** The mutable device view type of the local data. */
     using device_view = AbstractMultiVector::device_view<value_type>;
     /** The immutable device view type of the local data. */
@@ -502,11 +496,11 @@ protected:
                                  const ConcreteType* b) = 0;
 
     virtual void compute_dot_impl(const ConcreteType* b,
-                                  matrix::MultiVector<value_type>* result,
+                                  MultiVector<value_type>* result,
                                   array<char>& tmp) const = 0;
 
     virtual void compute_conj_dot_impl(const ConcreteType* b,
-                                       matrix::MultiVector<value_type>* result,
+                                       MultiVector<value_type>* result,
                                        array<char>& tmp) const = 0;
 
     virtual void compute_norm2_impl(norm_type* result,
@@ -1139,7 +1133,7 @@ void EnableMultiVector<ConcreteType>::scale_impl(
                 // can't scale a real vector with a complex scalar
                 GKO_NOT_IMPLEMENTED;
             } else {
-                auto alpha_v = as<matrix::MultiVector<alpha_value_type>>(alpha);
+                auto alpha_v = as<MultiVector<alpha_value_type>>(alpha);
                 this->scale_impl(scaling_param<value_type>{
                     alpha_v
                         ->template as_precision<
@@ -1164,7 +1158,7 @@ void EnableMultiVector<ConcreteType>::inv_scale_impl(
                 // can't scale a real vector with a complex scalar
                 GKO_NOT_IMPLEMENTED;
             } else {
-                auto alpha_v = as<matrix::MultiVector<alpha_value_type>>(alpha);
+                auto alpha_v = as<MultiVector<alpha_value_type>>(alpha);
                 this->inv_scale_impl(scaling_param<value_type>{
                     alpha_v
                         ->template as_precision<
@@ -1188,7 +1182,7 @@ void EnableMultiVector<ConcreteType>::add_scaled_impl(
                 // can't scale a real vector with a complex scalar
                 GKO_NOT_IMPLEMENTED;
             } else {
-                auto alpha_v = as<matrix::MultiVector<alpha_value_type>>(alpha);
+                auto alpha_v = as<MultiVector<alpha_value_type>>(alpha);
                 this->add_scaled_impl(
                     scaling_param<value_type>{
                         alpha_v
@@ -1216,7 +1210,7 @@ void EnableMultiVector<ConcreteType>::sub_scaled_impl(
                 // can't scale a real vector with a complex scalar
                 GKO_NOT_IMPLEMENTED;
             } else {
-                auto alpha_v = as<matrix::MultiVector<alpha_value_type>>(alpha);
+                auto alpha_v = as<MultiVector<alpha_value_type>>(alpha);
                 this->sub_scaled_impl(
                     scaling_param<value_type>{
                         alpha_v
@@ -1239,7 +1233,7 @@ void EnableMultiVector<ConcreteType>::compute_dot_impl(
 {
     this->compute_dot_impl(
         as<const ConcreteType>(b->as_precision(this->get_precision()).get()),
-        as<matrix::MultiVector<value_type>>(
+        as<MultiVector<value_type>>(
             result->as_precision(this->get_precision()).get()),
         tmp);
 }
@@ -1252,7 +1246,7 @@ void EnableMultiVector<ConcreteType>::compute_conj_dot_impl(
 {
     this->compute_conj_dot_impl(
         as<const ConcreteType>(b->as_precision(this->get_precision()).get()),
-        as<matrix::MultiVector<value_type>>(
+        as<MultiVector<value_type>>(
             result->as_precision(this->get_precision()).get()),
         tmp);
 }

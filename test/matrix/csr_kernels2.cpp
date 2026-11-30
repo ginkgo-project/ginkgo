@@ -9,6 +9,7 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
@@ -16,7 +17,6 @@
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 #include <ginkgo/core/matrix/scaled_permutation.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
@@ -35,7 +35,7 @@
 class Csr : public CommonTestFixture {
 protected:
     using Arr = gko::array<index_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Mtx = gko::matrix::Csr<value_type>;
     using ComplexMtx = gko::matrix::Csr<std::complex<value_type>>;

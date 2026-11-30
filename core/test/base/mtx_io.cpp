@@ -11,8 +11,8 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/name_demangling.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -1267,7 +1267,7 @@ TYPED_TEST(MultiVectorTest, WritesToStreamDefault)
         "5.0\n"
         "2.0\n"
         "0.0\n");
-    auto lin_op = gko::read<gko::matrix::MultiVector<value_type>>(
+    auto lin_op = gko::read<gko::MultiVector<value_type>>(
         iss, gko::ReferenceExecutor::create());
     std::ostringstream oss{};
 

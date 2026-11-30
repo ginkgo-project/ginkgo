@@ -10,7 +10,7 @@
 #include <vector>
 
 #include <ginkgo/core/base/lin_op.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 
 namespace gko {
@@ -41,7 +41,7 @@ public:
      *
      * @return a list of coefficients
      */
-    const std::vector<std::shared_ptr<const matrix::MultiVector<ValueType>>>&
+    const std::vector<std::shared_ptr<const MultiVector<ValueType>>>&
     get_coefficients() const noexcept
     {
         return coefficients_;
@@ -107,7 +107,7 @@ public:
      */
     template <typename... Rest>
     static std::unique_ptr<Combination> create(
-        std::shared_ptr<const matrix::MultiVector<ValueType>> coef,
+        std::shared_ptr<const MultiVector<ValueType>> coef,
         std::shared_ptr<const LinOp> oper, Rest&&... rest)
     {
         return std::unique_ptr<Combination>(
@@ -118,9 +118,8 @@ protected:
     void add_operators() {}
 
     template <typename... Rest>
-    void add_operators(
-        std::shared_ptr<const matrix::MultiVector<ValueType>> coef,
-        std::shared_ptr<const LinOp> oper, Rest&&... rest)
+    void add_operators(std::shared_ptr<const MultiVector<ValueType>> coef,
+                       std::shared_ptr<const LinOp> oper, Rest&&... rest)
     {
         GKO_ASSERT_EQUAL_DIMENSIONS(coef, dim<2>(1, 1));
         GKO_ASSERT_EQUAL_DIMENSIONS(oper, this->get_size());
@@ -165,9 +164,8 @@ protected:
     }
 
     template <typename... Rest>
-    explicit Combination(
-        std::shared_ptr<const matrix::MultiVector<ValueType>> coef,
-        std::shared_ptr<const LinOp> oper, Rest&&... rest)
+    explicit Combination(std::shared_ptr<const MultiVector<ValueType>> coef,
+                         std::shared_ptr<const LinOp> oper, Rest&&... rest)
         : LinOp(oper->get_executor(), oper->get_size())
     {
         add_operators(std::move(coef), std::move(oper),
@@ -183,8 +181,7 @@ protected:
                     AbstractMultiVector* x) const override;
 
 private:
-    std::vector<std::shared_ptr<const matrix::MultiVector<ValueType>>>
-        coefficients_;
+    std::vector<std::shared_ptr<const MultiVector<ValueType>>> coefficients_;
     std::vector<std::shared_ptr<const LinOp>> operators_;
 
     // TODO: solve race conditions when multithreading
@@ -194,8 +191,8 @@ private:
         cache_struct(const cache_struct& other) {}
         cache_struct& operator=(const cache_struct& other) { return *this; }
 
-        std::unique_ptr<matrix::MultiVector<ValueType>> zero;
-        std::unique_ptr<matrix::MultiVector<ValueType>> one;
+        std::unique_ptr<MultiVector<ValueType>> zero;
+        std::unique_ptr<MultiVector<ValueType>> one;
         std::unique_ptr<AbstractMultiVector> intermediate_x;
     } cache_;
 };

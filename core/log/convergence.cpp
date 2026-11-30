@@ -79,7 +79,7 @@ void Convergence<ValueType>::on_iteration_complete(
         if (residual_norm != nullptr) {
             this->residual_norm_ = residual_norm->clone();
         } else if (residual != nullptr) {
-            using NormVector = matrix::MultiVector<remove_complex<ValueType>>;
+            using NormVector = MultiVector<remove_complex<ValueType>>;
             this->residual_norm_ = NormVector::create(
                 residual->get_executor(), dim<2>{1, residual->get_size()[1]});
             residual->compute_norm2(this->residual_norm_);
@@ -89,8 +89,8 @@ void Convergence<ValueType>::on_iteration_complete(
             auto system_mtx =
                 dynamic_cast<const solver::detail::SolverBaseLinOp*>(solver)
                     ->get_system_matrix();
-            using Vector = matrix::MultiVector<ValueType>;
-            using NormVector = matrix::MultiVector<remove_complex<ValueType>>;
+            using Vector = MultiVector<ValueType>;
+            using NormVector = MultiVector<remove_complex<ValueType>>;
             auto converted_b = b->as_precision(precision_v<ValueType>);
             auto exec = system_mtx->get_executor();
             auto residual_tmp = converted_b->clone();

@@ -8,8 +8,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
 
@@ -37,9 +37,9 @@ struct AllocationCounter : gko::log::Logger {
 template <typename T>
 class ResidualNorm : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
+    using Mtx = gko::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
     using ValueType = T;
 
     ResidualNorm()
@@ -766,9 +766,9 @@ TYPED_TEST(ResidualNorm, SimplifiedInterface)
 template <typename T>
 class ResidualNormWithInitialResnorm : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
+    using Mtx = gko::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithInitialResnorm()
     {
@@ -920,8 +920,8 @@ TYPED_TEST(ResidualNormWithInitialResnorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ResidualNormWithRhsNorm : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithRhsNorm()
     {
@@ -1049,9 +1049,9 @@ TYPED_TEST(ResidualNormWithRhsNorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ImplicitResidualNorm : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
+    using Mtx = gko::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
     using ValueType = T;
 
     ImplicitResidualNorm()
@@ -1283,8 +1283,8 @@ TYPED_TEST(ImplicitResidualNorm, SimplifiedInterface)
 template <typename T>
 class ResidualNormWithAbsolute : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithAbsolute()
     {

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 
 #include <complex>
 #include <memory>
@@ -14,8 +14,8 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 #include <ginkgo/core/matrix/scaled_permutation.hpp>
 
@@ -29,8 +29,8 @@ template <typename T>
 class MultiVector : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using MixedMtx = gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using Mtx = gko::MultiVector<value_type>;
+    using MixedMtx = gko::MultiVector<gko::next_precision<value_type>>;
     using ComplexMtx = gko::to_complex<Mtx>;
     using RealMtx = gko::remove_complex<Mtx>;
     MultiVector() : exec(gko::ReferenceExecutor::create())
@@ -79,10 +79,10 @@ TYPED_TEST_SUITE(MultiVector, gko::test::ValueTypes, TypenameNameGenerator);
 TYPED_TEST(MultiVector, CopyRespectsStride)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>({1.0, 2.0},
-                                                                  this->exec);
-    auto m2 = gko::matrix::MultiVector<TypeParam>::create(this->exec,
-                                                          gko::dim<2>{2, 1}, 2);
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>({1.0, 2.0}, this->exec);
+    auto m2 =
+        gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 1}, 2);
     auto original_data = m2->get_values();
     original_data[1] = TypeParam{3.0};
 
@@ -100,8 +100,7 @@ TYPED_TEST(MultiVector, TemporaryOutputCloneWorks)
 {
     using value_type = typename TestFixture::value_type;
     auto other = gko::OmpExecutor::create();
-    auto m =
-        gko::matrix::MultiVector<TypeParam>::create(other, gko::dim<2>{2, 1});
+    auto m = gko::MultiVector<TypeParam>::create(other, gko::dim<2>{2, 1});
     m->at(0) = 1.0;
     m->at(1) = 2.0;
 
@@ -123,8 +122,8 @@ TYPED_TEST(MultiVector, TemporaryOutputCloneWorks)
 TYPED_TEST(MultiVector, CanBeFilledWithValue)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>({1.0, 2.0},
-                                                                  this->exec);
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>({1.0, 2.0}, this->exec);
     EXPECT_EQ(m->at(0), value_type{1});
     EXPECT_EQ(m->at(1), value_type{2});
 
@@ -139,7 +138,7 @@ TYPED_TEST(MultiVector, CanBeFilledWithValueForStridedMatrices)
 {
     using value_type = typename TestFixture::value_type;
     using T = value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>(
+    auto m = gko::initialize<gko::MultiVector<TypeParam>>(
         4, {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, this->exec);
     T in_stride{-1.0};
     m->get_values()[3] = in_stride;
@@ -514,7 +513,7 @@ TYPED_TEST(MultiVector, ComputesNorm2)
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using T_nc = gko::remove_complex<T>;
-    using NormVector = gko::matrix::MultiVector<T_nc>;
+    using NormVector = gko::MultiVector<T_nc>;
     auto mtx(gko::initialize<Mtx>(
         {I<T>{1.0, 0.0}, I<T>{2.0, 3.0}, I<T>{2.0, 4.0}}, this->exec));
     auto result = NormVector::create(this->exec, gko::dim<2>{1, 2});
@@ -533,7 +532,7 @@ TYPED_TEST(MultiVector, ComputesNorm2Mixed)
     using MixedMtx = typename TestFixture::MixedMtx;
     using MixedT = typename MixedMtx::value_type;
     using MixedT_nc = gko::remove_complex<MixedT>;
-    using MixedNormVector = gko::matrix::MultiVector<MixedT_nc>;
+    using MixedNormVector = gko::MultiVector<MixedT_nc>;
     auto mtx(gko::initialize<Mtx>(
         {I<T>{1.0, 0.0}, I<T>{2.0, 3.0}, I<T>{2.0, 4.0}}, this->exec));
     auto result = MixedNormVector::create(this->exec, gko::dim<2>{1, 2});
@@ -550,7 +549,7 @@ TYPED_TEST(MultiVector, ComputesNorm2Squared)
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using T_nc = gko::remove_complex<T>;
-    using NormVector = gko::matrix::MultiVector<T_nc>;
+    using NormVector = gko::MultiVector<T_nc>;
     gko::array<char> tmp{this->exec};
     auto mtx(gko::initialize<Mtx>(
         {I<T>{1.0, 0.0}, I<T>{2.0, 3.0}, I<T>{2.0, 4.0}}, this->exec));
@@ -570,7 +569,7 @@ TYPED_TEST(MultiVector, ComputesSqrt)
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using T_nc = gko::remove_complex<T>;
-    using NormVector = gko::matrix::MultiVector<T_nc>;
+    using NormVector = gko::MultiVector<T_nc>;
     auto mtx(gko::initialize<NormVector>(I<I<T_nc>>{{9.0, 25.0}}, this->exec));
 
     gko::kernels::reference::multivector::compute_sqrt(
@@ -586,7 +585,7 @@ TYPED_TEST(MultiVector, ComputesNorm1)
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using T_nc = gko::remove_complex<T>;
-    using NormVector = gko::matrix::MultiVector<T_nc>;
+    using NormVector = gko::MultiVector<T_nc>;
     auto mtx(gko::initialize<Mtx>(
         {I<T>{1.0, 0.0}, I<T>{2.0, 3.0}, I<T>{2.0, 4.0}, I<T>{-1.0, -1.0}},
         this->exec));
@@ -604,7 +603,7 @@ TYPED_TEST(MultiVector, ComputesNorm1Mixed)
     using MixedMtx = typename TestFixture::MixedMtx;
     using MixedT = typename MixedMtx::value_type;
     using MixedT_nc = gko::remove_complex<MixedT>;
-    using MixedNormVector = gko::matrix::MultiVector<MixedT_nc>;
+    using MixedNormVector = gko::MultiVector<MixedT_nc>;
     auto mtx(
         gko::initialize<MixedMtx>({I<MixedT>{1.0, 0.0}, I<MixedT>{2.0, 3.0},
                                    I<MixedT>{2.0, 4.0}, I<MixedT>{-1.0, -1.0}},
@@ -694,7 +693,7 @@ TYPED_TEST(MultiVector, ConvertsToPrecision)
     using MultiVector = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherMultiVector = typename gko::matrix::MultiVector<OtherT>;
+    using OtherMultiVector = typename gko::MultiVector<OtherT>;
     auto tmp = OtherMultiVector::create(this->exec);
     auto res = MultiVector::create(this->exec);
     // If OtherT is more precise: 0, otherwise r
@@ -716,7 +715,7 @@ TYPED_TEST(MultiVector, MovesToPrecision)
     using MultiVector = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherMultiVector = typename gko::matrix::MultiVector<OtherT>;
+    using OtherMultiVector = typename gko::MultiVector<OtherT>;
     auto tmp = OtherMultiVector::create(this->exec);
     auto res = MultiVector::create(this->exec);
     // If OtherT is more precise: 0, otherwise r
@@ -1114,7 +1113,7 @@ TYPED_TEST(MultiVector, ConvertsEmptyToPrecision)
     using MultiVector = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherMultiVector = typename gko::matrix::MultiVector<OtherT>;
+    using OtherMultiVector = typename gko::MultiVector<OtherT>;
     auto empty = OtherMultiVector::create(this->exec);
     auto res = MultiVector::create(this->exec);
 
@@ -1129,7 +1128,7 @@ TYPED_TEST(MultiVector, MovesEmptyToPrecision)
     using MultiVector = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
     using OtherT = typename gko::next_precision<T>;
-    using OtherMultiVector = typename gko::matrix::MultiVector<OtherT>;
+    using OtherMultiVector = typename gko::MultiVector<OtherT>;
     auto empty = OtherMultiVector::create(this->exec);
     auto res = MultiVector::create(this->exec);
 
@@ -1140,15 +1139,15 @@ TYPED_TEST(MultiVector, MovesEmptyToPrecision)
 
 
 template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_permute(
-    gko::matrix::MultiVector<ValueType>* input,
+std::unique_ptr<gko::MultiVector<ValueType>> ref_permute(
+    gko::MultiVector<ValueType>* input,
     gko::matrix::Permutation<IndexType>* permutation,
     gko::matrix::permute_mode mode)
 {
     using gko::matrix::permute_mode;
     auto result = input->clone();
     auto permutation_dense =
-        gko::matrix::MultiVector<double>::create(input->get_executor());
+        gko::MultiVector<double>::create(input->get_executor());
     gko::matrix_data<double, IndexType> permutation_data;
     if ((mode & permute_mode::inverse) == permute_mode::inverse) {
         permutation->compute_inverse()->write(permutation_data);
@@ -1164,7 +1163,7 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_permute(
     if ((mode & permute_mode::columns) == permute_mode::columns) {
         // compute A * P^T = (P * A^T)^T
         auto tmp = gko::share(result->transpose());
-        auto tmp2 = gko::as<gko::matrix::MultiVector<ValueType>>(
+        auto tmp2 = gko::as<gko::MultiVector<ValueType>>(
             gko::as<gko::Cloneable>(tmp)->clone());
         permutation_dense->as_const_dense_view()->apply(
             tmp->create_real_view(), tmp2->create_real_view());
@@ -1175,17 +1174,17 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_permute(
 
 
 template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_permute(
-    gko::matrix::MultiVector<ValueType>* input,
+std::unique_ptr<gko::MultiVector<ValueType>> ref_permute(
+    gko::MultiVector<ValueType>* input,
     gko::matrix::Permutation<IndexType>* row_permutation,
     gko::matrix::Permutation<IndexType>* col_permutation, bool invert)
 {
     using gko::matrix::permute_mode;
     auto result = input->clone();
     auto row_permutation_dense =
-        gko::matrix::MultiVector<double>::create(input->get_executor());
+        gko::MultiVector<double>::create(input->get_executor());
     auto col_permutation_dense =
-        gko::matrix::MultiVector<double>::create(input->get_executor());
+        gko::MultiVector<double>::create(input->get_executor());
     gko::matrix_data<double, IndexType> row_permutation_data;
     gko::matrix_data<double, IndexType> col_permutation_data;
     if (invert) {
@@ -1200,7 +1199,7 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_permute(
     row_permutation_dense->as_const_dense_view()->apply(
         input->create_real_view(), result->create_real_view());
     auto tmp = gko::share(result->transpose());
-    auto tmp2 = gko::as<gko::matrix::MultiVector<ValueType>>(
+    auto tmp2 = gko::as<gko::MultiVector<ValueType>>(
         gko::as<gko::Cloneable>(tmp)->clone());
     col_permutation_dense->as_const_dense_view()->apply(
         tmp->create_real_view(), tmp2->create_real_view());
@@ -2226,15 +2225,15 @@ TYPED_TEST(MultiVectorWithIndexType,
 
 
 template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
-    gko::matrix::MultiVector<ValueType>* input,
+std::unique_ptr<gko::MultiVector<ValueType>> ref_scaled_permute(
+    gko::MultiVector<ValueType>* input,
     gko::matrix::ScaledPermutation<ValueType, IndexType>* permutation,
     gko::matrix::permute_mode mode)
 {
     using gko::matrix::permute_mode;
     auto result = input->clone();
     auto permutation_dense =
-        gko::matrix::MultiVector<ValueType>::create(input->get_executor());
+        gko::MultiVector<ValueType>::create(input->get_executor());
     gko::matrix_data<ValueType, IndexType> permutation_data;
     if ((mode & permute_mode::inverse) == permute_mode::inverse) {
         permutation->compute_inverse()->write(permutation_data);
@@ -2249,7 +2248,7 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
     if ((mode & permute_mode::columns) == permute_mode::columns) {
         // compute A * P^T = (P * A^T)^T
         auto tmp = share(result->transpose());
-        auto tmp2 = gko::as<gko::matrix::MultiVector<ValueType>>(
+        auto tmp2 = gko::as<gko::MultiVector<ValueType>>(
             gko::as<gko::Cloneable>(tmp)->clone());
         permutation_dense->as_const_dense_view()->apply(tmp, tmp2);
         tmp2->transpose(result);
@@ -2259,8 +2258,8 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
 
 
 template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
-    gko::matrix::MultiVector<ValueType>* input,
+std::unique_ptr<gko::MultiVector<ValueType>> ref_scaled_permute(
+    gko::MultiVector<ValueType>* input,
     gko::matrix::ScaledPermutation<ValueType, IndexType>* row_permutation,
     gko::matrix::ScaledPermutation<ValueType, IndexType>* col_permutation,
     bool invert)
@@ -2268,9 +2267,9 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
     using gko::matrix::permute_mode;
     auto result = input->clone();
     auto row_permutation_dense =
-        gko::matrix::MultiVector<ValueType>::create(input->get_executor());
+        gko::MultiVector<ValueType>::create(input->get_executor());
     auto col_permutation_dense =
-        gko::matrix::MultiVector<ValueType>::create(input->get_executor());
+        gko::MultiVector<ValueType>::create(input->get_executor());
     gko::matrix_data<ValueType, IndexType> row_permutation_data;
     gko::matrix_data<ValueType, IndexType> col_permutation_data;
     if (invert) {
@@ -2284,7 +2283,7 @@ std::unique_ptr<gko::matrix::MultiVector<ValueType>> ref_scaled_permute(
     col_permutation_dense->read(col_permutation_data);
     row_permutation_dense->as_const_dense_view()->apply(input, result);
     auto tmp = gko::share(result->transpose());
-    auto tmp2 = gko::as<gko::matrix::MultiVector<ValueType>>(
+    auto tmp2 = gko::as<gko::MultiVector<ValueType>>(
         gko::as<gko::Cloneable>(tmp)->clone());
     col_permutation_dense->as_const_dense_view()->apply(tmp, tmp2);
     tmp2->transpose(result);
@@ -2572,8 +2571,8 @@ template <typename T>
 class MultiVectorComplex : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using RealMtx = gko::matrix::MultiVector<gko::remove_complex<value_type>>;
+    using Mtx = gko::MultiVector<value_type>;
+    using RealMtx = gko::MultiVector<gko::remove_complex<value_type>>;
 };
 
 

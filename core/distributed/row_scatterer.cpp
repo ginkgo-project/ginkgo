@@ -117,8 +117,7 @@ void RowScatterer<LocalIndexType>::wait_and_accumulate(
 
             auto target_dense = detail::get_local_mutable(target_global);
             // throws if apply_async used a different value type
-            auto recv_buffer =
-                gko::as<matrix::MultiVector<ValueType>>(recv_buffer_op);
+            auto recv_buffer = gko::as<MultiVector<ValueType>>(recv_buffer_op);
             GKO_ASSERT_EQUAL_COLS(recv_buffer, target_dense);
 
             // scatter_add handles cross-executor copies via

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_PUBLIC_CORE_MATRIX_MULTIVECTOR_HPP_
-#define GKO_PUBLIC_CORE_MATRIX_MULTIVECTOR_HPP_
+#ifndef GKO_PUBLIC_CORE_BASE_MULTIVECTOR_HPP_
+#define GKO_PUBLIC_CORE_BASE_MULTIVECTOR_HPP_
 
 
 #include <initializer_list>
@@ -48,6 +48,9 @@ template <typename ValueType>
 class Dense;
 
 
+}  // namespace matrix
+
+
 /**
  * MultiVector is a multivector format which explicitly stores all values of the
  * vector.
@@ -71,12 +74,12 @@ class MultiVector
 #if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
       public ConvertibleTo<MultiVector<next_precision<ValueType, 3>>>,
 #endif
-      public ConvertibleTo<Dense<ValueType>>,
+      public ConvertibleTo<matrix::Dense<ValueType>>,
       public ReadableFromMatrixData<ValueType, int32>,
       public ReadableFromMatrixData<ValueType, int64>,
       public WritableToMatrixData<ValueType, int32>,
       public WritableToMatrixData<ValueType, int64> {
-    friend class Dense<ValueType>;
+    friend class matrix::Dense<ValueType>;
     friend class MultiVector<to_complex<ValueType>>;
     friend class EnableMultiVector<MultiVector>;
     friend class distributed::Vector<ValueType>;
@@ -88,8 +91,8 @@ public:
     using ConvertibleTo<MultiVector>::move_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::convert_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::move_to;
-    using ConvertibleTo<Dense<ValueType>>::convert_to;
-    using ConvertibleTo<Dense<ValueType>>::move_to;
+    using ConvertibleTo<matrix::Dense<ValueType>>::convert_to;
+    using ConvertibleTo<matrix::Dense<ValueType>>::move_to;
     using ReadableFromMatrixData<ValueType, int32>::read;
     using ReadableFromMatrixData<ValueType, int64>::read;
 
@@ -149,9 +152,9 @@ public:
     void move_to(MultiVector<next_precision<ValueType, 3>>* result) override;
 #endif
 
-    void convert_to(Dense<ValueType>* result) const override;
+    void convert_to(matrix::Dense<ValueType>* result) const override;
 
-    void move_to(Dense<ValueType>* result) override;
+    void move_to(matrix::Dense<ValueType>* result) override;
 
     void read(const mat_data64& data) override;
 
@@ -204,15 +207,15 @@ public:
      * @return  The permuted multivector.
      */
     std::unique_ptr<MultiVector> permute(
-        ptr_param<const Permutation<int32>> permutation,
-        permute_mode mode = permute_mode::symmetric) const;
+        ptr_param<const matrix::Permutation<int32>> permutation,
+        matrix::permute_mode mode = matrix::permute_mode::symmetric) const;
 
     /**
      * @copydoc permute(ptr_param<const Permutation<int32>>, permute_mode)
      */
     std::unique_ptr<MultiVector> permute(
-        ptr_param<const Permutation<int64>> permutation,
-        permute_mode mode = permute_mode::symmetric) const;
+        ptr_param<const matrix::Permutation<int64>> permutation,
+        matrix::permute_mode mode = matrix::permute_mode::symmetric) const;
 
     /**
      * Overload of permute(ptr_param<const Permutation<int32>>, permute_mode)
@@ -221,15 +224,17 @@ public:
      * @param output  the output multivector.
      * @param mode  the permutation mode, see @ref permute_mode.
      */
-    void permute(ptr_param<const Permutation<int32>> permutation,
-                 ptr_param<MultiVector> output, permute_mode mode) const;
+    void permute(ptr_param<const matrix::Permutation<int32>> permutation,
+                 ptr_param<MultiVector> output,
+                 matrix::permute_mode mode) const;
 
     /**
      * @copydoc permute(ptr_param<const Permutation<int32>>,
      * ptr_param<MultiVector>, permute_mode)
      */
-    void permute(ptr_param<const Permutation<int64>> permutation,
-                 ptr_param<MultiVector> output, permute_mode mode) const;
+    void permute(ptr_param<const matrix::Permutation<int64>> permutation,
+                 ptr_param<MultiVector> output,
+                 matrix::permute_mode mode) const;
 
     /**
      * Creates a non-symmetrically permuted copy \f$A'\f$ of this multivector
@@ -246,8 +251,8 @@ public:
      * @return  The permuted multivector.
      */
     std::unique_ptr<MultiVector> permute(
-        ptr_param<const Permutation<int32>> row_permutation,
-        ptr_param<const Permutation<int32>> column_permutation,
+        ptr_param<const matrix::Permutation<int32>> row_permutation,
+        ptr_param<const matrix::Permutation<int32>> column_permutation,
         bool invert = false) const;
 
     /**
@@ -255,8 +260,8 @@ public:
      * Permutation<int32>>, permute_mode)
      */
     std::unique_ptr<MultiVector> permute(
-        ptr_param<const Permutation<int64>> row_permutation,
-        ptr_param<const Permutation<int64>> column_permutation,
+        ptr_param<const matrix::Permutation<int64>> row_permutation,
+        ptr_param<const matrix::Permutation<int64>> column_permutation,
         bool invert = false) const;
 
     /**
@@ -268,16 +273,16 @@ public:
      * @param output  the output multivector.
      * @param invert  if true, the inverse permutations are used.
      */
-    void permute(ptr_param<const Permutation<int32>> row_permutation,
-                 ptr_param<const Permutation<int32>> column_permutation,
+    void permute(ptr_param<const matrix::Permutation<int32>> row_permutation,
+                 ptr_param<const matrix::Permutation<int32>> column_permutation,
                  ptr_param<MultiVector> output, bool invert = false) const;
 
     /**
      * @copydoc permute(ptr_param<const Permutation<int32>>, ptr_param<const
      * Permutation<int32>>, ptr_param<MultiVector>, permute_mode)
      */
-    void permute(ptr_param<const Permutation<int64>> row_permutation,
-                 ptr_param<const Permutation<int64>> column_permutation,
+    void permute(ptr_param<const matrix::Permutation<int64>> row_permutation,
+                 ptr_param<const matrix::Permutation<int64>> column_permutation,
                  ptr_param<MultiVector> output, bool invert = false) const;
 
     /**
@@ -290,16 +295,18 @@ public:
      * @return The permuted multivector.
      */
     std::unique_ptr<MultiVector> scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int32>> permutation,
-        permute_mode mode = permute_mode::symmetric) const;
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+            permutation,
+        matrix::permute_mode mode = matrix::permute_mode::symmetric) const;
 
     /**
      * @copydoc scale_permute(ptr_param<const ScaledPermutation<value_type,
      * int32>>, permute_mode)
      */
     std::unique_ptr<MultiVector> scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int64>> permutation,
-        permute_mode mode = permute_mode::symmetric) const;
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+            permutation,
+        matrix::permute_mode mode = matrix::permute_mode::symmetric) const;
 
     /**
      * Overload of scale_permute(ptr_param<const ScaledPermutation<value_type,
@@ -310,16 +317,18 @@ public:
      * @param mode  the permutation mode, see @ref permute_mode.
      */
     void scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int32>> permutation,
-        ptr_param<MultiVector> output, permute_mode mode) const;
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+            permutation,
+        ptr_param<MultiVector> output, matrix::permute_mode mode) const;
 
     /**
      * @copydoc scale_permute(ptr_param<const ScaledPermutation<value_type,
      * int32>>, ptr_param<MultiVector>, permute_mode)
      */
     void scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int64>> permutation,
-        ptr_param<MultiVector> output, permute_mode mode) const;
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+            permutation,
+        ptr_param<MultiVector> output, matrix::permute_mode mode) const;
 
     /**
      * Creates a scaled and permuted copy of this multivector.
@@ -334,8 +343,9 @@ public:
      * @return The permuted multivector.
      */
     std::unique_ptr<MultiVector> scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int32>> row_permutation,
-        ptr_param<const ScaledPermutation<value_type, int32>>
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+            row_permutation,
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
             column_permutation,
         bool invert = false) const;
 
@@ -344,8 +354,9 @@ public:
      * int32>>, ptr_param<const ScaledPermutation<value_type, int32>>, bool)
      */
     std::unique_ptr<MultiVector> scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int64>> row_permutation,
-        ptr_param<const ScaledPermutation<value_type, int64>>
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+            row_permutation,
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
             column_permutation,
         bool invert = false) const;
 
@@ -359,8 +370,9 @@ public:
      * @param invert  if true, the inverse permutations are used.
      */
     void scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int32>> row_permutation,
-        ptr_param<const ScaledPermutation<value_type, int32>>
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+            row_permutation,
+        ptr_param<const matrix::ScaledPermutation<value_type, int32>>
             column_permutation,
         ptr_param<MultiVector> output, bool invert = false) const;
 
@@ -370,8 +382,9 @@ public:
      * ptr_param<MultiVector>, bool)
      */
     void scale_permute(
-        ptr_param<const ScaledPermutation<value_type, int64>> row_permutation,
-        ptr_param<const ScaledPermutation<value_type, int64>>
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+            row_permutation,
+        ptr_param<const matrix::ScaledPermutation<value_type, int64>>
             column_permutation,
         ptr_param<MultiVector> output, bool invert = false) const;
 
@@ -801,10 +814,10 @@ public:
         std::shared_ptr<const Executor> exec, const dim<2>& size,
         gko::detail::const_array_view<ValueType>&& values, size_type stride);
 
-    [[nodiscard]] std::unique_ptr<const Dense<ValueType>> as_const_dense_view()
-        const;
+    [[nodiscard]] std::unique_ptr<const matrix::Dense<ValueType>>
+    as_const_dense_view() const;
 
-    [[nodiscard]] std::unique_ptr<Dense<ValueType>> as_dense_view();
+    [[nodiscard]] std::unique_ptr<matrix::Dense<ValueType>> as_dense_view();
 
     /**
      * Converts the vector to the target precision type.
@@ -882,23 +895,24 @@ protected:
     }
 
     template <typename IndexType>
-    void permute_impl(const Permutation<IndexType>* permutation,
-                      permute_mode mode, MultiVector* output) const;
+    void permute_impl(const matrix::Permutation<IndexType>* permutation,
+                      matrix::permute_mode mode, MultiVector* output) const;
 
     template <typename IndexType>
-    void permute_impl(const Permutation<IndexType>* row_permutation,
-                      const Permutation<IndexType>* col_permutation,
+    void permute_impl(const matrix::Permutation<IndexType>* row_permutation,
+                      const matrix::Permutation<IndexType>* col_permutation,
                       bool invert, MultiVector* output) const;
 
     template <typename IndexType>
     void scale_permute_impl(
-        const ScaledPermutation<ValueType, IndexType>* permutation,
-        permute_mode mode, MultiVector* output) const;
+        const matrix::ScaledPermutation<ValueType, IndexType>* permutation,
+        matrix::permute_mode mode, MultiVector* output) const;
 
     template <typename IndexType>
     void scale_permute_impl(
-        const ScaledPermutation<ValueType, IndexType>* row_permutation,
-        const ScaledPermutation<ValueType, IndexType>* column_permutation,
+        const matrix::ScaledPermutation<ValueType, IndexType>* row_permutation,
+        const matrix::ScaledPermutation<ValueType, IndexType>*
+            column_permutation,
         bool invert, MultiVector* output) const;
 
     template <typename OutputType, typename IndexType>
@@ -971,12 +985,11 @@ protected:
     void sub_scaled_impl(scaling_param<value_type> alpha,
                          const MultiVector* b) override;
 
-    void compute_dot_impl(const MultiVector* b,
-                          matrix::MultiVector<value_type>* result,
+    void compute_dot_impl(const MultiVector* b, MultiVector<value_type>* result,
                           array<char>& tmp) const override;
 
     void compute_conj_dot_impl(const MultiVector* b,
-                               matrix::MultiVector<value_type>* result,
+                               MultiVector<value_type>* result,
                                array<char>& tmp) const override;
 
     void compute_norm2_impl(norm_type* result, array<char>& tmp) const override;
@@ -997,23 +1010,19 @@ private:
 };
 
 
-}  // namespace matrix
-
-
 namespace detail {
 
 
 template <typename ValueType>
-struct temporary_clone_helper<matrix::MultiVector<ValueType>> {
-    static std::unique_ptr<matrix::MultiVector<ValueType>> create(
-        std::shared_ptr<const Executor> exec,
-        matrix::MultiVector<ValueType>* ptr, bool copy_data)
+struct temporary_clone_helper<MultiVector<ValueType>> {
+    static std::unique_ptr<MultiVector<ValueType>> create(
+        std::shared_ptr<const Executor> exec, MultiVector<ValueType>* ptr,
+        bool copy_data)
     {
         if (copy_data) {
             return gko::clone(std::move(exec), ptr);
         } else {
-            return matrix::MultiVector<ValueType>::create(exec,
-                                                          ptr->get_size());
+            return MultiVector<ValueType>::create(exec, ptr->get_size());
         }
     }
 };
@@ -1030,8 +1039,7 @@ struct temporary_clone_helper<matrix::MultiVector<ValueType>> {
  * @param vector  the vector on which to create the view
  */
 template <typename VecPtr>
-std::unique_ptr<
-    matrix::MultiVector<typename detail::pointee<VecPtr>::value_type>>
+std::unique_ptr<MultiVector<typename detail::pointee<VecPtr>::value_type>>
 make_dense_view(VecPtr&& vector)
 {
     return vector->create_subview({0, vector->get_size()[0]},
@@ -1047,8 +1055,7 @@ make_dense_view(VecPtr&& vector)
  * @param vector  the vector on which to create the view
  */
 template <typename VecPtr>
-std::unique_ptr<
-    const matrix::MultiVector<typename detail::pointee<VecPtr>::value_type>>
+std::unique_ptr<const MultiVector<typename detail::pointee<VecPtr>::value_type>>
 make_const_dense_view(VecPtr&& vector)
 {
     return vector->create_subview({0, vector->get_size()[0]},
@@ -1059,4 +1066,4 @@ make_const_dense_view(VecPtr&& vector)
 }  // namespace gko
 
 
-#endif  // GKO_PUBLIC_CORE_MATRIX_MULTIVECTOR_HPP_
+#endif  // GKO_PUBLIC_CORE_BASE_MULTIVECTOR_HPP_

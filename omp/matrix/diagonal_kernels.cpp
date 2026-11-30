@@ -6,8 +6,8 @@
 
 #include <omp.h>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {

@@ -7,9 +7,9 @@
 #include <ginkgo/core/distributed/partition.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 
+#include "core/base/multivector_kernels.hpp"
 #include "core/distributed/helpers.hpp"
 #include "core/distributed/vector_kernels.hpp"
-#include "core/matrix/multivector_kernels.hpp"
 
 
 namespace gko {
@@ -399,9 +399,9 @@ void Vector<ValueType>::sub_scaled_impl(scaling_param<value_type> alpha,
 
 
 template <typename ValueType>
-void Vector<ValueType>::compute_dot_impl(
-    const Vector<ValueType>* b, matrix::MultiVector<value_type>* result,
-    array<char>& tmp) const
+void Vector<ValueType>::compute_dot_impl(const Vector<ValueType>* b,
+                                         MultiVector<value_type>* result,
+                                         array<char>& tmp) const
 {
     auto exec = this->get_executor();
     const auto comm = this->get_communicator();
@@ -411,9 +411,9 @@ void Vector<ValueType>::compute_dot_impl(
 
 
 template <typename ValueType>
-void Vector<ValueType>::compute_conj_dot_impl(
-    const Vector<ValueType>* b, matrix::MultiVector<value_type>* result,
-    array<char>& tmp) const
+void Vector<ValueType>::compute_conj_dot_impl(const Vector<ValueType>* b,
+                                              MultiVector<value_type>* result,
+                                              array<char>& tmp) const
 {
     auto exec = this->get_executor();
     const auto comm = this->get_communicator();
@@ -671,7 +671,7 @@ void Vector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
     this->get_local_vector()->compute_mean(dense_res.get(), tmp);
 
     // scale by its weight ie ratio of local to global size
-    auto weight = initialize<matrix::MultiVector<remove_complex<ValueType>>>(
+    auto weight = initialize<MultiVector<remove_complex<ValueType>>>(
         {static_cast<remove_complex<ValueType>>(local_size) / global_size},
         this->get_executor());
     dense_res->scale(weight.get());

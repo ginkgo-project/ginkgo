@@ -5,8 +5,8 @@
 #include "ginkgo/core/distributed/vector_cache.hpp"
 
 #include <ginkgo/core/base/mpi.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/distributed/vector.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/distributed/vector_cache_accessor.hpp"
 
@@ -25,7 +25,7 @@ void VectorCache<ValueType>::init(std::shared_ptr<const Executor> exec,
         vec = Vector<ValueType>::create(exec, comm, global_size, local_size);
     } else if (vec->get_local_vector()->get_size() != local_size) {
         // handle locally to eliminate the mpi call
-        matrix::MultiVector<ValueType>::create(exec, local_size)
+        MultiVector<ValueType>::create(exec, local_size)
             ->move_to(&vec->local_);
     }
 }
@@ -41,7 +41,7 @@ void VectorCache<ValueType>::init_from(
     } else if (vec->get_local_vector()->get_size() !=
                template_vec->get_local_vector()->get_size()) {
         // handle locally to eliminate the mpi call
-        matrix::MultiVector<ValueType>::create(
+        MultiVector<ValueType>::create(
             template_vec->get_executor(),
             template_vec->get_local_vector()->get_size(),
             template_vec->get_local_vector()->get_stride())
@@ -83,7 +83,7 @@ std::shared_ptr<Vector<ValueType>> GenericVectorCache::get(
     }
     return Vector<ValueType>::create(
         exec, comm, global_size,
-        matrix::MultiVector<ValueType>::create(
+        MultiVector<ValueType>::create(
             exec, local_size,
             make_array_view(exec, local_size[0] * local_size[1],
                             reinterpret_cast<ValueType*>(workspace.get_data())),

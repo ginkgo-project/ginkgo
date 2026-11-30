@@ -11,9 +11,9 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
 
 #include "core/test/utils.hpp"
@@ -27,7 +27,7 @@ enum struct matrix_type { lower, upper, general, spd };
 class Isai : public CommonTestFixture {
 protected:
     using Csr = gko::matrix::Csr<value_type, index_type>;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     Isai() : rand_engine(42) {}
 

@@ -8,9 +8,9 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/solver_progress.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/idr.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -27,7 +27,7 @@ template <typename T>
 class Idr : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Idr<value_type>;
 
@@ -83,7 +83,7 @@ TYPED_TEST(Idr, SolvesMultiVectorSystemMixed)
 {
     using T = typename TestFixture::value_type;
     using value_type = gko::next_precision<T>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->idr_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({-1.0, 3.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -196,7 +196,7 @@ TYPED_TEST(Idr, SolvesMultiVectorSystemUsingAdvancedApply)
 TYPED_TEST(Idr, SolvesMultiVectorSystemUsingAdvancedApplyMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->idr_factory->generate(this->mtx);
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
@@ -258,13 +258,12 @@ TYPED_TEST(Idr, SolvesBigMultiVectorSystemForDivergenceCheck1)
 
     solver->apply(b, x);
 
-    auto one_op = gko::initialize<gko::matrix::MultiVector<value_type>>(
+    auto one_op = gko::initialize<gko::MultiVector<value_type>>(
         {gko::one<value_type>()}, this->exec);
-    auto neg_one_op = gko::initialize<gko::matrix::MultiVector<value_type>>(
+    auto neg_one_op = gko::initialize<gko::MultiVector<value_type>>(
         {-gko::one<value_type>()}, this->exec);
-    auto resnorm =
-        gko::matrix::MultiVector<gko::remove_complex<value_type>>::create(
-            this->exec, gko::dim<2>{1, 1});
+    auto resnorm = gko::MultiVector<gko::remove_complex<value_type>>::create(
+        this->exec, gko::dim<2>{1, 1});
     locmtx->apply(neg_one_op, x, one_op, b);
 
     GKO_ASSERT_MTX_NEAR(

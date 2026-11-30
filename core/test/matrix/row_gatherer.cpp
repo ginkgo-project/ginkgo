@@ -5,10 +5,10 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/row_gatherer.hpp>
 
 #include "core/test/utils.hpp"
@@ -27,8 +27,8 @@ protected:
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using i_type =
         typename std::tuple_element<2, decltype(ValueIndexType())>::type;
-    using Vec = gko::matrix::MultiVector<v_type>;
-    using OutVec = gko::matrix::MultiVector<o_type>;
+    using Vec = gko::MultiVector<v_type>;
+    using OutVec = gko::MultiVector<o_type>;
     RowGatherer()
         : exec(gko::ReferenceExecutor::create()),
           mtx(gko::matrix::RowGatherer<i_type>::create(

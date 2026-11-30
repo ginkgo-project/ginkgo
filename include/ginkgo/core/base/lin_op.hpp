@@ -133,9 +133,9 @@ constexpr bool is_dense_ptr = detail::is_dense_ptr<T>::value;
  * fixed-point iteration routine \f$x_{k+1} = Lx_k + b\f$ as follows:
  *
  * ```cpp
- * std::unique_ptr<matrix::MultiVector<>> calculate_fixed_point(
- *         int iters, const LinOp *L, const matrix::MultiVector<> *x0
- *         const matrix::MultiVector<> *b)
+ * std::unique_ptr<MultiVector<>> calculate_fixed_point(
+ *         int iters, const LinOp *L, const MultiVector<> *x0
+ *         const MultiVector<> *b)
  * {
  *     auto x = gko::clone(x0);
  *     auto tmp = gko::clone(x0);
@@ -201,7 +201,7 @@ public:
      *
      * @throws DimensionMismatch if the dimensions of b and x are not compatible
      *                           with this operator
-     * @throws NotSupported if alpha and beta are not a 1x1 matrix::MultiVector
+     * @throws NotSupported if alpha and beta are not a 1x1 MultiVector
      */
     void apply(ptr_param<const AbstractMultiVector> alpha,
                ptr_param<const AbstractMultiVector> b,
@@ -227,7 +227,7 @@ public:
     [[deprecated(
         "Use apply(ptr_param<const AbstractMultiVector> b, "
         "ptr_param<AbstractMultiVector> x) by storing vectors as "
-        "matrix::MultiVector")]] void
+        "MultiVector")]] void
     apply(const DenseIn& b, DenseOut&& x) const
     {
         apply(b->as_const_multivector_view(), x->as_multivector_view());
@@ -242,7 +242,7 @@ public:
         "Use apply(ptr_param<const AbstractMultiVector> alpha, ptr_param<const "
         "AbstractMultiVector> b, ptr_param<const AbstractMultiVector> beta, "
         "ptr_param<AbstractMultiVector> x) by storing vectors as "
-        "matrix::MultiVector")]] void
+        "MultiVector")]] void
     apply(const DenseAlpha& alpha, const DenseIn& b, const DenseBeta& beta,
           DenseOut&& x) const
     {

@@ -33,7 +33,7 @@ int main(int argc, char* argv[])
     using dist_vec = gko::distributed::Vector<ValueType>;
     using dist_mtx =
         gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
-    using vec = gko::matrix::MultiVector<ValueType>;
+    using vec = gko::MultiVector<ValueType>;
     using part_type =
         gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
     using cg = gko::solver::Cg<ValueType>;

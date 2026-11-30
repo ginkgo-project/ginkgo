@@ -9,9 +9,9 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/stream.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
@@ -199,7 +199,7 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectCreateStarted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_create_started_mask, out);
-    auto po = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto po = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream;
     ptrstream << po.get();
 
@@ -218,8 +218,8 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectCreateCompleted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_create_completed_mask, out);
-    auto po = gko::matrix::MultiVector<TypeParam>::create(exec);
-    auto output = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto po = gko::MultiVector<TypeParam>::create(exec);
+    auto output = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream_in;
     ptrstream_in << po.get();
     std::stringstream ptrstream_out;
@@ -241,8 +241,8 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectCopyStarted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_copy_started_mask, out);
-    auto from = gko::matrix::MultiVector<TypeParam>::create(exec);
-    auto to = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto from = gko::MultiVector<TypeParam>::create(exec);
+    auto to = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream_from;
     ptrstream_from << from.get();
     std::stringstream ptrstream_to;
@@ -264,8 +264,8 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectCopyCompleted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_copy_completed_mask, out);
-    auto from = gko::matrix::MultiVector<TypeParam>::create(exec);
-    auto to = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto from = gko::MultiVector<TypeParam>::create(exec);
+    auto to = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream_from;
     ptrstream_from << from.get();
     std::stringstream ptrstream_to;
@@ -287,8 +287,8 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectMoveStarted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_move_started_mask, out);
-    auto from = gko::matrix::MultiVector<TypeParam>::create(exec);
-    auto to = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto from = gko::MultiVector<TypeParam>::create(exec);
+    auto to = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream_from;
     ptrstream_from << from.get();
     std::stringstream ptrstream_to;
@@ -310,8 +310,8 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectMoveCompleted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_move_completed_mask, out);
-    auto from = gko::matrix::MultiVector<TypeParam>::create(exec);
-    auto to = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto from = gko::MultiVector<TypeParam>::create(exec);
+    auto to = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream_from;
     ptrstream_from << from.get();
     std::stringstream ptrstream_to;
@@ -333,7 +333,7 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectDeleted)
     std::stringstream out;
     auto logger = gko::log::Stream<TypeParam>::create(
         gko::log::Logger::polymorphic_object_deleted_mask, out);
-    auto po = gko::matrix::MultiVector<TypeParam>::create(exec);
+    auto po = gko::MultiVector<TypeParam>::create(exec);
     std::stringstream ptrstream;
     ptrstream << po.get();
 
@@ -348,7 +348,7 @@ TYPED_TEST(Stream, CatchesPolymorphicObjectDeleted)
 
 TYPED_TEST(Stream, CatchesLinOpApplyStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -377,7 +377,7 @@ TYPED_TEST(Stream, CatchesLinOpApplyStarted)
 
 TYPED_TEST(Stream, CatchesLinOpApplyStartedWithVerbose)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -399,7 +399,7 @@ TYPED_TEST(Stream, CatchesLinOpApplyStartedWithVerbose)
 
 TYPED_TEST(Stream, CatchesLinOpApplyCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -428,7 +428,7 @@ TYPED_TEST(Stream, CatchesLinOpApplyCompleted)
 
 TYPED_TEST(Stream, CatchesLinOpApplyCompletedWithVerbose)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -450,7 +450,7 @@ TYPED_TEST(Stream, CatchesLinOpApplyCompletedWithVerbose)
 
 TYPED_TEST(Stream, CatchesLinOpAdvancedApplyStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -487,7 +487,7 @@ TYPED_TEST(Stream, CatchesLinOpAdvancedApplyStarted)
 
 TYPED_TEST(Stream, CatchesLinOpAdvancedApplyStartedWithVerbose)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -513,7 +513,7 @@ TYPED_TEST(Stream, CatchesLinOpAdvancedApplyStartedWithVerbose)
 
 TYPED_TEST(Stream, CatchesLinOpAdvancedApplyCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -550,7 +550,7 @@ TYPED_TEST(Stream, CatchesLinOpAdvancedApplyCompleted)
 
 TYPED_TEST(Stream, CatchesLinOpAdvancedApplyCompletedWithVerbose)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -719,7 +719,7 @@ TYPED_TEST(Stream, CatchesCriterionCheckCompletedWithVerbose)
 
 TYPED_TEST(Stream, CatchesIterationsWithoutStoppingStatus)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -750,7 +750,7 @@ TYPED_TEST(Stream, CatchesIterationsWithoutStoppingStatus)
 
 TYPED_TEST(Stream, CatchesIterationsWithStoppingStatus)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;
@@ -783,7 +783,7 @@ TYPED_TEST(Stream, CatchesIterationsWithStoppingStatus)
 
 TYPED_TEST(Stream, CatchesIterationsWithVerbose)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using Dense = gko::matrix::Dense<TypeParam>;
     auto exec = gko::ReferenceExecutor::create();
     std::stringstream out;

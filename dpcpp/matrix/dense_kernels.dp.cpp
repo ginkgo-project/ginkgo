@@ -8,8 +8,8 @@
 
 #include <ginkgo/core/base/math.hpp>
 
+#include "core/base/multivector_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
-#include "core/matrix/multivector_kernels.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/helper.hpp"

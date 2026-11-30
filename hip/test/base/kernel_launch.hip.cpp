@@ -11,8 +11,8 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "common/unified/base/kernel_launch_solver.hpp"
@@ -62,14 +62,12 @@ protected:
         : zero_array(ref, 16),
           iota_array(ref, 16),
           iota_transp_array(ref, 16),
-          iota_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4})),
-          zero_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4}, 6)),
-          zero_dense2(
-              gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4}, 5)),
-          vec_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{1, 4}))
+          iota_dense(gko::MultiVector<>::create(exec, dim<2>{4, 4})),
+          zero_dense(gko::MultiVector<>::create(exec, dim<2>{4, 4}, 6)),
+          zero_dense2(gko::MultiVector<>::create(exec, dim<2>{4, 4}, 5)),
+          vec_dense(gko::MultiVector<>::create(exec, dim<2>{1, 4}))
     {
-        auto ref_iota_dense =
-            gko::matrix::MultiVector<>::create(ref, dim<2>{4, 4});
+        auto ref_iota_dense = gko::MultiVector<>::create(ref, dim<2>{4, 4});
         for (int i = 0; i < 16; i++) {
             zero_array.get_data()[i] = 0;
             iota_array.get_data()[i] = i;
@@ -87,10 +85,10 @@ protected:
     gko::array<int> zero_array;
     gko::array<int> iota_array;
     gko::array<int> iota_transp_array;
-    std::unique_ptr<gko::matrix::MultiVector<>> iota_dense;
-    std::unique_ptr<gko::matrix::MultiVector<>> zero_dense;
-    std::unique_ptr<gko::matrix::MultiVector<>> zero_dense2;
-    std::unique_ptr<gko::matrix::MultiVector<>> vec_dense;
+    std::unique_ptr<gko::MultiVector<>> iota_dense;
+    std::unique_ptr<gko::MultiVector<>> zero_dense;
+    std::unique_ptr<gko::MultiVector<>> zero_dense2;
+    std::unique_ptr<gko::MultiVector<>> vec_dense;
 };
 
 
@@ -142,8 +140,7 @@ TEST_F(KernelLaunch, Runs1DArray)
 }
 
 
-void run1d(std::shared_ptr<gko::HipExecutor> exec,
-           gko::matrix::MultiVector<>* m)
+void run1d(std::shared_ptr<gko::HipExecutor> exec, gko::MultiVector<>* m)
 {
     gko::kernels::hip::run_kernel(
         exec,
@@ -229,9 +226,8 @@ TEST_F(KernelLaunch, Runs2DArray)
 }
 
 
-void run2d(std::shared_ptr<gko::HipExecutor> exec,
-           gko::matrix::MultiVector<>* m1, gko::matrix::MultiVector<>* m2,
-           gko::matrix::MultiVector<>* m3)
+void run2d(std::shared_ptr<gko::HipExecutor> exec, gko::MultiVector<>* m1,
+           gko::MultiVector<>* m2, gko::MultiVector<>* m3)
 {
     gko::kernels::hip::run_kernel_solver(
         exec,

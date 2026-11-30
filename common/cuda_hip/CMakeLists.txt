@@ -3,6 +3,7 @@ set(CUDA_HIP_SOURCES
     base/batch_multi_vector_kernels.cpp
     base/device_matrix_data_kernels.cpp
     base/index_set_kernels.cpp
+    base/multivector_kernels.cpp
     components/prefix_sum_kernels.cpp
     components/bitvector.cpp
     distributed/assembly_kernels.cpp
@@ -33,7 +34,6 @@ set(CUDA_HIP_SOURCES
     matrix/dense_kernels.cpp
     matrix/diagonal_kernels.cpp
     matrix/ell_kernels.cpp
-    matrix/multivector_kernels.cpp
     matrix/sellp_kernels.cpp
     matrix/sparsity_csr_kernels.cpp
     multigrid/pgm_kernels.cpp

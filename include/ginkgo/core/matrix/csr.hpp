@@ -16,11 +16,14 @@
 
 
 namespace gko {
-namespace matrix {
 
 
 template <typename ValueType>
 class MultiVector;
+
+
+namespace matrix {
+
 
 template <typename ValueType>
 class Dense;
@@ -114,8 +117,8 @@ enum class spmv_strategy {
  *
  * ```cpp
  * matrix::Csr *A, *B, *C;      // matrices
- * matrix::MultiVector *b, *x;        // vectors tall-and-skinny matrices
- * matrix::MultiVector *alpha, *beta; // scalars of dimension 1x1
+ * MultiVector *b, *x;          // vectors tall-and-skinny matrices
+ * MultiVector *alpha, *beta;   // scalars of dimension 1x1
  * matrix::Identity *I;         // identity matrix
  *
  * // Applying to MultiVector matrices computes an SpMV/SpMM product

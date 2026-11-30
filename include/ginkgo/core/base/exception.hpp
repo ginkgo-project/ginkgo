@@ -43,7 +43,7 @@ namespace gko {
  * {
  *     auto omp = create<OmpExecutor>();
  *     auto A = randn_fill<matrix::Csr<float>>(5, 5, 0f, 1f, omp);
- *     auto x = fill<matrix::MultiVector<float>>(6, 1, 1f, omp);
+ *     auto x = fill<MultiVector<float>>(6, 1, 1f, omp);
  *     try {
  *         auto y = apply(A, x);
  *     } catch(Error e) {

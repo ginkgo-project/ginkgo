@@ -6,9 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/perturbation.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -19,7 +19,7 @@ namespace {
 template <typename T>
 class Perturbation : public ::testing::Test {
 protected:
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
 
     Perturbation()
@@ -63,7 +63,7 @@ TYPED_TEST(Perturbation, AppliesToMixedVector)
         cmp = I + 2 * [ 2 ] * [ 3 2 ]
                       [ 1 ]
     */
-    using Vec = gko::matrix::MultiVector<gko::next_precision<TypeParam>>;
+    using Vec = gko::MultiVector<gko::next_precision<TypeParam>>;
     using value_type = typename Vec::value_type;
     auto cmp = gko::Perturbation<TypeParam>::create(this->scalar, this->basis,
                                                     this->projector);
@@ -104,7 +104,7 @@ TYPED_TEST(Perturbation, AppliesLinearCombinationToMixedVector)
                       [ 1 ]
     */
     using value_type = gko::next_precision<TypeParam>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto cmp = gko::Perturbation<TypeParam>::create(this->scalar, this->basis,
                                                     this->projector);
     auto alpha = gko::initialize<Vec>({3.0}, this->exec);

@@ -9,16 +9,16 @@
 #include <sycl/sycl.hpp>
 
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/range.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/stop/stopping_status.hpp>
 
 #include "accessor/range.hpp"
 #include "accessor/reduced_row_major.hpp"
 #include "accessor/scaled_reduced_row_major.hpp"
 #include "core/base/array_access.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
-#include "core/matrix/multivector_kernels.hpp"
 #include "core/solver/cb_gmres_accessor.hpp"
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"

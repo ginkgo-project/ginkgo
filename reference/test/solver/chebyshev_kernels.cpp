@@ -8,8 +8,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/chebyshev.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -22,7 +22,7 @@ template <typename T>
 class Chebyshev : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Chebyshev<value_type>;
     using coeff_type = gko::solver::detail::coeff_type<value_type>;
@@ -126,7 +126,7 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystem)
 TYPED_TEST(Chebyshev, SolvesTriangularSystemMixed)
 {
     using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
+    using MixedMtx = gko::MultiVector<mixed_type>;
     auto solver = this->chebyshev_factory->generate(this->mtx);
     auto b = gko::initialize<MixedMtx>({3.9, 9.0, 2.2}, this->exec);
     auto x = gko::initialize<MixedMtx>({0.0, 0.0, 0.0}, this->exec);
@@ -203,7 +203,7 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApply)
 TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApplyMixed)
 {
     using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
+    using MixedMtx = gko::MultiVector<mixed_type>;
     auto solver = this->chebyshev_factory->generate(this->mtx);
     auto alpha = gko::initialize<MixedMtx>({2.0}, this->exec);
     auto beta = gko::initialize<MixedMtx>({-1.0}, this->exec);
