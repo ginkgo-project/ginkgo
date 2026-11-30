@@ -733,6 +733,26 @@ void Vector<ValueType>::resize(dim<2> global_size, dim<2> local_size)
 }
 
 
+template <typename ValueType>
+void Vector<ValueType>::convert_to(Vector* result) const
+{
+    if (this != result) {
+        result->local_ = this->local_;
+        result->set_size(this->get_size(), this->get_local_size());
+    }
+}
+
+
+template <typename ValueType>
+void Vector<ValueType>::move_to(Vector* result)
+{
+    if (this != result) {
+        result->local_ = std::move(this->local_);
+        result->set_size(this->get_size(), this->get_local_size());
+    }
+}
+
+
 #define GKO_DECLARE_DISTRIBUTED_VECTOR(ValueType) class Vector<ValueType>
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DISTRIBUTED_VECTOR);
 

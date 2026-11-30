@@ -84,8 +84,8 @@ class MultiVector
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
-    using EnableMultiVector<MultiVector>::convert_to;
-    using EnableMultiVector<MultiVector>::move_to;
+    using ConvertibleTo<MultiVector>::convert_to;
+    using ConvertibleTo<MultiVector>::move_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::convert_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::move_to;
     using ConvertibleTo<Dense<ValueType>>::convert_to;
@@ -115,6 +115,10 @@ public:
         ptr_param<const MultiVector> other,
         std::shared_ptr<const Executor> exec, const dim<2>& size,
         size_type stride);
+
+    void convert_to(MultiVector* result) const override;
+
+    void move_to(MultiVector* result) override;
 
     friend class MultiVector<previous_precision<ValueType>>;
 

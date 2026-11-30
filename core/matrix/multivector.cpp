@@ -217,6 +217,26 @@ MultiVector<ValueType>::create_with_type_of(
 
 
 template <typename ValueType>
+void MultiVector<ValueType>::convert_to(MultiVector* result) const
+{
+    if (this == result) {
+        return;
+    }
+    *result = *this;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(MultiVector* result)
+{
+    if (this == result) {
+        return;
+    }
+    *result = std::move(*this);
+}
+
+
+template <typename ValueType>
 void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType>>* result) const
 {
