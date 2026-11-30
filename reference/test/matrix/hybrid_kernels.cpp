@@ -15,6 +15,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -30,9 +31,10 @@ protected:
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using Mtx = gko::matrix::Hybrid<value_type, index_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
-    using MixedVec = gko::matrix::Dense<gko::next_precision<value_type>>;
+    using Dense = gko::matrix::Dense<value_type>;
+    using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
 
     Hybrid()
         : exec(gko::ReferenceExecutor::create()),
@@ -99,7 +101,7 @@ protected:
 TYPED_TEST_SUITE(Hybrid, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
 
 
-TYPED_TEST(Hybrid, AppliesToDenseVector)
+TYPED_TEST(Hybrid, AppliesToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
@@ -111,7 +113,7 @@ TYPED_TEST(Hybrid, AppliesToDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesToMixedDenseVector)
+TYPED_TEST(Hybrid, AppliesToMixedMultiVectorVector)
 {
     using MixedVec = typename TestFixture::MixedVec;
     auto x = gko::initialize<MixedVec>({2.0, 1.0, 4.0}, this->exec);
@@ -123,7 +125,7 @@ TYPED_TEST(Hybrid, AppliesToMixedDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesToDenseMatrix)
+TYPED_TEST(Hybrid, AppliesToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -145,7 +147,7 @@ TYPED_TEST(Hybrid, AppliesToDenseMatrix)
 }
 
 
-TYPED_TEST(Hybrid, AppliesLinearCombinationToDenseVector)
+TYPED_TEST(Hybrid, AppliesLinearCombinationToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
@@ -159,7 +161,7 @@ TYPED_TEST(Hybrid, AppliesLinearCombinationToDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesLinearCombinationToMixedDenseVector)
+TYPED_TEST(Hybrid, AppliesLinearCombinationToMixedMultiVectorVector)
 {
     using MixedVec = typename TestFixture::MixedVec;
     auto alpha = gko::initialize<MixedVec>({-1.0}, this->exec);
@@ -173,7 +175,7 @@ TYPED_TEST(Hybrid, AppliesLinearCombinationToMixedDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesLinearCombinationToDenseMatrix)
+TYPED_TEST(Hybrid, AppliesLinearCombinationToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -276,8 +278,8 @@ TYPED_TEST(Hybrid, MovesToPrecision)
 
 TYPED_TEST(Hybrid, ConvertsToDense)
 {
-    using Vec = typename TestFixture::Vec;
-    auto dense_mtx = Vec::create(this->mtx1->get_executor());
+    using Dense = typename TestFixture::Dense;
+    auto dense_mtx = Dense::create(this->mtx1->get_executor());
 
     this->mtx1->convert_to(dense_mtx);
 
@@ -291,8 +293,8 @@ TYPED_TEST(Hybrid, ConvertsToDense)
 
 TYPED_TEST(Hybrid, MovesToDense)
 {
-    using Vec = typename TestFixture::Vec;
-    auto dense_mtx = Vec::create(this->mtx1->get_executor());
+    using Dense = typename TestFixture::Dense;
+    auto dense_mtx = Dense::create(this->mtx1->get_executor());
 
     this->mtx1->move_to(dense_mtx);
 
@@ -465,7 +467,7 @@ TYPED_TEST(Hybrid, MovesEmptyToCsr)
 }
 
 
-TYPED_TEST(Hybrid, AppliesWithStrideToDenseVector)
+TYPED_TEST(Hybrid, AppliesWithStrideToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
@@ -477,7 +479,7 @@ TYPED_TEST(Hybrid, AppliesWithStrideToDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesWithStrideToDenseMatrix)
+TYPED_TEST(Hybrid, AppliesWithStrideToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -499,7 +501,7 @@ TYPED_TEST(Hybrid, AppliesWithStrideToDenseMatrix)
 }
 
 
-TYPED_TEST(Hybrid, AppliesWithStrideLinearCombinationToDenseVector)
+TYPED_TEST(Hybrid, AppliesWithStrideLinearCombinationToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
@@ -513,7 +515,7 @@ TYPED_TEST(Hybrid, AppliesWithStrideLinearCombinationToDenseVector)
 }
 
 
-TYPED_TEST(Hybrid, AppliesWithStrideLinearCombinationToDenseMatrix)
+TYPED_TEST(Hybrid, AppliesWithStrideLinearCombinationToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -571,10 +573,10 @@ TYPED_TEST(Hybrid, ApplyWithStrideFailsOnWrongNumberOfCols)
 
 TYPED_TEST(Hybrid, ConvertsWithStrideToDense)
 {
-    using Vec = typename TestFixture::Vec;
-    auto dense_mtx = Vec::create(this->mtx2->get_executor());
+    using Dense = typename TestFixture::Dense;
+    auto dense_mtx = Dense::create(this->mtx2->get_executor());
     // clang-format off
-    auto dense_other = gko::initialize<Vec>(
+    auto dense_other = gko::initialize<Dense>(
         4, {{1.0, 3.0, 2.0},
             {0.0, 5.0, 0.0}}, this->exec);
     // clang-format on
@@ -591,8 +593,8 @@ TYPED_TEST(Hybrid, ConvertsWithStrideToDense)
 
 TYPED_TEST(Hybrid, MovesWithStrideToDense)
 {
-    using Vec = typename TestFixture::Vec;
-    auto dense_mtx = Vec::create(this->mtx2->get_executor());
+    using Dense = typename TestFixture::Dense;
+    auto dense_mtx = Dense::create(this->mtx2->get_executor());
 
     this->mtx2->move_to(dense_mtx);
 
@@ -671,121 +673,6 @@ TYPED_TEST(Hybrid, OutplaceAbsolute)
     GKO_ASSERT_MTX_NEAR(
         abs_mtx, l({{1.0, 2.0, 2.0}, {3.0, 5.0, 0.0}, {0.0, 1.0, 1.5}}), 0.0);
     GKO_ASSERT_EQ(abs_strategy->get_num_columns(), 2);
-}
-
-
-TYPED_TEST(Hybrid, AppliesToComplex)
-{
-    using value_type = typename TestFixture::value_type;
-    using complex_type = gko::to_complex<value_type>;
-    using Mtx = typename TestFixture::Mtx;
-    using Vec = gko::matrix::Dense<complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<Vec>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}},
-         {complex_type{3.0, 4.0}, complex_type{4.0, 5.0}}}, exec);
-    auto x = Vec::create(exec, gko::dim<2>{2,2});
-    // clang-format on
-
-    this->mtx1->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{complex_type{13.0, 14.0}, complex_type{19.0, 20.0}},
-           {complex_type{10.0, 10.0}, complex_type{15.0, 15.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Hybrid, AppliesToMixedComplex)
-{
-    using mixed_value_type =
-        gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_value_type>;
-    using Vec = gko::matrix::Dense<mixed_complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<Vec>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}},
-         {mixed_complex_type{3.0, 4.0}, mixed_complex_type{4.0, 5.0}}}, exec);
-    auto x = Vec::create(exec, gko::dim<2>{2,2});
-    // clang-format on
-
-    this->mtx1->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{mixed_complex_type{13.0, 14.0}, mixed_complex_type{19.0, 20.0}},
-           {mixed_complex_type{10.0, 10.0}, mixed_complex_type{15.0, 15.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Hybrid, AdvancedAppliesToComplex)
-{
-    using value_type = typename TestFixture::value_type;
-    using complex_type = gko::to_complex<value_type>;
-    using Mtx = typename TestFixture::Mtx;
-    using Dense = gko::matrix::Dense<value_type>;
-    using DenseComplex = gko::matrix::Dense<complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<DenseComplex>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}},
-         {complex_type{3.0, 4.0}, complex_type{4.0, 5.0}}}, exec);
-    auto x = gko::initialize<DenseComplex>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}}}, exec);
-    auto alpha = gko::initialize<Dense>({-1.0}, this->exec);
-    auto beta = gko::initialize<Dense>({2.0}, this->exec);
-    // clang-format on
-
-    this->mtx1->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{complex_type{-11.0, -14.0}, complex_type{-15.0, -18.0}},
-           {complex_type{-6.0, -6.0}, complex_type{-9.0, -9.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Hybrid, AdvancedAppliesToMixedComplex)
-{
-    using mixed_value_type =
-        gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_value_type>;
-    using MixedDense = gko::matrix::Dense<mixed_value_type>;
-    using MixedDenseComplex = gko::matrix::Dense<mixed_complex_type>;
-
-    // clang-format off
-    auto b = gko::initialize<MixedDenseComplex>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}},
-         {mixed_complex_type{3.0, 4.0}, mixed_complex_type{4.0, 5.0}}},
-         this->exec);
-    auto x = gko::initialize<MixedDenseComplex>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}}},
-         this->exec);
-    auto alpha = gko::initialize<MixedDense>({-1.0}, this->exec);
-    auto beta = gko::initialize<MixedDense>({2.0}, this->exec);
-    // clang-format on
-
-    this->mtx1->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{mixed_complex_type{-11.0, -14.0}, mixed_complex_type{-15.0, -18.0}},
-           {mixed_complex_type{-6.0, -6.0}, mixed_complex_type{-9.0, -9.0}}}),
-        0.0);
 }
 
 

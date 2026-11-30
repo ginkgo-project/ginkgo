@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/solver/ir.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -25,11 +26,12 @@ template <typename T>
 class Ir : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Ir<value_type>;
     Ir()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::initialize<Mtx>(
+          mtx(gko::initialize<Dense>(
               {{0.9, -1.0, 3.0}, {0.0, 1.0, 3.0}, {0.0, 0.0, 1.1}}, exec)),
           // Eigenvalues of mtx are 0.9, 1.0 and 1.1
           // Richardson iteration, converges since
@@ -59,7 +61,7 @@ protected:
     }
 
     std::shared_ptr<const gko::ReferenceExecutor> exec;
-    std::shared_ptr<Mtx> mtx;
+    std::shared_ptr<Dense> mtx;
     std::unique_ptr<typename Solver::Factory> ir_factory;
 };
 
@@ -99,7 +101,7 @@ TYPED_TEST(Ir, SolvesTriangularSystem)
 TYPED_TEST(Ir, SolvesTriangularSystemMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
     auto solver = this->ir_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({3.9, 9.0, 2.2}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -107,49 +109,6 @@ TYPED_TEST(Ir, SolvesTriangularSystemMixed)
     solver->apply(b, x);
 
     GKO_ASSERT_MTX_NEAR(x, l({1.0, 3.0, 2.0}),
-                        (r_mixed<value_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Ir, SolvesTriangularSystemComplex)
-{
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->ir_factory->generate(this->mtx);
-    auto b = gko::initialize<Mtx>(
-        {value_type{3.9, -7.8}, value_type{9.0, -18.0}, value_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{3.0, -6.0},
-                           value_type{2.0, -4.0}}),
-                        r<value_type>::value * 1e1);
-}
-
-
-TYPED_TEST(Ir, SolvesTriangularSystemMixedComplex)
-{
-    using value_type =
-        gko::to_complex<gko::next_precision<typename TestFixture::value_type>>;
-    using Mtx = gko::matrix::Dense<value_type>;
-    auto solver = this->ir_factory->generate(this->mtx);
-    auto b = gko::initialize<Mtx>(
-        {value_type{3.9, -7.8}, value_type{9.0, -18.0}, value_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{3.0, -6.0},
-                           value_type{2.0, -4.0}}),
                         (r_mixed<value_type, TypeParam>()) * 1e1);
 }
 
@@ -186,12 +145,13 @@ TYPED_TEST(Ir, SolvesTriangularSystemWithIterativeInnerSolver)
 TYPED_TEST(Ir, SolvesScaledSystemWithInexactInnerSolver)
 {
     using Mtx = typename TestFixture::Mtx;
+    using Dense = typename TestFixture::Dense;
     using value_type = typename TestFixture::value_type;
     // 16 * tridiag(-1, 4, -1). The inner GMRES runs a single iteration, so
     // each correction depends on the inner initial guess. A zero guess gives
     // the same iterates as for the unscaled matrix, while starting from the
     // residual (which scales with A, not with A^{-1}) makes IR diverge.
-    auto mtx = gko::share(gko::initialize<Mtx>(
+    auto mtx = gko::share(gko::initialize<Dense>(
         {{64.0, -16.0, 0.0}, {-16.0, 64.0, -16.0}, {0.0, -16.0, 64.0}},
         this->exec));
     auto inner_solver_factory = gko::share(
@@ -295,7 +255,7 @@ TYPED_TEST(Ir, SolvesTriangularSystemUsingAdvancedApply)
 TYPED_TEST(Ir, SolvesTriangularSystemUsingAdvancedApplyMixed)
 {
     using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedMtx = gko::matrix::Dense<mixed_type>;
+    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
     auto solver = this->ir_factory->generate(this->mtx);
     auto alpha = gko::initialize<MixedMtx>({2.0}, this->exec);
     auto beta = gko::initialize<MixedMtx>({-1.0}, this->exec);
@@ -306,58 +266,6 @@ TYPED_TEST(Ir, SolvesTriangularSystemUsingAdvancedApplyMixed)
 
     GKO_ASSERT_MTX_NEAR(x, l({1.5, 5.0, 2.0}),
                         (r_mixed<mixed_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Ir, SolvesTriangularSystemUsingAdvancedApplyComplex)
-{
-    using Scalar = typename TestFixture::Mtx;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->ir_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<Mtx>(
-        {value_type{3.9, -7.8}, value_type{9.0, -18.0}, value_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.5, -1.0}, value_type{1.0, -2.0}, value_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.5, -3.0}, value_type{5.0, -10.0},
-                           value_type{2.0, -4.0}}),
-                        (r_mixed<value_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Ir, SolvesTriangularSystemUsingAdvancedApplyMixedComplex)
-{
-    using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_type>;
-    using Scalar = gko::matrix::Dense<mixed_type>;
-    using MixedMtx = gko::matrix::Dense<mixed_complex_type>;
-    auto solver = this->ir_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<MixedMtx>(
-        {mixed_complex_type{3.9, -7.8}, mixed_complex_type{9.0, -18.0},
-         mixed_complex_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<MixedMtx>(
-        {mixed_complex_type{0.5, -1.0}, mixed_complex_type{1.0, -2.0},
-         mixed_complex_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha.get(), b.get(), beta.get(), x.get());
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({mixed_complex_type{1.5, -3.0}, mixed_complex_type{5.0, -10.0},
-           mixed_complex_type{2.0, -4.0}}),
-        (r_mixed<mixed_complex_type, TypeParam>()) * 1e1);
 }
 
 

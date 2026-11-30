@@ -14,6 +14,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/log/convergence.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/cb_gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -31,8 +32,9 @@ protected:
     using Range3dHelper =
         gko::cb_gmres::Range3dHelper<value_type, storage_type>;
     using Range3d = typename Range3dHelper::Range;
+    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using Mtx = MultiVector;
     using Dense = gko::matrix::Dense<value_type>;
-    using Mtx = Dense;
     static constexpr unsigned int default_krylov_dim_mixed{100};
 
     CbGmres() : rand_engine(30) {}
@@ -51,7 +53,7 @@ protected:
         auto& bases = helper.get_bases();
         const auto num_rows = size[0] * size[1];
         const auto num_cols = size[2];
-        auto temp_krylov_bases = gko::test::generate_random_matrix<Dense>(
+        auto temp_krylov_bases = gko::test::generate_random_matrix<MultiVector>(
             num_rows, num_cols,
             std::uniform_int_distribution<index_type>(num_cols, num_cols),
             std::normal_distribution<storage_type>(-1.0, 1.0), rand_engine,
@@ -197,7 +199,7 @@ TEST_F(CbGmres, PreservesExactInitialSolutionWithoutResidualCriterion)
 {
     using Solver = gko::solver::CbGmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({2.0, 8.0}, exec);
     auto x = gko::initialize<Mtx>({1.0, 2.0}, exec);
     auto logger = gko::share(gko::log::Convergence<value_type>::create());
@@ -223,7 +225,7 @@ TEST_F(CbGmres, PreservesSolvedColumnWhileOtherColumnAdvances)
 {
     using Solver = gko::solver::CbGmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
     auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
     auto solver =
@@ -254,7 +256,7 @@ TEST_F(CbGmres, PreservesSolvedColumnWithResidualCriterion)
 {
     using Solver = gko::solver::CbGmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
     auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
     auto solver =

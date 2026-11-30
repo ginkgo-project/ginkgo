@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -9,6 +9,7 @@
 
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/log/solver_progress.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/solver/cg.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
@@ -19,15 +20,16 @@
 template <typename T>
 class SolverProgress : public ::testing::Test {
 public:
+    using MultiVector = gko::matrix::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
     using Cg = gko::solver::Cg<T>;
 
     SolverProgress() : ref{gko::ReferenceExecutor::create()}
     {
         mtx = gko::initialize<Dense>({T{1.0}}, ref);
-        in = gko::initialize<Dense>({T{2.0}}, ref);
-        out = gko::initialize<Dense>({T{4.0}}, ref);
-        zero = gko::initialize<Dense>({T{0.0}}, ref);
+        in = gko::initialize<MultiVector>({T{2.0}}, ref);
+        out = gko::initialize<MultiVector>({T{4.0}}, ref);
+        zero = gko::initialize<MultiVector>({T{0.0}}, ref);
         solver =
             Cg::build()
                 .with_criteria(gko::stop::Iteration::build().with_max_iters(1u))
@@ -53,8 +55,8 @@ public:
             return;
         }
         // check that the files have the correct contents
-        auto mtx = gko::read<Dense>(stream_mtx, ref);
-        auto mtx_bin = gko::read_binary<Dense>(stream_bin, ref);
+        auto mtx = gko::read<Mtx>(stream_mtx, ref);
+        auto mtx_bin = gko::read_binary<Mtx>(stream_bin, ref);
         cleanup();
         GKO_ASSERT_MTX_NEAR(mtx, ref_mtx, 0.0);
         GKO_ASSERT_MTX_NEAR(mtx_bin, ref_mtx, 0.0);
@@ -62,9 +64,9 @@ public:
 
     std::shared_ptr<gko::ReferenceExecutor> ref;
     std::shared_ptr<Dense> mtx;
-    std::shared_ptr<Dense> in;
-    std::unique_ptr<Dense> out;
-    std::unique_ptr<Dense> zero;
+    std::shared_ptr<MultiVector> in;
+    std::unique_ptr<MultiVector> out;
+    std::unique_ptr<MultiVector> zero;
     std::unique_ptr<Cg> solver;
 };
 
@@ -138,10 +140,11 @@ TYPED_TEST(SolverProgress, CsvWorks)
 TYPED_TEST(SolverProgress, StorageWorks)
 {
     using T = TypeParam;
+    using MultiVector = typename TestFixture::MultiVector;
     using Dense = typename TestFixture::Dense;
     auto orig_out = this->out->clone();
-    auto init_residual = gko::initialize<Dense>({T{-2.0}}, this->ref);
-    std::vector<std::pair<std::string, Dense*>> files{
+    auto init_residual = gko::initialize<MultiVector>({T{-2.0}}, this->ref);
+    std::vector<std::pair<std::string, MultiVector*>> files{
         {"solver_progress_test_0_beta", nullptr},
         {"solver_progress_test_0_implicit_sq_residual_norm", orig_out.get()},
         {"solver_progress_test_0_minus_one", nullptr},
@@ -167,8 +170,9 @@ TYPED_TEST(SolverProgress, StorageWorks)
         {"solver_progress_test_1_solution", this->in.get()},
         {"solver_progress_test_1_z", nullptr},
         {"solver_progress_test_initial_guess", orig_out.get()},
-        {"solver_progress_test_rhs", this->in.get()},
-        {"solver_progress_test_system_matrix", this->mtx.get()}};
+        {"solver_progress_test_rhs", this->in.get()}};
+    std::pair<std::string, Dense*> mtx_file{
+        "solver_progress_test_system_matrix", this->mtx.get()};
     // run the solve once so the internal vectors are initialized before
     // attaching the logger
     this->solver->apply(this->in, this->out->clone());
@@ -182,4 +186,5 @@ TYPED_TEST(SolverProgress, StorageWorks)
     for (auto pair : files) {
         this->assert_file_equals(pair.first, pair.second);
     }
+    this->assert_file_equals(mtx_file.first, mtx_file.second);
 }

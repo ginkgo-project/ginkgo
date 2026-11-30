@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,6 +16,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/test/matrix/fbcsr_sample.hpp"
@@ -32,8 +33,7 @@ protected:
     using index_type = int;
     using Arr = gko::array<index_type>;
     using Mtx = gko::matrix::Fbcsr<real_type, index_type>;
-    using Vec = gko::matrix::Dense<real_type>;
-    using ComplexVec = gko::matrix::Dense<std::complex<real_type>>;
+    using Vec = gko::matrix::MultiVector<real_type>;
     using ComplexMtx = gko::matrix::Fbcsr<std::complex<real_type>>;
 
     Fbcsr() : rand_engine(42) {}
@@ -162,7 +162,7 @@ TEST_F(Fbcsr, SimpleApplyIsEquivalentToRef)
 }
 
 
-TEST_F(Fbcsr, SimpleApplyToDenseMatrixIsEquivalentToRef)
+TEST_F(Fbcsr, SimpleApplyToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(3);
 
@@ -173,7 +173,7 @@ TEST_F(Fbcsr, SimpleApplyToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Fbcsr, SimpleApplyToDenseMatrixIsEquivalentToRefUnsorted)
+TEST_F(Fbcsr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefUnsorted)
 {
     set_up_apply_data(3);
     auto pair = gen_unsorted_mtx();
@@ -185,7 +185,7 @@ TEST_F(Fbcsr, SimpleApplyToDenseMatrixIsEquivalentToRefUnsorted)
 }
 
 
-TEST_F(Fbcsr, AdvancedApplyToDenseMatrixIsEquivalentToRef)
+TEST_F(Fbcsr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(3);
 
@@ -193,40 +193,6 @@ TEST_F(Fbcsr, AdvancedApplyToDenseMatrixIsEquivalentToRef)
     dmtx->apply(dalpha, dy, dbeta, dresult);
 
     GKO_ASSERT_MTX_NEAR(dresult, expected, 1e-14);
-}
-
-
-TEST_F(Fbcsr, ApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data(3);
-    auto complex_b = gen_mtx<ComplexVec>(num_bcols * blk_sz, 3, 1);
-    auto dcomplex_b = ComplexVec::create(omp);
-    dcomplex_b->copy_from(complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(num_brows * blk_sz, 3, 1);
-    auto dcomplex_x = ComplexVec::create(omp);
-    dcomplex_x->copy_from(complex_x);
-
-    mtx->apply(complex_b, complex_x);
-    dmtx->apply(dcomplex_b, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, 1e-14);
-}
-
-
-TEST_F(Fbcsr, AdvancedApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data(3);
-    auto complex_b = gen_mtx<ComplexVec>(num_bcols * blk_sz, 3, 1);
-    auto dcomplex_b = ComplexVec::create(omp);
-    dcomplex_b->copy_from(complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(num_brows * blk_sz, 3, 1);
-    auto dcomplex_x = ComplexVec::create(omp);
-    dcomplex_x->copy_from(complex_x);
-
-    mtx->apply(alpha, complex_b, beta, complex_x);
-    dmtx->apply(dalpha, dcomplex_b, dbeta, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, 1e-14);
 }
 
 

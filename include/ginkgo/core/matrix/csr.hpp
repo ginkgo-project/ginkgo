@@ -20,6 +20,9 @@ namespace matrix {
 
 
 template <typename ValueType>
+class MultiVector;
+
+template <typename ValueType>
 class Dense;
 
 template <typename ValueType>
@@ -107,39 +110,25 @@ enum class spmv_strategy {
  * An additional column index array is used to identify the column of each
  * nonzero element.
  *
- * The Csr LinOp supports three families of `apply` operations,
- * dispatched on the type of the right operand:
- *
- * - Against a `Dense` operand `b`, `apply` computes a sparse matrix-vector
- *   (or matrix-multivector) product:
- *   \f[ x = A b, \qquad x = \alpha A b + \beta x. \f]
- *
- * - Against another `Csr` operand `B`, `apply` computes a sparse-sparse
- *   matrix product (SpGEMM):
- *   \f[ C = A B, \qquad C = \alpha A B + \beta C. \f]
- *
- * - Against an `Identity` operand, `apply` reduces to a sparse-sparse
- *   matrix addition (SpGEAM):
- *   \f[ B = \alpha A + \beta B. \f]
- *
- * In code:
+ * The Csr LinOp supports the following operations:
  *
  * ```cpp
  * matrix::Csr *A, *B, *C;      // matrices
- * matrix::Dense *b, *x;        // vectors tall-and-skinny matrices
- * matrix::Dense *alpha, *beta; // scalars of dimension 1x1
+ * matrix::MultiVector *b, *x;        // vectors tall-and-skinny matrices
+ * matrix::MultiVector *alpha, *beta; // scalars of dimension 1x1
  * matrix::Identity *I;         // identity matrix
  *
- * // Applying to Dense matrices computes an SpMV/SpMM product
+ * // Applying to MultiVector matrices computes an SpMV/SpMM product
  * A->apply(b, x)              // x = A*b
  * A->apply(alpha, b, beta, x) // x = alpha*A*b + beta*x
  *
- * // Applying to Csr matrices computes a SpGEMM product of two sparse matrices
- * A->apply(B, C)              // C = A*B
- * A->apply(alpha, B, beta, C) // C = alpha*A*B + beta*C
+ * // Multiplying two Csr matrices computes a SpGEMM product of two sparse
+ * // matrices
+ * C = A->multiply(B)                     // C = A*B
+ * C = A->multiply_add(alpha, B, beta, C) // C = alpha*A*B + beta*C
  *
- * // Applying to an Identity matrix computes a SpGEAM sparse matrix addition
- * A->apply(alpha, I, beta, B) // B = alpha*A + beta*B
+ * // Adding two (scaled) matrix computes a SpGEAM sparse matrix addition
+ * B = A->scale_add(alpha, beta, B) // B = alpha*A + beta*B
  * ```
  * Both the SpGEMM and SpGEAM operation require the input matrices to be sorted
  * by column index, otherwise the algorithms will produce incorrect results.
@@ -478,9 +467,9 @@ public:
          * unchanged.
          */
         void update_values(ptr_param<const Csr> mtx,
-                           ptr_param<const Dense<value_type>> scale_mult,
+                           ptr_param<const MultiVector<value_type>> scale_mult,
                            ptr_param<const Csr> mtx_mult,
-                           ptr_param<const Dense<value_type>> scale_add,
+                           ptr_param<const MultiVector<value_type>> scale_add,
                            ptr_param<const Csr> mtx_add,
                            ptr_param<Csr> out) const;
 
@@ -508,9 +497,9 @@ public:
      *          this matrix.
      */
     std::unique_ptr<Csr> multiply_add(
-        ptr_param<const Dense<value_type>> scale_mult,
+        ptr_param<const MultiVector<value_type>> scale_mult,
         ptr_param<const Csr> mtx_mult,
-        ptr_param<const Dense<value_type>> scale_add,
+        ptr_param<const MultiVector<value_type>> scale_add,
         ptr_param<const Csr> mtx_add) const;
 
     /**
@@ -535,9 +524,9 @@ public:
      *          object allowing value updates to the output matrix.
      */
     std::pair<std::unique_ptr<Csr>, multiply_add_reuse_info> multiply_add_reuse(
-        ptr_param<const Dense<value_type>> scale_mult,
+        ptr_param<const MultiVector<value_type>> scale_mult,
         ptr_param<const Csr> mtx_mult,
-        ptr_param<const Dense<value_type>> scale_add,
+        ptr_param<const MultiVector<value_type>> scale_add,
         ptr_param<const Csr> mtx_add) const;
 
     /**
@@ -567,9 +556,9 @@ public:
          * mtx1, scale1, mtx2, scale2 changed, but the sparsity patterns of
          * mtx1, mtx2 and out are unchanged.
          */
-        void update_values(ptr_param<const Dense<value_type>> scale1,
+        void update_values(ptr_param<const MultiVector<value_type>> scale1,
                            ptr_param<const Csr> mtx1,
-                           ptr_param<const Dense<value_type>> scale2,
+                           ptr_param<const MultiVector<value_type>> scale2,
                            ptr_param<const Csr> mtx2, ptr_param<Csr> out) const;
 
     private:
@@ -595,8 +584,8 @@ public:
      *          this matrix.
      */
     std::unique_ptr<Csr> scale_add(
-        ptr_param<const Dense<value_type>> scale_this,
-        ptr_param<const Dense<value_type>> scale_other,
+        ptr_param<const MultiVector<value_type>> scale_this,
+        ptr_param<const MultiVector<value_type>> scale_other,
         ptr_param<const Csr> mtx_other) const;
 
     /**
@@ -621,8 +610,8 @@ public:
      *          object allowing value updates to the output matrix.
      */
     std::pair<std::unique_ptr<Csr>, scale_add_reuse_info> add_scale_reuse(
-        ptr_param<const Dense<value_type>> scale_this,
-        ptr_param<const Dense<value_type>> scale_other,
+        ptr_param<const MultiVector<value_type>> scale_this,
+        ptr_param<const MultiVector<value_type>> scale_other,
         ptr_param<const Csr> mtx_other) const;
 
     /**
@@ -831,16 +820,17 @@ public:
     }
 
     /**
-     * Creates a Dense view of the value array of this matrix as a column
+     * Creates a MultiVector view of the value array of this matrix as a column
      * vector of dimensions nnz x 1.
      */
-    std::unique_ptr<Dense<ValueType>> create_value_view();
+    std::unique_ptr<MultiVector<ValueType>> create_value_view();
 
     /**
-     * Creates a const Dense view of the value array of this matrix as a column
-     * vector of dimensions nnz x 1.
+     * Creates a const MultiVector view of the value array of this matrix as a
+     * column vector of dimensions nnz x 1.
      */
-    std::unique_ptr<const Dense<ValueType>> create_const_value_view() const;
+    std::unique_ptr<const MultiVector<ValueType>> create_const_value_view()
+        const;
 
     /**
      * Returns the column indexes of the matrix.
@@ -927,6 +917,15 @@ public:
     csr::spmv_strategy get_strategy() const noexcept;
 
     /**
+     * Returns the actual strategy. When the strategy is automatic, this
+     * returns the actual underlying strategy. This returns the same strategy as
+     * `get_strategy` when the strategy is not automatic.
+     *
+     * @return the actual strategy
+     */
+    csr::spmv_strategy get_actual_strategy() const noexcept;
+
+    /**
      * Set the strategy
      *
      * @param strategy the csr strategy
@@ -941,9 +940,9 @@ public:
      * Scales the matrix with a scalar.
      *
      * @param alpha  The entire matrix is scaled by alpha. alpha has to be a 1x1
-     * Dense matrix.
+     *               MultiVector.
      */
-    void scale(ptr_param<const LinOp> alpha)
+    void scale(ptr_param<const AbstractMultiVector> alpha)
     {
         auto exec = this->get_executor();
         GKO_ASSERT_EQUAL_DIMENSIONS(alpha, dim<2>(1, 1));
@@ -954,9 +953,9 @@ public:
      * Scales the matrix with the inverse of a scalar.
      *
      * @param alpha  The entire matrix is scaled by 1 / alpha. alpha has to be a
-     * 1x1 Dense matrix.
+     *               1x1 MultiVector.
      */
-    void inv_scale(ptr_param<const LinOp> alpha)
+    void inv_scale(ptr_param<const AbstractMultiVector> alpha)
     {
         auto exec = this->get_executor();
         GKO_ASSERT_EQUAL_DIMENSIONS(alpha, dim<2>(1, 1));
@@ -1160,10 +1159,13 @@ protected:
         array<index_type> row_ptrs,
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
 
-    void apply_impl(const LinOp* b, LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* b,
+                    AbstractMultiVector* x) const override;
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* alpha,
+                    const AbstractMultiVector* b,
+                    const AbstractMultiVector* beta,
+                    AbstractMultiVector* x) const override;
 
     /**
      * Computes srow. It should be run after changing any row_ptrs_ value.
@@ -1179,29 +1181,20 @@ protected:
     void make_srow(index_type max_nnz_per_row);
 
     /**
-     * @copydoc scale(const LinOp *)
+     * @copydoc scale(ptr_param<const AbstractMultiVector>)
      *
      * @note  Other implementations of Csr should override this function
-     *        instead of scale(const LinOp *alpha).
+     *        instead of scale(ptr_param<const AbstractMultiVector> alpha).
      */
-    virtual void scale_impl(const LinOp* alpha);
+    virtual void scale_impl(const AbstractMultiVector* alpha);
 
     /**
-     * @copydoc inv_scale(const LinOp *)
+     * @copydoc inv_scale(ptr_param<const AbstractMultiVector>)
      *
      * @note  Other implementations of Csr should override this function
-     *        instead of inv_scale(const LinOp *alpha).
+     *        instead of inv_scale(ptr_param<const AbstractMultiVector> alpha).
      */
-    virtual void inv_scale_impl(const LinOp* alpha);
-
-    /**
-     * Returns the actual strategy. When the strategy is automatic, this
-     * returns the actual underlying strategy. This returns the same strategy as
-     * `get_strategy` when the strategy is not automatic.
-     *
-     * @return the actual strategy
-     */
-    csr::spmv_strategy get_actual_strategy() const noexcept;
+    virtual void inv_scale_impl(const AbstractMultiVector* alpha);
 
 private:
     csr::spmv_strategy strategy_;
@@ -1211,7 +1204,8 @@ private:
     array<index_type> srow_;
     index_type max_nnz_per_row_;
 
-    void add_scaled_identity_impl(const LinOp* a, const LinOp* b) override;
+    void add_scaled_identity_impl(const AbstractMultiVector* a,
+                                  const AbstractMultiVector* b) override;
 };
 
 

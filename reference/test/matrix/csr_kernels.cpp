@@ -21,6 +21,7 @@
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 #include <ginkgo/core/matrix/scaled_permutation.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
@@ -47,8 +48,9 @@ protected:
     using SparsityCsr = gko::matrix::SparsityCsr<value_type, index_type>;
     using Ell = gko::matrix::Ell<value_type, index_type>;
     using Hybrid = gko::matrix::Hybrid<value_type, index_type>;
-    using Vec = gko::matrix::Dense<value_type>;
-    using MixedVec = gko::matrix::Dense<gko::next_precision<value_type>>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Perm = gko::matrix::Permutation<index_type>;
     using ScaledPerm = gko::matrix::ScaledPermutation<value_type, index_type>;
 
@@ -352,7 +354,7 @@ protected:
 TYPED_TEST_SUITE(Csr, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
 
 
-TYPED_TEST(Csr, AppliesToDenseVector)
+TYPED_TEST(Csr, AppliesToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -366,12 +368,12 @@ TYPED_TEST(Csr, AppliesToDenseVector)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseVector1)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorVector1)
 {
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = typename gko::matrix::Dense<next_T>;
+    using Vec = typename gko::matrix::MultiVector<next_T>;
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec::create(this->exec, gko::dim<2>{2, 1});
 
@@ -381,13 +383,13 @@ TYPED_TEST(Csr, MixedAppliesToDenseVector1)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseVector2)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorVector2)
 {
     // Input vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     auto x = gko::initialize<Vec1>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec2::create(this->exec, gko::dim<2>{2, 1});
 
@@ -397,13 +399,13 @@ TYPED_TEST(Csr, MixedAppliesToDenseVector2)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseVector3)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorVector3)
 {
     // Output vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<gko::next_precision<T>>;
+    using Vec2 = gko::matrix::MultiVector<gko::next_precision<T>>;
     auto x = gko::initialize<Vec2>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec1::create(this->exec, gko::dim<2>{2, 1});
 
@@ -413,7 +415,7 @@ TYPED_TEST(Csr, MixedAppliesToDenseVector3)
 }
 
 
-TYPED_TEST(Csr, AppliesToDenseMatrix)
+TYPED_TEST(Csr, AppliesToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -430,12 +432,12 @@ TYPED_TEST(Csr, AppliesToDenseMatrix)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseMatrix1)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorMatrix1)
 {
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::Dense<next_T>;
+    using Vec = gko::matrix::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec>(
         {I<next_T>{2.0, 3.0},
@@ -454,13 +456,13 @@ TYPED_TEST(Csr, MixedAppliesToDenseMatrix1)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseMatrix2)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorMatrix2)
 {
     // Input vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec1>(
         {I<T>{2.0, 3.0},
@@ -479,13 +481,13 @@ TYPED_TEST(Csr, MixedAppliesToDenseMatrix2)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesToDenseMatrix3)
+TYPED_TEST(Csr, MixedAppliesToMultiVectorMatrix3)
 {
     // Output vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     // clang-format off
     auto x = gko::initialize<Vec2>(
         {I<next_T>{2.0, 3.0},
@@ -504,7 +506,7 @@ TYPED_TEST(Csr, MixedAppliesToDenseMatrix3)
 }
 
 
-TYPED_TEST(Csr, AppliesLinearCombinationToDenseVector)
+TYPED_TEST(Csr, AppliesLinearCombinationToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -520,7 +522,7 @@ TYPED_TEST(Csr, AppliesLinearCombinationToDenseVector)
 }
 
 
-TYPED_TEST(Csr, AppliesLinearCombinationToDenseVectorWithZeroBetaNaN)
+TYPED_TEST(Csr, AppliesLinearCombinationToMultiVectorVectorWithZeroBetaNaN)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -536,12 +538,12 @@ TYPED_TEST(Csr, AppliesLinearCombinationToDenseVectorWithZeroBetaNaN)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector1)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorVector1)
 {
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::Dense<next_T>;
+    using Vec = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
@@ -553,13 +555,13 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector1)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector2)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorVector2)
 {
     // Input vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec1>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec2>({2.0}, this->exec);
     auto x = gko::initialize<Vec1>({2.0, 1.0, 4.0}, this->exec);
@@ -571,13 +573,13 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector2)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector3)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorVector3)
 {
     // Output vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec2>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec1>({2.0}, this->exec);
     auto x = gko::initialize<Vec2>({2.0, 1.0, 4.0}, this->exec);
@@ -589,7 +591,7 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseVector3)
 }
 
 
-TYPED_TEST(Csr, AppliesLinearCombinationToDenseMatrix)
+TYPED_TEST(Csr, AppliesLinearCombinationToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -609,12 +611,12 @@ TYPED_TEST(Csr, AppliesLinearCombinationToDenseMatrix)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix1)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorMatrix1)
 {
     // Both vectors have the same value type which differs from the matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
-    using Vec = gko::matrix::Dense<next_T>;
+    using Vec = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
     // clang-format off
@@ -633,13 +635,13 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix1)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix2)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorMatrix2)
 {
     // Input vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec1>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec2>({2.0}, this->exec);
     auto x = gko::initialize<Vec1>(
@@ -653,13 +655,13 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix2)
 }
 
 
-TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix3)
+TYPED_TEST(Csr, MixedAppliesLinearCombinationToMultiVectorMatrix3)
 {
     // Output vector has same value type as matrix
     using T = typename TestFixture::value_type;
     using next_T = gko::next_precision<T>;
     using Vec1 = typename TestFixture::Vec;
-    using Vec2 = gko::matrix::Dense<next_T>;
+    using Vec2 = gko::matrix::MultiVector<next_T>;
     auto alpha = gko::initialize<Vec2>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec1>({2.0}, this->exec);
     auto x = gko::initialize<Vec2>(
@@ -677,7 +679,7 @@ TYPED_TEST(Csr, MixedAppliesLinearCombinationToDenseMatrix3)
 TYPED_TEST(Csr, AppliesToCsrMatrix)
 {
     using T = typename TestFixture::value_type;
-    this->mtx->apply(this->mtx3_unsorted, this->mtx2);
+    this->mtx2 = this->mtx->multiply(this->mtx3_unsorted);
 
     ASSERT_EQ(this->mtx2->get_size(), gko::dim<2>(2, 3));
     ASSERT_EQ(this->mtx2->get_num_stored_elements(), 6);
@@ -778,7 +780,8 @@ TYPED_TEST(Csr, AppliesLinearCombinationToCsrMatrix)
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
 
-    this->mtx->apply(alpha, this->mtx3_unsorted, beta, this->mtx2);
+    this->mtx2 =
+        this->mtx->multiply_add(alpha, this->mtx3_unsorted, beta, this->mtx2);
 
     ASSERT_EQ(this->mtx2->get_size(), gko::dim<2>(2, 3));
     ASSERT_EQ(this->mtx2->get_num_stored_elements(), 6);
@@ -914,7 +917,7 @@ TYPED_TEST(Csr, AppliesLinearCombinationToIdentityMatrix)
         this->exec);
     auto id = gko::matrix::Identity<T>::create(this->exec, a->get_size()[1]);
 
-    a->apply(alpha, id, beta, b);
+    b = a->scale_add(alpha, beta, b);
 
     GKO_ASSERT_MTX_NEAR(b, expect, r<T>::value);
     GKO_ASSERT_MTX_EQ_SPARSITY(b, expect);
@@ -1204,7 +1207,7 @@ TYPED_TEST(Csr, MovesToPrecision)
 
 TYPED_TEST(Csr, ConvertsToDense)
 {
-    using Dense = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     auto dense_mtx = Dense::create(this->mtx->get_executor());
     auto dense_other = gko::initialize<Dense>(
         4, {{1.0, 3.0, 2.0}, {0.0, 5.0, 0.0}}, this->exec);
@@ -1217,7 +1220,7 @@ TYPED_TEST(Csr, ConvertsToDense)
 
 TYPED_TEST(Csr, MovesToDense)
 {
-    using Dense = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     auto dense_mtx = Dense::create(this->mtx->get_executor());
     auto dense_other = gko::initialize<Dense>(
         4, {{1.0, 3.0, 2.0}, {0.0, 5.0, 0.0}}, this->exec);
@@ -1394,9 +1397,8 @@ TYPED_TEST(Csr, MovesEmptyToPrecision)
 
 TYPED_TEST(Csr, ConvertsEmptyToDense)
 {
-    using ValueType = typename TestFixture::value_type;
     using Csr = typename TestFixture::Mtx;
-    using Dense = gko::matrix::Dense<ValueType>;
+    using Dense = typename TestFixture::Dense;
     auto empty = Csr::create(this->exec);
     auto res = Dense::create(this->exec);
 
@@ -1408,9 +1410,8 @@ TYPED_TEST(Csr, ConvertsEmptyToDense)
 
 TYPED_TEST(Csr, MovesEmptyToDense)
 {
-    using ValueType = typename TestFixture::value_type;
     using Csr = typename TestFixture::Mtx;
-    using Dense = gko::matrix::Dense<ValueType>;
+    using Dense = typename TestFixture::Dense;
     auto empty = Csr::create(this->exec);
     auto res = Dense::create(this->exec);
 
@@ -1587,10 +1588,10 @@ TYPED_TEST(Csr, MovesEmptyToHybrid)
 TYPED_TEST(Csr, ConvertsToEll)
 {
     using Ell = typename TestFixture::Ell;
-    using Dense = typename TestFixture::Vec;
+    using MultiVector = typename TestFixture::Vec;
     auto ell_mtx = Ell::create(this->mtx->get_executor());
-    auto dense_mtx = Dense::create(this->mtx->get_executor());
-    auto ref_dense_mtx = Dense::create(this->mtx->get_executor());
+    auto dense_mtx = MultiVector::create(this->mtx->get_executor());
+    auto ref_dense_mtx = MultiVector::create(this->mtx->get_executor());
 
     this->mtx->convert_to(ell_mtx);
 
@@ -1601,10 +1602,10 @@ TYPED_TEST(Csr, ConvertsToEll)
 TYPED_TEST(Csr, MovesToEll)
 {
     using Ell = typename TestFixture::Ell;
-    using Dense = typename TestFixture::Vec;
+    using MultiVector = typename TestFixture::Vec;
     auto ell_mtx = Ell::create(this->mtx->get_executor());
-    auto dense_mtx = Dense::create(this->mtx->get_executor());
-    auto ref_dense_mtx = Dense::create(this->mtx->get_executor());
+    auto dense_mtx = MultiVector::create(this->mtx->get_executor());
+    auto ref_dense_mtx = MultiVector::create(this->mtx->get_executor());
 
     this->mtx->move_to(ell_mtx);
 
@@ -1698,13 +1699,12 @@ std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> ref_permute(
         permutation, (mode & permute_mode::inverse) == permute_mode::inverse);
     if ((mode & permute_mode::rows) == permute_mode::rows) {
         // compute P * A
-        permutation_csr->apply(input, result);
+        result = permutation_csr->multiply(input);
     }
     if ((mode & permute_mode::columns) == permute_mode::columns) {
         // compute A * P^T = (P * A^T)^T
-        auto tmp = result->transpose();
-        auto tmp2 = gko::as<Csr>(gko::as<gko::Cloneable>(tmp.get())->clone());
-        permutation_csr->apply(tmp, tmp2);
+        auto tmp = gko::as<Csr>(result->transpose());
+        auto tmp2 = permutation_csr->multiply(tmp);
         result = gko::as<Csr>(tmp2->transpose());
     }
     return result;
@@ -1718,15 +1718,13 @@ std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> ref_permute(
 {
     using gko::matrix::permute_mode;
     using Csr = gko::matrix::Csr<ValueType, IndexType>;
-    auto result = input->clone();
     auto row_permutation_csr =
         csr_from_permutation<ValueType>(row_permutation, invert);
     auto col_permutation_csr =
         csr_from_permutation<ValueType>(col_permutation, invert);
-    row_permutation_csr->apply(input, result);
-    auto tmp = result->transpose();
-    auto tmp2 = gko::as<Csr>(gko::as<gko::Cloneable>(tmp.get())->clone());
-    col_permutation_csr->apply(tmp, tmp2);
+    auto result = row_permutation_csr->multiply(input);
+    auto tmp = gko::as<Csr>(result->transpose());
+    auto tmp2 = col_permutation_csr->multiply(tmp);
     return gko::as<Csr>(tmp2->transpose());
 }
 
@@ -2385,124 +2383,12 @@ TYPED_TEST(Csr, OutplaceAbsolute)
 }
 
 
-TYPED_TEST(Csr, AppliesToComplex)
-{
-    using value_type = typename TestFixture::value_type;
-    using complex_type = gko::to_complex<value_type>;
-    using Vec = gko::matrix::Dense<complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<Vec>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}},
-         {complex_type{3.0, 4.0}, complex_type{4.0, 5.0}}}, exec);
-    auto x = Vec::create(exec, gko::dim<2>{2,2});
-    // clang-format on
-
-    this->mtx->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{complex_type{13.0, 14.0}, complex_type{19.0, 20.0}},
-           {complex_type{10.0, 10.0}, complex_type{15.0, 15.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Csr, AppliesToMixedComplex)
-{
-    using mixed_value_type =
-        gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_value_type>;
-    using Vec = gko::matrix::Dense<mixed_complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<Vec>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}},
-         {mixed_complex_type{3.0, 4.0}, mixed_complex_type{4.0, 5.0}}}, exec);
-    auto x = Vec::create(exec, gko::dim<2>{2,2});
-    // clang-format on
-
-    this->mtx->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{mixed_complex_type{13.0, 14.0}, mixed_complex_type{19.0, 20.0}},
-           {mixed_complex_type{10.0, 10.0}, mixed_complex_type{15.0, 15.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Csr, AdvancedAppliesToComplex)
-{
-    using value_type = typename TestFixture::value_type;
-    using complex_type = gko::to_complex<value_type>;
-    using Dense = gko::matrix::Dense<value_type>;
-    using DenseComplex = gko::matrix::Dense<complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<DenseComplex>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}},
-         {complex_type{3.0, 4.0}, complex_type{4.0, 5.0}}}, exec);
-    auto x = gko::initialize<DenseComplex>(
-        {{complex_type{1.0, 0.0}, complex_type{2.0, 1.0}},
-         {complex_type{2.0, 2.0}, complex_type{3.0, 3.0}}}, exec);
-    auto alpha = gko::initialize<Dense>({-1.0}, this->exec);
-    auto beta = gko::initialize<Dense>({2.0}, this->exec);
-    // clang-format on
-
-    this->mtx->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{complex_type{-11.0, -14.0}, complex_type{-15.0, -18.0}},
-           {complex_type{-6.0, -6.0}, complex_type{-9.0, -9.0}}}),
-        0.0);
-}
-
-
-TYPED_TEST(Csr, AdvancedAppliesToMixedComplex)
-{
-    using mixed_value_type =
-        gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_value_type>;
-    using MixedDense = gko::matrix::Dense<mixed_value_type>;
-    using MixedDenseComplex = gko::matrix::Dense<mixed_complex_type>;
-    auto exec = gko::ReferenceExecutor::create();
-
-    // clang-format off
-    auto b = gko::initialize<MixedDenseComplex>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}},
-         {mixed_complex_type{3.0, 4.0}, mixed_complex_type{4.0, 5.0}}}, exec);
-    auto x = gko::initialize<MixedDenseComplex>(
-        {{mixed_complex_type{1.0, 0.0}, mixed_complex_type{2.0, 1.0}},
-         {mixed_complex_type{2.0, 2.0}, mixed_complex_type{3.0, 3.0}}}, exec);
-    auto alpha = gko::initialize<MixedDense>({-1.0}, this->exec);
-    auto beta = gko::initialize<MixedDense>({2.0}, this->exec);
-    // clang-format on
-
-    this->mtx->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({{mixed_complex_type{-11.0, -14.0}, mixed_complex_type{-15.0, -18.0}},
-           {mixed_complex_type{-6.0, -6.0}, mixed_complex_type{-9.0, -9.0}}}),
-        0.0);
-}
-
-
 TYPED_TEST(Csr, ScalesData)
 {
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
-    using Dense = gko::matrix::Dense<T>;
-    auto alpha = gko::initialize<Dense>({I<T>{2.0}}, this->exec);
+    using MultiVector = gko::matrix::MultiVector<T>;
+    auto alpha = gko::initialize<MultiVector>({I<T>{2.0}}, this->exec);
     auto to_scale = gko::clone(this->mtx2);
 
     to_scale->scale(alpha);
@@ -2520,8 +2406,8 @@ TYPED_TEST(Csr, InvScalesData)
 {
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
-    using Dense = gko::matrix::Dense<T>;
-    auto alpha = gko::initialize<Dense>({I<T>{2.0}}, this->exec);
+    using MultiVector = gko::matrix::MultiVector<T>;
+    auto alpha = gko::initialize<MultiVector>({I<T>{2.0}}, this->exec);
     auto to_scale = gko::clone(this->mtx2);
 
     to_scale->inv_scale(alpha);
@@ -2947,8 +2833,9 @@ TYPED_TEST(Csr, CanComputeRowWiseAbsoluteSum)
     using value_type = typename TestFixture::value_type;
     gko::array<value_type> sum(this->exec, this->mtx3_sorted->get_size()[0]);
     this->create_mtx3(this->mtx3_sorted.get(), this->mtx3_unsorted.get());
-    this->mtx3_sorted->scale(gko::initialize<gko::matrix::Dense<value_type>>(
-        {-gko::one<value_type>()}, this->exec));
+    this->mtx3_sorted->scale(
+        gko::initialize<gko::matrix::MultiVector<value_type>>(
+            {-gko::one<value_type>()}, this->exec));
 
     gko::kernels::reference::csr::row_wise_absolute_sum(
         this->exec, this->mtx3_sorted->get_const_device_view(), sum);

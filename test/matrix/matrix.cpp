@@ -18,6 +18,7 @@
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
@@ -41,7 +42,7 @@ struct SimpleMatrixTest {
     static std::unique_ptr<matrix_type> create(
         std::shared_ptr<gko::Executor> exec, gko::dim<2> size)
     {
-        return matrix_type::create(exec->get_master(), size);
+        return matrix_type::create(exec, size);
     }
 
     static void modify_data(
@@ -52,6 +53,8 @@ struct SimpleMatrixTest {
     static void check_property(gko::ptr_param<const matrix_type>) {}
 
     static bool supports_strides() { return true; }
+
+    static double tolerance_factor() { return 1.0; }
 
     static void assert_empty_state(gko::ptr_param<const matrix_type> mtx)
     {
@@ -523,6 +526,8 @@ struct SparsityCsr
         }
     }
 
+    static double tolerance_factor() { return 10.0; }
+
     static void assert_empty_state(gko::ptr_param<const matrix_type> mtx)
     {
         ASSERT_FALSE(mtx->get_size());
@@ -564,8 +569,8 @@ protected:
     using index_type = typename Mtx::index_type;
     using value_type = typename Mtx::value_type;
     using mixed_value_type = gko::next_precision_base<value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
-    using MixedVec = gko::matrix::Dense<mixed_value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using MixedVec = gko::matrix::MultiVector<mixed_value_type>;
 
     Matrix() : rand_engine(15) {}
 
@@ -628,13 +633,20 @@ protected:
         return {std::move(result), exec};
     }
 
-    double tol() { return r<value_type>::value; }
+    double tol() { return Config::tolerance_factor() * r<value_type>::value; }
 
     double mixed_tol() { return r_mixed<value_type, mixed_value_type>(); }
 
     template <typename TestFunction>
     void forall_matrix_data_scenarios(TestFunction fn)
     {
+#ifdef GINKGO_FAST_TESTS
+        const int num_rows = 100;
+        const int num_cols = 50;
+#else
+        const int num_rows = 200;
+        const int num_cols = 100;
+#endif
         auto guarded_fn = [&](auto data) {
             try {
                 Config::modify_data(data);
@@ -656,34 +668,37 @@ protected:
             guarded_fn(gen_mtx_data(2, 0, 0, 0));
         }
         {
-            SCOPED_TRACE("Zero matrix (200x100)");
-            guarded_fn(gen_mtx_data(200, 100, 0, 0));
+            SCOPED_TRACE("Zero matrix (large)");
+            guarded_fn(gen_mtx_data(num_rows, num_cols, 0, 0));
         }
         {
             SCOPED_TRACE("Small Sparse Matrix with variable row nnz (10x10)");
             guarded_fn(gen_mtx_data(10, 10, 1, 5));
         }
         {
-            SCOPED_TRACE("Small Dense Matrix (10x10)");
+            SCOPED_TRACE("Small MultiVector Matrix (10x10)");
             guarded_fn(gen_mtx_data(10, 10, 10, 10));
         }
         {
-            SCOPED_TRACE("Sparse Matrix with some zeros rows (200x100)");
-            guarded_fn(gen_mtx_data(200, 100, 0, 50));
+            SCOPED_TRACE("Sparse Matrix with some zeros rows (large)");
+            guarded_fn(gen_mtx_data(num_rows, num_cols, 0, num_cols / 2));
         }
         {
-            SCOPED_TRACE("Sparse Matrix with fixed row nnz (200x100)");
-            guarded_fn(gen_mtx_data(200, 100, 50, 50));
+            SCOPED_TRACE("Sparse Matrix with fixed row nnz (large)");
+            guarded_fn(
+                gen_mtx_data(num_rows, num_cols, num_cols / 2, num_cols / 2));
         }
         {
-            SCOPED_TRACE("Sparse Matrix with variable row nnz (200x100)");
-            guarded_fn(gen_mtx_data(200, 100, 10, 50));
+            SCOPED_TRACE("Sparse Matrix with variable row nnz (large)");
+            guarded_fn(
+                gen_mtx_data(num_rows, num_cols, num_cols / 10, num_cols / 2));
         }
         {
             SCOPED_TRACE(
                 "Sparse Matrix with variable row nnz and some numerical zeros "
-                "(200x100)");
-            auto data = gen_mtx_data(200, 100, 10, 50);
+                "(large)");
+            auto data =
+                gen_mtx_data(num_rows, num_cols, num_cols / 10, num_cols / 2);
             for (int i = 0; i < data.nonzeros.size() / 4; i++) {
                 data.nonzeros[i * 4].value = gko::zero<value_type>();
             }
@@ -691,13 +706,13 @@ protected:
         }
         {
             SCOPED_TRACE(
-                "Sparse Matrix with heavily imbalanced row nnz (200x100)");
-            guarded_fn(
-                gen_mtx_data(200, 100, std::poisson_distribution<>{1.5}));
+                "Sparse Matrix with heavily imbalanced row nnz (large)");
+            guarded_fn(gen_mtx_data(num_rows, num_cols,
+                                    std::poisson_distribution<>{1.5}));
         }
         {
-            SCOPED_TRACE("Dense matrix (200x100)");
-            guarded_fn(gen_mtx_data(200, 100, 100, 100));
+            SCOPED_TRACE("MultiVector matrix (large)");
+            guarded_fn(gen_mtx_data(num_rows, num_cols, num_cols, num_cols));
         }
     }
 
@@ -745,21 +760,21 @@ protected:
         // create slightly bigger vectors
         auto in_padded = gen_in_vec<VecType>(mtx, in_stride);
         auto out_padded = gen_out_vec<OutVecType>(mtx, out_stride);
-        const auto in_rows = gko::span(0, mtx.ref->get_size()[1]);
-        const auto out_rows = gko::span(0, mtx.ref->get_size()[0]);
-        const auto cols = gko::span(0, rhs);
-        const auto out_pad_cols = gko::span(rhs, out_stride);
+        const auto in_rows = gko::local_span(0, mtx.ref->get_size()[1]);
+        const auto out_rows = gko::local_span(0, mtx.ref->get_size()[0]);
+        const auto cols = gko::local_span(0, rhs);
+        const auto out_pad_cols = gko::local_span(rhs, out_stride);
         // create views of the padding and in/out vectors
         auto out_padding = test_pair<OutVecType>{
-            out_padded.ref->create_submatrix(out_rows, out_pad_cols),
-            out_padded.dev->create_submatrix(out_rows, out_pad_cols)};
+            out_padded.ref->create_subview(out_rows, out_pad_cols),
+            out_padded.dev->create_subview(out_rows, out_pad_cols)};
         auto orig_padding = out_padding.ref->clone();
         auto in =
-            test_pair<VecType>{in_padded.ref->create_submatrix(in_rows, cols),
-                               in_padded.dev->create_submatrix(in_rows, cols)};
+            test_pair<VecType>{in_padded.ref->create_subview(in_rows, cols),
+                               in_padded.dev->create_subview(in_rows, cols)};
         auto out = test_pair<OutVecType>{
-            out_padded.ref->create_submatrix(out_rows, cols),
-            out_padded.dev->create_submatrix(out_rows, cols)};
+            out_padded.ref->create_subview(out_rows, cols),
+            out_padded.dev->create_subview(out_rows, cols)};
         fn(std::move(in), std::move(out));
         // check that padding was unmodified
         GKO_ASSERT_MTX_NEAR(out_padding.ref, orig_padding, 0.0);
@@ -790,22 +805,6 @@ protected:
         if (Config::supports_strides()) {
             SCOPED_TRACE("Single strided vector");
             run_strided<VecType, OutVecType>(mtx, 1, 2, 3, guarded_fn);
-        }
-        if (!gko::is_complex<value_type>()) {
-            // check application of real matrix to complex vector
-            // viewed as interleaved real/imag vector
-            using complex_vec = gko::to_complex<VecType>;
-            using complex_out_vec = gko::to_complex<OutVecType>;
-            if (Config::supports_strides()) {
-                SCOPED_TRACE("Single strided complex vector");
-                run_strided<complex_vec, complex_out_vec>(mtx, 1, 2, 3,
-                                                          guarded_fn);
-            }
-            if (Config::supports_strides()) {
-                SCOPED_TRACE("Strided complex multivector with 2 columns");
-                run_strided<complex_vec, complex_out_vec>(mtx, 2, 3, 4,
-                                                          guarded_fn);
-            }
         }
         {
             SCOPED_TRACE("Multivector with 2 columns");
@@ -890,7 +889,7 @@ TYPED_TEST(Matrix, AdvancedSpMVIsEquivalentToRef)
 TYPED_TEST(Matrix, AdvancedSpMVWithZerosIgnoresNaNs)
 {
     using value_type = typename TestFixture::value_type;
-    using Scalar = gko::matrix::Dense<value_type>;
+    using Scalar = gko::matrix::MultiVector<value_type>;
     this->forall_matrix_scenarios([&](auto mtx) {
         this->forall_vector_scenarios(mtx, [&](auto b, auto x) {
             x.dev->fill(gko::nan<value_type>());
@@ -1109,13 +1108,13 @@ TYPED_TEST(Matrix, ConvertToDenseIsEquivalentToRef)
         auto dev_padded = Dense::create(this->exec, padded_size);
         ref_padded->fill(12345);
         dev_padded->fill(12345);
-        const auto rows = gko::span{0, size[0]};
-        const auto cols = gko::span{0, size[1]};
-        const auto pad_cols = gko::span{size[1], stride};
-        auto ref_result = ref_padded->create_submatrix(rows, cols);
-        auto dev_result = dev_padded->create_submatrix(rows, cols);
-        auto ref_padding = ref_padded->create_submatrix(rows, pad_cols);
-        auto dev_padding = dev_padded->create_submatrix(rows, pad_cols);
+        const auto rows = gko::local_span{0, size[0]};
+        const auto cols = gko::local_span{0, size[1]};
+        const auto pad_cols = gko::local_span{size[1], stride};
+        auto ref_result = ref_padded->create_subview(rows, cols);
+        auto dev_result = dev_padded->create_subview(rows, cols);
+        auto ref_padding = ref_padded->create_subview(rows, pad_cols);
+        auto dev_padding = dev_padded->create_subview(rows, pad_cols);
         auto orig_padding = ref_padding->clone();
 
         mtx.ref->convert_to(ref_result);

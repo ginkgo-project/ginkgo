@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -72,6 +72,7 @@ int main(int argc, char* argv[])
 {
     using ValueType = double;
     using IndexType = int;
+    using Csr = gko::matrix::Csr<ValueType, IndexType>;
 
     // print usage message
     if (argc < 2 || executors.find(argv[1]) == executors.end()) {
@@ -128,9 +129,10 @@ int main(int argc, char* argv[])
         }
     };
 
-    auto one = gko::initialize<gko::matrix::Dense<ValueType>>({1.0}, exec);
+    auto one =
+        gko::initialize<gko::matrix::MultiVector<ValueType>>({1.0}, exec);
     auto minus_one =
-        gko::initialize<gko::matrix::Dense<ValueType>>({-1.0}, exec);
+        gko::initialize<gko::matrix::MultiVector<ValueType>>({-1.0}, exec);
     for (int it = 1; it <= max_iterations; ++it) {
         auto factory = factory_generator(it);
         std::cout << it << ';';
@@ -142,9 +144,11 @@ int main(int argc, char* argv[])
                 gko::as<gko::Composition<ValueType>>(factory->generate(mtx));
             exec->synchronize();
             auto toc = std::chrono::high_resolution_clock::now();
-            auto residual = gko::clone(exec, mtx);
-            result->get_operators()[0]->apply(one, result->get_operators()[1],
-                                              minus_one, residual);
+            auto residual =
+                gko::as<Csr>(result->get_operators()[0])
+                    ->multiply_add(one,
+                                   gko::as<Csr>(result->get_operators()[1]),
+                                   minus_one, mtx);
             times.push_back(
                 std::chrono::duration_cast<std::chrono::nanoseconds>(toc - tic)
                     .count());

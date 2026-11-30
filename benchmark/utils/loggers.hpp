@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -134,20 +134,69 @@ private:
 };
 
 
-// Logs true and recurrent residuals of the solver
+/**
+ * Adds a logger to an executor for the lifetime of this object.
+ */
+class scoped_logger {
+public:
+    scoped_logger(std::shared_ptr<gko::Executor> exec,
+                  std::shared_ptr<const gko::log::Logger> logger)
+        : exec_{std::move(exec)}, logger_{std::move(logger)}
+    {
+        exec_->add_logger(logger_);
+    }
+
+    ~scoped_logger()
+    {
+        try {
+            exec_->remove_logger(logger_);
+            // NOLINTNEXTLINE(bugprone-empty-catch)
+        } catch (const gko::OutOfBoundsError&) {
+            // the logger was already removed from the executor
+        }
+    }
+
+    scoped_logger(const scoped_logger&) = delete;
+
+    scoped_logger& operator=(const scoped_logger&) = delete;
+
+private:
+    std::shared_ptr<gko::Executor> exec_;
+    std::shared_ptr<const gko::log::Logger> logger_;
+};
+
+
+// Logs true and recurrent residuals, -1.0 where an iteration has none.
 template <typename ValueType>
 struct ResidualLogger : gko::log::Logger {
     using rc_vtype = gko::remove_complex<ValueType>;
 
-    void on_iteration_complete(const gko::LinOp*,
-                               const gko::LinOp* right_hand_side,
-                               const gko::LinOp* solution,
-                               const gko::size_type&,
-                               const gko::LinOp* residual,
-                               const gko::LinOp* residual_norm,
-                               const gko::LinOp* implicit_sq_residual_norm,
-                               const gko::array<gko::stopping_status>* status,
-                               bool all_stopped) const override
+    ResidualLogger(gko::ptr_param<const gko::LinOp> matrix,
+                   gko::ptr_param<const gko::AbstractMultiVector> b,
+                   json& rec_res_norms, json& true_res_norms,
+                   json& implicit_res_norms, json& timestamps)
+        : gko::log::Logger(gko::log::Logger::iteration_complete_mask),
+          matrix{matrix.get()},
+          b{b.get()},
+          start{std::chrono::steady_clock::now()},
+          rec_res_norms{&rec_res_norms},
+          true_res_norms{&true_res_norms},
+          has_implicit_res_norm{},
+          implicit_res_norms{&implicit_res_norms},
+          timestamps{&timestamps}
+    {}
+
+    bool has_implicit_res_norms() const { return has_implicit_res_norm; }
+
+protected:
+    void on_iteration_complete(
+        const gko::LinOp*, const gko::AbstractMultiVector* right_hand_side,
+        const gko::AbstractMultiVector* solution, const gko::size_type&,
+        const gko::AbstractMultiVector* residual,
+        const gko::AbstractMultiVector* residual_norm,
+        const gko::AbstractMultiVector* implicit_sq_residual_norm,
+        const gko::array<gko::stopping_status>* status,
+        bool all_stopped) const override
     {
         timestamps->push_back(std::chrono::duration<double>(
                                   std::chrono::steady_clock::now() - start)
@@ -155,20 +204,15 @@ struct ResidualLogger : gko::log::Logger {
         if (residual_norm) {
             rec_res_norms->push_back(
                 get_norm(gko::as<vec<rc_vtype>>(residual_norm)));
+        } else if (!residual) {
+            // -1.0: e.g. IR stopped on its iteration cap
+            rec_res_norms->push_back(-1.0);
         } else {
-            gko::detail::vector_dispatch<ValueType>(
-                residual, [&](const auto v_residual) {
-                    rec_res_norms->push_back(compute_norm2(v_residual));
-                });
+            rec_res_norms->push_back(compute_norm2<ValueType>(residual));
         }
         if (solution) {
-            gko::detail::vector_dispatch<
-                ValueType>(solution, [&](auto v_solution) {
-                using concrete_type =
-                    std::remove_pointer_t<std::decay_t<decltype(v_solution)>>;
-                true_res_norms->push_back(compute_residual_norm(
-                    matrix, gko::as<concrete_type>(b), v_solution));
-            });
+            true_res_norms->push_back(
+                compute_residual_norm(matrix, b, solution));
         } else {
             true_res_norms->push_back(-1.0);
         }
@@ -183,26 +227,9 @@ struct ResidualLogger : gko::log::Logger {
         }
     }
 
-    ResidualLogger(gko::ptr_param<const gko::LinOp> matrix,
-                   gko::ptr_param<const gko::LinOp> b, json& rec_res_norms,
-                   json& true_res_norms, json& implicit_res_norms,
-                   json& timestamps)
-        : gko::log::Logger(gko::log::Logger::iteration_complete_mask),
-          matrix{matrix.get()},
-          b{b.get()},
-          start{std::chrono::steady_clock::now()},
-          rec_res_norms{&rec_res_norms},
-          true_res_norms{&true_res_norms},
-          has_implicit_res_norm{},
-          implicit_res_norms{&implicit_res_norms},
-          timestamps{&timestamps}
-    {}
-
-    bool has_implicit_res_norms() const { return has_implicit_res_norm; }
-
 private:
     const gko::LinOp* matrix;
-    const gko::LinOp* b;
+    const gko::AbstractMultiVector* b;
     std::chrono::steady_clock::time_point start;
     json* rec_res_norms;
     json* true_res_norms;
@@ -214,22 +241,22 @@ private:
 
 // Logs the number of iteration executed
 struct IterationLogger : gko::log::Logger {
-    void on_iteration_complete(const gko::LinOp*, const gko::LinOp*,
-                               const gko::LinOp*,
-                               const gko::size_type& num_iterations,
-                               const gko::LinOp*, const gko::LinOp*,
-                               const gko::LinOp*,
-                               const gko::array<gko::stopping_status>*,
-                               bool) const override
-    {
-        this->num_iters = num_iterations;
-    }
-
     IterationLogger()
         : gko::log::Logger(gko::log::Logger::iteration_complete_mask)
     {}
 
     void write_data(json& output) { output["iterations"] = this->num_iters; }
+
+protected:
+    void on_iteration_complete(
+        const gko::LinOp*, const gko::AbstractMultiVector*,
+        const gko::AbstractMultiVector*, const gko::size_type& num_iterations,
+        const gko::AbstractMultiVector*, const gko::AbstractMultiVector*,
+        const gko::AbstractMultiVector*,
+        const gko::array<gko::stopping_status>*, bool) const override
+    {
+        this->num_iters = num_iterations;
+    }
 
 private:
     mutable gko::size_type num_iters{0};

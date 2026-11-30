@@ -15,6 +15,7 @@
 #include <ginkgo/core/config/registry.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/solver_base.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
@@ -224,24 +225,33 @@ public:
                                      config::make_type_descriptor<ValueType>());
 
 protected:
-    void apply_impl(const LinOp* b, LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* b,
+                    AbstractMultiVector* x) const override;
 
-    template <typename VectorType>
-    void apply_dense_impl(const VectorType* b, VectorType* x,
-                          initial_guess_mode guess) const;
+    void apply_impl(const AbstractMultiVector* alpha,
+                    const AbstractMultiVector* b,
+                    const AbstractMultiVector* beta,
+                    AbstractMultiVector* x) const override;
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override;
+    // applies the solver, can only be called after both vectors have been
+    // converted to the precision of this and prepare_initial_guess has been
+    // called
+    void apply_with_initial_guess_prepared_impl(const AbstractMultiVector* b,
+                                                AbstractMultiVector* x,
+                                                initial_guess_mode guess) const;
 
-    void apply_with_initial_guess_impl(const LinOp* b, LinOp* x,
+    void apply_with_initial_guess_impl(const AbstractMultiVector* b,
+                                       AbstractMultiVector* x,
                                        initial_guess_mode guess) const override;
 
-    void apply_with_initial_guess_impl(const LinOp* alpha, const LinOp* b,
-                                       const LinOp* beta, LinOp* x,
+    void apply_with_initial_guess_impl(const AbstractMultiVector* alpha,
+                                       const AbstractMultiVector* b,
+                                       const AbstractMultiVector* beta,
+                                       AbstractMultiVector* x,
                                        initial_guess_mode guess) const override;
 
     void set_relaxation_factor(
-        std::shared_ptr<const matrix::Dense<ValueType>> new_factor);
+        std::shared_ptr<const matrix::MultiVector<ValueType>> new_factor);
 
     explicit Ir(std::shared_ptr<const Executor> exec) : LinOp(std::move(exec))
     {}
@@ -270,13 +280,13 @@ protected:
                 this->get_executor(), this->get_size()[0]));
         }
         this->set_default_initial_guess(parameters_.default_initial_guess);
-        relaxation_factor_ = gko::initialize<matrix::Dense<ValueType>>(
+        relaxation_factor_ = gko::initialize<matrix::MultiVector<ValueType>>(
             {parameters_.relaxation_factor}, this->get_executor());
     }
 
 private:
     std::shared_ptr<const LinOp> solver_{};
-    std::shared_ptr<const matrix::Dense<ValueType>> relaxation_factor_{};
+    std::shared_ptr<const matrix::MultiVector<ValueType>> relaxation_factor_{};
 };
 
 

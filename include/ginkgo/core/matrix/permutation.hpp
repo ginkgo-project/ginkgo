@@ -98,7 +98,7 @@ static constexpr mask_type inverse_permute = mask_type{1 << 3};
 /**
  * Permutation is a matrix format that represents a permutation matrix,
  * i.e. a matrix where each row and column has exactly one entry.
- * The matrix can only be applied to Dense inputs, where it represents
+ * The matrix can only be applied to MultiVector inputs, where it represents
  * a row permutation: \f$A' = PA\f$ means \f$A'(i, j) = A(p[i], j)\f$.
  *
  * @tparam IndexType  precision of permutation array indices.
@@ -270,10 +270,12 @@ protected:
     Permutation(std::shared_ptr<const Executor> exec,
                 array<IndexType> permutation_indices);
 
-    void apply_impl(const LinOp* in, LinOp* out) const override;
+    void apply_impl(const AbstractMultiVector* in,
+                    AbstractMultiVector* out) const override;
 
-    void apply_impl(const LinOp*, const LinOp* in, const LinOp*,
-                    LinOp* out) const override;
+    void apply_impl(const AbstractMultiVector*, const AbstractMultiVector* in,
+                    const AbstractMultiVector*,
+                    AbstractMultiVector* out) const override;
 
 private:
     array<index_type> permutation_;

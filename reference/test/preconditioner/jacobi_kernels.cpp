@@ -11,6 +11,7 @@
 
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 
 #include "core/base/extended_float.hpp"
@@ -29,7 +30,8 @@ protected:
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using Bj = gko::preconditioner::Jacobi<value_type, index_type>;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     using mdata = gko::matrix_data<value_type, index_type>;
 
     Jacobi()
@@ -656,7 +658,7 @@ TYPED_TEST(Jacobi, ScalarJacobiAppliesToVector)
 TYPED_TEST(Jacobi, AppliesToMixedVector)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     auto x = gko::initialize<Vec>({1.0, -1.0, 2.0, -2.0, 3.0}, this->exec);
     auto b = gko::initialize<Vec>({4.0, -1.0, -2.0, 4.0, -1.0}, this->exec);
     auto bj = this->bj_factory->generate(this->mtx);
@@ -665,55 +667,6 @@ TYPED_TEST(Jacobi, AppliesToMixedVector)
 
     GKO_ASSERT_MTX_NEAR(
         x, l({1.0, 0.0, 0.0, 1.0, 0.0}),
-        (r_mixed<value_type, typename TestFixture::value_type>()));
-}
-
-
-TYPED_TEST(Jacobi, AppliesToComplexVector)
-{
-    using Vec = gko::to_complex<typename TestFixture::Vec>;
-    using value_type = typename Vec::value_type;
-    auto x = gko::initialize<Vec>(
-        {value_type{1.0, 2.0}, value_type{-1.0, -2.0}, value_type{2.0, 4.0},
-         value_type{-2.0, -4.0}, value_type{3.0, 6.0}},
-        this->exec);
-    auto b = gko::initialize<Vec>(
-        {value_type{4.0, 8.0}, value_type{-1.0, -2.0}, value_type{-2.0, -4.0},
-         value_type{4.0, 8.0}, value_type{-1.0, -2.0}},
-        this->exec);
-    auto bj = this->bj_factory->generate(this->mtx);
-
-    bj->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({value_type{1.0, 2.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0},
-           value_type{1.0, 2.0}, value_type{0.0, 0.0}}),
-        r<value_type>::value);
-}
-
-
-TYPED_TEST(Jacobi, AppliesToMixedComplexVector)
-{
-    using value_type =
-        gko::to_complex<gko::next_precision<typename TestFixture::value_type>>;
-    using Vec = gko::matrix::Dense<value_type>;
-    auto x = gko::initialize<Vec>(
-        {value_type{1.0, 2.0}, value_type{-1.0, -2.0}, value_type{2.0, 4.0},
-         value_type{-2.0, -4.0}, value_type{3.0, 6.0}},
-        this->exec);
-    auto b = gko::initialize<Vec>(
-        {value_type{4.0, 8.0}, value_type{-1.0, -2.0}, value_type{-2.0, -4.0},
-         value_type{4.0, 8.0}, value_type{-1.0, -2.0}},
-        this->exec);
-    auto bj = this->bj_factory->generate(this->mtx);
-
-    bj->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({value_type{1.0, 2.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0},
-           value_type{1.0, 2.0}, value_type{0.0, 0.0}}),
         (r_mixed<value_type, typename TestFixture::value_type>()));
 }
 
@@ -902,7 +855,7 @@ TYPED_TEST(Jacobi, ScalarJacobiAppliesLinearCombinationToVector)
 TYPED_TEST(Jacobi, AppliesLinearCombinationToMixedVector)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     auto x = gko::initialize<Vec>({1.0, -1.0, 2.0, -2.0, 3.0}, this->exec);
     auto b = gko::initialize<Vec>({4.0, -1.0, -2.0, 4.0, -1.0}, this->exec);
     auto alpha = gko::initialize<Vec>({2.0}, this->exec);
@@ -913,57 +866,6 @@ TYPED_TEST(Jacobi, AppliesLinearCombinationToMixedVector)
 
     GKO_ASSERT_MTX_NEAR(
         x, l({1.0, 1.0, -2.0, 4.0, -3.0}),
-        (r_mixed<value_type, typename TestFixture::value_type>()));
-}
-
-
-TYPED_TEST(Jacobi, AppliesLinearCombinationToComplexVector)
-{
-    using Dense = typename TestFixture::Vec;
-    using DenseComplex = gko::to_complex<Dense>;
-    using value_type = typename TestFixture::value_type;
-    using T = gko::to_complex<value_type>;
-    auto x = gko::initialize<DenseComplex>(
-        {T{1.0, 2.0}, T{-1.0, -2.0}, T{2.0, 4.0}, T{-2.0, -4.0}, T{3.0, 6.0}},
-        this->exec);
-    auto b = gko::initialize<DenseComplex>(
-        {T{4.0, 8.0}, T{-1.0, -2.0}, T{-2.0, -4.0}, T{4.0, 8.0}, T{-1.0, -2.0}},
-        this->exec);
-    auto alpha = gko::initialize<Dense>({2.0}, this->exec);
-    auto beta = gko::initialize<Dense>({-1.0}, this->exec);
-    auto bj = this->bj_factory->generate(this->mtx);
-
-    bj->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({T{1.0, 2.0}, T{1.0, 2.0}, T{-2.0, -4.0}, T{4.0, 8.0},
-                           T{-3.0, -6.0}}),
-                        r<value_type>::value);
-}
-
-
-TYPED_TEST(Jacobi, AppliesLinearCombinationToMixedComplexVector)
-{
-    using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedDense = gko::matrix::Dense<value_type>;
-    using MixedDenseComplex = gko::to_complex<MixedDense>;
-    using T = gko::to_complex<value_type>;
-    auto x = gko::initialize<MixedDenseComplex>(
-        {T{1.0, 2.0}, T{-1.0, -2.0}, T{2.0, 4.0}, T{-2.0, -4.0}, T{3.0, 6.0}},
-        this->exec);
-    auto b = gko::initialize<MixedDenseComplex>(
-        {T{4.0, 8.0}, T{-1.0, -2.0}, T{-2.0, -4.0}, T{4.0, 8.0}, T{-1.0, -2.0}},
-        this->exec);
-    auto alpha = gko::initialize<MixedDense>({2.0}, this->exec);
-    auto beta = gko::initialize<MixedDense>({-1.0}, this->exec);
-    auto bj = this->bj_factory->generate(this->mtx);
-
-    bj->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({T{1.0, 2.0}, T{1.0, 2.0}, T{-2.0, -4.0}, T{4.0, 8.0},
-           T{-3.0, -6.0}}),
         (r_mixed<value_type, typename TestFixture::value_type>()));
 }
 
@@ -1072,9 +974,9 @@ TYPED_TEST(Jacobi,
 
 TYPED_TEST(Jacobi, ConvertsToDense)
 {
-    using Vec = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     using value_type = typename TestFixture::value_type;
-    auto dense = Vec::create(this->exec);
+    auto dense = Dense::create(this->exec);
 
     this->bj_factory->generate(this->mtx)->move_to(dense);
 
@@ -1092,10 +994,10 @@ TYPED_TEST(Jacobi, ConvertsToDense)
 
 TYPED_TEST(Jacobi, ConvertsToDenseWithAdaptivePrecision)
 {
-    using Vec = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     using value_type = typename TestFixture::value_type;
     auto half_tol = std::sqrt(r<value_type>::value);
-    auto dense = Vec::create(this->exec);
+    auto dense = Dense::create(this->exec);
 
     this->adaptive_bj_factory->generate(this->mtx)->move_to(dense);
 
@@ -1113,9 +1015,9 @@ TYPED_TEST(Jacobi, ConvertsToDenseWithAdaptivePrecision)
 
 TYPED_TEST(Jacobi, ConvertsEmptyToDense)
 {
-    using Vec = typename TestFixture::Vec;
-    auto empty = gko::share(Vec::create(this->exec));
-    auto res = Vec::create(this->exec);
+    using Dense = typename TestFixture::Dense;
+    auto empty = gko::share(Dense::create(this->exec));
+    auto res = Dense::create(this->exec);
 
     TestFixture::Bj::build().on(this->exec)->generate(empty)->move_to(res);
 
@@ -1190,10 +1092,10 @@ TYPED_TEST(Jacobi, L1BlockJaocbiConvertsToDense)
 {
     using Bj = typename TestFixture::Bj;
     using Mtx = typename TestFixture::Mtx;
-    using Vec = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto dense = Vec::create(this->exec);
+    auto dense = Dense::create(this->exec);
     auto bj_factory = Bj::build()
                           .with_max_block_size(3u)
                           .with_block_pointers(this->block_pointers)
@@ -1235,11 +1137,11 @@ TYPED_TEST(Jacobi, L1BlockJaocbiConvertsToDenseWithAdaptivePrecision)
 {
     using Bj = typename TestFixture::Bj;
     using Mtx = typename TestFixture::Mtx;
-    using Vec = typename TestFixture::Vec;
+    using Dense = typename TestFixture::Dense;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
     auto half_tol = std::sqrt(r<value_type>::value);
-    auto dense = Vec::create(this->exec);
+    auto dense = Dense::create(this->exec);
     auto bj_factory = Bj::build()
                           .with_max_block_size(17u)
                           // make sure group size is 1

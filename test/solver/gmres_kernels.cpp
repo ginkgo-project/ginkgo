@@ -13,6 +13,7 @@
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/log/convergence.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -25,16 +26,17 @@
 
 class Gmres : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gmres<value_type>;
     using norm_type = gko::remove_complex<value_type>;
-    using NormVector = gko::matrix::Dense<norm_type>;
+    using NormVector = gko::matrix::MultiVector<norm_type>;
     template <typename T>
-    using Dense = typename gko::matrix::Dense<T>;
+    using MultiVector = typename gko::matrix::MultiVector<T>;
 
     Gmres() : rand_engine(30)
     {
-        mtx = gen_mtx(123, 123);
+        mtx = gen_mtx(123, 123)->as_dense_view()->clone();
         d_mtx = gko::clone(exec, mtx);
         exec_gmres_factory =
             Solver::build()
@@ -54,9 +56,9 @@ protected:
     }
 
     template <typename ValueType = value_type, typename IndexType = index_type>
-    std::unique_ptr<Dense<ValueType>> gen_mtx(int num_rows, int num_cols)
+    std::unique_ptr<MultiVector<ValueType>> gen_mtx(int num_rows, int num_cols)
     {
-        return gko::test::generate_random_matrix<Dense<ValueType>>(
+        return gko::test::generate_random_matrix<MultiVector<ValueType>>(
             num_rows, num_cols,
             std::uniform_int_distribution<IndexType>(num_cols, num_cols),
             std::normal_distribution<ValueType>(-1.0, 1.0), rand_engine, ref);
@@ -113,8 +115,8 @@ protected:
 
     std::default_random_engine rand_engine;
 
-    std::shared_ptr<Mtx> mtx;
-    std::shared_ptr<Mtx> d_mtx;
+    std::shared_ptr<Dense> mtx;
+    std::shared_ptr<Dense> d_mtx;
     std::unique_ptr<Solver::Factory> exec_gmres_factory;
     std::unique_ptr<Solver::Factory> ref_gmres_factory;
 
@@ -154,7 +156,7 @@ TEST_F(Gmres, PreservesExactInitialSolutionWithoutResidualCriterion)
 {
     using Solver = gko::solver::Gmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({2.0, 8.0}, exec);
     auto x = gko::initialize<Mtx>({1.0, 2.0}, exec);
     auto logger = gko::share(gko::log::Convergence<value_type>::create());
@@ -178,7 +180,7 @@ TEST_F(Gmres, PreservesSolvedColumnWhileOtherColumnAdvances)
 {
     using Solver = gko::solver::Gmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
     auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
     auto solver =
@@ -207,7 +209,7 @@ TEST_F(Gmres, PreservesSolvedColumnWithResidualCriterion)
 {
     using Solver = gko::solver::Gmres<value_type>;
     auto matrix =
-        gko::share(gko::initialize<Mtx>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
     auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
     auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
     auto solver =
@@ -378,20 +380,21 @@ TEST_F(Gmres, GmresKernelMultiAxpyIsEquivalentToRef)
 TEST_F(Gmres, GmresKernelMultiDotIsEquivalentToRef)
 {
     initialize_data();
-    auto krylov_basis = krylov_bases->create_submatrix(
-        gko::span{0, x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
-        gko::span{0, x->get_size()[1]});
-    auto d_krylov_basis = d_krylov_bases->create_submatrix(
-        gko::span{0,
-                  d_x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
-        gko::span{0, d_x->get_size()[1]});
-    auto next_krylov = krylov_bases->create_submatrix(
-        gko::span{
+    auto krylov_basis = krylov_bases->create_subview(
+        gko::local_span{
+            0, x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
+        gko::local_span{0, x->get_size()[1]});
+    auto d_krylov_basis = d_krylov_bases->create_subview(
+        gko::local_span{
+            0, d_x->get_size()[0] * gko::solver::gmres_default_krylov_dim},
+        gko::local_span{0, d_x->get_size()[1]});
+    auto next_krylov = krylov_bases->create_subview(
+        gko::local_span{
             x->get_size()[0] * gko::solver::gmres_default_krylov_dim,
             x->get_size()[0] * (gko::solver::gmres_default_krylov_dim + 1)},
         gko::span{0, x->get_size()[1]});
-    auto d_next_krylov = d_krylov_bases->create_submatrix(
-        gko::span{
+    auto d_next_krylov = d_krylov_bases->create_subview(
+        gko::local_span{
             d_x->get_size()[0] * gko::solver::gmres_default_krylov_dim,
             d_x->get_size()[0] * (gko::solver::gmres_default_krylov_dim + 1)},
         gko::span{0, d_x->get_size()[1]});

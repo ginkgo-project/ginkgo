@@ -8,6 +8,12 @@ set(config_source
     config/preconditioner_isai_config.cpp
     config/registry.cpp
     config/solver_config.cpp
+    config/write_config.cpp
+    config/write_factorization.cpp
+    config/write_multigrid.cpp
+    config/write_preconditioner.cpp
+    config/write_solver.cpp
+    config/write_stop.cpp
 )
 if(GINKGO_BUILD_MPI)
     list(APPEND config_source config/schwarz_config.cpp)
@@ -41,7 +47,9 @@ target_sources(
         base/memory.cpp
         base/mpi.cpp
         base/mtx_io.cpp
+        base/multivector.cpp
         base/perturbation.cpp
+        base/precision.cpp
         base/segmented_array.cpp
         base/timer.cpp
         base/version.cpp
@@ -90,6 +98,7 @@ target_sources(
         matrix/fft.cpp
         matrix/hybrid.cpp
         matrix/identity.cpp
+        matrix/multivector.cpp
         matrix/permutation.cpp
         matrix/row_gatherer.cpp
         matrix/scaled_permutation.cpp
@@ -146,6 +155,8 @@ endif()
 if(GINKGO_HAVE_METIS)
     target_sources(${ginkgo_core} PRIVATE reorder/nested_dissection.cpp)
 endif()
+
+ginkgo_add_umpire_to_target(${ginkgo_core})
 
 if(GINKGO_BUILD_MPI)
     target_sources(

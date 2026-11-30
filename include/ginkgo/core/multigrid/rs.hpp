@@ -12,7 +12,6 @@
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/config/config.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/multigrid/multigrid_level.hpp>
 
 #include "ginkgo/core/base/math.hpp"
@@ -88,13 +87,16 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    void apply_impl(const LinOp* b, LinOp* x) const override
+    void apply_impl(const AbstractMultiVector* b,
+                    AbstractMultiVector* x) const override
     {
         this->get_composition()->apply(b, x);
     }
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override
+    void apply_impl(const AbstractMultiVector* alpha,
+                    const AbstractMultiVector* b,
+                    const AbstractMultiVector* beta,
+                    AbstractMultiVector* x) const override
     {
         this->get_composition()->apply(alpha, b, beta, x);
     }

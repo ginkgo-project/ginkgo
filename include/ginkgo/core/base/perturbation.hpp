@@ -10,6 +10,7 @@
 
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {
@@ -70,7 +71,8 @@ public:
      *
      * @return the scalar of the perturbation
      */
-    const std::shared_ptr<const LinOp> get_scalar() const noexcept
+    const std::shared_ptr<const matrix::MultiVector<ValueType>> get_scalar()
+        const noexcept
     {
         return scalar_;
     }
@@ -104,7 +106,7 @@ public:
      * @return A smart pointer to the newly created perturbation.
      */
     static std::unique_ptr<Perturbation> create(
-        std::shared_ptr<const LinOp> scalar,
+        std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
         std::shared_ptr<const LinOp> basis);
 
     /**
@@ -117,23 +119,29 @@ public:
      * @return A smart pointer to the newly created perturbation.
      */
     static std::unique_ptr<Perturbation> create(
-        std::shared_ptr<const LinOp> scalar, std::shared_ptr<const LinOp> basis,
+        std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+        std::shared_ptr<const LinOp> basis,
         std::shared_ptr<const LinOp> projector);
 
 protected:
     explicit Perturbation(std::shared_ptr<const Executor> exec);
 
-    explicit Perturbation(std::shared_ptr<const LinOp> scalar,
-                          std::shared_ptr<const LinOp> basis);
+    explicit Perturbation(
+        std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+        std::shared_ptr<const LinOp> basis);
 
-    explicit Perturbation(std::shared_ptr<const LinOp> scalar,
-                          std::shared_ptr<const LinOp> basis,
-                          std::shared_ptr<const LinOp> projector);
+    explicit Perturbation(
+        std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+        std::shared_ptr<const LinOp> basis,
+        std::shared_ptr<const LinOp> projector);
 
-    void apply_impl(const LinOp* b, LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* b,
+                    AbstractMultiVector* x) const override;
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* alpha,
+                    const AbstractMultiVector* b,
+                    const AbstractMultiVector* beta,
+                    AbstractMultiVector* x) const override;
 
     /**
      * Validates the dimensions of the `scalar`, `basis` and `projector`
@@ -145,7 +153,7 @@ protected:
 private:
     std::shared_ptr<const LinOp> basis_;
     std::shared_ptr<const LinOp> projector_;
-    std::shared_ptr<const LinOp> scalar_;
+    std::shared_ptr<const matrix::MultiVector<ValueType>> scalar_;
 
     // TODO: solve race conditions when multithreading
     mutable struct cache_struct {
@@ -159,7 +167,7 @@ private:
         // are 1x1 scalar.
         void allocate(std::shared_ptr<const Executor> exec, dim<2> size)
         {
-            using vec = gko::matrix::Dense<ValueType>;
+            using vec = matrix::MultiVector<ValueType>;
             if (one == nullptr) {
                 one = initialize<vec>({gko::one<ValueType>()}, exec);
             }
@@ -171,9 +179,9 @@ private:
             }
         }
 
-        std::unique_ptr<LinOp> intermediate;
-        std::unique_ptr<LinOp> one;
-        std::unique_ptr<LinOp> alpha_scalar;
+        std::unique_ptr<AbstractMultiVector> intermediate;
+        std::unique_ptr<matrix::MultiVector<ValueType>> one;
+        std::unique_ptr<matrix::MultiVector<ValueType>> alpha_scalar;
     } cache_;
 };
 

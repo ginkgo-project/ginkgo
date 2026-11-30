@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2025 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -7,7 +7,8 @@
 
 
 #include <ginkgo/core/base/array.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/device_views.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/solver_base.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 
@@ -16,10 +17,12 @@ namespace gko {
 namespace solver {
 
 
-template <typename SolverType, typename VectorType, typename LogFunc>
-bool update_residual(SolverType* solver, int iter, const VectorType* dense_b,
-                     VectorType* dense_x, VectorType* residual,
-                     const VectorType*& residual_ptr,
+template <typename SolverType, typename LogFunc>
+bool update_residual(SolverType* solver, int iter,
+                     const AbstractMultiVector* dense_b,
+                     AbstractMultiVector* dense_x,
+                     AbstractMultiVector* residual,
+                     const AbstractMultiVector*& residual_ptr,
                      std::unique_ptr<gko::stop::Criterion>& stop_criterion,
                      array<stopping_status>& stop_status, LogFunc log)
 {

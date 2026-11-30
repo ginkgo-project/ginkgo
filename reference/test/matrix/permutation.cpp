@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -10,6 +10,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 
 #include "core/test/utils.hpp"
@@ -25,7 +26,7 @@ protected:
         typename std::tuple_element<0, decltype(ValueIndexType())>::type;
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
 
     Permutation() : exec(gko::ReferenceExecutor::create()) {}
 
@@ -44,7 +45,8 @@ protected:
         first_mtx->read(first_perm_data);
         second_mtx->read(second_perm_data);
         auto combined_mtx = first_mtx->clone();
-        second_mtx->apply(first_mtx, combined_mtx);
+        second_mtx->apply(first_mtx->as_const_multivector_view(),
+                          combined_mtx->as_multivector_view());
         return combined_mtx;
     }
 
@@ -141,7 +143,7 @@ TYPED_TEST(Permutation, Write)
 }
 
 
-TYPED_TEST(Permutation, AppliesRowPermutationToDense)
+TYPED_TEST(Permutation, AppliesRowPermutationToMultiVector)
 {
     using index_type = typename TestFixture::index_type;
     using T = typename TestFixture::value_type;
@@ -167,7 +169,7 @@ TYPED_TEST(Permutation, AppliesRowPermutationToDense)
 }
 
 
-TYPED_TEST(Permutation, AdvancedAppliesRowPermutationToDense)
+TYPED_TEST(Permutation, AdvancedAppliesRowPermutationToMultiVector)
 {
     using index_type = typename TestFixture::index_type;
     using T = typename TestFixture::value_type;
@@ -193,18 +195,6 @@ TYPED_TEST(Permutation, AdvancedAppliesRowPermutationToDense)
                            {0.0, 3.5}}),
                         0.0);
     // clang-format on
-}
-
-
-TYPED_TEST(Permutation, ApplyFailsWithNonDenseMatrix)
-{
-    using index_type = typename TestFixture::index_type;
-    using T = typename TestFixture::value_type;
-    auto mtx = gko::matrix::Csr<T, index_type>::create(this->exec);
-    auto mtx2 = mtx->clone();
-    auto perm = gko::matrix::Permutation<index_type>::create(this->exec);
-
-    ASSERT_THROW(perm->apply(mtx, mtx2), gko::NotSupported);
 }
 
 

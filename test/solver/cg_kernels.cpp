@@ -10,7 +10,7 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/cg.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -23,7 +23,8 @@
 
 class Cg : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
 
     Cg() : rand_engine(30) {}
 
@@ -169,7 +170,7 @@ TEST_F(Cg, ApplyIsEquivalentToRef)
         gko::dim<2>{50, 50}, std::normal_distribution<value_type>(-1.0, 1.0),
         rand_engine);
     gko::utils::make_hpd(data);
-    auto mtx = Mtx::create(ref, data.size, 53);
+    auto mtx = Dense::create(ref, data.size, 53);
     mtx->read(data);
     auto x = gen_mtx(50, 3, 5);
     auto b = gen_mtx(50, 3, 4);

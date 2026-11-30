@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -14,12 +15,17 @@
 #include <utility>
 #include <vector>
 
+#if defined(HAS_UMPIRE)
+#include <umpire/ResourceManager.hpp>
+#include <umpire/strategy/QuickPool.hpp>
+#endif
+
 #include <ginkgo/ginkgo.hpp>
 
 
-void assert_similar_matrices(gko::ptr_param<const gko::matrix::Dense<>> m1,
-                             gko::ptr_param<const gko::matrix::Dense<>> m2,
-                             double prec)
+void assert_similar_matrices(
+    gko::ptr_param<const gko::matrix::MultiVector<>> m1,
+    gko::ptr_param<const gko::matrix::MultiVector<>> m2, double prec)
 {
     assert(m1->get_size()[0] == m2->get_size()[0]);
     assert(m1->get_size()[1] == m2->get_size()[1]);
@@ -34,8 +40,8 @@ void assert_similar_matrices(gko::ptr_param<const gko::matrix::Dense<>> m1,
 template <typename Mtx>
 void check_spmv(std::shared_ptr<gko::Executor> exec,
                 const gko::matrix_data<double>& A_raw,
-                gko::ptr_param<const gko::matrix::Dense<>> b,
-                gko::ptr_param<gko::matrix::Dense<>> x)
+                gko::ptr_param<const gko::matrix::MultiVector<>> b,
+                gko::ptr_param<gko::matrix::MultiVector<>> x)
 {
     auto test = Mtx::create(exec);
 #if HAS_REFERENCE
@@ -64,8 +70,8 @@ void check_spmv(std::shared_ptr<gko::Executor> exec,
 template <typename Solver>
 void check_solver(std::shared_ptr<gko::Executor> exec,
                   const gko::matrix_data<double>& A_raw,
-                  gko::ptr_param<const gko::matrix::Dense<>> b,
-                  gko::ptr_param<gko::matrix::Dense<>> x)
+                  gko::ptr_param<const gko::matrix::MultiVector<>> b,
+                  gko::ptr_param<gko::matrix::MultiVector<>> x)
 {
     using Mtx = gko::matrix::Csr<>;
     auto A = gko::share(
@@ -147,7 +153,7 @@ int main()
         std::exit(0);
     }
 
-    using vec = gko::matrix::Dense<>;
+    using vec = gko::matrix::MultiVector<>;
 #if HAS_REFERENCE
     auto b = gko::read<vec>(std::ifstream("data/b.mtx"), exec);
     auto x = gko::read<vec>(std::ifstream("data/x0.mtx"), exec);
@@ -388,6 +394,12 @@ int main()
         auto test = Mtx::create(exec);
     }
 
+    // core/matrix/multivector.hpp
+    {
+        using Mtx = gko::matrix::MultiVector<>;
+        auto test = Mtx::create(exec);
+    }
+
     // core/matrix/permutation.hpp
     {
         using Mtx = gko::matrix::Permutation<>;
@@ -581,6 +593,29 @@ int main()
                 .with_criteria(std::move(time), std::move(iteration))
                 .on(exec);
     }
+    // core/base/memory.hpp
+#if defined(HAS_UMPIRE)
+    {
+        // The application creates and names the pool, Ginkgo looks it up by
+        // that name. The umpire-shared-pool example does the same on a device.
+        auto& resource_manager = umpire::ResourceManager::getInstance();
+        auto pool = resource_manager.makeAllocator<umpire::strategy::QuickPool>(
+            "test_install_pool", resource_manager.getAllocator("HOST"),
+            std::size_t{16} << 20, std::size_t{4} << 20, 256);
+        const auto in_use_before = pool.getCurrentSize();
+        auto pooled_exec = gko::ReferenceExecutor::create(
+            std::make_shared<gko::UmpireCpuAllocator>("test_install_pool"));
+        gko::array<double> pooled{pooled_exec, 4096};
+        if (pool.getCurrentSize() <= in_use_before) {
+            std::cerr << "test_install" << extra_info
+                      << ": Ginkgo did not allocate from the application's "
+                         "Umpire pool."
+                      << std::endl;
+            return 1;
+        }
+    }
+#endif  // defined(HAS_UMPIRE)
+
     std::cout << "test_install" << extra_info
               << ": the Ginkgo installation was correctly detected "
                  "and is complete."

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,6 +12,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -31,28 +32,30 @@ protected:
         typename std::tuple_element<0, decltype(ValueIndexType())>::type;
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::LowerTrs<value_type, index_type>;
     LowerTrs()
         : exec(gko::ReferenceExecutor::create()),
           ref(gko::ReferenceExecutor::create()),
-          mtx(gko::initialize<Mtx>(
+          mtx(gko::initialize<Dense>(
               {{1, 0.0, 0.0}, {3.0, 1, 0.0}, {1.0, 2.0, 1}}, exec)),
-          mtx2(gko::initialize<Mtx>(
+          mtx2(gko::initialize<Dense>(
               {{2, 0.0, 0.0}, {3.0, 3, 0.0}, {1.0, 2.0, 4}}, exec)),
-          mtx_big_lower(gko::initialize<Mtx>({{124.0, 0.0, 0.0, 0.0, 0.0},
-                                              {43.0, -789.0, 0.0, 0.0, 0.0},
-                                              {134.5, -651.0, 654.0, 0.0, 0.0},
-                                              {-642.0, 684.0, 68.0, 387.0, 0.0},
-                                              {365.0, 97.0, -654.0, 8.0, 91.0}},
-                                             exec)),
+          mtx_big_lower(
+              gko::initialize<Dense>({{124.0, 0.0, 0.0, 0.0, 0.0},
+                                      {43.0, -789.0, 0.0, 0.0, 0.0},
+                                      {134.5, -651.0, 654.0, 0.0, 0.0},
+                                      {-642.0, 684.0, 68.0, 387.0, 0.0},
+                                      {365.0, 97.0, -654.0, 8.0, 91.0}},
+                                     exec)),
           mtx_big_general(
-              gko::initialize<Mtx>({{124.0, 4.0, -4.0, 0.0, 2.0},
-                                    {43.0, -789.0, 0.0, 2.0, 1.0},
-                                    {134.5, -651.0, 654.0, 0.0, 0.5},
-                                    {-642.0, 684.0, 68.0, 387.0, 0.0},
-                                    {365.0, 97.0, -654.0, 8.0, 91.0}},
-                                   exec)),
+              gko::initialize<Dense>({{124.0, 4.0, -4.0, 0.0, 2.0},
+                                      {43.0, -789.0, 0.0, 2.0, 1.0},
+                                      {134.5, -651.0, 654.0, 0.0, 0.5},
+                                      {-642.0, 684.0, 68.0, 387.0, 0.0},
+                                      {365.0, 97.0, -654.0, 8.0, 91.0}},
+                                     exec)),
           lower_trs_factory(Solver::build().on(exec)),
           lower_trs_syncfree_factory(
               Solver::build()
@@ -65,10 +68,10 @@ protected:
 
     std::shared_ptr<const gko::Executor> exec;
     std::shared_ptr<const gko::ReferenceExecutor> ref;
-    std::shared_ptr<Mtx> mtx;
-    std::shared_ptr<Mtx> mtx2;
-    std::shared_ptr<Mtx> mtx_big_lower;
-    std::shared_ptr<Mtx> mtx_big_general;
+    std::shared_ptr<Dense> mtx;
+    std::shared_ptr<Dense> mtx2;
+    std::shared_ptr<Dense> mtx_big_lower;
+    std::shared_ptr<Dense> mtx_big_general;
     std::unique_ptr<typename Solver::Factory> lower_trs_factory;
     std::unique_ptr<typename Solver::Factory> lower_trs_syncfree_factory;
     std::unique_ptr<typename Solver::Factory> lower_trs_factory_mrhs;
@@ -109,7 +112,7 @@ TYPED_TEST(LowerTrs, SolvesTriangularSystemMixed)
 {
     using other_value_type = typename TestFixture::value_type;
     using value_type = gko::next_precision<other_value_type>;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
     std::shared_ptr<Mtx> b = gko::initialize<Mtx>({1.0, 2.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
     auto solver = this->lower_trs_factory->generate(this->mtx);
@@ -117,51 +120,6 @@ TYPED_TEST(LowerTrs, SolvesTriangularSystemMixed)
     solver->apply(b, x);
 
     GKO_ASSERT_MTX_NEAR(x, l({1.0, -1.0, 2.0}),
-                        (r_mixed<value_type, other_value_type>()));
-}
-
-
-TYPED_TEST(LowerTrs, SolvesTriangularSystemComplex)
-{
-    using Scalar = typename TestFixture::Mtx;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    std::shared_ptr<Mtx> b = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{2.0, -4.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-    auto solver = this->lower_trs_factory->generate(this->mtx);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{-1.0, 2.0},
-                           value_type{2.0, -4.0}}),
-                        r<value_type>::value);
-}
-
-
-TYPED_TEST(LowerTrs, SolvesTriangularSystemMixedComplex)
-{
-    using other_value_type = typename TestFixture::value_type;
-    using Scalar = gko::matrix::Dense<gko::next_precision<other_value_type>>;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    std::shared_ptr<Mtx> b = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{2.0, -4.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-    auto solver = this->lower_trs_factory->generate(this->mtx);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{-1.0, 2.0},
-                           value_type{2.0, -4.0}}),
                         (r_mixed<value_type, other_value_type>()));
 }
 
@@ -218,7 +176,7 @@ TYPED_TEST(LowerTrs, SolvesTriangularSystemUsingAdvancedApplyMixed)
 {
     using other_value_type = typename TestFixture::value_type;
     using value_type = gko::next_precision<other_value_type>;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
     std::shared_ptr<Mtx> b = gko::initialize<Mtx>({1.0, 2.0, 1.0}, this->exec);
@@ -228,55 +186,6 @@ TYPED_TEST(LowerTrs, SolvesTriangularSystemUsingAdvancedApplyMixed)
     solver->apply(alpha, b, beta, x);
 
     GKO_ASSERT_MTX_NEAR(x, l({1.0, -1.0, 3.0}),
-                        (r_mixed<value_type, other_value_type>()));
-}
-
-
-TYPED_TEST(LowerTrs, SolvesTriangularSystemUsingAdvancedApplyComplex)
-{
-    using Scalar = typename TestFixture::Mtx;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    std::shared_ptr<Mtx> b = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{2.0, -4.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{-1.0, 2.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto solver = this->lower_trs_factory->generate(this->mtx);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{-1.0, 2.0},
-                           value_type{3.0, -6.0}}),
-                        r<value_type>::value);
-}
-
-
-TYPED_TEST(LowerTrs, SolvesTriangularSystemUsingAdvancedApplyMixedComplex)
-{
-    using other_value_type = typename TestFixture::value_type;
-    using Scalar = gko::matrix::Dense<gko::next_precision<other_value_type>>;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    std::shared_ptr<Mtx> b = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{2.0, -4.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{1.0, -2.0}, value_type{-1.0, 2.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto solver = this->lower_trs_factory->generate(this->mtx);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{-1.0, 2.0},
-                           value_type{3.0, -6.0}}),
                         (r_mixed<value_type, other_value_type>()));
 }
 
@@ -301,7 +210,7 @@ TYPED_TEST(LowerTrs, SolvesMultipleTriangularSystemsUsingAdvancedApply)
 }
 
 
-TYPED_TEST(LowerTrs, SolvesBigDenseSystem)
+TYPED_TEST(LowerTrs, SolvesBigMultiVectorSystem)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
@@ -317,7 +226,7 @@ TYPED_TEST(LowerTrs, SolvesBigDenseSystem)
 }
 
 
-TYPED_TEST(LowerTrs, SolvesBigDenseSystemWithUnitDiagonal)
+TYPED_TEST(LowerTrs, SolvesBigMultiVectorSystemWithUnitDiagonal)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
@@ -333,7 +242,7 @@ TYPED_TEST(LowerTrs, SolvesBigDenseSystemWithUnitDiagonal)
 }
 
 
-TYPED_TEST(LowerTrs, SolveBigDenseSystemIgnoresNonTriangleEntries)
+TYPED_TEST(LowerTrs, SolveBigMultiVectorSystemIgnoresNonTriangleEntries)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;

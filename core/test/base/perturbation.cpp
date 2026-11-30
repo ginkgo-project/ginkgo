@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/perturbation.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace {
@@ -18,10 +19,14 @@ struct DummyOperator : public gko::LinOp {
         : gko::LinOp(exec, size)
     {}
 
-    void apply_impl(const LinOp* b, LinOp* x) const override {}
+    void apply_impl(const gko::AbstractMultiVector* b,
+                    gko::AbstractMultiVector* x) const override
+    {}
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* alpha,
+                    const gko::AbstractMultiVector* b,
+                    const gko::AbstractMultiVector* beta,
+                    gko::AbstractMultiVector* x) const override
     {}
 };
 
@@ -32,10 +37,14 @@ struct TransposableDummyOperator : public gko::LinOp, public gko::Transposable {
         : gko::LinOp(exec, size)
     {}
 
-    void apply_impl(const LinOp* b, LinOp* x) const override {}
+    void apply_impl(const gko::AbstractMultiVector* b,
+                    gko::AbstractMultiVector* x) const override
+    {}
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* alpha,
+                    const gko::AbstractMultiVector* b,
+                    const gko::AbstractMultiVector* beta,
+                    gko::AbstractMultiVector* x) const override
     {}
 
     std::unique_ptr<LinOp> transpose() const override
@@ -62,14 +71,14 @@ protected:
           projector{std::make_shared<DummyOperator>(exec, gko::dim<2>{1, 2})},
           trans_basis{std::make_shared<TransposableDummyOperator>(
               exec, gko::dim<2>{3, 1})},
-          scalar{std::make_shared<DummyOperator>(exec, gko::dim<2>{1, 1})}
+          scalar{gko::matrix::MultiVector<>::create(exec, gko::dim<2>{1, 1})}
     {}
 
     std::shared_ptr<const gko::Executor> exec;
     std::shared_ptr<gko::LinOp> basis;
     std::shared_ptr<gko::LinOp> projector;
     std::shared_ptr<gko::LinOp> trans_basis;
-    std::shared_ptr<gko::LinOp> scalar;
+    std::shared_ptr<gko::matrix::MultiVector<>> scalar;
 };
 
 

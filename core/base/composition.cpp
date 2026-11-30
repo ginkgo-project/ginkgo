@@ -7,10 +7,10 @@
 #include <algorithm>
 #include <iterator>
 
-#include <ginkgo/core/base/precision_dispatch.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
+#include "dispatch_helper.hpp"
 
 
 namespace gko {
@@ -26,11 +26,11 @@ GKO_REGISTER_OPERATION(fill_array, components::fill_array);
 
 
 template <typename ValueType>
-std::unique_ptr<LinOp> apply_inner_operators(
+std::unique_ptr<AbstractMultiVector> apply_inner_operators(
     const std::vector<std::shared_ptr<const LinOp>>& operators,
-    array<ValueType>& storage, const LinOp* rhs)
+    array<ValueType>& storage, const AbstractMultiVector* rhs)
 {
-    using Dense = matrix::Dense<ValueType>;
+    using MultiVector = matrix::MultiVector<ValueType>;
     // determine amount of necessary storage:
     // maximum sum of two subsequent intermediate vectors
     // (and the out dimension of the last op if we only have one operator)
@@ -51,13 +51,13 @@ std::unique_ptr<LinOp> apply_inner_operators(
     auto op_size = operators.back()->get_size();
     auto out_dim = gko::dim<2>{op_size[0], num_rhs};
     auto out_size = out_dim[0] * num_rhs;
-    auto out = Dense::create(exec, out_dim,
-                             make_array_view(exec, out_size, data), num_rhs);
+    auto out = MultiVector::create(
+        exec, out_dim, make_array_view(exec, out_size, data), num_rhs);
     // for operators with initial guess: set initial guess
     if (operators.back()->apply_uses_initial_guess()) {
         if (op_size[0] == op_size[1]) {
             // square matrix: we can use the previous output
-            exec->copy(out_size, as<Dense>(rhs)->get_const_values(),
+            exec->copy(out_size, as<MultiVector>(rhs)->get_const_values(),
                        out->get_values());
         } else {
             // rectangular matrix: we can't do better than zeros
@@ -79,8 +79,8 @@ std::unique_ptr<LinOp> apply_inner_operators(
         auto out_data =
             data + (reversed_storage ? storage_size - out_size : size_type{});
         reversed_storage = !reversed_storage;
-        out = Dense::create(exec, out_dim,
-                            make_array_view(exec, out_size, out_data), num_rhs);
+        out = MultiVector::create(
+            exec, out_dim, make_array_view(exec, out_size, out_data), num_rhs);
         // for operators with initial guess: set initial guess
         if (operators[i]->apply_uses_initial_guess()) {
             if (op_size[0] == op_size[1]) {
@@ -186,16 +186,16 @@ std::unique_ptr<LinOp> Composition<ValueType>::conj_transpose() const
 
 
 template <typename ValueType>
-void Composition<ValueType>::apply_impl(const LinOp* b, LinOp* x) const
+void Composition<ValueType>::apply_impl(const AbstractMultiVector* b,
+                                        AbstractMultiVector* x) const
 {
-    precision_dispatch_real_complex<ValueType>(
-        [this](auto dense_b, auto dense_x) {
+    precision_dispatch<ValueType>(
+        [this](auto b_, auto x_) {
             if (operators_.size() > 1) {
                 operators_[0]->apply(
-                    apply_inner_operators(operators_, storage_, dense_b),
-                    dense_x);
+                    apply_inner_operators(operators_, storage_, b_), x_);
             } else {
-                operators_[0]->apply(dense_b, dense_x);
+                operators_[0]->apply(b_, x_);
             }
         },
         b, x);
@@ -203,21 +203,22 @@ void Composition<ValueType>::apply_impl(const LinOp* b, LinOp* x) const
 
 
 template <typename ValueType>
-void Composition<ValueType>::apply_impl(const LinOp* alpha, const LinOp* b,
-                                        const LinOp* beta, LinOp* x) const
+void Composition<ValueType>::apply_impl(const AbstractMultiVector* alpha,
+                                        const AbstractMultiVector* b,
+                                        const AbstractMultiVector* beta,
+                                        AbstractMultiVector* x) const
 {
-    precision_dispatch_real_complex<ValueType>(
-        [this](auto dense_alpha, auto dense_b, auto dense_beta, auto dense_x) {
+    precision_dispatch<ValueType>(
+        [this, alpha, beta](auto b_, auto x_) {
             if (operators_.size() > 1) {
                 operators_[0]->apply(
-                    dense_alpha,
-                    apply_inner_operators(operators_, storage_, dense_b),
-                    dense_beta, dense_x);
+                    alpha, apply_inner_operators(operators_, storage_, b_),
+                    beta, x_);
             } else {
-                operators_[0]->apply(dense_alpha, dense_b, dense_beta, dense_x);
+                operators_[0]->apply(alpha, b_, beta, x_);
             }
         },
-        alpha, b, beta, x);
+        b, x);
 }
 
 

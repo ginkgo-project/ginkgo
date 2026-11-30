@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/test/utils.hpp"
 #include "core/test/utils/matrix_generator.hpp"
@@ -24,7 +25,7 @@ class MatrixUtils : public ::testing::Test {
 protected:
     using value_type = T;
     using real_type = gko::remove_complex<T>;
-    using mtx_type = gko::matrix::Dense<T>;
+    using mtx_type = gko::matrix::MultiVector<T>;
     using mtx_data = gko::matrix_data<value_type, int>;
 
     MatrixUtils()
