@@ -1,0 +1,14 @@
+INTERFACE_CHANGE.2.md
+  h_0aeb61ed714320 6-155,158,165,193,196,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "57c7179020a0554bdceb3c3a97671a4d666ed726",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
