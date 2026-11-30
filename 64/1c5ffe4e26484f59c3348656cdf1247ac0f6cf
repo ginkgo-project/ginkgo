@@ -1,0 +1,29 @@
+core/matrix/dense.cpp
+  s_92af00eaaf7707::t_d088cec13f1ca6 717-730
+  s_92af00eaaf7707::t_ce689c2d263237 716
+include/ginkgo/core/matrix/dense.hpp
+  s_92af00eaaf7707::t_dfae3413cbb41f 300-308
+  s_92af00eaaf7707::t_1c74df5fc2bb28 299
+reference/test/matrix/dense_kernels.cpp
+  s_92af00eaaf7707::t_78fe810f42526c 429-438,440-461,464,466-474,476-483,485-487
+  s_92af00eaaf7707::t_d52b795ca82d62 439,462-463,475,484
+  s_92af00eaaf7707::t_a520f76699bd62 465
+test/matrix/dense_kernels.cpp
+  s_92af00eaaf7707::t_28e78b19905502 174-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "641c5ffe4e26484f59c3348656cdf1247ac0f6cf",
+  "prompts": {},
+  "sessions": {
+    "s_92af00eaaf7707": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "185ac468-9dc7-4b22-9fcf-c0fe50d1c0e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
