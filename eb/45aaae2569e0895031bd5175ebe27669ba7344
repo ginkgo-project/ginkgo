@@ -1,0 +1,983 @@
+include/ginkgo/core/solver/solver_base.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 485
+  s_ef328b0508774c::t_32efd7f6b1f849 18,472-473,475-481,488-496
+core/test/base/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 34
+include/ginkgo/core/matrix/dense.hpp
+  s_ef328b0508774c::t_0e7a81fee3491f 19
+  s_ef328b0508774c::t_938e11763628b0 20-21
+reference/test/reorder/scaled_reordered.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 39,394,443
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+test/preconditioner/jacobi_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+  s_ef328b0508774c::t_79692ba974fdc7 24
+core/solver/direct.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 214-217
+core/test/multigrid/rs.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+core/test/utils/unsort_matrix_test.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 35
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+core/multigrid/uniform_coarsening.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+examples/papi-logging/papi-logging.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 106-107
+reference/test/solver/upper_trs.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+core/device_hooks/common_kernels.inc.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+reference/test/matrix/batch_ell_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 33
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+reference/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 9
+reference/test/factorization/par_ict_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+omp/test/matrix/fbcsr_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+  s_ef328b0508774c::t_79692ba974fdc7 36
+core/test/multigrid/pgm.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+core/test/log/solver_progress.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23
+examples/mixed-precision-ir/mixed-precision-ir.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 22-24
+reference/base/multivector_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-814
+core/test/solver/bicg.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+reference/test/matrix/diagonal_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17,34,278-279,290-291,302-303,314-315,326-327,338-339
+  s_ef328b0508774c::t_79692ba974fdc7 33
+test/matrix/hybrid_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 27
+test/base/kernel_launch_generic.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 67
+  s_ef328b0508774c::t_9a512ede41e30c 15
+examples/simple-solver-logging/simple-solver-logging.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 19,39
+core/base/dense_cache.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 26,33,68,79,139,145,149,166
+  s_ef328b0508774c::t_32efd7f6b1f849 37,161-162,165
+core/test/base/mtx_io.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 1270
+dpcpp/preconditioner/jacobi_advanced_apply_instantiate.inc.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+hip/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 27
+hip/solver/common_trs_kernels.hip.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 22
+reference/test/factorization/ic_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+core/test/matrix/row_gatherer.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 8
+  s_ef328b0508774c::t_79692ba974fdc7 30-31
+core/base/block_operator.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+reference/test/solver/cb_gmres_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 34,167,242
+core/distributed/row_scatterer.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 97
+examples/custom-stopping-criterion/doc/results.dox
+  s_ef328b0508774c::t_79692ba974fdc7 12-13,38
+include/ginkgo/core/distributed/matrix.hpp
+  s_ef328b0508774c::t_d09625b87ba02a 255
+include/ginkgo/core/matrix/device_views.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 19
+dpcpp/matrix/dense_kernels.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+test/solver/solver.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 573-574
+test/base/stream.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 103
+include/ginkgo/core/matrix/fbcsr.hpp
+  s_ef328b0508774c::t_d09625b87ba02a 83-84
+common/cuda_hip/solver/cb_gmres_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11,27
+core/matrix/fft.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+benchmark/utils/general_matrix.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 89
+  s_ef328b0508774c::t_79692ba974fdc7 84
+reference/test/solver/minres_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 30
+  s_ef328b0508774c::t_9a512ede41e30c 11
+core/test/solver/idr.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+common/unified/matrix/ell_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+core/test/solver/cgs.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+examples/heat-equation/heat-equation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 98
+test/matrix/coo_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 28
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+core/matrix/ell.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+reference/test/base/utils.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+include/ginkgo/core/base/abstract_multivector.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 322,328,336,342,350,357,366,373
+examples/nine-pt-stencil-solver/nine-pt-stencil-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 189
+core/distributed/matrix.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 560,628
+core/matrix/coo.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+common/cuda_hip/base/multivector_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-217
+test/solver/bicgstab_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 27
+  s_ef328b0508774c::t_9a512ede41e30c 14
+include/ginkgo/core/base/dense_cache.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 48,63,80,86,92,126,164
+include/ginkgo/core/distributed/preconditioner/schwarz.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 222-223
+reference/test/utils/assertions_test.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+reference/test/solver/cg_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 29,247,296
+core/matrix/sparsity_csr.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+dpcpp/matrix/csr_kernels.dp.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 24
+test/matrix/sellp_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 26
+cuda/test/solver/lower_trs_kernels.cu
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+  s_ef328b0508774c::t_79692ba974fdc7 31
+core/distributed/preconditioner/schwarz.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 239,243,247,249
+  s_ef328b0508774c::t_32efd7f6b1f849 12,226-227
+test/multigrid/pgm_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+  s_ef328b0508774c::t_79692ba974fdc7 34
+test/solver/cgs_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 26
+test/solver/minres_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 28
+core/test/multigrid/fixed_coarsening.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+examples/simple-solver-logging/doc/results.dox
+  s_ef328b0508774c::t_79692ba974fdc7 6,29-32,39-40,43-45,47-50,60-67,70-72,74-77,91-98,101-103,105-108,122-129,132-134,136-139,153-160,163-165,167-170,184-191,194-196,198-201,215-222,225-227,229-232,246-253,256-258,260-263,277-284,287-289,291-294,308-315,318-320,322-325,339-346,349-351,353-356,370-377,380-382,384-387,401-408,411-413,415-418,432-439,442-444,446-449,463-470,473-475,477-480,494-501,504-506,508-511,525-532,535-537,539-542,556-563,566-568,570-573,587-594,597-599,601-604,618-625,628-630,632-635,677,728-731
+include/ginkgo/core/base/combination.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 47,204-205
+  s_ef328b0508774c::t_32efd7f6b1f849 99-100,176-177,194
+  s_ef328b0508774c::t_9a512ede41e30c 13
+include/ginkgo/core/reorder/scaled_reordered.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 189,191,225-227
+  s_ef328b0508774c::t_32efd7f6b1f849 12,182-187
+core/solver/idr.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 340-341,350-351
+  s_ef328b0508774c::t_79692ba974fdc7 343
+benchmark/utils/general.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 405,533
+reference/test/solver/nullspace.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 313-314,648-649
+  s_ef328b0508774c::t_79692ba974fdc7 38,182
+test/solver/cb_gmres_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+  s_ef328b0508774c::t_79692ba974fdc7 33
+reference/test/matrix/ell_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+  s_ef328b0508774c::t_79692ba974fdc7 34-35,97,113,129,166,191,216,269,287,305,348,377,406
+core/matrix/row_gatherer.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 7
+reference/test/matrix/batch_csr_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+  s_ef328b0508774c::t_79692ba974fdc7 33
+test/distributed/vector_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34
+core/test/log/stream.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+  s_ef328b0508774c::t_79692ba974fdc7 202,221-222,244-245,267-268,290-291,313-314,336,351,380,402,431,453,490,516,553,722,753,786
+test/solver/chebyshev_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+  s_ef328b0508774c::t_9a512ede41e30c 13
+examples/distributed-multigrid-preconditioned-solver/distributed-multigrid-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,43
+reference/test/preconditioner/ilu.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12,281-282
+  s_ef328b0508774c::t_79692ba974fdc7 32,334,417
+core/solver/cb_gmres.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 207
+  s_ef328b0508774c::t_32efd7f6b1f849 15,217,245-246,323,325
+test/multigrid/uniform_coarsening_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 16
+cuda/test/base/kernel_launch.cu
+  s_ef328b0508774c::t_32efd7f6b1f849 67,70,143,229-230
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 65-66,68,88-91
+include/ginkgo/core/solver/workspace.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+reference/test/factorization/par_ic_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+examples/simple-solver/simple-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24,30-31
+include/ginkgo/core/log/convergence.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+reference/test/matrix/scaled_permutation.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+  s_ef328b0508774c::t_79692ba974fdc7 28
+include/ginkgo/core/base/exception.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 46
+test/mpi/solver/nullspace.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 47
+examples/inverse-iteration/inverse-iteration.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 21-22
+core/base/combination.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 18-20,23-24,27
+  s_ef328b0508774c::t_9a512ede41e30c 7
+examples/schroedinger-splitting/schroedinger-splitting.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 109-110
+common/cuda_hip/preconditioner/jacobi_simple_apply_kernels.instantiate.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+test/matrix/diagonal_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 27
+core/base/perturbation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 79,91,112,121,176
+  s_ef328b0508774c::t_9a512ede41e30c 7
+core/factorization/symbolic.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 145
+  s_ef328b0508774c::t_32efd7f6b1f849 8,72-73,121-122
+include/ginkgo/core/multigrid/uniform_coarsening.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+reference/test/stop/residual_norm_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 25,27,612,614,757-758,880,882,1108-1109
+  s_ef328b0508774c::t_9a512ede41e30c 11
+core/solver/upper_trs.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+  s_ef328b0508774c::t_79692ba974fdc7 153
+core/test/config/registry.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+core/test/base/umpire_allocator.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 344
+reference/test/preconditioner/nullspace_projection.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 31
+core/log/papi.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+  s_ef328b0508774c::t_79692ba974fdc7 213
+core/test/base/dense_cache.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+  s_ef328b0508774c::t_79692ba974fdc7 89,103,138
+  s_ef328b0508774c::t_32efd7f6b1f849 118-119,136
+test/solver/direct.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 44
+examples/kokkos-assembly/kokkos-assembly.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 139,162,187
+core/test/solver/bicgstab.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+dpcpp/test/preconditioner/jacobi_kernels.dp.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 39
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+core/test/solver/chebyshev.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+include/ginkgo/core/stop/residual_norm.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 55,127,208,344,405,465
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+common/unified/base/multivector_kernels.template.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-666
+core/test/solver/gcr.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+test/solver/gmres_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 27,31,33
+  s_ef328b0508774c::t_9a512ede41e30c 14
+reference/test/reorder/rcm.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+  s_ef328b0508774c::t_79692ba974fdc7 33
+test/mpi/solver/solver.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14,62
+  s_ef328b0508774c::t_79692ba974fdc7 59
+include/ginkgo/core/matrix/csr.hpp
+  s_ef328b0508774c::t_d09625b87ba02a 120-121
+  s_ef328b0508774c::t_0e7a81fee3491f 24-26
+  s_ef328b0508774c::t_b117ad5b77df6e 27
+core/test/utils/matrix_generator_test.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+reference/test/multigrid/pgm_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 43
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+core/test/utils/assertions_test.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+  s_ef328b0508774c::t_79692ba974fdc7 22
+core/solver/gcr.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 93
+test/mpi/preconditioner/schwarz.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 52
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+reference/test/preconditioner/jacobi.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 32
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+core/distributed/vector.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 675
+  s_ef328b0508774c::t_32efd7f6b1f849 10,403-405,415-417
+reference/test/base/perturbation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 22,107,148
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+reference/test/solver/upper_trs_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+  s_ef328b0508774c::t_79692ba974fdc7 35,115,180
+reference/test/solver/direct.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 12
+  s_ef328b0508774c::t_79692ba974fdc7 33
+examples/custom-stopping-criterion/custom-stopping-criterion.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 71-72
+dpcpp/test/base/kernel_launch.dp.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 66
+  s_ef328b0508774c::t_9a512ede41e30c 14
+reference/test/factorization/par_ilu_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 56
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+reference/test/matrix/batch_dense_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 32
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+core/distributed/vector_cache.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+  s_ef328b0508774c::t_79692ba974fdc7 44,86
+  s_ef328b0508774c::t_32efd7f6b1f849 29
+include/ginkgo/core/base/lin_op.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 136-138,204,230,245
+reference/test/matrix/fbcsr_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 42,45,113,121
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+examples/file-config-solver/file-config-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24
+core/matrix/scaled_permutation_kernels.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+test/stop/residual_norm_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 38-39,334-335,431-432,535-536,682-683
+reference/test/solver/bicg_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 30,287,336
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+test/solver/ir_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 25
+benchmark/utils/cuda_linops.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 135-136,203-204
+dpcpp/solver/common_trs_kernels.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 142
+reference/matrix/scaled_permutation_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 7
+dpcpp/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 10,37
+examples/performance-debugging/performance-debugging.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24,28,295
+reference/test/solver/gmres_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15,727
+  s_ef328b0508774c::t_79692ba974fdc7 37-38,453,502,744
+hip/test/solver/upper_trs_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 28
+  s_ef328b0508774c::t_9a512ede41e30c 14
+examples/custom-logger/custom-logger.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 47-49
+  s_ef328b0508774c::t_79692ba974fdc7 28,30,38,42,94-95,184,190-191
+examples/poisson-solver/poisson-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 41,58,72,93
+core/solver/gmres.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 159,169,195,223,254,257-258,313-314,335
+  s_ef328b0508774c::t_32efd7f6b1f849 16,160
+core/test/log/record.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 180,184,199,203-204,218,222-223,237,241-242,257,261-262,276,280-281,296,300,315,338,361,386
+core/test/utils/nullspace_helpers.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 28,45
+core/reorder/rcm.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+  s_ef328b0508774c::t_79692ba974fdc7 168
+core/solver/update_residual.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+test/solver/pipe_cg_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+  s_ef328b0508774c::t_9a512ede41e30c 13
+examples/batched-solver/batched-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 265
+test/solver/fcg_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+  s_ef328b0508774c::t_9a512ede41e30c 13
+core/test/multigrid/pmis.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23
+include/ginkgo/core/preconditioner/jacobi.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+omp/test/base/kernel_launch.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 16
+  s_ef328b0508774c::t_32efd7f6b1f849 114
+  s_ef328b0508774c::t_79692ba974fdc7 112-113,115,131-134,202,284
+reference/test/log/papi.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+  s_ef328b0508774c::t_79692ba974fdc7 23
+test/solver/gcr_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 27,31,34
+examples/distributed-solver/distributed-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,43
+reference/test/solver/gcr_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+  s_ef328b0508774c::t_79692ba974fdc7 35-36,234,283,372
+core/solver/lower_trs.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+  s_ef328b0508774c::t_79692ba974fdc7 152
+reference/test/matrix/csr_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17,2836-2837
+  s_ef328b0508774c::t_79692ba974fdc7 51-52,376,392,408,440,465,490,546,564,582,619,644,664,2390,2409
+test/matrix/permutation_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+  s_ef328b0508774c::t_79692ba974fdc7 21
+examples/mixed-spmv/mixed-spmv.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 67-68,105,112-114
+examples/reordered-preconditioned-solver/reordered-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20-21
+core/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 51
+include/ginkgo/core/base/abstract_multivector_mixin.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 61,74,87-88,164,513,517,1164,1189,1213,1241,1264,1277
+common/unified/base/kernel_launch.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 149,182,187
+reference/test/solver/nullspace_solvers.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 43
+test/mpi/multigrid/pgm.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 197
+reference/test/matrix/dense_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+  s_ef328b0508774c::t_79692ba974fdc7 37-38,1502-1503
+reference/test/matrix/identity.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 7
+  s_ef328b0508774c::t_79692ba974fdc7 22-23
+reference/test/solver/multigrid_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+  s_ef328b0508774c::t_79692ba974fdc7 171,345
+core/matrix/sellp.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+dpcpp/preconditioner/jacobi_advanced_apply_kernel.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 7
+dpcpp/solver/cb_gmres_kernels.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 12,20
+core/test/solver/pipe_cg.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+test/solver/lower_trs_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 12
+  s_ef328b0508774c::t_79692ba974fdc7 24
+core/test/utils/fb_matrix_generator.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 48-49
+  s_ef328b0508774c::t_79692ba974fdc7 31
+reference/test/preconditioner/ic.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 33,226,259
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+examples/par-ilu-convergence/par-ilu-convergence.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 132-133
+test/solver/nullspace.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23
+core/log/convergence.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 82,92-93
+benchmark/utils/dpcpp_linops.dp.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 134-135
+common/cuda_hip/matrix/fbcsr_kernels.template.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 22
+  s_ef328b0508774c::t_32efd7f6b1f849 45
+extensions/cuda/solver/cudss.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 271
+core/preconditioner/ilu.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 270
+reference/test/preconditioner/isai_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 47
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+core/test/log/convergence.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23,76,78,118,134
+  s_ef328b0508774c::t_32efd7f6b1f849 24
+common/cuda_hip/matrix/dense_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+examples/umpire-shared-pool/umpire-shared-pool.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 70-71
+examples/ilu-preconditioned-solver/ilu-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 21-22
+core/test/base/perturbation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 74,81
+  s_ef328b0508774c::t_9a512ede41e30c 9
+core/test/base/block_operator.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 249,269,288
+  s_ef328b0508774c::t_9a512ede41e30c 10
+core/test/config/solver.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+test/multigrid/fixed_coarsening_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+core/matrix/csr.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+include/ginkgo/core/distributed/vector.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 44,94
+  s_ef328b0508774c::t_32efd7f6b1f849 17,470,473
+core/test/solver/cg.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+common/cuda_hip/preconditioner/jacobi_advanced_apply_kernels.instantiate.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+test/mpi/distributed/row_scatterer.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 188,254,380
+examples/external-lib-interfacing/external-lib-interfacing.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 832
+common/cuda_hip/matrix/coo_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 23
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+reference/test/matrix/sparsity_csr.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+reference/test/solver/fcg_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 29,261,292
+include/ginkgo/core/base/perturbation.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 74,109,122,154,168,181-182
+  s_ef328b0508774c::t_32efd7f6b1f849 129-130,132-134
+  s_ef328b0508774c::t_9a512ede41e30c 12
+reference/test/factorization/factorization.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+  s_ef328b0508774c::t_79692ba974fdc7 31
+benchmark/utils/overhead_linop.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 90,110
+  s_ef328b0508774c::t_32efd7f6b1f849 29-35
+examples/custom-matrix-format/custom-matrix-format.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 46,161,178,213
+  s_ef328b0508774c::t_32efd7f6b1f849 192
+test/test_install/test_install.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 43-44,73-74,156,399
+  s_ef328b0508774c::t_3909f0dc2dfcb0 397
+  s_ef328b0508774c::t_32efd7f6b1f849 26-28
+test/base/multivector_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 31-32,35,389,391
+  s_ef328b0508774c::t_9a512ede41e30c 1-15,17-30,34,36-388,390,392-1629
+  s_ef328b0508774c::t_32efd7f6b1f849 16,33
+examples/mixed-multigrid-preconditioned-solver/mixed-multigrid-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20
+reference/test/matrix/permutation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 29
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+core/base/multivector.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-24,26-297,299-313,315-471,474-478,481-486,488-491,493-496,498-501,503-506,508-511,513-525,528-553,556-560,563-568,570-574,576-580,582-586,588-592,594-598,600-613,617-700,703-711,714-722,726-734,738-746,749-755,758-764,767-775,778-785,787-788,791-799,801-809,811-839,841-849,851-879,881-889,891-923,925-1058,1060-1068,1070-1100,1102-1110,1112-1142,1144-1152,1154-1158,1161-1169,1172-1180,1183-1189,1192-1198,1203-1212,1217-1226,1231-1239,1244-1284,1286-1307,1310-1584,1588-1601,1603-1706,1708-1709,1713-1716,1719,1722-1748,1751-1753
+  s_ef328b0508774c::t_79692ba974fdc7 924,1602
+  s_ef328b0508774c::t_32efd7f6b1f849 25,472-473,479-480,561-562,615-616,701-702,712-713,724-725,736-737,789-790,1199-1202,1213-1216,1227-1230,1240-1243,1585-1587,1710-1712,1717-1718,1720-1721
+  s_ef328b0508774c::t_388e2ba9c75c4c 1285,1308-1309
+  s_ef328b0508774c::t_4544f21e1e0831 298,314,487,492,497,502,507,512,526-527,554-555,569,575,581,587,593,599,614,723,735,747-748,756-757,765-766,776-777,786,800,810,840,850,880,890,1059,1069,1101,1111,1143,1153,1159-1160,1170-1171,1181-1182,1190-1191,1707,1749-1750
+core/matrix/dense.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 5,17
+include/ginkgo/core/solver/nullspace.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 31,75,127
+extensions/test/kokkos/types.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 85
+  s_ef328b0508774c::t_32efd7f6b1f849 131
+examples/minimal-cuda-solver/minimal-cuda-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 15-16
+dpcpp/base/multivector_kernels.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-290
+core/distributed/row_gatherer.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+core/stop/residual_norm.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 202,205,236
+  s_ef328b0508774c::t_32efd7f6b1f849 201,209
+core/test/matrix/identity.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 27
+  s_ef328b0508774c::t_9a512ede41e30c 13
+reference/test/base/multivector_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-17,19-31,34-81,86-102,104-124,127-140,142-515,517-534,536-551,553-571,573-587,589-605,607-695,697-717,719-1115,1117-1130,1132-1141,1144-1149,1151-1165,1167-1176,1179-1184,1186,1188-1201,1203-2227,2230-2235,2237-2250,2252-2260,2263-2269,2271,2273-2285,2287-2573,2576-3024
+  s_ef328b0508774c::t_32efd7f6b1f849 18,82-85,103,125-126
+  s_ef328b0508774c::t_79692ba974fdc7 32-33,141,516,535,552,572,588,606,696,718,1116,1131,1142-1143,1150,1166,1177-1178,1185,1187,1202,2228-2229,2236,2251,2261-2262,2270,2272,2286,2574-2575
+include/ginkgo/core/solver/cb_gmres.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+core/matrix/identity.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+reference/test/matrix/coo_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,36
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+reference/test/solver/pipe_cg_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 25,384,433
+  s_ef328b0508774c::t_9a512ede41e30c 11
+core/test/utils/matrix_utils_test.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 28
+test/matrix/csr_builder.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24
+core/factorization/par_ilut.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 79
+include/ginkgo/core/base/multivector.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 1-4,7-52,56-78,80-83,85-95,98-152,154,156-207,210-214,217-224,228-232,236-251,254-260,263-273,276-281,284-295,299-304,308-317,321-326,330-343,347-354,358-370,374-382,386-814,817,819-921,924-925,928-931,934-936,940-1011,1013-1042,1045-1048,1050-1065,1067-1081,1083-1092
+  s_ef328b0508774c::t_4544f21e1e0831 5-6,53-55,79,84,96-97,153,155,208-209,215-216,225,233,252-253,261-262,274-275,282-283,298,307,320,329,344,357,371,383,818,922-923,926-927,932-933,937,1093
+  s_ef328b0508774c::t_32efd7f6b1f849 226-227,234-235,296-297,305-306,318-319,327-328,345-346,355-356,372-373,384-385,815-816,938-939,1012,1043-1044,1049,1066,1082
+reference/test/multigrid/uniform_coarsening_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 35,352
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+include/ginkgo/core/preconditioner/ilu.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 271
+include/ginkgo/core/preconditioner/ic.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 253
+reference/test/reorder/nested_dissection.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+  s_ef328b0508774c::t_79692ba974fdc7 94
+core/reorder/amd.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 94-95
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+cuda/test/solver/upper_trs_kernels.cu
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+  s_ef328b0508774c::t_79692ba974fdc7 31
+common/cuda_hip/matrix/ell_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12,29
+reference/test/base/combination.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+  s_ef328b0508774c::t_79692ba974fdc7 22,69,111
+core/test/log/profiler_hook.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13,232-235,237-238
+  s_ef328b0508774c::t_79692ba974fdc7 25,28,207,210-211,214,219,222,236,257,265,268,276
+reference/test/preconditioner/sor_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_32efd7f6b1f849 66-67,82-83,105-108,125-128
+  s_ef328b0508774c::t_79692ba974fdc7 206
+benchmark/blas/blas_common.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 215,251,335-336
+  s_ef328b0508774c::t_79692ba974fdc7 100,125,140,165,179,201,237,270,361-362
+cuda/solver/common_trs_kernels.cuh
+  s_ef328b0508774c::t_79692ba974fdc7 321
+  s_ef328b0508774c::t_9a512ede41e30c 30
+test/preconditioner/isai_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 30
+core/solver/multigrid.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 395,413,448,518
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+reference/test/base/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 6
+core/base/batch_multi_vector.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 45,59,75
+reference/test/preconditioner/jacobi_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,661,858
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+core/test/utils/matrix_generator.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 18
+  s_ef328b0508774c::t_79692ba974fdc7 193,266,274
+  s_ef328b0508774c::t_32efd7f6b1f849 234-235,270-272,441-442,482-483,517-518,581-582
+core/matrix/hybrid.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+core/preconditioner/isai.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 128
+examples/iterative-refinement/iterative-refinement.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20-21
+  s_ef328b0508774c::t_32efd7f6b1f849 62-63
+reference/test/log/convergence.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 37-38,66-67,95-96,124-125,151-152
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+reference/test/matrix/sparsity_csr_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 14
+  s_ef328b0508774c::t_79692ba974fdc7 33,150,214
+reference/test/solver/idr_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 30,86,199,261,263
+  s_ef328b0508774c::t_32efd7f6b1f849 11,265-266
+test/factorization/par_ilut_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 36
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+test/solver/cg_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 26
+core/solver/bicg.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 106-107
+reference/test/multigrid/fixed_coarsening_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 40
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+core/solver/nullspace.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 44,183,188
+examples/distributed-multigrid-reuse/distributed-multigrid-reuse.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 37
+core/log/solver_progress.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15,31
+  s_ef328b0508774c::t_79692ba974fdc7 30,147-148,299-300,303-304,306-308
+core/test/multigrid/uniform_coarsening.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23
+include/ginkgo/core/base/batch_multi_vector.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 82,123,129
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+examples/mixed-multigrid-solver/mixed-multigrid-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20
+hip/test/matrix/fbcsr_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 31
+reference/test/distributed/vector_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 35
+examples/three-pt-stencil-solver/three-pt-stencil-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 127
+core/test/base/temporary_conversion.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 12
+  s_ef328b0508774c::t_79692ba974fdc7 87-88,149,204,254,316
+reference/matrix/coo_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9,12
+reference/test/factorization/cholesky_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 53
+core/preconditioner/jacobi.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+test/matrix/dense_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+  s_ef328b0508774c::t_79692ba974fdc7 38-39
+test/matrix/fbcsr_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+reference/test/matrix/fft_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+  s_ef328b0508774c::t_79692ba974fdc7 28,488,501,514,527,540,553,566,579,592,605,618,631
+common/cuda_hip/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 6
+core/test/solver/gmres.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+core/test/solver/ir.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+  s_ef328b0508774c::t_79692ba974fdc7 29
+reference/test/matrix/hybrid_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,37
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+core/multigrid/pgm.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 231,236,340
+reference/test/reorder/mc64.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 40
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+core/test/config/preconditioner.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+omp/matrix/coo_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13,16
+omp/base/multivector_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-131
+test/matrix/csr_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 16
+  s_ef328b0508774c::t_79692ba974fdc7 30
+examples/cb-gmres/cb-gmres.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23-24,54,60-61
+reference/test/factorization/ilu_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 65
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+examples/preconditioned-solver/preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20-21
+core/base/abstract_multivector.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 6
+  s_ef328b0508774c::t_32efd7f6b1f849 193
+core/base/composition.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 33
+  s_ef328b0508774c::t_9a512ede41e30c 10
+core/test/utils/assertions.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 26,866-867,1139-1140
+omp/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 6,17
+test/matrix/fft_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 23
+  s_ef328b0508774c::t_9a512ede41e30c 12
+test/matrix/matrix.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 572-573,892
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+test/matrix/scaled_permutation_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20
+dpcpp/preconditioner/jacobi_simple_apply_instantiate.inc.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+core/factorization/par_ict.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 80
+core/test/matrix/permutation.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 26
+  s_ef328b0508774c::t_32efd7f6b1f849 8
+include/ginkgo/core/preconditioner/isai.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+  s_ef328b0508774c::t_79692ba974fdc7 107
+include/ginkgo/core/solver/bicg.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+test/base/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 7
+include/ginkgo/extensions/kokkos/types.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 171,179,188,193,211,213-214
+  s_ef328b0508774c::t_32efd7f6b1f849 197-198
+reference/test/base/batch_multi_vector_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 17
+  s_ef328b0508774c::t_79692ba974fdc7 31
+hip/test/utils/assertions_test.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+core/utils/matrix_utils.hpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+test/solver/bicg_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 27
+examples/ir-ilu-preconditioned-solver/ir-ilu-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 21
+core/test/base/multivector.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-7,9-20,22-26,28-38,40-45,47-53,55-60,62-67,69-77,80-96,98-115,117-126,130-146,149-159,162-172,174-189,191-204,206-216,218-234,236-276,278-421,423,425-448,450-457,459-471,473-527,529-544,546-550
+  s_ef328b0508774c::t_32efd7f6b1f849 8,39,68,78-79,127-128,147-148,160-161
+  s_ef328b0508774c::t_79692ba974fdc7 21,27,46,54,61,97,116,129,173,190,205,217,235,277,422,424,449,458,472,528,545
+dpcpp/matrix/coo_kernels.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+core/base/dispatch_helper.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 275-278,284,308,380,382
+  s_ef328b0508774c::t_9a512ede41e30c 12
+  s_ef328b0508774c::t_32efd7f6b1f849 391-392,418-419,423-424
+hip/test/base/kernel_launch.hip.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 67,70,143,229-230
+  s_ef328b0508774c::t_79692ba974fdc7 65-66,68,88-91
+  s_ef328b0508774c::t_9a512ede41e30c 14
+examples/adaptiveprecision-blockjacobi/adaptiveprecision-blockjacobi.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 20-21
+reference/test/solver/lower_trs_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+  s_ef328b0508774c::t_79692ba974fdc7 35,115,179
+benchmark/sparse_blas/operations.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 248,281
+  s_ef328b0508774c::t_32efd7f6b1f849 657-658
+examples/multigrid-preconditioned-solver/multigrid-preconditioned-solver.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 19
+test/mpi/distributed/spgemm.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 84
+  s_ef328b0508774c::t_32efd7f6b1f849 14,384-385,387-388
+core/test/solver/multigrid.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+  s_ef328b0508774c::t_79692ba974fdc7 51
+test/matrix/csr_kernels2.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 38
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+extensions/test/cuda/solver/cudss.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 27
+test/matrix/ell_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 27-28
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+core/matrix/permutation_kernels.hpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+reference/test/factorization/par_ilut_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+test/preconditioner/sor_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 13
+  s_ef328b0508774c::t_79692ba974fdc7 25
+test/mpi/distributed/vector.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 74,444,753
+cuda/test/utils/assertions_test.cu
+  s_ef328b0508774c::t_9a512ede41e30c 9
+include/ginkgo/core/base/mtx_io.hpp
+  s_ef328b0508774c::t_0e7a81fee3491f 224
+  s_ef328b0508774c::t_79692ba974fdc7 258
+  s_ef328b0508774c::t_611e544ddefa6b 225-226
+test/mpi/distributed/matrix.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 420,979
+test/mpi/distributed/row_gatherer.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 84,110,140,166,193,230,267,294,322,350
+core/distributed/helpers.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 36,38,43,61
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+core/test/base/batch_multi_vector.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+  s_ef328b0508774c::t_79692ba974fdc7 22,30,65
+core/preconditioner/ic.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 229
+core/test/base/abstract_multivector.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 270
+  s_ef328b0508774c::t_9a512ede41e30c 11
+core/log/profiler_hook.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+reference/test/solver/bicgstab_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 29,429,498
+INTERFACE_CHANGE.2.md
+  s_ef328b0508774c::t_79692ba974fdc7 22,24,39,41,48,131,133
+  s_ef328b0508774c::t_17c4bd70f04adc 128
+examples/ginkgo-overhead/ginkgo-overhead.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24
+hip/test/solver/lower_trs_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14
+  s_ef328b0508774c::t_79692ba974fdc7 29
+core/matrix/fbcsr.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 15
+core/solver/ir.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+  s_ef328b0508774c::t_79692ba974fdc7 87
+reference/test/matrix/sellp_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 34,73,137
+  s_ef328b0508774c::t_32efd7f6b1f849 12
+reference/test/solver/ir_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 29,104,258
+core/solver/chebyshev.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+core/test/solver/fcg.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 8
+examples/multigrid-preconditioned-solver-customized/multigrid-preconditioned-solver-customized.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 19
+reference/test/solver/lower_trs.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 10
+common/unified/base/multivector_kernels.instantiate.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 1-94
+include/ginkgo/core/solver/ir.hpp
+  s_ef328b0508774c::t_79692ba974fdc7 254,283,289
+  s_ef328b0508774c::t_32efd7f6b1f849 13
+test/matrix/sparsity_csr_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 15
+reference/test/solver/chebyshev_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 11
+  s_ef328b0508774c::t_79692ba974fdc7 25,129,206
+test/solver/multigrid_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 31,215
+  s_ef328b0508774c::t_9a512ede41e30c 13
+test/solver/upper_trs_kernels.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 24
+  s_ef328b0508774c::t_9a512ede41e30c 12
+core/test/base/combination.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 37
+benchmark/utils/hip_linops.hip.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 119-120,194-195,292-293
+omp/matrix/diagonal_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+common/cuda_hip/matrix/diagonal_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 7
+core/test/config/config.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 9
+core/test/solver/cb_gmres.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+core/log/stream.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 266,268,284,286,307,311,332,336,448,450,457
+  s_ef328b0508774c::t_32efd7f6b1f849 11,26,305,308-310,330-331,334-335,376,380,384,411,415,419,453,466
+test/solver/idr_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 22
+  s_ef328b0508774c::t_79692ba974fdc7 40
+cuda/CMakeLists.txt
+  s_ef328b0508774c::t_3909f0dc2dfcb0 38
+core/test/log/papi.cpp
+  s_ef328b0508774c::t_79692ba974fdc7 25
+  s_ef328b0508774c::t_9a512ede41e30c 11
+dpcpp/matrix/ell_kernels.dp.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 14,22
+test/factorization/par_ilu_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 17
+  s_ef328b0508774c::t_79692ba974fdc7 35
+common/cuda_hip/preconditioner/jacobi_advanced_apply_kernels.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 7
+common/cuda_hip/matrix/csr_kernels.template.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 50
+test/mpi/multigrid/pmis.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 676-679
+  s_ef328b0508774c::t_79692ba974fdc7 118
+reference/test/base/composition.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 10
+  s_ef328b0508774c::t_79692ba974fdc7 54,108,147
+reference/test/solver/cgs_kernels.cpp
+  s_ef328b0508774c::t_32efd7f6b1f849 11
+  s_ef328b0508774c::t_79692ba974fdc7 30,324,387
+dpcpp/matrix/diagonal_kernels.dp.cpp
+  s_ef328b0508774c::t_9a512ede41e30c 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eb45aaae2569e0895031bd5175ebe27669ba7344",
+  "prompts": {},
+  "sessions": {
+    "s_ef328b0508774c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0d9cd0b1-5a24-4e0f-b242-db819fe4b832",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
