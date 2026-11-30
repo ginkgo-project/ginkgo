@@ -5,16 +5,21 @@
 #include "ginkgo/core/solver/pipe_cg.hpp"
 
 #include <string>
+#include <utility>
 
+#include <ginkgo/core/base/dense_cache.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/distributed/vector.hpp>
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/base/vector_collection.hpp"
 #include "core/config/solver_config.hpp"
+#include "core/distributed/helpers.hpp"
+#include "core/solver/gmres_kernels.hpp"
 #include "core/solver/pipe_cg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 
@@ -29,9 +34,32 @@ GKO_REGISTER_OPERATION(initialize_1, pipe_cg::initialize_1);
 GKO_REGISTER_OPERATION(initialize_2, pipe_cg::initialize_2);
 GKO_REGISTER_OPERATION(step_1, pipe_cg::step_1);
 GKO_REGISTER_OPERATION(step_2, pipe_cg::step_2);
+GKO_REGISTER_OPERATION(multi_dot, gmres::multi_dot);
 
 
 }  // anonymous namespace
+
+
+// Sums the locally computed rho and delta over all processes, if the vectors
+// are distributed.
+template <typename ValueType>
+void finish_reduce(const AbstractMultiVector* vec,
+                   matrix::MultiVector<ValueType>* rhodelta)
+{
+#if GINKGO_BUILD_MPI
+    auto dist_vec =
+        dynamic_cast<const experimental::distributed::Vector<ValueType>*>(vec);
+    if (!dist_vec) {
+        return;
+    }
+
+    gko::detail::DenseCache<ValueType> host_reduction_buffer;
+    experimental::distributed::detail::all_reduce_sum(
+        dist_vec->get_communicator(), rhodelta, host_reduction_buffer);
+#endif
+}
+
+
 }  // namespace pipe_cg
 
 
@@ -113,15 +141,34 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             GKO_SOLVER_VECTOR(f, converted_b);
             GKO_SOLVER_VECTOR(g, converted_b);
 
-            // rho and delta are stored next to each other
-            auto rhodelta = this->template create_workspace_scalar<ValueType>(
-                GKO_SOLVER_TRAITS::rhodelta, 2 * num_rhs);
-            auto rho_unique = rhodelta->create_subview(local_span{0, 1},
-                                                       local_span{0, num_rhs});
-            auto* rho = rho_unique.get();
-            auto delta_unique = rhodelta->create_subview(
-                local_span{0, 1}, local_span{num_rhs, 2 * num_rhs});
-            auto* delta = delta_unique.get();
+            // rho and delta are stored next to each other, so that both can
+            // be computed by a single multi_dot. multi_dot expects its output
+            // to have one more row than the number of input vectors, so the
+            // storage contains an additional unused row.
+            auto rhodelta_storage =
+                this->template create_workspace_scalar<ValueType>(
+                    GKO_SOLVER_TRAITS::rhodelta, 3 * num_rhs);
+            auto rhodelta_multi_dot = matrix::MultiVector<ValueType>::create(
+                exec, dim<2>{3, num_rhs},
+                make_array_view(exec, 3 * num_rhs,
+                                rhodelta_storage->get_values()),
+                num_rhs);
+            auto rhodelta = rhodelta_multi_dot->create_subview(
+                local_span{0, 2}, local_span{0, num_rhs});
+            auto rho = rhodelta->create_subview(local_span{0, 1},
+                                                local_span{0, num_rhs});
+            auto delta = rhodelta->create_subview(local_span{1, 2},
+                                                  local_span{0, num_rhs});
+
+            // rho = dot(r, z1)
+            // delta = dot(w, z2) = dot(w, z1)
+            auto compute_rho_delta = [&] {
+                exec->run(pipe_cg::make_multi_dot(
+                    rw->get_const_device_view(),
+                    z1->template get_const_local_device_view<ValueType>(),
+                    rhodelta_multi_dot->get_device_view()));
+                pipe_cg::finish_reduce(r, rhodelta.get());
+            };
 
             GKO_SOLVER_SCALAR(beta, converted_b);
             GKO_SOLVER_SCALAR(prev_rho, converted_b);
@@ -132,8 +179,6 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             auto& stop_status =
                 this->template create_workspace_array<stopping_status>(
                     GKO_SOLVER_TRAITS::stop, num_rhs);
-            auto& reduction_tmp = this->template create_workspace_array<char>(
-                GKO_SOLVER_TRAITS::tmp);
 
             // r = b
             // prev_rho = 1.0
@@ -154,10 +199,8 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             this->get_preconditioner()->apply(w, m);
             // n = A * m
             this->get_system_matrix()->apply(m, n);
-            // rho = dot(r, z1)
-            // delta = dot(w, z2)
-            r->compute_conj_dot(z1, rho, reduction_tmp);
-            w->compute_conj_dot(z2, delta, reduction_tmp);
+            // merged dot products
+            compute_rho_delta();
 
             // check for an early termination
             auto stop_criterion = this->get_stop_criterion_factory()->generate(
@@ -175,7 +218,7 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                     .check(RelativeStoppingId, true, &stop_status)
                     .all_converged;
             this->template log<log::Logger::iteration_complete>(
-                this, converted_b, converted_x, iter, r, nullptr, rho,
+                this, converted_b, converted_x, iter, r, nullptr, rho.get(),
                 &stop_status, all_stopped);
             if (all_stopped) {
                 return;
@@ -228,10 +271,8 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                 this->get_system_matrix()->apply(m, n);
                 // prev_rho = rho
                 prev_rho->copy_from(rho);
-                // rho = dot(r, z1)
-                // delta = dot(w, z2)
-                r->compute_conj_dot(z1, rho, reduction_tmp);
-                w->compute_conj_dot(z2, delta, reduction_tmp);
+                // merged dot products
+                compute_rho_delta();
                 // check
                 ++iter;
                 bool all_stopped =
@@ -243,7 +284,7 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .check(RelativeStoppingId, true, &stop_status)
                         .all_converged;
                 this->template log<log::Logger::iteration_complete>(
-                    this, converted_b, converted_x, iter, r, nullptr, rho,
+                    this, converted_b, converted_x, iter, r, nullptr, rho.get(),
                     &stop_status, all_stopped);
                 if (all_stopped) {
                     break;
