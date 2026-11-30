@@ -197,8 +197,8 @@ void Minres<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .residual(nullptr)
                         .implicit_sq_residual_norm(tau)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, tau,
                     &stop_status, all_stopped);
@@ -340,7 +340,7 @@ int workspace_traits<Minres<ValueType>>::num_vectors(const Solver&)
 template <typename ValueType>
 int workspace_traits<Minres<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 2;
 }
 
 

@@ -54,12 +54,12 @@ protected:
     using absolute_type = remove_complex<ValueType>;
     using Vector = matrix::MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
-    bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* indicators,
-                    const Criterion::Updater& updater) override;
+    stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
+                                   array<stopping_status>* stop_status,
+                                   const Criterion::Updater& updater) override;
 
     explicit ResidualNormBase(std::shared_ptr<const gko::Executor> exec)
-        : Criterion(exec), device_storage_{exec, 2}
+        : Criterion(exec), device_storage_{exec, 1}
     {}
 
     explicit ResidualNormBase(std::shared_ptr<const gko::Executor> exec,
@@ -70,7 +70,7 @@ protected:
     std::unique_ptr<NormVector> starting_tau_{};
     std::unique_ptr<NormVector> u_dense_tau_{};
     /* Contains device side: all_converged and one_changed booleans */
-    array<bool> device_storage_;
+    array<stopping_indicators> device_storage_;
 
 private:
     mode baseline_{mode::rhs_norm};
@@ -237,9 +237,9 @@ public:
 protected:
     // check_impl needs to be overwritten again since we focus on the implicit
     // residual here
-    bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* indicators,
-                    const Criterion::Updater& updater) override;
+    stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
+                                   array<stopping_status>* stop_status,
+                                   const Criterion::Updater& updater) override;
 
     explicit ImplicitResidualNorm(std::shared_ptr<const gko::Executor> exec)
         : ResidualNormBase<ValueType>(exec)

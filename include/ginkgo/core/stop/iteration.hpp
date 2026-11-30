@@ -42,9 +42,9 @@ public:
     GKO_ENABLE_BUILD_METHOD(Factory);
 
 protected:
-    bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* indicators,
-                    const Updater& updater) override;
+    stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
+                                   array<stopping_status>* stop_status,
+                                   const Updater& updater) override;
 
     explicit Iteration(std::shared_ptr<const gko::Executor> exec)
         : Criterion(std::move(exec))

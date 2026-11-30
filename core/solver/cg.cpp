@@ -157,8 +157,8 @@ void Cg<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .residual(r)
                         .implicit_sq_residual_norm(rho)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -210,7 +210,7 @@ void Cg<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<Cg<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 2;
 }
 
 

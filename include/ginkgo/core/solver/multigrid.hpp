@@ -634,8 +634,6 @@ struct workspace_traits<Multigrid> {
 
     // stopping status array
     constexpr static int stop = 0;
-    // stopping indicator array
-    constexpr static int indicators = 1;
 };
 
 

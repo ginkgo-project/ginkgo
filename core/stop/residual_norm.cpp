@@ -45,7 +45,7 @@ ResidualNormBase<ValueType>::ResidualNormBase(
     remove_complex<ValueType> reduction_factor, mode baseline)
     : Criterion(exec),
       reduction_factor_{reduction_factor},
-      device_storage_{exec, 2},
+      device_storage_{exec, 1},
       baseline_{baseline},
       system_matrix_{args.system_matrix},
       b_{args.b},
@@ -100,9 +100,9 @@ ResidualNormBase<ValueType>::ResidualNormBase(
 
 
 template <typename ValueType>
-bool ResidualNormBase<ValueType>::check_impl(
+stopping_indicators ResidualNormBase<ValueType>::check_impl(
     uint8 stopping_id, bool set_finalized, array<stopping_status>* stop_status,
-    bool* indicators, const Criterion::Updater& updater)
+    const Criterion::Updater& updater)
 {
     const NormVector* dense_tau;
     if (updater.residual_norm_ != nullptr) {
@@ -110,7 +110,7 @@ bool ResidualNormBase<ValueType>::check_impl(
     } else if (updater.ignore_residual_check_) {
         // If solver already provide the residual norm, we will still store it.
         // Otherwise, we skip the residual check.
-        return false;
+        return {};
     } else if (updater.residual_ != nullptr) {
         updater.residual_->compute_norm2(u_dense_tau_, reduction_tmp_);
         dense_tau = u_dense_tau_.get();
@@ -127,22 +127,19 @@ bool ResidualNormBase<ValueType>::check_impl(
     } else {
         GKO_NOT_SUPPORTED(nullptr);
     }
-    bool all_converged = true;
-
+    stopping_indicators indicators{};
     this->get_executor()->run(residual_norm::make_residual_norm(
         dense_tau->get_const_device_view(),
         starting_tau_->get_const_device_view(), reduction_factor_, stopping_id,
-        set_finalized, *stop_status, device_storage_, &all_converged,
-        indicators));
-
-    return all_converged;
+        set_finalized, *stop_status, device_storage_, &indicators));
+    return indicators;
 }
 
 
 template <typename ValueType>
-bool ImplicitResidualNorm<ValueType>::check_impl(
+stopping_indicators ImplicitResidualNorm<ValueType>::check_impl(
     uint8 stopping_id, bool set_finalized, array<stopping_status>* stop_status,
-    bool* indicators, const Criterion::Updater& updater)
+    const Criterion::Updater& updater)
 {
     const Vector* dense_tau;
     if (updater.implicit_sq_residual_norm_ != nullptr) {
@@ -150,16 +147,14 @@ bool ImplicitResidualNorm<ValueType>::check_impl(
     } else {
         GKO_NOT_SUPPORTED(nullptr);
     }
-    bool all_converged = true;
-
+    stopping_indicators indicators{};
     this->get_executor()->run(
         implicit_residual_norm::make_implicit_residual_norm(
             dense_tau->get_const_device_view(),
             this->starting_tau_->get_const_device_view(),
             this->reduction_factor_, stopping_id, set_finalized, *stop_status,
-            this->device_storage_, &all_converged, indicators));
-
-    return all_converged;
+            this->device_storage_, &indicators));
+    return indicators;
 }
 
 

@@ -52,11 +52,14 @@ public:
     {}
 
 protected:
-    bool check_impl(gko::uint8 stopping_id, bool set_finalized,
-                    gko::array<gko::stopping_status>* stop_status,
-                    bool* indicators, const Updater& updater) override
+    gko::stopping_indicators check_impl(
+        gko::uint8 stopping_id, bool set_finalized,
+        gko::array<gko::stopping_status>* stop_status,
+        const Updater& updater) override
     {
-        return true;
+        gko::stopping_indicators indicators{};
+        indicators.all_converged = true;
+        return indicators;
     }
 };
 
@@ -93,10 +96,8 @@ TEST_F(Criterion, DefaultUpdateStatus)
 TEST_F(Criterion, CanLogCheck)
 {
     auto before_logger = *logger;
-    gko::array<bool> stop_indicators(exec->get_master(), 2);
-
     criterion->check(gko::uint8(0), false, &stopping_status,
-                     stop_indicators.get_data(), criterion->update());
+                     criterion->update());
 
     ASSERT_EQ(logger->criterion_check_started,
               before_logger.criterion_check_started + 1);

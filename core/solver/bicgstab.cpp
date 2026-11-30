@@ -177,8 +177,8 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .residual(r)
                         .implicit_sq_residual_norm(rho)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -212,15 +212,15 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                     rho->get_const_device_view(), alpha->get_device_view(),
                     beta->get_const_device_view(), stop_status));
 
-                all_stopped =
+                auto indicators =
                     stop_criterion->update()
                         .num_iterations(iter)
                         .residual(s)
                         .implicit_sq_residual_norm(rho)
                         // .solution(converted_x) // outdated at this point
-                        .check(RelativeStoppingId, false, &stop_status,
-                               stop_indicators.get_data());
-                if (stop_indicators.get_const_data()[0]) {
+                        .check(RelativeStoppingId, false, &stop_status);
+                all_stopped = indicators.all_converged;
+                if (indicators.one_changed) {
                     exec->run(bicgstab::make_finalize(
                         converted_x
                             ->template get_local_device_view<ValueType>(),
@@ -279,7 +279,7 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<Bicgstab<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 2;
 }
 
 

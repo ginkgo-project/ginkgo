@@ -50,7 +50,7 @@ public:
      *     .implicit_sq_residual_norm(implicit_sq_residual_norm)
      *     .residual(residual)
      *     .solution(solution)
-     *     .check(converged);
+     *     .check(stopping_id, set_finalized, &stop_status);
      * ```
      *
      * If there is a need for a new form of data to pass to the Criterion,
@@ -72,14 +72,14 @@ public:
 
         /**
          * Calls the parent Criterion object's check method
-         * @copydoc Criterion::check(uint8, bool, array<stopping_status>, bool)
+         * @copydoc Criterion::check(uint8, bool, array<stopping_status>*,
+         *                           const Updater&)
          */
-        bool check(uint8 stopping_id, bool set_finalized,
-                   array<stopping_status>* stop_status, bool* indicators) const
+        stopping_indicators check(uint8 stopping_id, bool set_finalized,
+                                  array<stopping_status>* stop_status) const
         {
-            auto converged = parent_->check(stopping_id, set_finalized,
-                                            stop_status, indicators, *this);
-            return converged;
+            return parent_->check(stopping_id, set_finalized, stop_status,
+                                  *this);
         }
 
         /**
@@ -134,35 +134,33 @@ public:
      * @param set_finalized  Controls if the current version should count as
      *                      finalized or not
      * @param stop_status  status of the stopping criterion
-     * @param indicators  it should be a bool pointer to the host array
-     *                    containing at least two elements. The first entry will
-     *                    indicate if the status of a vector has changed.
      * @param updater  the Updater object containing all the information
      *
-     * @returns whether convergence was completely reached
+     * @returns whether convergence was completely reached and whether the
+     *          criterion was met by at least one vector
      */
-    bool check(uint8 stopping_id, bool set_finalized,
-               array<stopping_status>* stop_status, bool* indecators,
-               const Updater& updater)
+    stopping_indicators check(uint8 stopping_id, bool set_finalized,
+                              array<stopping_status>* stop_status,
+                              const Updater& updater)
     {
         this->template log<log::Logger::criterion_check_started>(
             this, updater.num_iterations_, updater.residual_,
             updater.residual_norm_, updater.solution_, stopping_id,
             set_finalized);
-        auto all_converged = this->check_impl(stopping_id, set_finalized,
-                                              stop_status, indecators, updater);
+        auto indicators =
+            this->check_impl(stopping_id, set_finalized, stop_status, updater);
         this->template log<log::Logger::criterion_check_completed>(
             this, updater.num_iterations_, updater.residual_,
             updater.residual_norm_, updater.implicit_sq_residual_norm_,
             updater.solution_, stopping_id, set_finalized, stop_status,
-            *indecators, all_converged);
-        return all_converged;
+            indicators.one_changed, indicators.all_converged);
+        return indicators;
     }
 
 protected:
     /**
      * Implementers of Criterion should override this function instead
-     * of check(uint8, bool, array<stopping_status>*, bool*, const Updater&).
+     * of check(uint8, bool, array<stopping_status>*, const Updater&).
      *
      * This checks whether convergence was reached for a certain criterion.
      * The actual implantation of the criterion goes here.
@@ -171,16 +169,15 @@ protected:
      * @param set_finalized  Controls if the current version should count as
      *                      finalized or not
      * @param stop_status  status of the stopping criterion
-     * @param indicators  it should be a bool pointer to the host array
-     *                    containing at least two elements. The first entry will
-     *                    indicate if the status of a vector has changed.
      * @param updater  the Updater object containing all the information
      *
-     * @returns whether convergence was completely reached
+     * @returns whether convergence was completely reached and whether the
+     *          criterion was met by at least one vector
      */
-    virtual bool check_impl(uint8 stopping_id, bool set_finalized,
-                            array<stopping_status>* stop_status,
-                            bool* indicators, const Updater& updater) = 0;
+    virtual stopping_indicators check_impl(uint8 stopping_id,
+                                           bool set_finalized,
+                                           array<stopping_status>* stop_status,
+                                           const Updater& updater) = 0;
 
     /**
      * This is a helper function which properly sets all elements of the

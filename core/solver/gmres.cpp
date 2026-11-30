@@ -533,8 +533,8 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                         .residual(residual)
                         .residual_norm(residual_norm)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, false, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, false, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, total_iter, residual,
                     residual_norm, nullptr, &stop_status, all_stopped);
@@ -780,7 +780,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
 template <typename ValueType>
 int workspace_traits<Gmres<ValueType>>::num_arrays(const Solver&)
 {
-    return 4;
+    return 3;
 }
 
 

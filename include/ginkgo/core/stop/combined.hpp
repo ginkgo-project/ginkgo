@@ -67,9 +67,9 @@ public:
     const parameters_type& get_parameters() const { return parameters_; }
 
 protected:
-    bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* indicators,
-                    const Updater&) override;
+    stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
+                                   array<stopping_status>* stop_status,
+                                   const Updater&) override;
 
     explicit Combined(std::shared_ptr<const gko::Executor> exec);
 

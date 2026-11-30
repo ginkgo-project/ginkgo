@@ -215,3 +215,22 @@ For example, `std::make_shared<Csr<>>(exec, std::make_shared<Csr<>::classical>()
 `csr->get_strategy` will now return the enum value instead of a shared_ptr.
 We use `automatic` in enum not `automatical` like old shared_ptr usage.
 **Note:** It is not possible to have a custom load_balance strategy with the new interface. (Please let us know if you need it)
+
+## Stopping criterion check returns `stopping_indicators` [#1897](https://github.com/ginkgo-project/ginkgo/pull/1897)
+`Criterion::check`, `Criterion::Updater::check`, and `Criterion::check_impl` no longer take the `bool* one_changed` output parameter.
+They return `stopping_indicators` instead of `bool`, where `all_converged` is the previous return value and `one_changed` the previous output parameter.
+If you used something similar to:
+```c++
+bool one_changed{};
+bool all_converged = criterion->update()
+                         .num_iterations(iter)
+                         .check(stopping_id, true, &stop_status, &one_changed);
+```
+you will now have to use:
+```c++
+auto indicators = criterion->update()
+                      .num_iterations(iter)
+                      .check(stopping_id, true, &stop_status);
+// indicators.all_converged, indicators.one_changed
+```
+Custom criteria override `stopping_indicators check_impl(uint8, bool, array<stopping_status>*, const Updater&)` and return both values instead of writing to `one_changed`.

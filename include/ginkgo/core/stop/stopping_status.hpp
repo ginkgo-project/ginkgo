@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -151,6 +151,19 @@ GKO_ATTRIBUTES GKO_INLINE bool operator!=(const stopping_status& x,
 {
     return x.data_ != y.data_;
 }
+
+
+/**
+ * The result of a stopping criterion check over all vectors.
+ *
+ * @ingroup stop
+ */
+struct stopping_indicators {
+    /** whether all vectors have stopped */
+    bool all_converged;
+    /** whether the criterion was met by at least one vector */
+    bool one_changed;
+};
 
 
 }  // namespace gko

@@ -321,8 +321,6 @@ struct workspace_traits<Ir<ValueType>> {
 
     // stopping status array
     constexpr static int stop = 0;
-    // stopping indicator array
-    constexpr static int indicators = 1;
 };
 
 

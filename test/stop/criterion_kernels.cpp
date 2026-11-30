@@ -30,8 +30,6 @@ protected:
 
 TEST_F(Criterion, SetsOneStopStatus)
 {
-    gko::array<bool> stop_indicators(ref, 2);
-    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     auto criterion = factory->generate(nullptr, nullptr, nullptr);
     gko::array<gko::stopping_status> stop_status(ref, 1);
@@ -40,8 +38,7 @@ TEST_F(Criterion, SetsOneStopStatus)
     stop_status.set_executor(exec);
     criterion->update()
         .num_iterations(test_iterations)
-        .check(RelativeStoppingId, true, &stop_status,
-               stop_indicators.get_data());
+        .check(RelativeStoppingId, true, &stop_status);
     stop_status.set_executor(ref);
 
     ASSERT_EQ(stop_status.get_data()[0].has_stopped(), true);
@@ -50,8 +47,6 @@ TEST_F(Criterion, SetsOneStopStatus)
 
 TEST_F(Criterion, SetsMultipleStopStatuses)
 {
-    gko::array<bool> stop_indicators(ref, 2);
-    stop_indicators.get_data()[0] = false;
     constexpr gko::uint8 RelativeStoppingId{1};
     auto criterion = factory->generate(nullptr, nullptr, nullptr);
     gko::array<gko::stopping_status> stop_status(ref, 3);
@@ -62,8 +57,7 @@ TEST_F(Criterion, SetsMultipleStopStatuses)
     stop_status.set_executor(exec);
     criterion->update()
         .num_iterations(test_iterations)
-        .check(RelativeStoppingId, true, &stop_status,
-               stop_indicators.get_data());
+        .check(RelativeStoppingId, true, &stop_status);
     stop_status.set_executor(ref);
 
     ASSERT_EQ(stop_status.get_data()[0].has_stopped(), true);

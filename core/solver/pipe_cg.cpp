@@ -157,10 +157,6 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            auto& stop_indicators = this->template create_workspace_array<bool>(
-                GKO_SOLVER_TRAITS::indicators, 2);
-            stop_indicators.set_executor(this->get_executor()->get_master());
-            stop_indicators.get_data()[0] = false;
 
             // needs to match the size of the combined rhodelta
             auto& stop_status =
@@ -206,8 +202,8 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                     .residual(r)
                     .implicit_sq_residual_norm(rho)
                     .solution(converted_x)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data());
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged;
             this->template log<log::Logger::iteration_complete>(
                 this, converted_b, converted_x, iter, r, nullptr, rho,
                 &stop_status, all_stopped);
@@ -274,8 +270,8 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .residual(r)
                         .implicit_sq_residual_norm(rho)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -324,7 +320,7 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<PipeCg<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 2;
 }
 
 

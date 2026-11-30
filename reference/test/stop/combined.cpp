@@ -63,8 +63,6 @@ protected:
  * the huge time picked. */
 TEST_F(Combined, WaitsTillIteration)
 {
-    gko::array<bool> stop_indicators(exec_->get_master(), 2);
-    stop_indicators.get_data()[0] = false;
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
@@ -73,16 +71,16 @@ TEST_F(Combined, WaitsTillIteration)
 
     ASSERT_FALSE(criterion->update()
                      .num_iterations(test_iterations - 1)
-                     .check(RelativeStoppingId, true, &stop_status,
-                            stop_indicators.get_data()));
+                     .check(RelativeStoppingId, true, &stop_status)
+                     .all_converged);
     ASSERT_TRUE(criterion->update()
                     .num_iterations(test_iterations)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data()));
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
     ASSERT_TRUE(criterion->update()
                     .num_iterations(test_iterations + 1)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data()));
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
     ASSERT_EQ(static_cast<int>(stop_status.get_data()[0].get_id()), 1);
 }
 
@@ -103,8 +101,6 @@ TEST_F(Combined, WaitsTillTime)
                     .on(exec_))
             .on(exec_);
     unsigned int iters = 0;
-    gko::array<bool> stop_indicators(exec_->get_master(), 2);
-    stop_indicators.get_data()[0] = false;
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
@@ -113,9 +109,10 @@ TEST_F(Combined, WaitsTillTime)
 
     for (int i = 0; i < testiters; i++) {
         sleep_millisecond(timelimit_ms / testiters);
-        if (criterion->update().num_iterations(i).check(
-                RelativeStoppingId, true, &stop_status,
-                stop_indicators.get_data()))
+        if (criterion->update()
+                .num_iterations(i)
+                .check(RelativeStoppingId, true, &stop_status)
+                .all_converged)
             break;
     }
     auto time = std::chrono::steady_clock::now() - start;

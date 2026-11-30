@@ -24,8 +24,7 @@ bool update_residual(SolverType* solver, int iter,
                      AbstractMultiVector* residual,
                      const AbstractMultiVector*& residual_ptr,
                      std::unique_ptr<gko::stop::Criterion>& stop_criterion,
-                     array<stopping_status>& stop_status,
-                     array<bool>* stop_indicators, LogFunc log)
+                     array<stopping_status>& stop_status, LogFunc log)
 {
     using ws = workspace_traits<std::remove_cv_t<SolverType>>;
     constexpr uint8 relative_stopping_id{1};
@@ -40,8 +39,8 @@ bool update_residual(SolverType* solver, int iter,
                                .num_iterations(iter)
                                .residual(residual_ptr)
                                .solution(dense_x)
-                               .check(relative_stopping_id, true, &stop_status,
-                                      stop_indicators->get_data());
+                               .check(relative_stopping_id, true, &stop_status)
+                               .all_converged;
         log(solver, dense_b, dense_x, iter, residual_ptr, stop_status,
             all_stopped);
         return all_stopped;
@@ -52,8 +51,8 @@ bool update_residual(SolverType* solver, int iter,
                                .solution(dense_x)
                                // we have the residual check later
                                .ignore_residual_check(true)
-                               .check(relative_stopping_id, false, &stop_status,
-                                      stop_indicators->get_data());
+                               .check(relative_stopping_id, false, &stop_status)
+                               .all_converged;
         if (all_stopped) {
             log(solver, dense_b, dense_x, iter, nullptr, stop_status,
                 all_stopped);
@@ -68,8 +67,8 @@ bool update_residual(SolverType* solver, int iter,
                           .num_iterations(iter)
                           .residual(residual_ptr)
                           .solution(dense_x)
-                          .check(relative_stopping_id, true, &stop_status,
-                                 stop_indicators->get_data());
+                          .check(relative_stopping_id, true, &stop_status)
+                          .all_converged;
         log(solver, dense_b, dense_x, iter, residual_ptr, stop_status,
             all_stopped);
         return all_stopped;

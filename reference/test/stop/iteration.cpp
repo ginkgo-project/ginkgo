@@ -36,8 +36,6 @@ TEST_F(Iteration, SimplifiedInterface)
 
 TEST_F(Iteration, WaitsTillIteration)
 {
-    gko::array<bool> stop_indicators(exec_->get_master(), 2);
-    stop_indicators.get_data()[0] = false;
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
@@ -45,16 +43,16 @@ TEST_F(Iteration, WaitsTillIteration)
 
     ASSERT_FALSE(criterion->update()
                      .num_iterations(test_iterations - 1)
-                     .check(RelativeStoppingId, true, &stop_status,
-                            stop_indicators.get_data()));
+                     .check(RelativeStoppingId, true, &stop_status)
+                     .all_converged);
     ASSERT_TRUE(criterion->update()
                     .num_iterations(test_iterations)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data()));
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
     ASSERT_TRUE(criterion->update()
                     .num_iterations(test_iterations + 1)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data()));
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
 }
 
 

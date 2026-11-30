@@ -239,8 +239,8 @@ void Idr<ValueType>::iterate(const VectorType* dense_b,
                                .residual(residual)
                                .residual_norm(residual_norm)
                                .solution(dense_x)
-                               .check(RelativeStoppingId, true, &stop_status,
-                                      stop_indicators.get_data());
+                               .check(RelativeStoppingId, true, &stop_status)
+                               .all_converged;
         this->template log<log::Logger::iteration_complete>(
             this, dense_b, dense_x, total_iter, residual, nullptr, nullptr,
             &stop_status, all_stopped);
@@ -369,7 +369,7 @@ void Idr<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<Idr<ValueType>>::num_arrays(const Solver&)
 {
-    return 3;
+    return 2;
 }
 
 

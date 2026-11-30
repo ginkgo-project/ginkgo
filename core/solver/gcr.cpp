@@ -202,8 +202,8 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                         .residual(residual)
                         .residual_norm(residual_norm)
                         .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status,
-                               stop_indicators.get_data());
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
 
                 // Log current iteration
                 this->template log<log::Logger::iteration_complete>(
@@ -322,7 +322,7 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* alpha,
 template <typename ValueType>
 int workspace_traits<Gcr<ValueType>>::num_arrays(const Solver&)
 {
-    return 4;
+    return 3;
 }
 
 

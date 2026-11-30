@@ -1129,9 +1129,6 @@ void Multigrid::apply_with_initial_guess_prepared_impl(
         auto& stop_status =
             this->template create_workspace_array<stopping_status>(
                 ws::stop, b_->get_size()[1]);
-        auto& stop_indicators =
-            this->template create_workspace_array<bool>(ws::indicators, 2);
-        stop_indicators.set_executor(this->get_executor()->get_master());
         exec->run(multigrid::make_initialize(stop_status));
         auto stop_criterion = this->get_stop_criterion_factory()->generate(
             this->get_system_matrix(),
@@ -1150,8 +1147,8 @@ void Multigrid::apply_with_initial_guess_prepared_impl(
                     // stop_criterion when users require the corresponding
                     // residual check.
                     .solution(x_)
-                    .check(RelativeStoppingId, true, &stop_status,
-                           stop_indicators.get_data());
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged;
             this->template log<log::Logger::iteration_complete>(
                 this, b_, x_, iter, nullptr, nullptr, nullptr, &stop_status,
                 all_stopped);
@@ -1286,7 +1283,7 @@ Multigrid::Multigrid(const Multigrid::Factory* factory,
 Multigrid::Multigrid(std::shared_ptr<const Executor> exec) : LinOp(exec) {}
 
 
-int workspace_traits<Multigrid>::num_arrays(const Solver&) { return 2; }
+int workspace_traits<Multigrid>::num_arrays(const Solver&) { return 1; }
 
 
 int workspace_traits<Multigrid>::num_vectors(const Solver&) { return 0; }
