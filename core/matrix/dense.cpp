@@ -714,6 +714,21 @@ void Dense<ValueType>::conj_transpose(ptr_param<Dense> output) const
 
 
 template <typename ValueType>
+void Dense<ValueType>::multiply(ptr_param<const Dense> other,
+                                ptr_param<Dense> result) const
+{
+    GKO_ASSERT_CONFORMANT(this, other);
+    GKO_ASSERT_EQUAL_ROWS(this, result);
+    GKO_ASSERT_EQUAL_COLS(other, result);
+    auto exec = this->get_executor();
+    exec->run(dense::make_simple_apply(
+        this->get_const_device_view(),
+        make_temporary_clone(exec, other)->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
+}
+
+
+template <typename ValueType>
 void Dense<ValueType>::add_scaled(ptr_param<const AbstractMultiVector> alpha,
                                   ptr_param<const Diagonal<value_type>> diag)
 {

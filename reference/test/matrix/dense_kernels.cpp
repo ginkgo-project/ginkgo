@@ -426,6 +426,65 @@ TYPED_TEST(Dense, NonSquareMatrixIsTransposableIntoDenseFailsForWrongDimensions)
 }
 
 
+TYPED_TEST(Dense, MultipliesWithDense)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    auto res = Mtx::create(this->exec, gko::dim<2>{2, 3}, 4);
+    T in_stride{-1};
+    res->get_values()[3] = in_stride;
+
+    this->mtx2->multiply(this->mtx1, res);
+
+    GKO_ASSERT_MTX_NEAR(res, l<T>({{-0.5, -0.5, -0.5}, {1.0, 1.0, 1.0}}), 0.0);
+    ASSERT_EQ(res->get_values()[3], in_stride);
+}
+
+
+TYPED_TEST(Dense, MultipliesNonSquareWithDense)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    auto res = Mtx::create(this->exec, gko::dim<2>{2, 2});
+
+    this->mtx3->multiply(this->mtx7, res);
+
+    GKO_ASSERT_MTX_NEAR(res, l<T>({{-11.0, 11.0}, {-10.0, 10.0}}), 0.0);
+}
+
+
+TYPED_TEST(Dense, MultipliesSubmatrixWithDense)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    auto res = Mtx::create(this->exec, gko::dim<2>{2, 1}, 3);
+
+    this->mtx4->create_subview({0, 2}, {1, 3})
+        ->multiply(this->mtx7->create_subview({0, 2}, {1, 2}), res);
+
+    GKO_ASSERT_MTX_NEAR(res, l<T>({{0.0}, {7.0}}), 0.0);
+    ASSERT_EQ(res->get_stride(), 3);
+}
+
+
+TYPED_TEST(Dense, MultiplyFailsOnWrongNumberOfRows)
+{
+    using Mtx = typename TestFixture::Mtx;
+    auto res = Mtx::create(this->exec, gko::dim<2>{3, 2});
+
+    ASSERT_THROW(this->mtx1->multiply(this->mtx7, res), gko::DimensionMismatch);
+}
+
+
+TYPED_TEST(Dense, MultiplyFailsOnWrongNumberOfCols)
+{
+    using Mtx = typename TestFixture::Mtx;
+    auto res = Mtx::create(this->exec, gko::dim<2>{2, 3});
+
+    ASSERT_THROW(this->mtx1->multiply(this->mtx7, res), gko::DimensionMismatch);
+}
+
+
 TYPED_TEST(Dense, ExtractsDiagonalFromSquareMatrix)
 {
     using T = typename TestFixture::value_type;

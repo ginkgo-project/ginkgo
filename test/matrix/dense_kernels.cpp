@@ -171,6 +171,37 @@ TEST_F(Dense, AdvancedApplyMixedIsEquivalentToRef)
 }
 
 
+TEST_F(Dense, MultiplyIsEquivalentToRef)
+{
+    set_up_apply_data();
+    auto b = gen_mtx<Mtx>(25, 35);
+    auto db = gko::clone(exec, b);
+    auto res = gen_mtx<Mtx>(65, 35);
+    auto dres = gko::clone(exec, res);
+
+    x->multiply(b, res);
+    dx->multiply(db, dres);
+
+    GKO_ASSERT_MTX_NEAR(dres, res, r<value_type>::value);
+}
+
+
+TEST_F(Dense, MultiplyIntoDenseCrossExecutor)
+{
+    set_up_apply_data();
+    auto b = gen_mtx<Mtx>(25, 35);
+    auto res = Mtx::create(ref, gko::dim<2>{65, 35});
+    // create the other matrices on another executor to
+    // force temporary clones
+    auto dres = Mtx::create(ref, gko::dim<2>{65, 35}, 40);
+
+    x->multiply(b, res);
+    dx->multiply(b, dres);
+
+    GKO_ASSERT_MTX_NEAR(dres, res, r<value_type>::value);
+}
+
+
 TEST_F(Dense, IsTransposable)
 {
     set_up_apply_data();
