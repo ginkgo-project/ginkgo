@@ -3,7 +3,7 @@ add_library(ginkgo_omp $<TARGET_OBJECTS:ginkgo_omp_device> "")
 list(
     APPEND
     GKO_UNIFIED_COMMON_SOURCES
-    ${PROJECT_SOURCE_DIR}/common/unified/matrix/multivector_kernels.instantiate.cpp
+    ${PROJECT_SOURCE_DIR}/common/unified/base/multivector_kernels.instantiate.cpp
 )
 target_sources(
     ginkgo_omp
@@ -14,6 +14,7 @@ target_sources(
         base/event_kernels.cpp
         base/executor.cpp
         base/index_set_kernels.cpp
+        base/multivector_kernels.cpp
         base/scoped_device_id.cpp
         base/version.cpp
         components/prefix_sum_kernels.cpp
@@ -43,7 +44,6 @@ target_sources(
         matrix/ell_kernels.cpp
         matrix/fbcsr_kernels.cpp
         matrix/fft_kernels.cpp
-        matrix/multivector_kernels.cpp
         matrix/sellp_kernels.cpp
         matrix/sparsity_csr_kernels.cpp
         multigrid/pgm_kernels.cpp

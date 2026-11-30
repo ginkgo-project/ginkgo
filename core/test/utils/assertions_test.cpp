@@ -8,10 +8,10 @@
 
 #include <gtest/gtest.h>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/segmented_array.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace {
@@ -19,7 +19,7 @@ namespace {
 
 class MatricesNear : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<>;
+    using Mtx = gko::MultiVector<>;
     using Sparse = gko::matrix::Csr<>;
 
     template <typename Type, std::size_t size>

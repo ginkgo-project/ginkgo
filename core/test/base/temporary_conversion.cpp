@@ -9,8 +9,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -84,8 +84,8 @@ protected:
 class TemporaryConversion : public ::testing::Test {
 protected:
     using value_type = double;
-    using Vec = gko::matrix::MultiVector<float>;
-    using MixedVec = gko::matrix::MultiVector<double>;
+    using Vec = gko::MultiVector<float>;
+    using MixedVec = gko::MultiVector<double>;
 
     void SetUp() override
     {
@@ -146,7 +146,7 @@ TEST_F(TemporaryConversion, ConstCreateFromBaseType)
 
 TEST_F(TemporaryConversion, ConstCreateFromConvertibleType)
 {
-    using NewVec = gko::matrix::MultiVector<double>;
+    using NewVec = gko::MultiVector<double>;
     auto tmp = gko::temporary_conversion<const NewVec>::create(vec.get());
 
     EXPECT_EQ(typeid(tmp.get()), typeid(const NewVec*));
@@ -201,7 +201,7 @@ TEST_F(TemporaryConversion, ConstCreateFromBaseTypeUniquePtr)
 
 TEST_F(TemporaryConversion, ConstCreateFromConvertibleTypeUniquePtr)
 {
-    using NewVec = gko::matrix::MultiVector<double>;
+    using NewVec = gko::MultiVector<double>;
     auto orig_values = vec->get_values();
     auto ref = gko::clone(vec);
     log->count = 0;
@@ -251,7 +251,7 @@ TEST_F(TemporaryConversion, CreateFromBaseType)
 
 TEST_F(TemporaryConversion, CreateFromConvertibleType)
 {
-    using NewVec = gko::matrix::MultiVector<double>;
+    using NewVec = gko::MultiVector<double>;
     auto tmp = gko::temporary_conversion<NewVec>::create(vec.get());
 
     EXPECT_EQ(typeid(tmp.get()), typeid(NewVec*));
@@ -313,7 +313,7 @@ TEST_F(TemporaryConversion, CreateFromBaseTypeUniquePtr)
 
 TEST_F(TemporaryConversion, CreateFromConvertibleTypeUniquePtr)
 {
-    using NewVec = gko::matrix::MultiVector<double>;
+    using NewVec = gko::MultiVector<double>;
     auto orig_values = vec->get_values();
     auto ref = gko::clone(vec);
     log->count = 0;

@@ -14,13 +14,13 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "ginkgo/core/matrix/sellp.hpp"
@@ -34,8 +34,8 @@ class Dense : public ::testing::Test {
 protected:
     using value_type = T;
     using Mtx = gko::matrix::Dense<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
-    using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using Vec = gko::MultiVector<value_type>;
+    using MixedVec = gko::MultiVector<gko::next_precision<value_type>>;
     using ComplexMtx = gko::to_complex<Mtx>;
     using RealMtx = gko::remove_complex<Mtx>;
 
@@ -1540,8 +1540,8 @@ template <typename T>
 class MultiVectorComplex : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using RealMtx = gko::matrix::MultiVector<gko::remove_complex<value_type>>;
+    using Mtx = gko::MultiVector<value_type>;
+    using RealMtx = gko::MultiVector<gko::remove_complex<value_type>>;
 };
 
 

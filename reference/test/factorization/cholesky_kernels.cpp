@@ -50,7 +50,7 @@ protected:
     std::unique_ptr<matrix_type> combined_factor(
         gko::ptr_param<const matrix_type> l_factor)
     {
-        auto one = gko::initialize<gko::matrix::MultiVector<value_type>>(
+        auto one = gko::initialize<gko::MultiVector<value_type>>(
             {gko::one<value_type>()}, ref);
         auto id = gko::matrix::Identity<value_type>::create(
             ref, l_factor->get_size()[0]);

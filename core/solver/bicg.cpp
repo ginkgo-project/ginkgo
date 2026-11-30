@@ -103,8 +103,8 @@ void Bicg<ValueType>::apply_impl(const AbstractMultiVector* b,
 
     precision_dispatch<ValueType>(
         [this](auto converted_b, auto converted_x) {
-            auto dense_b = as<matrix::MultiVector<ValueType>>(converted_b);
-            auto dense_x = as<matrix::MultiVector<ValueType>>(converted_x);
+            auto dense_b = as<MultiVector<ValueType>>(converted_b);
+            auto dense_x = as<MultiVector<ValueType>>(converted_x);
 
             using std::swap;
 

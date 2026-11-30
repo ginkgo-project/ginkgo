@@ -23,7 +23,7 @@ protected:
     using value_type = T;
     using real_type = gko::remove_complex<value_type>;
     using Mtx = gko::matrix::Fbcsr<value_type, index_type>;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
 
     Fbcsr() : distb(), engine(42)
     {

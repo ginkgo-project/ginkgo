@@ -12,7 +12,7 @@
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "common/cuda_hip/components/warp_blas.hpp"
 #include "core/base/extended_float.hpp"
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
 #include "core/synthesizer/implementation_selection.hpp"

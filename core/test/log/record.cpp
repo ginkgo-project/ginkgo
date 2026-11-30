@@ -177,11 +177,11 @@ TEST(Record, CatchesOperationCompleted)
 
 TEST(Record, CatchesPolymorphicObjectCreateStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_create_started_mask);
-    auto po = gko::matrix::MultiVector<>::create(exec);
+    auto po = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_create_started>(exec.get(),
                                                                     po.get());
@@ -196,12 +196,12 @@ TEST(Record, CatchesPolymorphicObjectCreateStarted)
 
 TEST(Record, CatchesPolymorphicObjectCreateCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_create_completed_mask);
-    auto po = gko::matrix::MultiVector<>::create(exec);
-    auto output = gko::matrix::MultiVector<>::create(exec);
+    auto po = gko::MultiVector<>::create(exec);
+    auto output = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_create_completed>(
         exec.get(), po.get(), output.get());
@@ -215,12 +215,12 @@ TEST(Record, CatchesPolymorphicObjectCreateCompleted)
 
 TEST(Record, CatchesPolymorphicObjectCopyStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_copy_started_mask);
-    auto from = gko::matrix::MultiVector<>::create(exec);
-    auto to = gko::matrix::MultiVector<>::create(exec);
+    auto from = gko::MultiVector<>::create(exec);
+    auto to = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_copy_started>(
         exec.get(), from.get(), to.get());
@@ -234,12 +234,12 @@ TEST(Record, CatchesPolymorphicObjectCopyStarted)
 
 TEST(Record, CatchesPolymorphicObjectCopyCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_copy_completed_mask);
-    auto from = gko::matrix::MultiVector<>::create(exec);
-    auto to = gko::matrix::MultiVector<>::create(exec);
+    auto from = gko::MultiVector<>::create(exec);
+    auto to = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_copy_completed>(
         exec.get(), from.get(), to.get());
@@ -254,12 +254,12 @@ TEST(Record, CatchesPolymorphicObjectCopyCompleted)
 
 TEST(Record, CatchesPolymorphicObjectMoveStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_move_started_mask);
-    auto from = gko::matrix::MultiVector<>::create(exec);
-    auto to = gko::matrix::MultiVector<>::create(exec);
+    auto from = gko::MultiVector<>::create(exec);
+    auto to = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_move_started>(
         exec.get(), from.get(), to.get());
@@ -273,12 +273,12 @@ TEST(Record, CatchesPolymorphicObjectMoveStarted)
 
 TEST(Record, CatchesPolymorphicObjectMoveCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_move_completed_mask);
-    auto from = gko::matrix::MultiVector<>::create(exec);
-    auto to = gko::matrix::MultiVector<>::create(exec);
+    auto from = gko::MultiVector<>::create(exec);
+    auto to = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_move_completed>(
         exec.get(), from.get(), to.get());
@@ -293,11 +293,11 @@ TEST(Record, CatchesPolymorphicObjectMoveCompleted)
 
 TEST(Record, CatchesPolymorphicObjectDeleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
         gko::log::Logger::polymorphic_object_deleted_mask);
-    auto po = gko::matrix::MultiVector<>::create(exec);
+    auto po = gko::MultiVector<>::create(exec);
 
     logger->on<gko::log::Logger::polymorphic_object_deleted>(exec.get(),
                                                              po.get());
@@ -312,7 +312,7 @@ TEST(Record, CatchesPolymorphicObjectDeleted)
 
 TEST(Record, CatchesLinOpApplyStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger =
@@ -335,7 +335,7 @@ TEST(Record, CatchesLinOpApplyStarted)
 
 TEST(Record, CatchesLinOpApplyCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger =
@@ -358,7 +358,7 @@ TEST(Record, CatchesLinOpApplyCompleted)
 
 TEST(Record, CatchesLinOpAdvancedApplyStarted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(
@@ -383,7 +383,7 @@ TEST(Record, CatchesLinOpAdvancedApplyStarted)
 
 TEST(Record, CatchesLinOpAdvancedApplyCompleted)
 {
-    using MultiVector = gko::matrix::MultiVector<>;
+    using MultiVector = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     auto exec = gko::ReferenceExecutor::create();
     auto logger = gko::log::Record::create(

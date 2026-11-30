@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <ginkgo/core/base/abstract_multivector.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 namespace gko {
 
@@ -190,7 +190,7 @@ void AbstractMultiVector::fill(any_scalar value) { this->fill_impl(value); }
         bool is_dense = std::visit(                                          \
             [alpha](auto p) {                                                \
                 using value_type = std::decay_t<decltype(p)>;                \
-                return dynamic_cast<const matrix::MultiVector<value_type>*>( \
+                return dynamic_cast<const MultiVector<value_type>*>(         \
                            alpha.get()) != nullptr;                          \
             },                                                               \
             precision_to_variant(alpha->get_precision()));                   \

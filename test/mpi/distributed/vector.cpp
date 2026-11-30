@@ -69,7 +69,7 @@ public:
     using md_type = gko::matrix_data<value_type, global_index_type>;
     using d_md_type = gko::device_matrix_data<value_type, global_index_type>;
     using dist_vec_type = gko::distributed::Vector<value_type>;
-    using dense_type = gko::matrix::MultiVector<value_type>;
+    using dense_type = gko::MultiVector<value_type>;
 
     VectorCreation()
         : part(gko::share(part_type::build_from_contiguous(
@@ -438,7 +438,7 @@ public:
     using part_type =
         gko::distributed::Partition<local_index_type, global_index_type>;
     using dist_vec_type = gko::distributed::Vector<value_type>;
-    using dense_type = gko::matrix::MultiVector<value_type>;
+    using dense_type = gko::MultiVector<value_type>;
     using real_dense_type = typename dense_type::real_type;
 
     VectorReductions() : size{53, 11}, engine(42)
@@ -745,7 +745,7 @@ public:
     using dist_vec_type = gko::distributed::Vector<value_type>;
     using complex_dist_vec_type = typename dist_vec_type::complex_type;
     using real_dist_vec_type = typename dist_vec_type ::real_type;
-    using dense_type = gko::matrix::MultiVector<value_type>;
+    using dense_type = gko::MultiVector<value_type>;
     using complex_dense_type = typename dense_type::complex_type;
     using real_dense_type = typename dense_type ::real_type;
 

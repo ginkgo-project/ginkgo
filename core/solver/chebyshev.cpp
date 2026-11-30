@@ -6,7 +6,7 @@
 
 #include <string>
 
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/solver/solver_base.hpp>
 
 #include "core/base/dispatch_helper.hpp"

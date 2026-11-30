@@ -7,8 +7,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/combination.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -19,7 +19,7 @@ namespace {
 template <typename T>
 class Combination : public ::testing::Test {
 protected:
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
     using Mtx = gko::matrix::Dense<T>;
 
     Combination()
@@ -66,7 +66,7 @@ TYPED_TEST(Combination, AppliesToMixedVector)
               [ 5 4 ]
     */
     using value_type = gko::next_precision<TypeParam>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto cmb = gko::Combination<TypeParam>::create(
         this->coefficients[0], this->operators[0], this->coefficients[1],
         this->operators[1]);
@@ -108,7 +108,7 @@ TYPED_TEST(Combination, AppliesLinearCombinationToMixedVector)
               [ 5 4 ]
     */
     using value_type = gko::next_precision<TypeParam>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto cmb = gko::Combination<TypeParam>::create(
         this->coefficients[0], this->operators[0], this->coefficients[1],
         this->operators[1]);

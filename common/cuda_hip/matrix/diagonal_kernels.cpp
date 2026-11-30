@@ -4,8 +4,8 @@
 
 #include "core/matrix/diagonal_kernels.hpp"
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "common/cuda_hip/base/config.hpp"
 #include "common/cuda_hip/base/runtime.hpp"

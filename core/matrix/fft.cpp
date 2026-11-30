@@ -5,8 +5,8 @@
 #include "ginkgo/core/matrix/fft.hpp"
 
 #include <ginkgo/core/base/exception_helpers.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/utils.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/matrix/fft_kernels.hpp"
 

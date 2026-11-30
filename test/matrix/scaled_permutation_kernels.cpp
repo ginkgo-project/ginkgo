@@ -17,7 +17,7 @@
 class ScaledPermutation : public CommonTestFixture {
 protected:
     using ScaledPerm = gko::matrix::ScaledPermutation<value_type, index_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
 
     ScaledPermutation() : rand_engine(42)
     {

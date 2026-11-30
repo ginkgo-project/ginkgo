@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <iterator>
 
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 #include "core/components/fill_array_kernels.hpp"
 #include "dispatch_helper.hpp"
@@ -30,7 +30,7 @@ std::unique_ptr<AbstractMultiVector> apply_inner_operators(
     const std::vector<std::shared_ptr<const LinOp>>& operators,
     array<ValueType>& storage, const AbstractMultiVector* rhs)
 {
-    using MultiVector = matrix::MultiVector<ValueType>;
+    using MultiVector = MultiVector<ValueType>;
     // determine amount of necessary storage:
     // maximum sum of two subsequent intermediate vectors
     // (and the out dimension of the last op if we only have one operator)

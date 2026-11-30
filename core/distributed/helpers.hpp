@@ -11,10 +11,10 @@
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/dense_cache.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/distributed/collective_communicator.hpp>
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/distributed/vector.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/dispatch_helper.hpp"
 
@@ -32,14 +32,14 @@ namespace detail {
 
 
 template <typename ValueType>
-matrix::MultiVector<ValueType>* get_local_mutable(Vector<ValueType>* mtx)
+MultiVector<ValueType>* get_local_mutable(Vector<ValueType>* mtx)
 {
-    return const_cast<matrix::MultiVector<ValueType>*>(mtx->get_local_vector());
+    return const_cast<MultiVector<ValueType>*>(mtx->get_local_vector());
 }
 
 
 template <typename ValueType>
-const matrix::MultiVector<ValueType>* get_local(const Vector<ValueType>* mtx)
+const MultiVector<ValueType>* get_local(const Vector<ValueType>* mtx)
 {
     return mtx->get_local_vector();
 }
@@ -57,7 +57,7 @@ const matrix::MultiVector<ValueType>* get_local(const Vector<ValueType>* mtx)
  */
 template <typename ValueType>
 void all_reduce_sum(const mpi::communicator& comm,
-                    matrix::MultiVector<ValueType>* values,
+                    MultiVector<ValueType>* values,
                     const ::gko::detail::DenseCache<ValueType>& host_buffer)
 {
     GKO_ASSERT(values->get_stride() == values->get_size()[1] ||

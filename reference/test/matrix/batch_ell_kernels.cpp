@@ -14,10 +14,10 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/batch_ell.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -30,7 +30,7 @@ protected:
     using BMtx = gko::batch::matrix::Ell<value_type>;
     using BMVec = gko::batch::MultiVector<value_type>;
     using EllMtx = gko::matrix::Ell<value_type>;
-    using MultiVectorMtx = gko::matrix::MultiVector<value_type>;
+    using MultiVectorMtx = gko::MultiVector<value_type>;
     Ell() : exec(gko::ReferenceExecutor::create())
     {
         mtx_0 = gko::batch::initialize<BMtx>(

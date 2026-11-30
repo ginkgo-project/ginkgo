@@ -100,7 +100,7 @@ TEST_F(Stream, WaitEventDoesNotBlockTheHost)
 {
     // the fixture's value_type, so a single-precision build does not pull
     // in a double instantiation it may not have
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
     // large enough that the device, not the host enqueueing the calls, is
     // the bottleneck
     const gko::size_type n = 1 << 25;

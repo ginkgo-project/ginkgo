@@ -11,7 +11,7 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/config/config_helper.hpp"
@@ -90,7 +90,7 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
     precision_dispatch<ValueType>(
         [this](auto converted_b, auto converted_x) {
             using AbsoluteValueType = remove_complex<ValueType>;
-            using NormVector = matrix::MultiVector<AbsoluteValueType>;
+            using NormVector = MultiVector<AbsoluteValueType>;
             using ws = workspace_traits<Gcr>;
 
             constexpr uint8 RelativeStoppingId{1};

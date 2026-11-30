@@ -262,7 +262,7 @@ int main(int argc, char* argv[])
     if (print_residuals) {
         std::cout << "Residual norm sqrt(r^T r):\n";
         // "unbatch" converts a batch object into a vector of objects of the
-        // corresponding single type, eg. batch::matrix::MultiVector -->
+        // corresponding single type, eg. batch::MultiVector -->
         // std::vector<MultiVector>.
         auto unb_res = detail::unbatch(host_res_norm.get());
         auto unb_bnorm = detail::unbatch(host_b_norm.get());

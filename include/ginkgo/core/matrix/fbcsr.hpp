@@ -80,8 +80,8 @@ inline IndexType get_num_blocks(const int block_size, const IndexType size)
  *
  * ```cpp
  * matrix::Fbcsr *A, *B, *C;      // matrices
- * matrix::MultiVector *b, *x;        // vectors tall-and-skinny matrices
- * matrix::MultiVector *alpha, *beta; // scalars of dimension 1x1
+ * MultiVector *b, *x;            // vectors tall-and-skinny matrices
+ * MultiVector *alpha, *beta;     // scalars of dimension 1x1
  *
  * // Applying to MultiVector matrices computes an SpMV/SpMM product
  * A->apply(b, x)              // x = A*b

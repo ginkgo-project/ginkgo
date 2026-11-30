@@ -17,7 +17,7 @@ int main(int argc, char* argv[])
     using ValueType = double;
     using MixedType = float;
     using IndexType = int;
-    using vec = gko::matrix::MultiVector<ValueType>;
+    using vec = gko::MultiVector<ValueType>;
     using mtx = gko::matrix::Csr<ValueType, IndexType>;
     using cg = gko::solver::Cg<ValueType>;
     using ir = gko::solver::Ir<ValueType>;

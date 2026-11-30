@@ -4,8 +4,8 @@
 
 #include "ginkgo/core/base/combination.hpp"
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "dispatch_helper.hpp"
 
@@ -15,18 +15,16 @@ namespace {
 
 
 template <typename ValueType>
-inline void initialize_scalars(
-    std::shared_ptr<const Executor> exec,
-    std::unique_ptr<matrix::MultiVector<ValueType>>& zero,
-    std::unique_ptr<matrix::MultiVector<ValueType>>& one)
+inline void initialize_scalars(std::shared_ptr<const Executor> exec,
+                               std::unique_ptr<MultiVector<ValueType>>& zero,
+                               std::unique_ptr<MultiVector<ValueType>>& one)
 {
     if (zero == nullptr) {
-        zero = initialize<matrix::MultiVector<ValueType>>(
-            {gko::zero<ValueType>()}, exec);
+        zero =
+            initialize<MultiVector<ValueType>>({gko::zero<ValueType>()}, exec);
     }
     if (one == nullptr) {
-        one = initialize<matrix::MultiVector<ValueType>>(
-            {gko::one<ValueType>()}, exec);
+        one = initialize<MultiVector<ValueType>>({gko::one<ValueType>()}, exec);
     }
 }
 

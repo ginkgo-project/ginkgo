@@ -28,7 +28,7 @@ namespace solver {
  * \f$ V \f$ is an orthonormal basis of the nullspace.
  *
  * - The constant vector is handled implicitly by subtracting the mean, so a
- *   constant-only nullspace works with any vector layout (`matrix::MultiVector`
+ *   constant-only nullspace works with any vector layout (`MultiVector`
  * or `distributed::Vector` with any partition).
  * - An explicit basis is copied and orthonormalized once at creation time
  *   (twice-iterated Gram-Schmidt, also against the constant if it is part of
@@ -76,7 +76,7 @@ public:
      *
      * @param exec  the executor the projector (and its basis) lives on
      * @param basis  the nullspace basis vectors. Each entry is an `n x k_i`
-     *               matrix::MultiVector<ValueType> or
+     *               MultiVector<ValueType> or
      *               distributed::Vector<ValueType> (all entries
      *               of the same kind and, if distributed, the same
      *               partition); their columns together span the nullspace.
@@ -128,7 +128,7 @@ public:
      * Applies the projector in place: \f$ v \leftarrow (I - V V^H) v \f$, for
      * each column of `v` independently.
      *
-     * @param v  a matrix::MultiVector or distributed::Vector with
+     * @param v  a MultiVector or distributed::Vector with
      * as many rows as this operator (any number of rows for a constant-only
      * nullspace created without a size). Other precisions are converted like in
      * apply(). If the Nullspace has an explicit basis, `v` must be of the same

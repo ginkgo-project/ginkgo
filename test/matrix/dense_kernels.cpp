@@ -13,13 +13,13 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
@@ -35,8 +35,8 @@ protected:
     using Mtx = gko::matrix::Dense<value_type>;
     using ComplexMtx = gko::matrix::Dense<std::complex<value_type>>;
     using Diagonal = gko::matrix::Diagonal<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
-    using MixedVec = gko::matrix::MultiVector<mixed_type>;
+    using Vec = gko::MultiVector<value_type>;
+    using MixedVec = gko::MultiVector<mixed_type>;
 
     Dense() : rand_engine(15) {}
 

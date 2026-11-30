@@ -26,14 +26,13 @@ namespace kernels {
 namespace overhead {
 
 
-#define GKO_DECLARE_OVERHEAD_OPERATION_KERNEL(_type, _num)            \
-    static volatile std::uintptr_t val_operation_##_num = 0;          \
-    template <typename _type>                                         \
-    void operation##_num(std::shared_ptr<const DefaultExecutor> exec, \
-                         const matrix::MultiVector<_type>* b,         \
-                         matrix::MultiVector<_type>* x)               \
-    {                                                                 \
-        val_operation_##_num = reinterpret_cast<std::uintptr_t>(x);   \
+#define GKO_DECLARE_OVERHEAD_OPERATION_KERNEL(_type, _num)                   \
+    static volatile std::uintptr_t val_operation_##_num = 0;                 \
+    template <typename _type>                                                \
+    void operation##_num(std::shared_ptr<const DefaultExecutor> exec,        \
+                         const MultiVector<_type>* b, MultiVector<_type>* x) \
+    {                                                                        \
+        val_operation_##_num = reinterpret_cast<std::uintptr_t>(x);          \
     }
 
 
@@ -88,7 +87,7 @@ protected:
     void apply_impl(const AbstractMultiVector* b,
                     AbstractMultiVector* x) const override
     {
-        using Vector = matrix::MultiVector<ValueType>;
+        using Vector = MultiVector<ValueType>;
 
         auto exec = this->get_executor();
         auto dense_b = as<const Vector>(b);
@@ -108,7 +107,7 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override
     {
-        auto dense_x = as<matrix::MultiVector<ValueType>>(x);
+        auto dense_x = as<MultiVector<ValueType>>(x);
 
         auto x_clone = dense_x->clone();
         this->apply(b, x_clone);

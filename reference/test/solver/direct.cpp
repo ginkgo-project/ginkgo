@@ -9,8 +9,8 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/factorization/lu.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/direct.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -30,7 +30,7 @@ protected:
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using matrix_type = gko::matrix::Csr<value_type, index_type>;
-    using vector_type = gko::matrix::MultiVector<value_type>;
+    using vector_type = gko::MultiVector<value_type>;
     using solver_type =
         gko::experimental::solver::Direct<value_type, index_type>;
     Direct() : rng{93671}, exec(gko::ReferenceExecutor::create()) {}

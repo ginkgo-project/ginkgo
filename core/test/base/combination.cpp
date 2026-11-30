@@ -34,7 +34,7 @@ struct DummyOperator : public gko::LinOp {
 template <typename T>
 class Combination : public ::testing::Test {
 protected:
-    using MultiVector = gko::matrix::MultiVector<T>;
+    using MultiVector = gko::MultiVector<T>;
 
     Combination()
         : exec{gko::ReferenceExecutor::create()},

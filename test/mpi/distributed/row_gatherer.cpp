@@ -77,7 +77,7 @@ TYPED_TEST_SUITE(RowGatherer, gko::test::IndexTypes, TypenameNameGenerator);
 
 TYPED_TEST(RowGatherer, CanApplyAsync)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -103,7 +103,7 @@ TYPED_TEST(RowGatherer, CanApplyAsync)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWhenCreatedFromScatterer)
 {
-    using LocalVector = gko::matrix::MultiVector<double>;
+    using LocalVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     using RowScatterer =
         gko::distributed::RowScatterer<typename TestFixture::index_type>;
@@ -133,7 +133,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWhenCreatedFromScatterer)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncConsequetively)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -159,7 +159,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncConsequetively)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWithWorkspace)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -186,7 +186,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithWorkspace)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithWorkspace)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -223,7 +223,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithWorkspace)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWithMultipleColumns)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -260,7 +260,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithMultipleColumns)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEvent)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -287,7 +287,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEvent)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEventConsequetively)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -315,7 +315,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEventConsequetively)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncWithEventAndWorkspace)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -343,7 +343,7 @@ TYPED_TEST(RowGatherer, CanApplyAsyncWithEventAndWorkspace)
 
 TYPED_TEST(RowGatherer, CanApplyAsyncMultipleTimesWithEventAndWorkspace)
 {
-    using MultiVector = gko::matrix::MultiVector<double>;
+    using MultiVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);

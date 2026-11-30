@@ -14,9 +14,9 @@
 
 #include <ginkgo/core/base/dense_cache.hpp>
 #include <ginkgo/core/base/mpi.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/temporary_conversion.hpp>
 #include <ginkgo/core/distributed/base.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {
@@ -40,7 +40,7 @@ class Partition;
  * vectors in a dense storage format.
  *
  * The (multi-)vector is distributed by row, which is described by a
- * Partition. The local vectors are stored using the matrix::MultiVector format.
+ * Partition. The local vectors are stored using the MultiVector format.
  * The vector should be filled using the read_distributed method, e.g.
  * ```
  * auto part = Partition<...>::build_from_mapping(...);
@@ -90,7 +90,7 @@ public:
     using device_view = typename EnableMultiVector<Vector>::device_view;
     using const_device_view =
         typename EnableMultiVector<Vector>::const_device_view;
-    using local_vector_type = gko::matrix::MultiVector<value_type>;
+    using local_vector_type = gko::MultiVector<value_type>;
 
     void convert_to(Vector* result) const override;
 
@@ -470,12 +470,10 @@ protected:
     void sub_scaled_impl(scaling_param<value_type> alpha,
                          const Vector* b) override;
 
-    void compute_dot_impl(const Vector* b,
-                          matrix::MultiVector<value_type>* result,
+    void compute_dot_impl(const Vector* b, MultiVector<value_type>* result,
                           array<char>& tmp) const override;
 
-    void compute_conj_dot_impl(const Vector* b,
-                               matrix::MultiVector<value_type>* result,
+    void compute_conj_dot_impl(const Vector* b, MultiVector<value_type>* result,
                                array<char>& tmp) const override;
 
     void compute_norm2_impl(norm_type* result, array<char>& tmp) const override;

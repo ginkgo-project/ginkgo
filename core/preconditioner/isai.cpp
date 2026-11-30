@@ -125,7 +125,7 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     std::shared_ptr<const LinOp> input, bool skip_sorting, int power,
     IndexType excess_limit, remove_complex<ValueType> excess_solver_reduction)
 {
-    using MultiVector = matrix::MultiVector<ValueType>;
+    using MultiVector = MultiVector<ValueType>;
     using LowerTrs = solver::LowerTrs<ValueType, IndexType>;
     using UpperTrs = solver::UpperTrs<ValueType, IndexType>;
     using Gmres = solver::Gmres<ValueType>;

@@ -7,8 +7,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/composition.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -51,7 +51,7 @@ protected:
 template <typename T>
 class Composition : public ::testing::Test {
 protected:
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
     using Mtx = gko::matrix::Dense<T>;
     using value_type = T;
 
@@ -105,7 +105,7 @@ TYPED_TEST(Composition, AppliesSingleToMixedVector)
         cmp = [ -9 -2 ]
               [ 27 26 ]
     */
-    using Vec = gko::matrix::MultiVector<gko::next_precision<TypeParam>>;
+    using Vec = gko::MultiVector<gko::next_precision<TypeParam>>;
     using value_type = typename Vec::value_type;
     auto cmp = gko::Composition<TypeParam>::create(this->product);
     auto x = gko::initialize<Vec>({1.0, 2.0}, this->exec);
@@ -144,7 +144,7 @@ TYPED_TEST(Composition, AppliesSingleLinearCombinationToMixedVector)
               [ 27 26 ]
     */
     using value_type = gko::next_precision<TypeParam>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto cmp = gko::Composition<TypeParam>::create(this->product);
     auto alpha = gko::initialize<Vec>({3.0}, this->exec);
     auto beta = gko::initialize<Vec>({-1.0}, this->exec);

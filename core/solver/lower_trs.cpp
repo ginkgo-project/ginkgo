@@ -8,11 +8,11 @@
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/polymorphic_object.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 
 #include "core/base/dispatch_helper.hpp"
@@ -101,7 +101,7 @@ void LowerTrs<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
     }
     precision_dispatch<ValueType>(
         [this](auto converted_b, auto converted_x) {
-            using Vector = matrix::MultiVector<ValueType>;
+            using Vector = MultiVector<ValueType>;
             using ws = workspace_traits<LowerTrs>;
             const auto exec = this->get_executor();
             this->setup_workspace();

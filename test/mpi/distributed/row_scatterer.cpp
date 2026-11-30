@@ -179,7 +179,7 @@ TYPED_TEST(RowScatterer, MovedScattererScattersLikeOriginal)
 
 TYPED_TEST(RowScatterer, ScatterIsGatherTranspose)
 {
-    using LocalVector = gko::matrix::MultiVector<double>;
+    using LocalVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);
@@ -245,7 +245,7 @@ TYPED_TEST(RowScatterer, ScatterIsGatherTranspose)
 
 TYPED_TEST(RowScatterer, CanScatterConsecutively)
 {
-    using LocalVector = gko::matrix::MultiVector<double>;
+    using LocalVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto num_local_rows = static_cast<gko::int64>(3);
@@ -371,7 +371,7 @@ TYPED_TEST(RowScatterer, ThrowsOnApplyWhileScatterIsPending)
 
 TYPED_TEST(RowScatterer, CanScatterFromVectorOnDifferentExecutor)
 {
-    using LocalVector = gko::matrix::MultiVector<double>;
+    using LocalVector = gko::MultiVector<double>;
     using Vector = gko::distributed::Vector<double>;
     int rank = this->comm.rank();
     auto offset = static_cast<double>(rank * 3);

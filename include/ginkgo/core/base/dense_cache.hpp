@@ -21,14 +21,8 @@ namespace gko {
 class AbstractMultiVector;
 
 
-namespace matrix {
-
-
 template <typename ValueType>
 class MultiVector;
-
-
-}
 
 
 namespace detail {
@@ -51,7 +45,7 @@ struct DenseCache {
     DenseCache(DenseCache&&) noexcept {}
     DenseCache& operator=(const DenseCache&) { return *this; }
     DenseCache& operator=(DenseCache&&) noexcept { return *this; }
-    mutable std::unique_ptr<matrix::MultiVector<ValueType>> vec{};
+    mutable std::unique_ptr<MultiVector<ValueType>> vec{};
 
 
     /**
@@ -66,7 +60,7 @@ struct DenseCache {
      * @param template_vec  Defines the configuration (executor, size, stride)
      *                      of the buffered vector.
      */
-    void init_from(const matrix::MultiVector<ValueType>* template_vec) const;
+    void init_from(const MultiVector<ValueType>* template_vec) const;
 
     /**
      * Initializes the buffered vector, if
@@ -83,19 +77,19 @@ struct DenseCache {
      * Reference access to the underlying vector.
      * @return  Reference to the stored vector.
      */
-    matrix::MultiVector<ValueType>& operator*() const { return *vec; }
+    MultiVector<ValueType>& operator*() const { return *vec; }
 
     /**
      * Pointer access to the underlying vector.
      * @return  Pointer to the stored vector.
      */
-    matrix::MultiVector<ValueType>* operator->() const { return vec.get(); }
+    MultiVector<ValueType>* operator->() const { return vec.get(); }
 
     /**
      * Pointer access to the underlying vector.
      * @return  Pointer to the stored vector.
      */
-    matrix::MultiVector<ValueType>* get() const { return vec.get(); }
+    MultiVector<ValueType>* get() const { return vec.get(); }
 };
 
 
@@ -129,7 +123,7 @@ struct GenericDenseCache {
      * @return  Pointer to the vector view.
      */
     template <typename ValueType>
-    std::shared_ptr<matrix::MultiVector<ValueType>> get(
+    std::shared_ptr<MultiVector<ValueType>> get(
         std::shared_ptr<const Executor> exec, dim<2> size) const;
 
 private:
@@ -167,7 +161,7 @@ struct ScalarCache {
      * @return  Pointer to the vector view.
      */
     template <typename ValueType>
-    std::shared_ptr<const matrix::MultiVector<ValueType>> get() const;
+    std::shared_ptr<const MultiVector<ValueType>> get() const;
 
 private:
     std::shared_ptr<const Executor> exec;

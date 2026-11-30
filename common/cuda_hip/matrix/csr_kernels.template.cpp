@@ -47,13 +47,13 @@
 #include "core/base/array_access.hpp"
 #include "core/base/index_range.hpp"
 #include "core/base/mixed_precision_types.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_accessor_helper.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/matrix/csr_lookup.hpp"
-#include "core/matrix/multivector_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
 
 

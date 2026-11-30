@@ -8,8 +8,8 @@
 #include <papi.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/papi.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
@@ -22,7 +22,7 @@ namespace {
 template <typename T>
 class Papi : public ::testing::Test {
 protected:
-    using MultiVector = gko::matrix::MultiVector<T>;
+    using MultiVector = gko::MultiVector<T>;
 
     Papi() : exec(gko::ReferenceExecutor::create()), eventset(PAPI_NULL) {}
 

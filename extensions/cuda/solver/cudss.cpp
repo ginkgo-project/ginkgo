@@ -11,8 +11,8 @@
 #include <ginkgo/core/base/abstract_multivector.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/extensions/cuda/solver/cudss.hpp>
 
 
@@ -226,7 +226,7 @@ template <typename ValueType, typename IndexType>
 void Cudss<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
                                              AbstractMultiVector* x) const
 {
-    using MultiVector = matrix::MultiVector<ValueType>;
+    using MultiVector = MultiVector<ValueType>;
     auto converted_b = as<MultiVector>(b->as_precision(precision_v<ValueType>));
     auto converted_x = as<MultiVector>(x->as_precision(precision_v<ValueType>));
     const auto exec = this->get_executor();

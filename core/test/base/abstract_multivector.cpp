@@ -8,7 +8,7 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "core/test/utils/dummy_vector.hpp"
@@ -267,7 +267,7 @@ private:
 
 class AbstractMultiVector : public ::testing::Test {
 protected:
-    using ScalarVector = gko::matrix::MultiVector<>;
+    using ScalarVector = gko::MultiVector<>;
 
     AbstractMultiVector()
         : exec(gko::ReferenceExecutor::create()),

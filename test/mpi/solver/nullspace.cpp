@@ -42,7 +42,7 @@ protected:
     using dist_vec = gko::distributed::Vector<value_type>;
     using part_type =
         gko::distributed::Partition<local_index_type, global_index_type>;
-    using multi_vector = gko::matrix::MultiVector<value_type>;
+    using multi_vector = gko::MultiVector<value_type>;
     using Nullspace = gko::solver::Nullspace<value_type>;
     using schwarz =
         gko::distributed::preconditioner::Schwarz<value_type, local_index_type,

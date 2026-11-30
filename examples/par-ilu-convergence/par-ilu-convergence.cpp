@@ -129,10 +129,8 @@ int main(int argc, char* argv[])
         }
     };
 
-    auto one =
-        gko::initialize<gko::matrix::MultiVector<ValueType>>({1.0}, exec);
-    auto minus_one =
-        gko::initialize<gko::matrix::MultiVector<ValueType>>({-1.0}, exec);
+    auto one = gko::initialize<gko::MultiVector<ValueType>>({1.0}, exec);
+    auto minus_one = gko::initialize<gko::MultiVector<ValueType>>({-1.0}, exec);
     for (int it = 1; it <= max_iterations; ++it) {
         auto factory = factory_generator(it);
         std::cout << it << ';';

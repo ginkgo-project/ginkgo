@@ -5,9 +5,9 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -18,13 +18,13 @@ protected:
     using value_type = T;
     MultiVector()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::initialize<gko::matrix::MultiVector<value_type>>(
+          mtx(gko::initialize<gko::MultiVector<value_type>>(
               4, {{1.0, 2.0, 3.0}, {1.5, 2.5, 3.5}}, exec))
     {}
 
 
     static void assert_equal_to_original_mtx(
-        gko::ptr_param<gko::matrix::MultiVector<value_type>> m)
+        gko::ptr_param<gko::MultiVector<value_type>> m)
     {
         ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
         ASSERT_EQ(m->get_num_stored_elements(), 2 * m->get_stride());
@@ -36,15 +36,14 @@ protected:
         ASSERT_EQ(m->at(1, 2), value_type{3.5});
     }
 
-    static void assert_empty(
-        gko::ptr_param<gko::matrix::MultiVector<value_type>> m)
+    static void assert_empty(gko::ptr_param<gko::MultiVector<value_type>> m)
     {
         ASSERT_EQ(m->get_size(), gko::dim<2>(0, 0));
         ASSERT_EQ(m->get_num_stored_elements(), 0);
     }
 
     std::shared_ptr<const gko::Executor> exec;
-    std::unique_ptr<gko::matrix::MultiVector<value_type>> mtx;
+    std::unique_ptr<gko::MultiVector<value_type>> mtx;
 };
 
 TYPED_TEST_SUITE(MultiVector, gko::test::ValueTypes, TypenameNameGenerator);
@@ -52,22 +51,21 @@ TYPED_TEST_SUITE(MultiVector, gko::test::ValueTypes, TypenameNameGenerator);
 
 TYPED_TEST(MultiVector, CanBeEmpty)
 {
-    auto empty = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto empty = gko::MultiVector<TypeParam>::create(this->exec);
     this->assert_empty(empty.get());
 }
 
 
 TYPED_TEST(MultiVector, ReturnsNullValuesArrayWhenEmpty)
 {
-    auto empty = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto empty = gko::MultiVector<TypeParam>::create(this->exec);
     ASSERT_EQ(empty->get_const_values(), nullptr);
 }
 
 
 TYPED_TEST(MultiVector, CanBeConstructedWithSize)
 {
-    auto m = gko::matrix::MultiVector<TypeParam>::create(this->exec,
-                                                         gko::dim<2>{2, 3});
+    auto m = gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3});
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
     EXPECT_EQ(m->get_stride(), 3);
@@ -77,8 +75,8 @@ TYPED_TEST(MultiVector, CanBeConstructedWithSize)
 
 TYPED_TEST(MultiVector, CanBeConstructedWithSizeAndStride)
 {
-    auto m = gko::matrix::MultiVector<TypeParam>::create(this->exec,
-                                                         gko::dim<2>{2, 3}, 4);
+    auto m =
+        gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3}, 4);
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
     EXPECT_EQ(m->get_stride(), 4);
@@ -96,7 +94,7 @@ TYPED_TEST(MultiVector, CanBeConstructedFromExistingData)
         5.0, 6.0, -1.0};
     // clang-format on
 
-    auto m = gko::matrix::MultiVector<TypeParam>::create(
+    auto m = gko::MultiVector<TypeParam>::create(
         this->exec, gko::dim<2>{3, 2},
         gko::make_array_view(this->exec, 9, data), 3);
 
@@ -115,7 +113,7 @@ TYPED_TEST(MultiVector, CanBeConstructedFromExistingConstData)
         5.0, 6.0, -1.0};
     // clang-format on
 
-    auto m = gko::matrix::MultiVector<TypeParam>::create_const(
+    auto m = gko::MultiVector<TypeParam>::create_const(
         this->exec, gko::dim<2>{3, 2},
         gko::array<value_type>::const_view(this->exec, 9, data), 3);
 
@@ -126,9 +124,9 @@ TYPED_TEST(MultiVector, CanBeConstructedFromExistingConstData)
 
 TYPED_TEST(MultiVector, CreateWithSameConfigKeepsStride)
 {
-    auto m = gko::matrix::MultiVector<TypeParam>::create(this->exec,
-                                                         gko::dim<2>{2, 3}, 4);
-    auto m2 = gko::matrix::MultiVector<TypeParam>::create_with_config_of(m);
+    auto m =
+        gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3}, 4);
+    auto m2 = gko::MultiVector<TypeParam>::create_with_config_of(m);
 
     ASSERT_EQ(m2->get_size(), gko::dim<2>(2, 3));
     EXPECT_EQ(m2->get_stride(), 4);
@@ -146,8 +144,8 @@ TYPED_TEST(MultiVector, KnowsItsSizeAndValues)
 TYPED_TEST(MultiVector, CanBeListConstructed)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>({1.0, 2.0},
-                                                                  this->exec);
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>({1.0, 2.0}, this->exec);
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
     ASSERT_EQ(m->get_num_stored_elements(), 2);
@@ -159,8 +157,8 @@ TYPED_TEST(MultiVector, CanBeListConstructed)
 TYPED_TEST(MultiVector, CanBeListConstructedWithstride)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>(2, {1.0, 2.0},
-                                                                  this->exec);
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>(2, {1.0, 2.0}, this->exec);
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
     ASSERT_EQ(m->get_num_stored_elements(), 4);
     EXPECT_EQ(m->at(0), value_type{1.0});
@@ -172,7 +170,7 @@ TYPED_TEST(MultiVector, CanBeDoubleListConstructed)
 {
     using value_type = typename TestFixture::value_type;
     using T = value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>(
+    auto m = gko::initialize<gko::MultiVector<TypeParam>>(
         {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, this->exec);
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
@@ -189,7 +187,7 @@ TYPED_TEST(MultiVector, CanBeDoubleListConstructedWithstride)
 {
     using value_type = typename TestFixture::value_type;
     using T = value_type;
-    auto m = gko::initialize<gko::matrix::MultiVector<TypeParam>>(
+    auto m = gko::initialize<gko::MultiVector<TypeParam>>(
         4, {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, this->exec);
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
@@ -204,7 +202,7 @@ TYPED_TEST(MultiVector, CanBeDoubleListConstructedWithstride)
 
 TYPED_TEST(MultiVector, CanBeCopied)
 {
-    auto mtx_copy = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto mtx_copy = gko::MultiVector<TypeParam>::create(this->exec);
     mtx_copy->copy_from(this->mtx);
     this->assert_equal_to_original_mtx(this->mtx);
     this->mtx->at(0) = 7;
@@ -216,7 +214,7 @@ TYPED_TEST(MultiVector, CanBeCopied)
 
 TYPED_TEST(MultiVector, CanBeMoved)
 {
-    auto mtx_copy = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto mtx_copy = gko::MultiVector<TypeParam>::create(this->exec);
     mtx_copy->move_from(this->mtx);
     this->assert_equal_to_original_mtx(mtx_copy);
     ASSERT_EQ(mtx_copy->get_stride(), 4);
@@ -234,7 +232,7 @@ TYPED_TEST(MultiVector, CanBeCloned)
 TYPED_TEST(MultiVector, CanBeReadFromMatrixData)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto m = gko::MultiVector<TypeParam>::create(this->exec);
     m->read(gko::matrix_data<TypeParam>{{2, 3},
                                         {{0, 0, 1.0},
                                          {0, 1, 3.0},
@@ -276,7 +274,7 @@ TYPED_TEST(MultiVector, GeneratesCorrectMatrixData)
 TYPED_TEST(MultiVector, CanBeReadFromMatrixAssemblyData)
 {
     using value_type = typename TestFixture::value_type;
-    auto m = gko::matrix::MultiVector<TypeParam>::create(this->exec);
+    auto m = gko::MultiVector<TypeParam>::create(this->exec);
     gko::matrix_assembly_data<TypeParam> data(gko::dim<2>{2, 3});
     data.set_value(0, 0, 1.0);
     data.set_value(0, 1, 3.0);
@@ -421,9 +419,9 @@ TYPED_TEST(MultiVector, CanMakeConstView)
 }
 
 
-class CustomMultiVector : public gko::matrix::MultiVector<>,
+class CustomMultiVector : public gko::MultiVector<>,
                           public gko::ConvertibleTo<CustomMultiVector> {
-    friend class gko::matrix::MultiVector<>;
+    friend class gko::MultiVector<>;
 
 public:
     static std::unique_ptr<CustomMultiVector> create(
@@ -437,14 +435,14 @@ public:
 
     void convert_to(CustomMultiVector* result) const override
     {
-        gko::matrix::MultiVector<>::convert_to(result);
+        gko::MultiVector<>::convert_to(result);
         result->data_ = data_;
     }
 
     void move_to(CustomMultiVector* result) override
     {
         if (result != this) {
-            gko::matrix::MultiVector<>::move_to(result);
+            gko::MultiVector<>::move_to(result);
             result->data_ = std::exchange(data_, 0);
         }
     }
@@ -457,7 +455,7 @@ protected:
 
     explicit CustomMultiVector(std::shared_ptr<const gko::Executor> exec,
                                gko::dim<2> size = {}, int data = 0)
-        : gko::matrix::MultiVector<>(std::move(exec), size), data_(data)
+        : gko::MultiVector<>(std::move(exec), size), data_(data)
     {}
 
     [[nodiscard]] std::unique_ptr<MultiVector<>> create_subview_impl(
@@ -513,7 +511,7 @@ TYPED_TEST(MultiVector, RecognizesInfiniteValue)
         3.0, 4.0, -1.0,
         5.0, 6.0, -1.0};
     // clang-format on
-    auto m = gko::matrix::MultiVector<TypeParam>::create(
+    auto m = gko::MultiVector<TypeParam>::create(
         this->exec, gko::dim<2>{3, 2},
         gko::make_array_view(this->exec, 9, data), 3);
 
@@ -530,7 +528,7 @@ TYPED_TEST(MultiVector, AllowsInfinitePaddingValue)
         3.0, 4.0, -1.0,
         5.0, 6.0, -1.0};
     // clang-format on
-    auto m = gko::matrix::MultiVector<TypeParam>::create(
+    auto m = gko::MultiVector<TypeParam>::create(
         this->exec, gko::dim<2>{3, 2},
         gko::make_array_view(this->exec, 9, data), 3);
 
