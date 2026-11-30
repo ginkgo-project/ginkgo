@@ -1,0 +1,16 @@
+core/solver/lower_trs.cpp
+  h_0aeb61ed714320 150-151,157-159,171,173,183
+core/solver/upper_trs.cpp
+  h_0aeb61ed714320 151-152,158-160,172,174,184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c4801af2f279729d13769c5fe678b5bebe49f7f9",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
