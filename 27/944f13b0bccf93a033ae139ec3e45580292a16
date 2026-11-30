@@ -1,0 +1,21 @@
+core/solver/pipe_cg.cpp
+  s_76af04486347ef::t_3c981fdac0bc50 8,16,21-22,37,41-62,144-171,203-204,221,274
+  s_76af04486347ef::t_b393ac63e90075 10
+  s_76af04486347ef::t_4a59c66358c693 275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "27944f13b0bccf93a033ae139ec3e45580292a16",
+  "prompts": {},
+  "sessions": {
+    "s_76af04486347ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47cbffa7-31e3-4635-9180-680522754eef",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
