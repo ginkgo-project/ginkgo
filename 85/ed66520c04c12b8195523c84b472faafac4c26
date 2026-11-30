@@ -1,0 +1,150 @@
+core/solver/multigrid.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 274-275
+  s_77bbaa5cd07028::t_efff07f5cd675d 433-439
+core/test/mpi/distributed/collective_communicator.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 19,47,67-68
+test/mpi/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 925
+include/ginkgo/core/distributed/base.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 55,65
+  s_77bbaa5cd07028::t_efff07f5cd675d 62
+examples/distributed-solver/distributed-solver.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 25,58,78,95,102,110,113,164,186,268,276
+benchmark/spmv/distributed/spmv.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 40,42
+core/test/mpi/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 75
+  s_77bbaa5cd07028::t_25e58866879a89 19,21,55
+benchmark/utils/timer_impl.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 231
+include/ginkgo/core/distributed/vector.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 334-335,356,372-373,389,393-394,397-398,400-401,403
+  s_77bbaa5cd07028::t_25e58866879a89 296,312
+include/ginkgo/core/distributed/row_gatherer.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 53-56,60-64,216,243,263,300,307,313-315,318
+  s_77bbaa5cd07028::t_25e58866879a89 115,119,142,165,178,281,286,322
+benchmark/utils/mpi_timer.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 13,33,40
+examples/distributed-multigrid-preconditioned-solver/distributed-multigrid-preconditioned-solver.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 25,67,85,103,110,118,121,195,217,280,288
+core/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 79,132,155,177,187,251,573,641,709
+  s_77bbaa5cd07028::t_efff07f5cd675d 110-111,115,139,194,202-203,212-213
+core/test/mpi/base/communicator.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 57,89,97,105-106,114-115,143,145
+  s_77bbaa5cd07028::t_efff07f5cd675d 134,146
+include/ginkgo/core/distributed/vector_cache.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 74-75,139-142
+include/ginkgo/core/base/types.hpp
+  s_77bbaa5cd07028::t_e2cfb5667b2925 1205-1206
+  s_77bbaa5cd07028::t_25e58866879a89 1179,1181
+  s_77bbaa5cd07028::t_0bd289ca984a49 1207-1213
+test/mpi/distributed/transpose.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 278-279
+test/mpi/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 83
+  s_77bbaa5cd07028::t_25e58866879a89 25,27
+core/test/mpi/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 73
+  s_77bbaa5cd07028::t_25e58866879a89 17,19,53
+core/distributed/assembly.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 31,38,93
+  s_77bbaa5cd07028::t_efff07f5cd675d 144
+INTERFACE_CHANGE.2.md
+  s_77bbaa5cd07028::t_523bffe86aeadb 220-222
+  s_77bbaa5cd07028::t_a198b182a8c423 219
+  s_77bbaa5cd07028::t_7e531e2add30e9 223
+core/distributed/partition_helpers.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 46,89,97,115
+core/distributed/vector_cache.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 21
+  s_77bbaa5cd07028::t_efff07f5cd675d 72-73,105-108
+core/test/gtest/resources.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 71,73,75
+benchmark/utils/loggers.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 115
+include/ginkgo/core/distributed/matrix.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 667,694,714,731,755-756,776
+  s_77bbaa5cd07028::t_25e58866879a89 579,623,805,814,818
+benchmark/sparse_blas/distributed/sparse_blas.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 233,235
+benchmark/utils/general.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 377-378,380-381
+  s_77bbaa5cd07028::t_25e58866879a89 361,369
+core/test/mpi/distributed/matrix.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 635
+  s_77bbaa5cd07028::t_25e58866879a89 76,183,651,663,686
+core/multigrid/uniform_coarsening.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 352
+benchmark/utils/stencil_matrix.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 501,530,568
+examples/distributed-multigrid-reuse/distributed-multigrid-reuse.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 27,47,83,90,98,101,116
+benchmark/utils/generator.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 356
+test/utils/mpi/common_fixture.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 53
+include/ginkgo/core/distributed/row_scatterer.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 138,165,178-179,181-185
+  s_77bbaa5cd07028::t_25e58866879a89 104,188,193
+core/test/mpi/distributed/vector_cache.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 24,36,335,343
+include/ginkgo/core/distributed/assembly.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 45
+benchmark/utils/distributed_helpers.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 25
+test/mpi/distributed/spgemm.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 431,699
+  s_77bbaa5cd07028::t_efff07f5cd675d 529-530,669-670
+core/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 63-64,104-105,131-132,165-168,175-179,194-205,260-263,325,332-333,341,351,402-403,427-430
+  s_77bbaa5cd07028::t_25e58866879a89 30,39,87,96,101,229,240,321,331,362
+core/distributed/row_scatterer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 28-29,67-68,158-161,220,268-269,293-296
+  s_77bbaa5cd07028::t_25e58866879a89 116,141,208,217,228
+core/test/mpi/distributed/solver/multigrid.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 119,124
+benchmark/solver/distributed/solver.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 22,65,71
+test/mpi/multigrid/pmis.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 618
+core/distributed/vector.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 34,43-44,51-52,62
+  s_77bbaa5cd07028::t_25e58866879a89 74,88,98,108,118,128,142
+benchmark/blas/distributed/multi_vector.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 25,27
+core/test/mpi/base/bindings.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 53,133,139,152,160,175,190,216,222-223,253-254,285-286,297,319-320,352-353,385-386,417-418,468-469,483,518-519,543-544,553,570-571,595-596,620-621,648-649,697-698,717,753-754,799,816,834,862,896,918,940,964,987,1014,1043,1068,1095,1138,1183,1216,1250,1301,1353,1383,1414,1441,1470,1524,1580,1620
+  s_77bbaa5cd07028::t_efff07f5cd675d 60-61,67-68,96-97,103-104,162-163,176-178
+benchmark/preconditioner/distributed/preconditioner.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 24,26
+test/mpi/distributed/row_gatherer.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 71
+  s_77bbaa5cd07028::t_25e58866879a89 27,29
+core/distributed/helpers.hpp
+  s_77bbaa5cd07028::t_25e58866879a89 59,68,70,87,225,237,269
+  s_77bbaa5cd07028::t_efff07f5cd675d 224,268
+test/mpi/distributed/vector.cpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 25
+core/test/mpi/base/rank_mapping.cpp
+  s_77bbaa5cd07028::t_25e58866879a89 46,55,61,69,95
+  s_77bbaa5cd07028::t_efff07f5cd675d 83,97
+include/ginkgo/core/distributed/partition_helpers.hpp
+  s_77bbaa5cd07028::t_efff07f5cd675d 45,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "85ed66520c04c12b8195523c84b472faafac4c26",
+  "prompts": {},
+  "sessions": {
+    "s_77bbaa5cd07028": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "090ec11b-9f82-4adf-9de0-05be2d549c03",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
