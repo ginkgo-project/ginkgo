@@ -1,0 +1,16 @@
+core/base/vector_collection.hpp
+  h_0aeb61ed714320 103
+core/test/base/vector_collection.cpp
+  h_0aeb61ed714320 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3518b0d3123d5d8ef30f709612364792edbe1570",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
