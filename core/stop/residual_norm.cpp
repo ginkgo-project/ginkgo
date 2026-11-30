@@ -116,7 +116,6 @@ bool ResidualNormBase<ValueType>::check_impl(
         dense_tau = u_dense_tau_.get();
     } else if (updater.solution_ != nullptr && system_matrix_ != nullptr &&
                b_ != nullptr) {
-        auto exec = this->get_executor();
         if (!this->residual_) {
             this->residual_ = AbstractMultiVector::create_with_config_of(b_);
         }
