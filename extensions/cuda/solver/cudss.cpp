@@ -8,9 +8,9 @@
 #include <cuda_runtime.h>
 #include <cudss.h>
 
+#include <ginkgo/core/base/abstract_multivector.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
-#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/extensions/cuda/solver/cudss.hpp>

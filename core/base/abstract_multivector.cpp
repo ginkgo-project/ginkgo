@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <ginkgo/core/base/multivector.hpp>
+#include <ginkgo/core/base/abstract_multivector.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
 namespace gko {

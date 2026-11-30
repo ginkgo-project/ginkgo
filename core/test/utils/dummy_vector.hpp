@@ -5,7 +5,7 @@
 #pragma once
 
 
-#include <ginkgo/core/base/multivector.hpp>
+#include <ginkgo/core/base/abstract_multivector.hpp>
 
 
 template <typename Concrete>

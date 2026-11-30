@@ -34,6 +34,7 @@ target_sources(
     PRIVATE
         ../third_party/SuiteSparse/wrapper32.cpp
         ../third_party/SuiteSparse/wrapper64.cpp
+        base/abstract_multivector.cpp
         base/array.cpp
         base/batch_multi_vector.cpp
         base/block_operator.cpp
@@ -47,7 +48,6 @@ target_sources(
         base/memory.cpp
         base/mpi.cpp
         base/mtx_io.cpp
-        base/multivector.cpp
         base/perturbation.cpp
         base/precision.cpp
         base/segmented_array.cpp
