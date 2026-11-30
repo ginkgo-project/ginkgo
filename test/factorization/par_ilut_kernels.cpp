@@ -16,7 +16,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
@@ -33,7 +33,7 @@ protected:
         typename std::tuple_element<0, decltype(ValueIndexType())>::type;
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
-    using Dense = gko::matrix::Dense<value_type>;
+    using MultiVector = gko::matrix::MultiVector<value_type>;
     using Coo = gko::matrix::Coo<value_type, index_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
 
@@ -466,8 +466,7 @@ TYPED_TEST(ParIlut, KernelAddCandidatesIsEquivalentToRef)
         this->dmtx_u->copy_from(this->mtx_u);
     }
     auto square_size = this->mtx_square->get_size();
-    auto mtx_lu = Csr::create(this->ref, square_size);
-    this->mtx_l2->apply(this->mtx_u, mtx_lu);
+    auto mtx_lu = this->mtx_l2->multiply(this->mtx_u);
     auto dmtx_lu = Csr::create(this->exec, square_size);
     dmtx_lu->copy_from(mtx_lu);
     auto res_mtx_l = Csr::create(this->ref, square_size);

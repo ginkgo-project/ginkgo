@@ -16,6 +16,7 @@
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 #include <ginkgo/core/matrix/scaled_permutation.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
@@ -34,9 +35,9 @@
 class Csr : public CommonTestFixture {
 protected:
     using Arr = gko::array<index_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Mtx = gko::matrix::Csr<value_type>;
-    using ComplexVec = gko::matrix::Dense<std::complex<value_type>>;
     using ComplexMtx = gko::matrix::Csr<std::complex<value_type>>;
     using Perm = gko::matrix::Permutation<index_type>;
     using ScaledPerm = gko::matrix::ScaledPermutation<value_type, index_type>;
@@ -79,9 +80,9 @@ protected:
     void set_up_apply_data(int num_vectors = 1)
     {
         mtx = Mtx::create(ref, strategy);
-        mtx->move_from(gen_mtx<Vec>(mtx_size[0], mtx_size[1], 1));
+        mtx->move_from(gen_mtx<Dense>(mtx_size[0], mtx_size[1], 1));
         square_mtx = Mtx::create(ref, strategy);
-        square_mtx->move_from(gen_mtx<Vec>(mtx_size[0], mtx_size[0], 1));
+        square_mtx->move_from(gen_mtx<Dense>(mtx_size[0], mtx_size[0], 1));
         expected = gen_mtx<Vec>(mtx_size[0], num_vectors, 1);
         y = gen_mtx<Vec>(mtx_size[1], num_vectors, 1);
         alpha = gko::initialize<Vec>({2.0}, ref);
@@ -125,7 +126,7 @@ protected:
     {
         complex_mtx = ComplexMtx::create(ref, strategy);
         complex_mtx->move_from(
-            gen_mtx<ComplexVec>(mtx_size[0], mtx_size[1], 1));
+            gen_mtx<ComplexMtx>(mtx_size[0], mtx_size[1], 1));
         dcomplex_mtx = ComplexMtx::create(exec, strategy);
         dcomplex_mtx->copy_from(complex_mtx);
     }
@@ -372,7 +373,7 @@ TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithClassical)
 }
 
 
-TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithClassical)
+TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>(3);
 
@@ -383,7 +384,7 @@ TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithClassical)
 }
 
 
-TEST_F(Csr, AdvancedApplyToDenseMatrixIsEquivalentToRefWithClassical)
+TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>(3);
 
@@ -523,7 +524,7 @@ TEST_F(Csr, SimpleApplyIsEquivalentToRefWithAutomaticUnsorted)
 }
 
 
-TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithLoadBalance)
+TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>(3);
 
@@ -534,7 +535,7 @@ TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithLoadBalance)
 }
 
 
-TEST_F(Csr, AdvancedApplyToDenseMatrixIsEquivalentToRefWithLoadBalance)
+TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>(3);
 
@@ -545,7 +546,7 @@ TEST_F(Csr, AdvancedApplyToDenseMatrixIsEquivalentToRefWithLoadBalance)
 }
 
 
-TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithMergePath)
+TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>(3);
 
@@ -556,7 +557,7 @@ TEST_F(Csr, SimpleApplyToDenseMatrixIsEquivalentToRefWithMergePath)
 }
 
 
-TEST_F(Csr, AdvancedApplyToDenseMatrixIsEquivalentToRefWithMergePath)
+TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>(3);
 
@@ -621,21 +622,6 @@ TEST_F(Csr, OneAutomaticWorksWithDifferentMatrices)
 
 
 #endif
-
-
-TEST_F(Csr, AdvancedApplyToCsrMatrixIsEquivalentToRef)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = mtx->transpose();
-    auto dtrans = dmtx->transpose();
-
-    mtx->apply(alpha, trans, beta, square_mtx);
-    dmtx->apply(dalpha, dtrans, dbeta, dsquare_mtx);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(dsquare_mtx, square_mtx);
-    GKO_ASSERT_MTX_NEAR(dsquare_mtx, square_mtx, r<value_type>::value);
-    ASSERT_TRUE(dsquare_mtx->is_sorted_by_column_index());
-}
 
 
 TEST_F(Csr, MultiplyAddIsEquivalentToRef)
@@ -703,21 +689,6 @@ TEST_F(Csr, MultiplyAddReuseUpdateCrossExecutor)
     dreuse.update_values(mtx, alpha, trans, beta, square_mtx, result);
 
     GKO_ASSERT_MTX_NEAR(result, expected, r<value_type>::value);
-}
-
-
-TEST_F(Csr, SimpleApplyToCsrMatrixIsEquivalentToRef)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = mtx->transpose();
-    auto dtrans = dmtx->transpose();
-
-    mtx->apply(trans, square_mtx);
-    dmtx->apply(dtrans, dsquare_mtx);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(dsquare_mtx, square_mtx);
-    GKO_ASSERT_MTX_NEAR(dsquare_mtx, square_mtx, r<value_type>::value);
-    ASSERT_TRUE(dsquare_mtx->is_sorted_by_column_index());
 }
 
 
@@ -876,26 +847,6 @@ TEST_F(Csr, MultiplyAddReuseUpdateWithSparseIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, AdvancedApplyToIdentityMatrixIsEquivalentToRef)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto a = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    auto b = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    auto da = gko::clone(exec, a);
-    auto db = gko::clone(exec, b);
-    auto id = gko::matrix::Identity<Mtx::value_type>::create(ref, mtx_size[1]);
-    auto did =
-        gko::matrix::Identity<Mtx::value_type>::create(exec, mtx_size[1]);
-
-    a->apply(alpha, id, beta, b);
-    da->apply(dalpha, did, dbeta, db);
-
-    GKO_ASSERT_MTX_NEAR(b, db, r<value_type>::value);
-    GKO_ASSERT_MTX_EQ_SPARSITY(b, db);
-    ASSERT_TRUE(db->is_sorted_by_column_index());
-}
-
-
 TEST_F(Csr, ScaleAddZeroIsEquivalentToRef)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
@@ -966,36 +917,6 @@ TEST_F(Csr, ScaleAddReuseUpdateCrossExecutor)
     dreuse.update_values(alpha, mtx, beta, mtx2, result);
 
     GKO_ASSERT_MTX_NEAR(result, expected, r<value_type>::value);
-}
-
-
-TEST_F(Csr, ApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto complex_b = gen_mtx<ComplexVec>(this->mtx_size[1], 3, 1);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(this->mtx_size[0], 3, 1);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(complex_b, complex_x);
-    dmtx->apply(dcomplex_b, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
-}
-
-
-TEST_F(Csr, AdvancedApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto complex_b = gen_mtx<ComplexVec>(this->mtx_size[1], 3, 1);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(this->mtx_size[0], 3, 1);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(alpha, complex_b, beta, complex_x);
-    dmtx->apply(dalpha, dcomplex_b, dbeta, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
 }
 
 

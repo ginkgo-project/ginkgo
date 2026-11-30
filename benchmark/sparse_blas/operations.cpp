@@ -9,6 +9,8 @@
 
 #include <gflags/gflags.h>
 
+#include <ginkgo/core/matrix/dense.hpp>
+
 #include "core/base/array_access.hpp"
 #include "core/factorization/elimination_forest.hpp"
 #include "core/factorization/factorization_kernels.hpp"
@@ -243,15 +245,14 @@ public:
         }
         mtx2_ = gko::as<Mtx>(mtx_->row_permute(&permutation_array));
         id_ = gko::matrix::Identity<etype>::create(exec, size[1]);
-        scalar_ = gko::initialize<gko::matrix::Dense<etype>>({1.0}, exec);
+        scalar_ = gko::initialize<gko::matrix::MultiVector<etype>>({1.0}, exec);
     }
 
     std::pair<bool, double> validate() const override
     {
         auto ref = gko::ReferenceExecutor::create();
-        auto correct = gko::make_temporary_clone(ref, mtx2_);
-        gko::make_temporary_clone(ref, mtx_)->apply(scalar_, id_, scalar_,
-                                                    correct.get());
+        auto correct = gko::make_temporary_clone(ref, mtx_)->scale_add(
+            scalar_, scalar_, mtx2_);
         return validate_result(correct.get(), mtx_out_);
     }
 
@@ -277,7 +278,7 @@ public:
 private:
     const Mtx* mtx_;
     std::unique_ptr<Mtx> mtx2_;
-    std::unique_ptr<gko::matrix::Dense<etype>> scalar_;
+    std::unique_ptr<gko::matrix::MultiVector<etype>> scalar_;
     std::unique_ptr<gko::matrix::Identity<etype>> id_;
     std::unique_ptr<Mtx> mtx_out_;
 };
@@ -653,13 +654,11 @@ public:
                 validate_symbolic_factorization(mtx_, result_.get()), 0.0);
         } else {
             const auto exec = mtx_->get_executor();
-            const auto symm_result = result_->clone();
-            const auto lt_factor = gko::as<Mtx>(symm_result->transpose());
-            const auto scalar = gko::initialize<gko::matrix::Dense<etype>>(
-                {gko::one<etype>()}, exec);
-            const auto id =
-                gko::matrix::Identity<etype>::create(exec, mtx_->get_size()[0]);
-            lt_factor->apply(scalar, id, scalar, symm_result);
+            const auto scalar =
+                gko::initialize<gko::matrix::MultiVector<etype>>(
+                    {gko::one<etype>()}, exec);
+            const auto symm_result = gko::as<Mtx>(result_->transpose())
+                                         ->scale_add(scalar, scalar, result_);
             return std::make_pair(
                 validate_symbolic_factorization(mtx_, symm_result.get()), 0.0);
         }

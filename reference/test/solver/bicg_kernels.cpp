@@ -10,6 +10,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/bicg.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -26,13 +27,14 @@ template <typename T>
 class Bicg : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Bicg<value_type>;
     Bicg()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::initialize<Mtx>(
+          mtx(gko::initialize<Dense>(
               {{2, -1.0, 0.0}, {-1.0, 2, -1.0}, {0.0, -1.0, 2}}, exec)),
-          mtx_big(gko::initialize<Mtx>(
+          mtx_big(gko::initialize<Dense>(
               {{8828.0, 2673.0, 4150.0, -3139.5, 3829.5, 5856.0},
                {2673.0, 10765.5, 1805.0, 73.0, 1966.0, 3919.5},
                {4150.0, 1805.0, 6472.5, 2656.0, 2409.5, 3836.5},
@@ -40,7 +42,7 @@ protected:
                {3829.5, 1966.0, 2409.5, 665.0, 4240.5, 4373.5},
                {5856.0, 3919.5, 3836.5, -132.0, 4373.5, 5678.0}},
               exec)),
-          mtx_non_symmetric(gko::initialize<Mtx>(
+          mtx_non_symmetric(gko::initialize<Dense>(
               {{1.0, 2.0, 3.0}, {3.0, 2.0, -1.0}, {0.0, -1.0, 2}}, exec)),
           stopped{},
           non_stopped{},
@@ -93,9 +95,9 @@ protected:
     }
 
     std::shared_ptr<const gko::ReferenceExecutor> exec;
-    std::shared_ptr<Mtx> mtx;
-    std::shared_ptr<Mtx> mtx_big;
-    std::shared_ptr<Mtx> mtx_non_symmetric;
+    std::shared_ptr<Dense> mtx;
+    std::shared_ptr<Dense> mtx_big;
+    std::shared_ptr<Dense> mtx_non_symmetric;
     std::unique_ptr<Mtx> small_one;
     std::unique_ptr<Mtx> small_zero;
     std::unique_ptr<Mtx> small_prev_rho;
@@ -282,7 +284,7 @@ TYPED_TEST(Bicg, SolvesStencilSystem)
 TYPED_TEST(Bicg, SolvesStencilSystemMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
     auto solver = this->bicg_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({-1.0, 3.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -290,49 +292,6 @@ TYPED_TEST(Bicg, SolvesStencilSystemMixed)
     solver->apply(b, x);
 
     GKO_ASSERT_MTX_NEAR(x, l({1.0, 3.0, 2.0}),
-                        (r_mixed<value_type, TypeParam>()));
-}
-
-
-TYPED_TEST(Bicg, SolvesStencilSystemComplex)
-{
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->bicg_factory->generate(this->mtx);
-    auto b = gko::initialize<Mtx>(
-        {value_type{-1.0, 2.0}, value_type{3.0, -6.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{3.0, -6.0},
-                           value_type{2.0, -4.0}}),
-                        r<value_type>::value);
-}
-
-
-TYPED_TEST(Bicg, SolvesStencilSystemMixedComplex)
-{
-    using value_type =
-        gko::to_complex<gko::next_precision<typename TestFixture::value_type>>;
-    using Mtx = gko::matrix::Dense<value_type>;
-    auto solver = this->bicg_factory->generate(this->mtx);
-    auto b = gko::initialize<Mtx>(
-        {value_type{-1.0, 2.0}, value_type{3.0, -6.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{3.0, -6.0},
-                           value_type{2.0, -4.0}}),
                         (r_mixed<value_type, TypeParam>()));
 }
 
@@ -374,7 +333,7 @@ TYPED_TEST(Bicg, SolvesStencilSystemUsingAdvancedApply)
 TYPED_TEST(Bicg, SolvesStencilSystemUsingAdvancedApplyMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
     auto solver = this->bicg_factory->generate(this->mtx);
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
@@ -384,55 +343,6 @@ TYPED_TEST(Bicg, SolvesStencilSystemUsingAdvancedApplyMixed)
     solver->apply(alpha, b, beta, x);
 
     GKO_ASSERT_MTX_NEAR(x, l({1.5, 5.0, 2.0}),
-                        (r_mixed<value_type, TypeParam>()));
-}
-
-
-TYPED_TEST(Bicg, SolvesStencilSystemUsingAdvancedApplyComplex)
-{
-    using Scalar = typename TestFixture::Mtx;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->bicg_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<Mtx>(
-        {value_type{-1.0, 2.0}, value_type{3.0, -6.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.5, -1.0}, value_type{1.0, -2.0}, value_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.5, -3.0}, value_type{5.0, -10.0},
-                           value_type{2.0, -4.0}}),
-                        r<value_type>::value);
-}
-
-
-TYPED_TEST(Bicg, SolvesStencilSystemUsingAdvancedApplyMixedComplex)
-{
-    using Scalar = gko::matrix::Dense<
-        gko::next_precision<typename TestFixture::value_type>>;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->bicg_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<Mtx>(
-        {value_type{-1.0, 2.0}, value_type{3.0, -6.0}, value_type{1.0, -2.0}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.5, -1.0}, value_type{1.0, -2.0}, value_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.5, -3.0}, value_type{5.0, -10.0},
-                           value_type{2.0, -4.0}}),
                         (r_mixed<value_type, TypeParam>()));
 }
 
@@ -457,7 +367,7 @@ TYPED_TEST(Bicg, SolvesMultipleStencilSystemsUsingAdvancedApply)
 }
 
 
-TYPED_TEST(Bicg, SolvesBigDenseSystem1)
+TYPED_TEST(Bicg, SolvesBigMultiVectorSystem1)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
@@ -476,7 +386,7 @@ TYPED_TEST(Bicg, SolvesBigDenseSystem1)
 }
 
 
-TYPED_TEST(Bicg, SolvesBigDenseSystem2)
+TYPED_TEST(Bicg, SolvesBigMultiVectorSystem2)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
@@ -495,7 +405,7 @@ TYPED_TEST(Bicg, SolvesBigDenseSystem2)
 }
 
 
-TYPED_TEST(Bicg, SolvesBigDenseSystemImplicitResNormCrit)
+TYPED_TEST(Bicg, SolvesBigMultiVectorSystemImplicitResNormCrit)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
@@ -545,7 +455,7 @@ TYPED_TEST(Bicg, SolvesNonSymmetricStencilSystemWithNonTransposableMatrix)
 }
 
 
-TYPED_TEST(Bicg, SolvesMultipleDenseSystemForDivergenceCheck)
+TYPED_TEST(Bicg, SolvesMultipleMultiVectorSystemForDivergenceCheck)
 {
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;

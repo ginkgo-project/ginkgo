@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/chebyshev.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -21,12 +22,13 @@ template <typename T>
 class Chebyshev : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Chebyshev<value_type>;
     using coeff_type = gko::solver::detail::coeff_type<value_type>;
     Chebyshev()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::initialize<Mtx>(
+          mtx(gko::initialize<Dense>(
               {{0.9, -1.0, 3.0}, {0.0, 1.0, 3.0}, {0.0, 0.0, 1.1}}, exec)),
           // Eigenvalues of mtx are 0.9, 1.0 and 1.1
           chebyshev_factory(
@@ -51,7 +53,7 @@ protected:
     {}
 
     std::shared_ptr<const gko::ReferenceExecutor> exec;
-    std::shared_ptr<Mtx> mtx;
+    std::shared_ptr<Dense> mtx;
     std::unique_ptr<typename Solver::Factory> chebyshev_factory;
     coeff_type alpha;
     coeff_type beta;
@@ -124,7 +126,7 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystem)
 TYPED_TEST(Chebyshev, SolvesTriangularSystemMixed)
 {
     using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedMtx = gko::matrix::Dense<mixed_type>;
+    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
     auto solver = this->chebyshev_factory->generate(this->mtx);
     auto b = gko::initialize<MixedMtx>({3.9, 9.0, 2.2}, this->exec);
     auto x = gko::initialize<MixedMtx>({0.0, 0.0, 0.0}, this->exec);
@@ -133,52 +135,6 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystemMixed)
 
     GKO_ASSERT_MTX_NEAR(x, l({1.0, 3.0, 2.0}),
                         (r_mixed<mixed_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Chebyshev, SolvesTriangularSystemComplex)
-{
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->chebyshev_factory->generate(this->mtx);
-    auto b = gko::initialize<Mtx>(
-        {value_type{3.9, -7.8}, value_type{9.0, -18.0}, value_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.0, 0.0}, value_type{0.0, 0.0}, value_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.0, -2.0}, value_type{3.0, -6.0},
-                           value_type{2.0, -4.0}}),
-                        r<value_type>::value * 1e1);
-}
-
-
-TYPED_TEST(Chebyshev, SolvesTriangularSystemMixedComplex)
-{
-    using mixed_complex_type =
-        gko::to_complex<gko::next_precision<typename TestFixture::value_type>>;
-    using MixedMtx = gko::matrix::Dense<mixed_complex_type>;
-    auto solver = this->chebyshev_factory->generate(this->mtx);
-    auto b = gko::initialize<MixedMtx>(
-        {mixed_complex_type{3.9, -7.8}, mixed_complex_type{9.0, -18.0},
-         mixed_complex_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<MixedMtx>(
-        {mixed_complex_type{0.0, 0.0}, mixed_complex_type{0.0, 0.0},
-         mixed_complex_type{0.0, 0.0}},
-        this->exec);
-
-    solver->apply(b, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({mixed_complex_type{1.0, -2.0}, mixed_complex_type{3.0, -6.0},
-           mixed_complex_type{2.0, -4.0}}),
-        (r_mixed<mixed_complex_type, TypeParam>()) * 1e1);
 }
 
 
@@ -247,7 +203,7 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApply)
 TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApplyMixed)
 {
     using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using MixedMtx = gko::matrix::Dense<mixed_type>;
+    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
     auto solver = this->chebyshev_factory->generate(this->mtx);
     auto alpha = gko::initialize<MixedMtx>({2.0}, this->exec);
     auto beta = gko::initialize<MixedMtx>({-1.0}, this->exec);
@@ -258,58 +214,6 @@ TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApplyMixed)
 
     GKO_ASSERT_MTX_NEAR(x, l({1.5, 5.0, 2.0}),
                         (r_mixed<mixed_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApplyComplex)
-{
-    using Scalar = typename TestFixture::Mtx;
-    using Mtx = gko::to_complex<typename TestFixture::Mtx>;
-    using value_type = typename Mtx::value_type;
-    auto solver = this->chebyshev_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<Mtx>(
-        {value_type{3.9, -7.8}, value_type{9.0, -18.0}, value_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<Mtx>(
-        {value_type{0.5, -1.0}, value_type{1.0, -2.0}, value_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(x,
-                        l({value_type{1.5, -3.0}, value_type{5.0, -10.0},
-                           value_type{2.0, -4.0}}),
-                        (r_mixed<value_type, TypeParam>()) * 1e1);
-}
-
-
-TYPED_TEST(Chebyshev, SolvesTriangularSystemUsingAdvancedApplyMixedComplex)
-{
-    using mixed_type = gko::next_precision<typename TestFixture::value_type>;
-    using mixed_complex_type = gko::to_complex<mixed_type>;
-    using Scalar = gko::matrix::Dense<mixed_type>;
-    using MixedMtx = gko::matrix::Dense<mixed_complex_type>;
-    auto solver = this->chebyshev_factory->generate(this->mtx);
-    auto alpha = gko::initialize<Scalar>({2.0}, this->exec);
-    auto beta = gko::initialize<Scalar>({-1.0}, this->exec);
-    auto b = gko::initialize<MixedMtx>(
-        {mixed_complex_type{3.9, -7.8}, mixed_complex_type{9.0, -18.0},
-         mixed_complex_type{2.2, -4.4}},
-        this->exec);
-    auto x = gko::initialize<MixedMtx>(
-        {mixed_complex_type{0.5, -1.0}, mixed_complex_type{1.0, -2.0},
-         mixed_complex_type{2.0, -4.0}},
-        this->exec);
-
-    solver->apply(alpha, b, beta, x);
-
-    GKO_ASSERT_MTX_NEAR(
-        x,
-        l({mixed_complex_type{1.5, -3.0}, mixed_complex_type{5.0, -10.0},
-           mixed_complex_type{2.0, -4.0}}),
-        (r_mixed<mixed_complex_type, TypeParam>()) * 1e1);
 }
 
 

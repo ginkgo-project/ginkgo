@@ -80,10 +80,10 @@ inline IndexType get_num_blocks(const int block_size, const IndexType size)
  *
  * ```cpp
  * matrix::Fbcsr *A, *B, *C;      // matrices
- * matrix::Dense *b, *x;        // vectors tall-and-skinny matrices
- * matrix::Dense *alpha, *beta; // scalars of dimension 1x1
+ * matrix::MultiVector *b, *x;        // vectors tall-and-skinny matrices
+ * matrix::MultiVector *alpha, *beta; // scalars of dimension 1x1
  *
- * // Applying to Dense matrices computes an SpMV/SpMM product
+ * // Applying to MultiVector matrices computes an SpMV/SpMM product
  * A->apply(b, x)              // x = A*b
  * A->apply(alpha, b, beta, x) // x = alpha*A*b + beta*x
  * ```
@@ -471,10 +471,13 @@ protected:
           int block_size, array<value_type> values, array<index_type> col_idxs,
           array<index_type> row_ptrs);
 
-    void apply_impl(const LinOp* b, LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* b,
+                    AbstractMultiVector* x) const override;
 
-    void apply_impl(const LinOp* alpha, const LinOp* b, const LinOp* beta,
-                    LinOp* x) const override;
+    void apply_impl(const AbstractMultiVector* alpha,
+                    const AbstractMultiVector* b,
+                    const AbstractMultiVector* beta,
+                    AbstractMultiVector* x) const override;
 
 private:
     int bs_;                      ///< Block size

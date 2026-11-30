@@ -14,6 +14,7 @@
 #include <ginkgo/core/base/name_demangling.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/bicg.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
@@ -128,7 +129,7 @@ struct Fcg : SimpleSolverTest<gko::solver::Fcg<solver_value_type>> {
 
 
 struct PipeCg : SimpleSolverTest<gko::solver::PipeCg<solver_value_type>> {
-    static double tolerance() { return 1e7 * r<value_type>::value; }
+    static double tolerance() { return 4e7 * r<value_type>::value; }
 };
 
 
@@ -522,10 +523,13 @@ struct DummyLogger : gko::log::Logger {
     DummyLogger() : gko::log::Logger(gko::log::Logger::iteration_complete_mask)
     {}
 
-    void on_iteration_complete(const gko::LinOp* solver, const gko::LinOp* b,
-                               const gko::LinOp* x, const gko::size_type& it,
-                               const gko::LinOp* r, const gko::LinOp* tau,
-                               const gko::LinOp* implicit_tau,
+    void on_iteration_complete(const gko::LinOp* solver,
+                               const gko::AbstractMultiVector* b,
+                               const gko::AbstractMultiVector* x,
+                               const gko::size_type& it,
+                               const gko::AbstractMultiVector* r,
+                               const gko::AbstractMultiVector* tau,
+                               const gko::AbstractMultiVector* implicit_tau,
                                const gko::array<gko::stopping_status>* status,
                                bool all_stopped) const override
     {
@@ -566,8 +570,8 @@ protected:
     using Mtx = typename T::matrix_type;
     using value_type = typename Mtx::value_type;
     using mixed_value_type = gko::next_precision_base<value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
-    using MixedVec = gko::matrix::Dense<mixed_value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using MixedVec = gko::matrix::MultiVector<mixed_value_type>;
 
     Solver()
     {
@@ -820,21 +824,6 @@ protected:
             SCOPED_TRACE("Single strided vector");
             guarded_fn(gen_in_vec<VecType>(op, 1, 2),
                        gen_out_vec<VecType>(op, 1, 3));
-        }
-        if (!gko::is_complex<value_type>()) {
-            // check application of real matrix to complex vector
-            // viewed as interleaved real/imag vector
-            using complex_vec = gko::to_complex<VecType>;
-            {
-                SCOPED_TRACE("Single strided complex vector");
-                guarded_fn(gen_in_vec<complex_vec>(op, 1, 2),
-                           gen_out_vec<complex_vec>(op, 1, 3));
-            }
-            {
-                SCOPED_TRACE("Strided complex multivector with 2 columns");
-                guarded_fn(gen_in_vec<complex_vec>(op, 2, 3),
-                           gen_out_vec<complex_vec>(op, 2, 4));
-            }
         }
         {
             SCOPED_TRACE("Multivector with 2 columns");

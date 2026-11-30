@@ -17,6 +17,7 @@
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/matrix/csr_kernels.hpp"
@@ -38,9 +39,10 @@ protected:
     using Mtx = gko::matrix::Fbcsr<value_type, index_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
     using Dense = gko::matrix::Dense<value_type>;
+    using MultiVector = gko::matrix::MultiVector<value_type>;
     using SparCsr = gko::matrix::SparsityCsr<value_type, index_type>;
     using Diag = gko::matrix::Diagonal<value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
 
     Fbcsr()
         : exec(gko::ReferenceExecutor::create()),
@@ -97,7 +99,7 @@ protected:
     const std::unique_ptr<const Mtx> ref2mtx;
     const std::unique_ptr<const Csr> refcsrmtx;
     const std::unique_ptr<const Csr> ref2csrmtx;
-    const std::unique_ptr<const Dense> refdenmtx;
+    const std::unique_ptr<const MultiVector> refdenmtx;
     const std::unique_ptr<const SparCsr> refspcmtx;
     const std::unique_ptr<const Mtx> mtx2;
     const std::unique_ptr<const Diag> m2diag;
@@ -108,7 +110,7 @@ TYPED_TEST_SUITE(Fbcsr, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
 
 
 template <typename T>
-std::unique_ptr<gko::matrix::Dense<T>> get_some_vectors(
+std::unique_ptr<gko::matrix::MultiVector<T>> get_some_vectors(
     std::shared_ptr<const gko::Executor> exec, const size_t nrows,
     const size_t nrhs)
 {
@@ -116,12 +118,12 @@ std::unique_ptr<gko::matrix::Dense<T>> get_some_vectors(
     std::default_random_engine engine(39);
     std::normal_distribution<> dist(0.0, 5.0);
     std::uniform_int_distribution<> nnzdist(1, nrhs);
-    return gko::test::generate_random_matrix<gko::matrix::Dense<T>>(
+    return gko::test::generate_random_matrix<gko::matrix::MultiVector<T>>(
         nrows, nrhs, nnzdist, dist, engine, exec);
 }
 
 
-TYPED_TEST(Fbcsr, AppliesToDenseVector)
+TYPED_TEST(Fbcsr, AppliesToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -145,7 +147,7 @@ TYPED_TEST(Fbcsr, AppliesToDenseVector)
 }
 
 
-TYPED_TEST(Fbcsr, AppliesToDenseMatrix)
+TYPED_TEST(Fbcsr, AppliesToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -166,29 +168,7 @@ TYPED_TEST(Fbcsr, AppliesToDenseMatrix)
 }
 
 
-TYPED_TEST(Fbcsr, AppliesToDenseComplexMatrix)
-{
-    using T = typename TestFixture::value_type;
-    using CT = typename gko::to_complex<T>;
-    using CVec = gko::matrix::Dense<CT>;
-    using index_type = typename TestFixture::index_type;
-    const gko::size_type nrows = this->mtx2->get_size()[0];
-    const gko::size_type ncols = this->mtx2->get_size()[1];
-    const gko::size_type nvecs = 3;
-    auto x = get_some_vectors<CT>(this->exec, ncols, nvecs);
-    auto y = CVec::create(this->exec, gko::dim<2>{nrows, nvecs});
-    auto yref = CVec::create(this->exec, gko::dim<2>{nrows, nvecs});
-
-    this->mtx2->apply(x, y);
-    this->ref2csrmtx->apply(x, yref);
-
-    const double tolerance =
-        std::numeric_limits<gko::remove_complex<T>>::epsilon();
-    GKO_ASSERT_MTX_NEAR(y, yref, tolerance);
-}
-
-
-TYPED_TEST(Fbcsr, AppliesLinearCombinationToDenseVector)
+TYPED_TEST(Fbcsr, AppliesLinearCombinationToMultiVectorVector)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;
@@ -212,7 +192,7 @@ TYPED_TEST(Fbcsr, AppliesLinearCombinationToDenseVector)
 }
 
 
-TYPED_TEST(Fbcsr, AppliesLinearCombinationToDenseMatrix)
+TYPED_TEST(Fbcsr, AppliesLinearCombinationToMultiVectorMatrix)
 {
     using Vec = typename TestFixture::Vec;
     using T = typename TestFixture::value_type;

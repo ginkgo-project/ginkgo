@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -14,6 +14,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/test/utils.hpp"
@@ -90,9 +91,10 @@ TYPED_TEST(NestedDissection, ComputesSensiblePermutation)
 
     auto perm_array = gko::make_array_view(this->exec, perm->get_size()[0],
                                            perm->get_permutation());
-    auto permuted = gko::as<typename TestFixture::Mtx>(
-        this->star_mtx->permute(&perm_array));
-    GKO_ASSERT_MTX_NEAR(permuted,
+    auto permuted = gko::as<gko::matrix::MultiVector<>>(
+        this->star_mtx->as_multivector_view()->permute(&perm_array)->clone());
+    auto permuted_dense = permuted->as_dense_view()->clone();
+    GKO_ASSERT_MTX_NEAR(permuted_dense,
                         I<I<double>>({{1.0, 0.0, 0.0, 1.0},
                                       {0.0, 1.0, 0.0, 1.0},
                                       {0.0, 0.0, 1.0, 1.0},

@@ -16,7 +16,6 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/factorization/factorization_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
@@ -115,8 +114,8 @@ TYPED_TEST(ParIct, KernelAddCandidatesIsEquivalentToRef)
         }
         this->dmtx_l->copy_from(this->mtx_l);
     }
-    auto mtx_llh = Csr::create(this->ref, this->mtx_size);
-    this->mtx_l->apply(this->mtx_l->conj_transpose(), mtx_llh);
+    auto mtx_llh =
+        this->mtx_l->multiply(gko::as<Csr>(this->mtx_l->conj_transpose()));
     auto dmtx_llh = Csr::create(this->exec, this->mtx_size);
     dmtx_llh->copy_from(mtx_llh);
     auto res_mtx_l = Csr::create(this->ref, this->mtx_size);

@@ -3,16 +3,166 @@ If we still support the same function in different way, we will provide how to c
 
 # Removed Interface
 
+
+## Clear Separation between Operators and Vectors [#1888](https://github.com/ginkgo-project/ginkgo/issues/1888)
+
+Ginkgo now cleanly separates the two concepts of a linear operator (`LinOp`) and a vector (`AbstractMultiVector`).
+
+The main changes due to this feature are:
+
+- A new abstract interface called `AbstractMultiVector`.
+- `LinOp->apply` only accepts `AbstractMultiVector` as input.
+- Splitting of `matrix::Dense` into two classes with either matrix or vector functionality.
+
+### Recommendations for Users
+
+There is a high chance your code will still work as expected, maybe with some deprecation warnings during compile time.
+If your code doesn't compile, here are some things to check for:
+
+- Replace usage of `matrix::Dense` by `matrix::MultiVector` when creating vectors. (For `distributed::Vector` no such
+  change is necessary.)
+- Store vectors (both `matrix::MultiVector` and `distributed::Vector`) as `std::unique_ptr<gko::AbstractMultiVector>`
+  instead of `std::unique_ptr<gko::LinOp>`.
+
+If the code now compiles, but you get runtime exceptions, then check the following:
+
+- Try to replace generically typed arguments to `LinOp::apply` with concretely typed arguments (e.g. `matrix::Csr`
+  instead of `LinOp`).
+- Use a different function than `LinOp::apply`, e.g. `matrix::Csr::multiply`.
+
+If you derived from either `matrix::Dense` or `distributed::Vector`, please consider to derive from
+`gko::AbstractMultiVector` directly.
+
+### Abstract Multi-Vector Interface
+
+The class `AbstractMultiVector` describes an interface for the vectors used in Ginkgo. A vector with a type derived from
+it is expected to work in our solvers. Our matrices **still require** `matrix::MultiVector` or `distributed::Vector` as inputs.
+
+**Exceptions:** The following solvers expect `matrix::MultiVector` as inputs:
+
+- `solver::Bicg`,
+- `solver::Direct`,
+- `solver::Idr`,
+- `solver::LowerTrs` and `solver::UpperTrs`,
+
+Most of our preconditioners require a concrete type, such as `matrix::MultiVector` or `distributed::Vector`. In some
+cases, e.g. `preconditioner::Ic` with custom solver type, they may work with other derived types.
+
+The interface provides methods in the following categories:
+
+- creation, i.e. creating new vectors with the same dynamic type as the input vector,
+- complex handling, i.e. creating complex or absolute vectors, or real/imaginary views,
+- pointwise operations (scaling, adding, ...), i.e. the typical BLAS-1 operations,
+- reductions (dot product, norm, ...), i.e. more BLAS-1 operations,
+- (sub-)views, i.e. zero-copy view of a subset of rows and columns,
+- precision conversion, i.e. creating a _temporary_ vector in a new precision.
+
+Except of the precision conversion, these were already part of the existing vector classes in Ginkgo. The precision
+conversion is a new formalization of the existing `detail::temporary_conversion` and the `precision_dispatch` (and
+similar) functions. Previously, you could get a temporary conversion of type `matrix::Dense<float>` from a
+`matrix::Dense<double>` through:
+```c++
+auto in = gko::matrix::Dense<double>::create(exec);
+auto tmp = gko::make_temporary_conversion<float>(in);
+```
+Or use it in:
+```c++
+auto in = gko::matrix::Dense<double>::create(exec);
+gko::precision_dispatch<float>(
+  [](auto converted_in) {
+    assert(dynamic_cast<gko::matrix::Dense<float>*>(converted_in.get()));
+  }, in);
+```
+
+With the precision conversion being part of the interface, converting a vector reduces to:
+```c++
+auto in = gko::matrix::Dense<double>::create(exec);
+auto tmp = in->as_precision(gko::precision::fp32);
+```
+The result is still a `gko::temporary_conversion`. This means that the temporary object may not outlive the original
+vector and the original vector shouldn't be modified. After the temporary object goes out of scope, its values are
+copied back to the original vector. This doesn't happen for conversions of `const` vectors.
+
+The updated `gko::temporary_conversion` is also now compatible with the `gko::as` casting to cast from a abstract type
+to a derived type.
+
+### `LinOp->apply`
+
+Calling `LinOp::apply` with inputs of type `LinOp` is not available anymore. In practice, it was never well-supported,
+since our matrices and solvers dynamically cast the inputs to either `matrix::Dense` or `distributed::Vector` anyway.
+Only very few exception accepted other inputs. Current usages of apply with parameters other than `matrix::Dense` or
+`distributed::Vector` are:
+
+- `matrix::Diagonal`: inputs of type `matrix::Csr`,
+- `matrix::Csr`: inputs of type `matrix::Csr`, or `matrix::Identity` and `matrix::Csr`.
+
+This functionality is _not lost_. Both are still available, although through different means.
+
+The `matrix::Diagonal` class has additional overloads of the apply function for scaling CSR matrices:
+```c++
+void apply(ptr_param<const Csr<ValueType, int32>> b,
+           ptr_param<Csr<ValueType, int32>> x) const;
+
+void apply(ptr_param<const Csr<ValueType, int64>> b,
+           ptr_param<Csr<ValueType, int64>> x) const
+```
+**Note:** Compared to the previous apply overload, these overloads only accept arguments with _static_ type of
+`matrix::Csr`. Previously it was enough to have `matrix::Csr` as _dynamic_ type and `LinOp` as _static_ type.
+
+The `matrix::Csr` already provides differently named methods for the removed apply implementations, which are still
+available:
+
+- `matrix::Csr::multiply(other) -> std::unique_ptr<matrix::Csr>` computes the sparse matrix times matrix product
+  (SpGEMM) and returns the result as a new matrix.
+- `matrix::Csr::scale_add(other) -> std::unique_ptr<matrix::Csr>` computes the addition of two scaled matrices
+  (SpGEAM) and returns the result as a new matrix.
+
+Both of these methods are also available as reusable overloads.
+
+Due to the splitting of `matrix::Dense`, using it as an input for the `LinOp::apply` is not intended anymore. To ease
+the transition, it is still possible to call `LinOp::apply` with inputs of _static_ type `matrix::Dense`. However, this
+will trigger a deprecation warning.
+
+### Splitting of `matrix::Dense`
+
+The vector functionality of `matrix::Dense` has been extracted into its own class called `matrix::MultiVector`.
+
+Both classes retain the original row-major, dense storage scheme. This allows to interpret a `matrix::Dense` as a
+`matrix::MultiVector` on-the-fly and vice versa.
+
+Properties of `matrix::MultiVector`:
+
+- The main vector class for non-distributed Vectors in Ginkgo.
+- All (non-batched, non-distributed) matrices require this class as inputs to their `apply`.
+- Implements the `gko::AbstractMultiVector` interface.
+- Notable missing functionality compared to original `matrix::Dense`
+  - apply,
+  - add scaled identity,
+  - extract diagonal.
+
+Properties if `matrix::Dense`:
+
+- Non-distributed dense matrix.
+- Mainly used to convert to and from any other matrix format, e.g. through `gko::initialize`.
+- Implements the `gko::LinOp` interface.
+- Notable missing functionality compared to original `matrix::Dense`:
+  - BLAS-1 operations,
+  - permutation,
+  - row gather/scatter.
+- The missing functionality can be accessed by `dense->as_multivector_view()->permute(...);`.
+  - **Note:** if the result of such an operation is a temporary view (e.g. from `create_subview`), then the result needs
+    to be cloned before it can be stored, e.g. `auto res = dense->as_multivector_view()->create_subview(...)->clone()`.
+
 ## LinOp chain apply [#2001](https://github.com/ginkgo-project/ginkgo/pull/2001)
 
-`LinOp->apply(b1, x1)->apply(b2, x2);` is not supported. We also drop this chain support for other kinds of apply such as `Coo->apply2(b, x)`, `LinOp->apply(alpha, b, beta, x)`, and `BatchLinOp->apply(b, x)`.  
+`LinOp->apply(b1, x1)->apply(b2, x2);` is not supported. We also drop this chain support for other kinds of apply such as `Coo->apply2(b, x)`, `LinOp->apply(alpha, b, beta, x)`, and `BatchLinOp->apply(b, x)`.
 To be clear, we only drop the chain behavior not LinOp apply itself. i.e. LinOp apply is still supported like the following
 ```
 LinOp->apply(b1, x1);
 LinOp->apply(b2, x2);
 ```
 
-## Template Parameter for Solver Type in `preconditioner::Ic` and `preconditioner::Ilu` [#1998](https://github.com/ginkgo-project/ginkgo/pull/1998) 
+## Template Parameter for Solver Type in `preconditioner::Ic` and `preconditioner::Ilu` [#1998](https://github.com/ginkgo-project/ginkgo/pull/1998)
 
 Providing any non-ValueType template parameter to `preconditioner::Ic` and `preconditioner::Ilu` is not supported anymore.
 The first template parameter is now only used to determine the ValueType of the preconditioner.
@@ -40,10 +190,10 @@ We decide to move `clone` related function from default requirement to optional 
 That means `obj->clone(...)` might throw compile-time error now when the class does not support `clone`.
 
 Except for the matrix, vector, or utilities like partition, the classes under solver/preconditioner/factorization... do not have the clone now.
-If users previously rely on calling `source->clone([exec,] target)`, please use `auto target = gko::clone([exec,] source)`. 
+If users previously rely on calling `source->clone([exec,] target)`, please use `auto target = gko::clone([exec,] source)`.
 `gko::clone` can adapt whether the class has clone natively or is `Cloneable`. If no clone is supported, it will throw an runtime exception.
 
-Factory does not support clone, either. 
+Factory does not support clone, either.
 Users, who want to create the same factory for different executors, please create a factory without specifying executor in the components' factory.
 
 ## Remove HWLOC related stuff [#2060](https://github.com/ginkgo-project/ginkgo/pull/2060)
@@ -61,7 +211,7 @@ If Users have their own class inherit from something like `EnableLinOp`, users o
 The `Csr::strategy` classes are deprecated.
 To create a Csr matrix with a specific strategy, use the enum `gko::matrix::csr::spmv_strategy` instead.
 For example, `std::make_shared<Csr<>>(exec, std::make_shared<Csr<>::classical>())` is equivalent to
-`std::make_shared<Csr<>>(exec, csr::spmv_strategy::classical)`. 
+`std::make_shared<Csr<>>(exec, csr::spmv_strategy::classical)`.
 `csr->get_strategy` will now return the enum value instead of a shared_ptr.
 We use `automatic` in enum not `automatical` like old shared_ptr usage.
 **Note:** It is not possible to have a custom load_balance strategy with the new interface. (Please let us know if you need it)

@@ -8,6 +8,7 @@
 
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 
 #include "core/base/extended_float.hpp"
@@ -27,7 +28,8 @@ protected:
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using Bj = gko::preconditioner::Jacobi<value_type, index_type>;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
-    using Vec = gko::matrix::Dense<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
 
     Jacobi()
         : exec(gko::ReferenceExecutor::create()),
@@ -378,10 +380,10 @@ TYPED_TEST(Jacobi, ScalarJacobiGeneratesOnDifferentPrecision)
 TYPED_TEST(Jacobi, ScalarJacobiHandleZero)
 {
     using value_type = typename TestFixture::value_type;
+    using Mtx = typename TestFixture::Dense;
     using Vec = typename TestFixture::Vec;
-    using Bj = typename TestFixture::Bj;
     auto mtx = gko::share(
-        gko::initialize<Vec>({{0, 0, 0}, {0, 2, 0}, {0, 0, 0}}, this->exec));
+        gko::initialize<Mtx>({{0, 0, 0}, {0, 2, 0}, {0, 0, 0}}, this->exec));
     auto b = gko::initialize<Vec>({1, 2, 3}, this->exec);
     auto x = Vec::create(this->exec, gko::dim<2>(3, 1));
 

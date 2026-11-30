@@ -11,7 +11,7 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/gcr.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -24,17 +24,18 @@
 
 class Gcr : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::Dense<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gcr<value_type>;
     using norm_type = gko::remove_complex<value_type>;
-    using NormVector = gko::matrix::Dense<norm_type>;
+    using NormVector = gko::matrix::MultiVector<norm_type>;
     using mtx_data = gko::matrix_data<value_type, int>;
     template <typename T>
-    using Dense = typename gko::matrix::Dense<T>;
+    using MultiVector = typename gko::matrix::MultiVector<T>;
 
     Gcr() : rand_engine(30)
     {
-        mtx = gen_mtx(123, 123);
+        mtx = gen_mtx(123, 123)->as_dense_view()->clone();
         mtx->write(data);
         gko::utils::make_spd(data, 1.0001);
         mtx->read(data);
@@ -57,9 +58,9 @@ protected:
     }
 
     template <typename ValueType = value_type, typename IndexType = index_type>
-    std::unique_ptr<Dense<ValueType>> gen_mtx(int num_rows, int num_cols)
+    std::unique_ptr<MultiVector<ValueType>> gen_mtx(int num_rows, int num_cols)
     {
-        return gko::test::generate_random_matrix<Dense<ValueType>>(
+        return gko::test::generate_random_matrix<MultiVector<ValueType>>(
             num_rows, num_cols,
             std::uniform_int_distribution<IndexType>(num_cols, num_cols),
             std::normal_distribution<ValueType>(-1.0, 1.0), rand_engine, ref);
@@ -109,9 +110,9 @@ protected:
 
     std::default_random_engine rand_engine;
 
-    std::shared_ptr<Mtx> mtx;
+    std::shared_ptr<Dense> mtx;
     mtx_data data;
-    std::shared_ptr<Mtx> d_mtx;
+    std::shared_ptr<Dense> d_mtx;
     std::unique_ptr<Solver::Factory> exec_gcr_factory;
     std::unique_ptr<Solver::Factory> ref_gcr_factory;
 

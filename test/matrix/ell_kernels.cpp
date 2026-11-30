@@ -15,6 +15,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/ell.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "test/utils/common_fixture.hpp"
@@ -23,9 +24,8 @@
 class Ell : public CommonTestFixture {
 protected:
     using Mtx = gko::matrix::Ell<value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
-    using Vec2 = gko::matrix::Dense<float>;
-    using ComplexVec = gko::matrix::Dense<std::complex<value_type>>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec2 = gko::matrix::MultiVector<float>;
 
     Ell()
         : rand_engine(42), size{532, 231}, num_els_rowwise{300}, ell_stride{600}
@@ -45,13 +45,13 @@ protected:
     {
         mtx = Mtx::create(ref, gko::dim<2>{}, num_stored_elements_per_row,
                           stride);
-        mtx->move_from(gen_mtx(num_rows, num_cols));
+        mtx->move_from(gen_mtx<Mtx>(num_rows, num_cols));
         expected = gen_mtx(num_rows, num_vectors);
         expected2 = Vec2::create(ref);
-        expected2->copy_from(expected);
+        expected->convert_to(expected2.get());
         y = gen_mtx(num_cols, num_vectors);
         y2 = Vec2::create(ref);
-        y2->copy_from(y);
+        y->convert_to(y2);
         alpha = gko::initialize<Vec>({2.0}, ref);
         alpha2 = gko::initialize<Vec2>({2.0}, ref);
         beta = gko::initialize<Vec>({-1.0}, ref);
@@ -281,7 +281,7 @@ TEST_F(Ell, MixedAdvancedApplyWithStrideIsEquivalentToRef3)
 }
 
 
-TEST_F(Ell, SimpleApplyWithStrideToDenseMatrixIsEquivalentToRef)
+TEST_F(Ell, SimpleApplyWithStrideToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(size[0], size[1], 3, num_els_rowwise, ell_stride);
 
@@ -292,7 +292,7 @@ TEST_F(Ell, SimpleApplyWithStrideToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef1)
+TEST_F(Ell, MixedSimpleApplyWithStrideToMultiVectorMatrixIsEquivalentToRef1)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 4, num_els_rowwise, ell_stride);
@@ -304,7 +304,7 @@ TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef1)
 }
 
 
-TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef2)
+TEST_F(Ell, MixedSimpleApplyWithStrideToMultiVectorMatrixIsEquivalentToRef2)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 5, num_els_rowwise, ell_stride);
@@ -316,7 +316,7 @@ TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef2)
 }
 
 
-TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef3)
+TEST_F(Ell, MixedSimpleApplyWithStrideToMultiVectorMatrixIsEquivalentToRef3)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 6, num_els_rowwise, ell_stride);
@@ -328,7 +328,7 @@ TEST_F(Ell, MixedSimpleApplyWithStrideToDenseMatrixIsEquivalentToRef3)
 }
 
 
-TEST_F(Ell, AdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef)
+TEST_F(Ell, AdvancedApplyWithStrideToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(size[0], size[1], 3, num_els_rowwise, ell_stride);
 
@@ -339,7 +339,7 @@ TEST_F(Ell, AdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, MixedAdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef1)
+TEST_F(Ell, MixedAdvancedApplyWithStrideToMultiVectorMatrixIsEquivalentToRef1)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 4, num_els_rowwise, ell_stride);
@@ -351,7 +351,7 @@ TEST_F(Ell, MixedAdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef1)
 }
 
 
-TEST_F(Ell, MixedAdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef2)
+TEST_F(Ell, MixedAdvancedApplyWithStrideToMultiVectorMatrixIsEquivalentToRef2)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 5, num_els_rowwise, ell_stride);
@@ -363,7 +363,7 @@ TEST_F(Ell, MixedAdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef2)
 }
 
 
-TEST_F(Ell, MixedAdvancedApplyWithStrideToDenseMatrixIsEquivalentToRef3)
+TEST_F(Ell, MixedAdvancedApplyWithStrideToMultiVectorMatrixIsEquivalentToRef3)
 {
     SKIP_IF_SINGLE_MODE;
     set_up_apply_data(size[0], size[1], 6, num_els_rowwise, ell_stride);
@@ -397,7 +397,7 @@ TEST_F(Ell, AdvancedByAtomicApplyIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, SimpleApplyByAtomicToDenseMatrixIsEquivalentToRef)
+TEST_F(Ell, SimpleApplyByAtomicToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(10, 10000, 3);
 
@@ -408,7 +408,7 @@ TEST_F(Ell, SimpleApplyByAtomicToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, AdvancedByAtomicToDenseMatrixApplyIsEquivalentToRef)
+TEST_F(Ell, AdvancedByAtomicToMultiVectorMatrixApplyIsEquivalentToRef)
 {
     set_up_apply_data(10, 10000, 3);
 
@@ -430,7 +430,7 @@ TEST_F(Ell, SimpleApplyOnSmallMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, AdvancedApplyOnSmallMatrixToDenseMatrixIsEquivalentToRef)
+TEST_F(Ell, AdvancedApplyOnSmallMatrixToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(1, 10, 3);
 
@@ -441,7 +441,7 @@ TEST_F(Ell, AdvancedApplyOnSmallMatrixToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Ell, SimpleApplyOnSmallMatrixToDenseMatrixIsEquivalentToRef)
+TEST_F(Ell, SimpleApplyOnSmallMatrixToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(1, 10, 3);
 
@@ -460,36 +460,6 @@ TEST_F(Ell, AdvancedApplyOnSmallMatrixIsEquivalentToRef)
     dmtx->apply(dalpha, dy, dbeta, dresult);
 
     GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value * 5);
-}
-
-
-TEST_F(Ell, ApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data();
-    auto complex_b = gen_mtx<ComplexVec>(size[1], 3);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(size[0], 3);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(complex_b, complex_x);
-    dmtx->apply(dcomplex_b, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
-}
-
-
-TEST_F(Ell, AdvancedApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data();
-    auto complex_b = gen_mtx<ComplexVec>(size[1], 3);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(size[0], 3);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(alpha, complex_b, beta, complex_x);
-    dmtx->apply(dalpha, dcomplex_b, dbeta, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
 }
 
 

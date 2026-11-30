@@ -15,6 +15,7 @@
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -42,10 +43,14 @@ public:
     {}
 
 protected:
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override {}
+    void apply_impl(const gko::AbstractMultiVector* b,
+                    gko::AbstractMultiVector* x) const override
+    {}
 
-    void apply_impl(const gko::LinOp* alpha, const gko::LinOp* b,
-                    const gko::LinOp* beta, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* alpha,
+                    const gko::AbstractMultiVector* b,
+                    const gko::AbstractMultiVector* beta,
+                    gko::AbstractMultiVector* x) const override
     {}
 };
 
@@ -57,6 +62,7 @@ protected:
         typename std::tuple_element<0, decltype(ValueIndexType())>::type;
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
+    using MultiVector = gko::matrix::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Coo = gko::matrix::Coo<value_type, index_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
@@ -355,13 +361,13 @@ TYPED_TEST(Ilu, GenerateForDenseUpperTriangular)
 }
 
 
-TYPED_TEST(Ilu, ApplyMethodDenseSmall)
+TYPED_TEST(Ilu, ApplyMethodMultiVectorSmall)
 {
     using value_type = typename TestFixture::value_type;
-    using Dense = typename TestFixture::Dense;
-    const auto x = gko::initialize<Dense>({1., 2., 3.}, this->exec);
-    auto b_lu = Dense::create_with_config_of(x);
-    auto b_ref = Dense::create_with_config_of(x);
+    using MultiVector = typename TestFixture::MultiVector;
+    const auto x = gko::initialize<MultiVector>({1., 2., 3.}, this->exec);
+    auto b_lu = MultiVector::create_with_config_of(x);
+    auto b_ref = MultiVector::create_with_config_of(x);
 
     auto factors = this->ilu_factory_skip->generate(this->mtx_small);
     factors->apply(x, b_lu);

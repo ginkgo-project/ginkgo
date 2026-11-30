@@ -1,23 +1,14 @@
-// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
+// SPDX-FileCopyrightText: 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "core/matrix/dense_kernels.hpp"
 
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/base/range_accessors.hpp>
-#include <ginkgo/core/matrix/coo.hpp>
-#include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/diagonal.hpp>
-#include <ginkgo/core/matrix/fbcsr.hpp>
-#include <ginkgo/core/matrix/sellp.hpp>
-#include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "common/cuda_hip/base/blas_bindings.hpp"
 #include "common/cuda_hip/base/config.hpp"
 #include "common/cuda_hip/base/pointer_mode_guard.hpp"
-#include "common/cuda_hip/base/runtime.hpp"
-#include "common/cuda_hip/components/atomic.hpp"
 #include "common/cuda_hip/components/cooperative_groups.hpp"
 #include "common/cuda_hip/components/intrinsics.hpp"
 #include "common/cuda_hip/components/reduction.hpp"
@@ -25,14 +16,16 @@
 #include "common/cuda_hip/components/uninitialized_array.hpp"
 #include "core/base/utils.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
+#include "core/matrix/multivector_kernels.hpp"
 
 
 namespace gko {
 namespace kernels {
 namespace GKO_DEVICE_NAMESPACE {
 /**
- * @brief The Dense matrix format namespace.
+ * @brief The dense matrix format namespace.
  *
+ * @ingroup dense
  */
 namespace dense {
 
@@ -41,25 +34,6 @@ constexpr int default_block_size = 512;
 
 
 namespace kernel {
-
-
-template <typename DeviceValueType, typename IndexType>
-__global__ __launch_bounds__(default_block_size) void scatter_add_kernel(
-    size_type nrows, size_type ncols,
-    const IndexType* __restrict__ scatter_indices,
-    const DeviceValueType* __restrict__ src_vals, size_type src_stride,
-    DeviceValueType* __restrict__ tgt_vals, size_type tgt_stride)
-{
-    auto idx = thread::get_thread_id_flat();
-    if (idx >= nrows * ncols) {
-        return;
-    }
-    auto row = idx / ncols;
-    auto col = idx % ncols;
-    auto target_row = static_cast<size_type>(scatter_indices[row]);
-    atomic_add(tgt_vals + target_row * tgt_stride + col,
-               src_vals[row * src_stride + col]);
-}
 
 
 template <typename ValueType, typename IndexType>
@@ -454,6 +428,61 @@ __global__ __launch_bounds__(default_block_size) void fill_in_sellp(
 }  // namespace kernel
 
 
+template <typename ValueType>
+void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
+                  matrix::view::dense<const ValueType> a,
+                  matrix::view::dense<const ValueType> b,
+                  matrix::view::dense<ValueType> c)
+{
+    if (blas::is_supported<ValueType>::value) {
+        auto handle = exec->get_blas_handle();
+        if (c.size[0] > 0 && c.size[1] > 0) {
+            if (a.size[1] > 0) {
+                blas::pointer_mode_guard pm_guard(handle);
+                auto alpha = one<ValueType>();
+                auto beta = zero<ValueType>();
+                blas::gemm(handle, BLAS_OP_N, BLAS_OP_N, c.size[1], c.size[0],
+                           a.size[1], &alpha, b.values, b.stride, a.values,
+                           a.stride, &beta, c.values, c.stride);
+            } else {
+                multivector::fill(exec, c, zero<ValueType>());
+            }
+        }
+    } else {
+        GKO_NOT_IMPLEMENTED;
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_SIMPLE_APPLY_KERNEL);
+
+
+template <typename ValueType>
+void apply(std::shared_ptr<const DefaultExecutor> exec,
+           matrix::view::dense<const ValueType> alpha,
+           matrix::view::dense<const ValueType> a,
+           matrix::view::dense<const ValueType> b,
+           matrix::view::dense<const ValueType> beta,
+           matrix::view::dense<ValueType> c)
+{
+    if (blas::is_supported<ValueType>::value) {
+        if (c.size[0] > 0 && c.size[1] > 0) {
+            if (a.size[1] > 0) {
+                blas::gemm(exec->get_blas_handle(), BLAS_OP_N, BLAS_OP_N,
+                           c.size[1], c.size[0], a.size[1], alpha.values,
+                           b.values, b.stride, a.values, a.stride, beta.values,
+                           c.values, c.stride);
+            } else {
+                multivector::scale(exec, beta, c);
+            }
+        }
+    } else {
+        GKO_NOT_IMPLEMENTED;
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_APPLY_KERNEL);
+
+
 template <typename ValueType, typename IndexType>
 void convert_to_coo(std::shared_ptr<const DefaultExecutor> exec,
                     matrix::view::dense<const ValueType> source,
@@ -590,10 +619,9 @@ void convert_to_hybrid(std::shared_ptr<const DefaultExecutor> exec,
                        const int64* coo_row_ptrs,
                        matrix::view::hybrid<ValueType, IndexType> result)
 {
-    const auto num_rows = result.size[0];
-    const auto num_cols = result.size[1];
-    const auto ell_max_nnz_per_row =
-        result.ell_part.num_stored_elements_per_row;
+    auto num_rows = result.size[0];
+    auto num_cols = result.size[1];
+    auto ell_max_nnz_per_row = result.ell_part.num_stored_elements_per_row;
     const auto source_stride = source.stride;
     const auto ell_stride = result.ell_part.stride;
     auto ell_col_idxs = result.ell_part.col_idxs;
@@ -631,6 +659,7 @@ void convert_to_sellp(std::shared_ptr<const DefaultExecutor> exec,
     auto slice_sets = result.slice_sets;
 
     const auto slice_size = result.slice_size;
+    const auto stride_factor = result.stride_factor;
 
     auto grid_dim = ceildiv(num_rows, default_block_size / config::warp_size);
     if (grid_dim > 0) {
@@ -671,217 +700,6 @@ void convert_to_sparsity_csr(std::shared_ptr<const DefaultExecutor> exec,
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DENSE_CONVERT_TO_SPARSITY_CSR_KERNEL);
-
-
-template <typename ValueType>
-void compute_dot_dispatch(std::shared_ptr<const DefaultExecutor> exec,
-                          matrix::view::dense<const ValueType> x,
-                          matrix::view::dense<const ValueType> y,
-                          matrix::view::dense<ValueType> result,
-                          array<char>& tmp)
-{
-    if (x.size[1] == 1 && y.size[1] == 1) {
-        if (blas::is_supported<ValueType>::value) {
-            auto handle = exec->get_blas_handle();
-            blas::dot(handle, x.size[0], x.values, x.stride, y.values, y.stride,
-                      result.values);
-        } else {
-            compute_dot(exec, x, y, result, tmp);
-        }
-    } else {
-        compute_dot(exec, x, y, result, tmp);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_DENSE_COMPUTE_DOT_DISPATCH_KERNEL);
-
-
-template <typename ValueType>
-void compute_conj_dot_dispatch(std::shared_ptr<const DefaultExecutor> exec,
-                               matrix::view::dense<const ValueType> x,
-                               matrix::view::dense<const ValueType> y,
-                               matrix::view::dense<ValueType> result,
-                               array<char>& tmp)
-{
-    if (x.size[1] == 1 && y.size[1] == 1) {
-        if (blas::is_supported<ValueType>::value) {
-            auto handle = exec->get_blas_handle();
-            blas::conj_dot(handle, x.size[0], x.values, x.stride, y.values,
-                           y.stride, result.values);
-        } else {
-            compute_conj_dot(exec, x, y, result, tmp);
-        }
-    } else {
-        compute_conj_dot(exec, x, y, result, tmp);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_DENSE_COMPUTE_CONJ_DOT_DISPATCH_KERNEL);
-
-
-template <typename ValueType>
-void compute_norm2_dispatch(
-    std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::dense<const ValueType> x,
-    matrix::view::dense<remove_complex<ValueType>> result, array<char>& tmp)
-{
-    if (x.size[1] == 1) {
-        if (blas::is_supported<ValueType>::value) {
-            auto handle = exec->get_blas_handle();
-            blas::norm2(handle, x.size[0], x.values, x.stride, result.values);
-        } else {
-            compute_norm2(exec, x, result, tmp);
-        }
-    } else {
-        compute_norm2(exec, x, result, tmp);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_DENSE_COMPUTE_NORM2_DISPATCH_KERNEL);
-
-
-template <typename ValueType>
-void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
-                  matrix::view::dense<const ValueType> a,
-                  matrix::view::dense<const ValueType> b,
-                  matrix::view::dense<ValueType> c)
-{
-    if (blas::is_supported<ValueType>::value) {
-        auto handle = exec->get_blas_handle();
-        if (c.size[0] > 0 && c.size[1] > 0) {
-            if (a.size[1] > 0) {
-                blas::pointer_mode_guard pm_guard(handle);
-                auto alpha = one<ValueType>();
-                auto beta = zero<ValueType>();
-                blas::gemm(handle, BLAS_OP_N, BLAS_OP_N, c.size[1], c.size[0],
-                           a.size[1], &alpha, b.values, b.stride, a.values,
-                           a.stride, &beta, c.values, c.stride);
-            } else {
-                dense::fill(exec, c, zero<ValueType>());
-            }
-        }
-    } else {
-        GKO_NOT_IMPLEMENTED;
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_SIMPLE_APPLY_KERNEL);
-
-
-template <typename ValueType>
-void apply(std::shared_ptr<const DefaultExecutor> exec,
-           matrix::view::dense<const ValueType> alpha,
-           matrix::view::dense<const ValueType> a,
-           matrix::view::dense<const ValueType> b,
-           matrix::view::dense<const ValueType> beta,
-           matrix::view::dense<ValueType> c)
-{
-    if (blas::is_supported<ValueType>::value) {
-        if (c.size[0] > 0 && c.size[1] > 0) {
-            if (a.size[1] > 0) {
-                blas::gemm(exec->get_blas_handle(), BLAS_OP_N, BLAS_OP_N,
-                           c.size[1], c.size[0], a.size[1], alpha.values,
-                           b.values, b.stride, a.values, a.stride, beta.values,
-                           c.values, c.stride);
-            } else {
-                dense::scale(exec, beta, c);
-            }
-        }
-    } else {
-        GKO_NOT_IMPLEMENTED;
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_APPLY_KERNEL);
-
-
-template <typename ValueType>
-void transpose(std::shared_ptr<const DefaultExecutor> exec,
-               matrix::view::dense<const ValueType> orig,
-               matrix::view::dense<ValueType> trans)
-{
-    if (blas::is_supported<ValueType>::value) {
-        auto handle = exec->get_blas_handle();
-        if (orig.size[0] > 0 && orig.size[1] > 0) {
-            blas::pointer_mode_guard pm_guard(handle);
-            auto alpha = one<ValueType>();
-            auto beta = zero<ValueType>();
-            blas::geam(handle, BLAS_OP_T, BLAS_OP_N, orig.size[0], orig.size[1],
-                       &alpha, orig.values, orig.stride, &beta, trans.values,
-                       trans.stride, trans.values, trans.stride);
-        }
-    } else {
-        GKO_NOT_IMPLEMENTED;
-    }
-};
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_TRANSPOSE_KERNEL);
-
-
-template <typename ValueType>
-void conj_transpose(std::shared_ptr<const DefaultExecutor> exec,
-                    matrix::view::dense<const ValueType> orig,
-                    matrix::view::dense<ValueType> trans)
-{
-    if (blas::is_supported<ValueType>::value) {
-        auto handle = exec->get_blas_handle();
-        if (orig.size[0] > 0 && orig.size[1] > 0) {
-            blas::pointer_mode_guard pm_guard(handle);
-            auto alpha = one<ValueType>();
-            auto beta = zero<ValueType>();
-            blas::geam(handle, BLAS_OP_C, BLAS_OP_N, orig.size[0], orig.size[1],
-                       &alpha, orig.values, orig.stride, &beta, trans.values,
-                       trans.stride, trans.values, trans.stride);
-        }
-    } else {
-        GKO_NOT_IMPLEMENTED;
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_CONJ_TRANSPOSE_KERNEL);
-
-
-template <typename ValueType, typename IndexType>
-void scatter_add(std::shared_ptr<const DefaultExecutor> exec,
-                 const IndexType* scatter_indices,
-                 matrix::view::dense<const ValueType> source,
-                 matrix::view::dense<ValueType> target)
-{
-    auto nrows = source.size[0];
-    auto ncols = source.size[1];
-    if (nrows == 0 || ncols == 0) {
-        return;
-    }
-// not support 16 bit atomic
-#if !defined(CUDA_VERSION)
-    if constexpr (sizeof(remove_complex<ValueType>) == sizeof(int16)) {
-        GKO_NOT_SUPPORTED(target);
-    } else
-#else
-    const auto compute_capability =
-        as<CudaExecutor>(exec)->get_compute_capability();
-    if (compute_capability < 70 &&
-        std::is_same_v<remove_complex<ValueType>, half>) {
-        GKO_NOT_SUPPORTED(target);
-    } else if (compute_capability < 80 &&
-               std::is_same_v<remove_complex<ValueType>, bfloat16>) {
-        GKO_NOT_SUPPORTED(target);
-    } else
-#endif
-    {
-        auto grid_dim = ceildiv(nrows * ncols, default_block_size);
-        kernel::scatter_add_kernel<<<grid_dim, default_block_size, 0,
-                                     exec->get_stream()>>>(
-            nrows, ncols, scatter_indices, as_device_type(source.values),
-            source.stride, as_device_type(target.values), target.stride);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_DENSE_SCATTER_ADD_KERNEL);
 
 
 }  // namespace dense

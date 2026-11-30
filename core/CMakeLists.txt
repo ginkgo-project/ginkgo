@@ -47,7 +47,9 @@ target_sources(
         base/memory.cpp
         base/mpi.cpp
         base/mtx_io.cpp
+        base/multivector.cpp
         base/perturbation.cpp
+        base/precision.cpp
         base/segmented_array.cpp
         base/timer.cpp
         base/version.cpp
@@ -96,6 +98,7 @@ target_sources(
         matrix/fft.cpp
         matrix/hybrid.cpp
         matrix/identity.cpp
+        matrix/multivector.cpp
         matrix/permutation.cpp
         matrix/row_gatherer.cpp
         matrix/scaled_permutation.cpp

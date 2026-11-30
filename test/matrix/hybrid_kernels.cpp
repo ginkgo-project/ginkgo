@@ -14,6 +14,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "test/utils/common_fixture.hpp"
@@ -22,8 +23,8 @@
 class Hybrid : public CommonTestFixture {
 protected:
     using Mtx = gko::matrix::Hybrid<value_type>;
-    using Vec = gko::matrix::Dense<value_type>;
-    using ComplexVec = gko::matrix::Dense<std::complex<value_type>>;
+    using Dense = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
 
     Hybrid() : rand_engine(42) {}
 
@@ -49,7 +50,7 @@ protected:
                                std::make_shared<Mtx::automatic>())
     {
         mtx = Mtx::create(ref, strategy);
-        mtx->move_from(gen_mtx(532, 231, 1));
+        mtx->move_from(gen_mtx<Dense>(532, 231, 1));
         expected = gen_mtx(532, num_vectors, 1);
         y = gen_mtx(231, num_vectors, 1);
         alpha = gko::initialize<Vec>({2.0}, ref);
@@ -113,7 +114,7 @@ TEST_F(Hybrid, AdvancedApplyIsEquivalentToRef)
 }
 
 
-TEST_F(Hybrid, SimpleApplyToDenseMatrixIsEquivalentToRef)
+TEST_F(Hybrid, SimpleApplyToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(3);
 
@@ -124,7 +125,7 @@ TEST_F(Hybrid, SimpleApplyToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Hybrid, AdvancedApplyToDenseMatrixIsEquivalentToRef)
+TEST_F(Hybrid, AdvancedApplyToMultiVectorMatrixIsEquivalentToRef)
 {
     set_up_apply_data(3);
 
@@ -135,41 +136,11 @@ TEST_F(Hybrid, AdvancedApplyToDenseMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Hybrid, ApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data();
-    auto complex_b = gen_mtx<ComplexVec>(231, 3, 1);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(532, 3, 1);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(complex_b, complex_x);
-    dmtx->apply(dcomplex_b, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
-}
-
-
-TEST_F(Hybrid, AdvancedApplyToComplexIsEquivalentToRef)
-{
-    set_up_apply_data();
-    auto complex_b = gen_mtx<ComplexVec>(231, 3, 1);
-    auto dcomplex_b = gko::clone(exec, complex_b);
-    auto complex_x = gen_mtx<ComplexVec>(532, 3, 1);
-    auto dcomplex_x = gko::clone(exec, complex_x);
-
-    mtx->apply(alpha, complex_b, beta, complex_x);
-    dmtx->apply(dalpha, dcomplex_b, dbeta, dcomplex_x);
-
-    GKO_ASSERT_MTX_NEAR(dcomplex_x, complex_x, r<value_type>::value);
-}
-
-
 TEST_F(Hybrid, ConvertEmptyCooToCsrIsEquivalentToRef)
 {
     auto balanced_mtx =
         Mtx::create(ref, std::make_shared<Mtx::column_limit>(4));
-    balanced_mtx->move_from(gen_mtx(400, 200, 4, 4));
+    balanced_mtx->move_from(gen_mtx<Mtx>(400, 200, 4, 4));
     auto dbalanced_mtx =
         Mtx::create(exec, std::make_shared<Mtx::column_limit>(4));
     dbalanced_mtx->copy_from(balanced_mtx);
@@ -186,7 +157,7 @@ TEST_F(Hybrid, ConvertEmptyCooToCsrIsEquivalentToRef)
 TEST_F(Hybrid, ConvertWithEmptyFirstAndLastRowToCsrIsEquivalentToRef)
 {
     // create a dense matrix for easier manipulation
-    auto dense_mtx = gen_mtx(400, 200, 0, 4);
+    auto dense_mtx = gen_mtx<Dense>(400, 200, 0, 4);
     // set first and last row to zero
     for (gko::size_type col = 0; col < dense_mtx->get_size()[1]; col++) {
         dense_mtx->at(0, col) = gko::zero<value_type>();

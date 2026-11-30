@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/allocator.hpp"
 #include "core/base/array_access.hpp"
@@ -68,10 +69,9 @@ void symbolic_cholesky(
     factors->sort_by_column_index();
     if (symmetrize) {
         auto lt_factor = as<matrix_type>(factors->transpose());
-        const auto scalar =
-            initialize<matrix::Dense<ValueType>>({one<ValueType>()}, exec);
-        const auto id = matrix::Identity<ValueType>::create(exec, num_rows);
-        lt_factor->apply(scalar, id, scalar, factors);
+        const auto scalar = initialize<matrix::MultiVector<ValueType>>(
+            {one<ValueType>()}, exec);
+        factors = factors->scale_add(scalar, scalar, lt_factor);
     }
 }
 
@@ -118,10 +118,9 @@ void symbolic_cholesky_device(
     factors->sort_by_column_index();
     if (symmetrize) {
         auto lt_factor = as<matrix_type>(factors->transpose());
-        const auto scalar =
-            initialize<matrix::Dense<ValueType>>({one<ValueType>()}, exec);
-        const auto id = matrix::Identity<ValueType>::create(exec, num_rows);
-        lt_factor->apply(scalar, id, scalar, factors);
+        const auto scalar = initialize<matrix::MultiVector<ValueType>>(
+            {one<ValueType>()}, exec);
+        factors = factors->scale_add(scalar, scalar, lt_factor);
     }
 }
 
@@ -143,7 +142,7 @@ void symbolic_lu_near_symm(
 {
     using matrix_type = matrix::Csr<ValueType, IndexType>;
     using float_matrix_type = matrix::Csr<float, IndexType>;
-    using scalar_type = gko::matrix::Dense<float>;
+    using scalar_type = gko::matrix::MultiVector<float>;
     using id_type = gko::matrix::Identity<float>;
     GKO_ASSERT_IS_SQUARE_MATRIX(mtx);
     const auto exec = mtx->get_executor();
@@ -160,9 +159,8 @@ void symbolic_lu_near_symm(
                                   mtx->get_const_row_ptrs()));
         // compute A + A^T symbolically
         const auto scalar = gko::initialize<scalar_type>({one<float>()}, exec);
-        const auto symm_mtx = as<float_matrix_type>(float_mtx->transpose());
-        const auto id = id_type::create(exec, size[0]);
-        float_mtx->apply(scalar, id, scalar, symm_mtx);
+        const auto symm_mtx = float_mtx->scale_add(
+            scalar, scalar, as<float_matrix_type>(float_mtx->transpose()));
         // compute Cholesky factorization
         std::unique_ptr<elimination_forest<IndexType>> forest;
         symbolic_cholesky(symm_mtx.get(), true, symm_factors, forest);

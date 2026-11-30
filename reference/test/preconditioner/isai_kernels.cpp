@@ -15,6 +15,7 @@
 #include <ginkgo/core/base/mtx_io.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
@@ -43,6 +44,7 @@ protected:
         gko::preconditioner::GeneralIsai<value_type, index_type>;
     using SpdIsai = gko::preconditioner::SpdIsai<value_type, index_type>;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using MultiVector = gko::matrix::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
 
@@ -1342,10 +1344,10 @@ TYPED_TEST(Isai, GeneratesWithUnsortedCsr)
 
 TYPED_TEST(Isai, ApplyWithAMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto vec = gko::initialize<Dense>({18., 16., 12.}, this->exec);
-    auto result = Dense::create_with_config_of(vec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12.}, this->exec);
+    auto result = MultiVector::create_with_config_of(vec);
     const auto a_isai = this->general_isai_factory->generate(this->a_dense);
 
     a_isai->apply(vec, result);
@@ -1356,10 +1358,10 @@ TYPED_TEST(Isai, ApplyWithAMtx)
 
 TYPED_TEST(Isai, ApplyWithLMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto vec = gko::initialize<Dense>({18., 16., 12.}, this->exec);
-    auto result = Dense::create_with_config_of(vec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12.}, this->exec);
+    auto result = MultiVector::create_with_config_of(vec);
     const auto l_isai = this->lower_isai_factory->generate(this->l_dense);
 
     l_isai->apply(vec, result);
@@ -1370,10 +1372,10 @@ TYPED_TEST(Isai, ApplyWithLMtx)
 
 TYPED_TEST(Isai, ApplyWithUMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto vec = gko::initialize<Dense>({18., 16., 12.}, this->exec);
-    auto result = Dense::create_with_config_of(vec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12.}, this->exec);
+    auto result = MultiVector::create_with_config_of(vec);
     const auto u_isai = this->upper_isai_factory->generate(this->u_dense);
 
     u_isai->apply(vec, result);
@@ -1384,10 +1386,10 @@ TYPED_TEST(Isai, ApplyWithUMtx)
 
 TYPED_TEST(Isai, ApplyWithSpdComposition)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto vec = gko::initialize<Dense>({18., 16., 12.}, this->exec);
-    auto result = Dense::create_with_config_of(vec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12.}, this->exec);
+    auto result = MultiVector::create_with_config_of(vec);
     const auto spd_isai = this->spd_isai_factory->generate(this->spd_dense);
 
     spd_isai->apply(vec, result);
@@ -1398,12 +1400,12 @@ TYPED_TEST(Isai, ApplyWithSpdComposition)
 
 TYPED_TEST(Isai, AdvancedApplyAMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto alpha = gko::initialize<Dense>({3.}, this->exec);
-    const auto beta = gko::initialize<Dense>({-4.}, this->exec);
-    const auto vec = gko::initialize<Dense>({18., 16., 12}, this->exec);
-    auto result = gko::initialize<Dense>({2., -3., 1.}, this->exec);
+    const auto alpha = gko::initialize<MultiVector>({3.}, this->exec);
+    const auto beta = gko::initialize<MultiVector>({-4.}, this->exec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12}, this->exec);
+    auto result = gko::initialize<MultiVector>({2., -3., 1.}, this->exec);
     const auto a_isai = this->general_isai_factory->generate(this->a_dense);
 
     a_isai->apply(alpha, vec, beta, result);
@@ -1414,12 +1416,12 @@ TYPED_TEST(Isai, AdvancedApplyAMtx)
 
 TYPED_TEST(Isai, AdvancedApplyLMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto alpha = gko::initialize<Dense>({3.}, this->exec);
-    const auto beta = gko::initialize<Dense>({-4.}, this->exec);
-    const auto vec = gko::initialize<Dense>({18., 16., 12}, this->exec);
-    auto result = gko::initialize<Dense>({2., -3., 1.}, this->exec);
+    const auto alpha = gko::initialize<MultiVector>({3.}, this->exec);
+    const auto beta = gko::initialize<MultiVector>({-4.}, this->exec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12}, this->exec);
+    auto result = gko::initialize<MultiVector>({2., -3., 1.}, this->exec);
     const auto l_isai = this->lower_isai_factory->generate(this->l_dense);
 
     l_isai->apply(alpha, vec, beta, result);
@@ -1430,12 +1432,12 @@ TYPED_TEST(Isai, AdvancedApplyLMtx)
 
 TYPED_TEST(Isai, AdvancedApplyUMtx)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto alpha = gko::initialize<Dense>({3.}, this->exec);
-    const auto beta = gko::initialize<Dense>({-4.}, this->exec);
-    const auto vec = gko::initialize<Dense>({18., 16., 12}, this->exec);
-    auto result = gko::initialize<Dense>({2., -3., 1.}, this->exec);
+    const auto alpha = gko::initialize<MultiVector>({3.}, this->exec);
+    const auto beta = gko::initialize<MultiVector>({-4.}, this->exec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12}, this->exec);
+    auto result = gko::initialize<MultiVector>({2., -3., 1.}, this->exec);
     const auto u_isai = this->upper_isai_factory->generate(this->u_dense);
 
     u_isai->apply(alpha, vec, beta, result);
@@ -1446,12 +1448,12 @@ TYPED_TEST(Isai, AdvancedApplyUMtx)
 
 TYPED_TEST(Isai, AdvancedApplySpdComposition)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using T = typename TestFixture::value_type;
-    const auto alpha = gko::initialize<Dense>({3.}, this->exec);
-    const auto beta = gko::initialize<Dense>({-4.}, this->exec);
-    const auto vec = gko::initialize<Dense>({18., 16., 12}, this->exec);
-    auto result = gko::initialize<Dense>({2., -3., 1.}, this->exec);
+    const auto alpha = gko::initialize<MultiVector>({3.}, this->exec);
+    const auto beta = gko::initialize<MultiVector>({-4.}, this->exec);
+    const auto vec = gko::initialize<MultiVector>({18., 16., 12}, this->exec);
+    auto result = gko::initialize<MultiVector>({2., -3., 1.}, this->exec);
     const auto spd_isai = this->spd_isai_factory->generate(this->spd_dense);
 
     spd_isai->apply(alpha, vec, beta, result);
@@ -1462,22 +1464,23 @@ TYPED_TEST(Isai, AdvancedApplySpdComposition)
 
 TYPED_TEST(Isai, UseWithIluPreconditioner)
 {
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
     using T = typename TestFixture::value_type;
     using LowerIsai = typename TestFixture::LowerIsai;
     using UpperIsai = typename TestFixture::UpperIsai;
-    const auto vec = gko::initialize<Dense>({128, -64, 32}, this->exec);
-    auto result = Dense::create(this->exec, vec->get_size());
-    auto mtx = gko::share(Dense::create_with_config_of(this->l_dense));
-    this->l_dense->apply(this->u_dense, mtx);
+    const auto vec = gko::initialize<MultiVector>({128, -64, 32}, this->exec);
+    auto result = MultiVector::create(this->exec, vec->get_size());
+    auto mtx = gko::share(MultiVector::create_with_config_of(
+        this->l_dense->as_multivector_view()));
+    this->l_dense->apply(this->u_dense->as_const_multivector_view(), mtx);
     auto ilu_factory =
         gko::preconditioner::Ilu<value_type, false, index_type>::build()
             .with_l_solver(LowerIsai::build())
             .with_u_solver(UpperIsai::build())
             .on(this->exec);
-    auto ilu = ilu_factory->generate(mtx);
+    auto ilu = ilu_factory->generate(mtx->as_const_dense_view());
 
     ilu->apply(vec, result);
 

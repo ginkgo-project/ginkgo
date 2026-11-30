@@ -125,18 +125,6 @@ TYPED_TEST(Dense, CanBeConstructedFromExistingConstData)
 }
 
 
-TYPED_TEST(Dense, CreateWithSameConfigKeepsStride)
-{
-    auto m =
-        gko::matrix::Dense<TypeParam>::create(this->exec, gko::dim<2>{2, 3}, 4);
-    auto m2 = gko::matrix::Dense<TypeParam>::create_with_config_of(m);
-
-    ASSERT_EQ(m2->get_size(), gko::dim<2>(2, 3));
-    EXPECT_EQ(m2->get_stride(), 4);
-    ASSERT_EQ(m2->get_num_stored_elements(), 8);
-}
-
-
 TYPED_TEST(Dense, KnowsItsSizeAndValues)
 {
     this->assert_equal_to_original_mtx(this->mtx);
@@ -152,8 +140,8 @@ TYPED_TEST(Dense, CanBeListConstructed)
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
     ASSERT_EQ(m->get_num_stored_elements(), 2);
-    EXPECT_EQ(m->at(0), value_type{1});
-    EXPECT_EQ(m->at(1), value_type{2});
+    EXPECT_EQ(m->at(0, 0), value_type{1});
+    EXPECT_EQ(m->at(1, 0), value_type{2});
 }
 
 
@@ -164,8 +152,8 @@ TYPED_TEST(Dense, CanBeListConstructedWithstride)
                                                             this->exec);
     ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
     ASSERT_EQ(m->get_num_stored_elements(), 4);
-    EXPECT_EQ(m->at(0), value_type{1.0});
-    EXPECT_EQ(m->at(1), value_type{2.0});
+    EXPECT_EQ(m->at(0, 0), value_type{1.0});
+    EXPECT_EQ(m->at(1, 0), value_type{2.0});
 }
 
 
@@ -178,11 +166,11 @@ TYPED_TEST(Dense, CanBeDoubleListConstructed)
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
     ASSERT_EQ(m->get_num_stored_elements(), 6);
-    EXPECT_EQ(m->at(0), value_type{1.0});
-    EXPECT_EQ(m->at(1), value_type{2.0});
-    EXPECT_EQ(m->at(2), value_type{3.0});
-    ASSERT_EQ(m->at(3), value_type{4.0});
-    EXPECT_EQ(m->at(4), value_type{5.0});
+    EXPECT_EQ(m->at(0, 0), value_type{1.0});
+    EXPECT_EQ(m->at(0, 1), value_type{2.0});
+    EXPECT_EQ(m->at(1, 0), value_type{3.0});
+    ASSERT_EQ(m->at(1, 1), value_type{4.0});
+    EXPECT_EQ(m->at(2, 0), value_type{5.0});
 }
 
 
@@ -195,11 +183,11 @@ TYPED_TEST(Dense, CanBeDoubleListConstructedWithstride)
 
     ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
     ASSERT_EQ(m->get_num_stored_elements(), 12);
-    EXPECT_EQ(m->at(0), value_type{1.0});
-    EXPECT_EQ(m->at(1), value_type{2.0});
-    EXPECT_EQ(m->at(2), value_type{3.0});
-    ASSERT_EQ(m->at(3), value_type{4.0});
-    EXPECT_EQ(m->at(4), value_type{5.0});
+    EXPECT_EQ(m->at(0, 0), value_type{1.0});
+    EXPECT_EQ(m->at(0, 1), value_type{2.0});
+    EXPECT_EQ(m->at(1, 0), value_type{3.0});
+    ASSERT_EQ(m->at(1, 1), value_type{4.0});
+    EXPECT_EQ(m->at(2, 0), value_type{5.0});
 }
 
 
@@ -208,7 +196,7 @@ TYPED_TEST(Dense, CanBeCopied)
     auto mtx_copy = gko::matrix::Dense<TypeParam>::create(this->exec);
     mtx_copy->copy_from(this->mtx);
     this->assert_equal_to_original_mtx(this->mtx);
-    this->mtx->at(0) = 7;
+    this->mtx->at(0, 0) = 7;
     this->assert_equal_to_original_mtx(mtx_copy);
     ASSERT_EQ(this->mtx->get_stride(), 4);
     ASSERT_EQ(mtx_copy->get_stride(), 3);
@@ -274,31 +262,6 @@ TYPED_TEST(Dense, GeneratesCorrectMatrixData)
 }
 
 
-TYPED_TEST(Dense, CanBeReadFromMatrixAssemblyData)
-{
-    using value_type = typename TestFixture::value_type;
-    auto m = gko::matrix::Dense<TypeParam>::create(this->exec);
-    gko::matrix_assembly_data<TypeParam> data(gko::dim<2>{2, 3});
-    data.set_value(0, 0, 1.0);
-    data.set_value(0, 1, 3.0);
-    data.set_value(0, 2, 2.0);
-    data.set_value(1, 0, 0.0);
-    data.set_value(1, 1, 5.0);
-    data.set_value(1, 2, 0.0);
-
-    m->read(data);
-
-    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
-    ASSERT_EQ(m->get_num_stored_elements(), 6);
-    EXPECT_EQ(m->at(0, 0), value_type{1.0});
-    EXPECT_EQ(m->at(1, 0), value_type{0.0});
-    EXPECT_EQ(m->at(0, 1), value_type{3.0});
-    EXPECT_EQ(m->at(1, 1), value_type{5.0});
-    EXPECT_EQ(m->at(0, 2), value_type{2.0});
-    ASSERT_EQ(m->at(1, 2), value_type{0.0});
-}
-
-
 TYPED_TEST(Dense, CanCreateDeviceView)
 {
     auto view = this->mtx->get_device_view();
@@ -322,7 +285,7 @@ TYPED_TEST(Dense, CanCreateConstDeviceView)
 TYPED_TEST(Dense, CanCreateSubmatrix)
 {
     using value_type = typename TestFixture::value_type;
-    auto submtx = this->mtx->create_submatrix(gko::span{0, 1}, gko::span{1, 3});
+    auto submtx = this->mtx->create_subview(gko::span{0, 1}, gko::span{1, 3});
 
     EXPECT_EQ(submtx->get_size(), gko::dim<2>(1, 2));
     EXPECT_EQ(submtx->at(0, 0), value_type{2.0});
@@ -334,196 +297,11 @@ TYPED_TEST(Dense, CanCreateSubmatrix)
 }
 
 
-TYPED_TEST(Dense, CanCreateSubmatrixWithGlobalSize)
-{
-    using value_type = typename TestFixture::value_type;
-    auto submtx_orig =
-        this->mtx->create_submatrix(gko::span{0, 1}, gko::span{1, 3});
-    auto submtx = this->mtx->create_submatrix(
-        gko::local_span{0, 1}, gko::local_span{1, 3}, gko::dim<2>{1, 2});
-
-    GKO_ASSERT_MTX_NEAR(submtx_orig, submtx, 0.0);
-    EXPECT_EQ(submtx->get_values(), submtx_orig->get_values());
-}
-
-
-TYPED_TEST(Dense, CreateSubmatrixWithGlobalSizeThrowsOnIncorrectSize)
-{
-    EXPECT_THROW(
-        this->mtx->create_submatrix(gko::local_span{0, 1},
-                                    gko::local_span{1, 3}, gko::dim<2>{1, 20}),
-        gko::DimensionMismatch);
-}
-
-
 TYPED_TEST(Dense, CanCreateEmptySubmatrix)
 {
-    using value_type = typename TestFixture::value_type;
-    auto submtx = this->mtx->create_submatrix(gko::span{0, 0}, gko::span{1, 1});
+    auto submtx = this->mtx->create_subview(gko::span{0, 0}, gko::span{1, 1});
 
     EXPECT_EQ(submtx->get_size(), gko::dim<2>{});
-}
-
-
-TYPED_TEST(Dense, CanCreateSubmatrixWithStride)
-{
-    using value_type = typename TestFixture::value_type;
-    auto submtx =
-        this->mtx->create_submatrix(gko::span{0, 2}, gko::span{0, 2}, 3);
-
-    EXPECT_EQ(submtx->get_size(), gko::dim<2>(2, 2));
-    EXPECT_EQ(submtx->get_stride(), 3);
-    // The entry submtx->at(1, 0) points to the strided data of this->mtx
-    // which means that it is undefined. Thus it is skipped in the tests
-    EXPECT_EQ(submtx->at(0, 0), value_type{1.0});
-    EXPECT_EQ(submtx->at(0, 1), value_type{2.0});
-    EXPECT_EQ(submtx->at(1, 1), value_type{1.5});
-    EXPECT_EQ(submtx->get_num_stored_elements(), 6);
-    EXPECT_LT(std::distance(this->mtx->get_values(), submtx->get_values()),
-              this->mtx->get_num_stored_elements());
-    EXPECT_EQ(&submtx->at(0, 0), &this->mtx->at(0, 0));
-    EXPECT_EQ(&submtx->at(0, 1), &this->mtx->at(0, 1));
-    EXPECT_EQ(&submtx->at(1, 1), &this->mtx->at(1, 0));
-}
-
-
-TYPED_TEST(Dense, CanCreateRealView)
-{
-    using value_type = typename TestFixture::value_type;
-    using real_type = gko::remove_complex<value_type>;
-    auto real_view = this->mtx->create_real_view();
-
-    if (gko::is_complex<value_type>()) {
-        EXPECT_EQ(real_view->get_size()[0], this->mtx->get_size()[0]);
-        EXPECT_EQ(real_view->get_size()[1], 2 * this->mtx->get_size()[1]);
-        EXPECT_EQ(real_view->get_stride(), 2 * this->mtx->get_stride());
-        EXPECT_EQ(real_view->at(0, 0), real_type{1.0});
-        EXPECT_EQ(real_view->at(0, 1), real_type{0.0});
-        EXPECT_EQ(real_view->at(0, 2), real_type{2.0});
-        EXPECT_EQ(real_view->at(0, 3), real_type{0.0});
-        EXPECT_EQ(real_view->at(0, 4), real_type{3.0});
-        EXPECT_EQ(real_view->at(0, 5), real_type{0.0});
-        EXPECT_EQ(real_view->at(1, 0), real_type{1.5});
-        EXPECT_EQ(real_view->at(1, 1), real_type{0.0});
-        EXPECT_EQ(real_view->at(1, 2), real_type{2.5});
-        EXPECT_EQ(real_view->at(1, 3), real_type{0.0});
-        EXPECT_EQ(real_view->at(1, 4), real_type{3.5});
-        EXPECT_EQ(real_view->at(1, 5), real_type{0.0});
-    } else {
-        EXPECT_EQ(real_view->get_size()[0], this->mtx->get_size()[0]);
-        EXPECT_EQ(real_view->get_size()[1], this->mtx->get_size()[1]);
-        EXPECT_EQ(real_view->get_stride(), this->mtx->get_stride());
-        EXPECT_EQ(real_view->at(0, 0), real_type{1.0});
-        EXPECT_EQ(real_view->at(0, 1), real_type{2.0});
-        EXPECT_EQ(real_view->at(0, 2), real_type{3.0});
-        EXPECT_EQ(real_view->at(1, 0), real_type{1.5});
-        EXPECT_EQ(real_view->at(1, 1), real_type{2.5});
-        EXPECT_EQ(real_view->at(1, 2), real_type{3.5});
-    }
-}
-
-
-TYPED_TEST(Dense, CanMakeMutableView)
-{
-    auto view = gko::make_dense_view(this->mtx);
-
-    ASSERT_EQ(view->get_values(), this->mtx->get_values());
-    ASSERT_EQ(view->get_executor(), this->mtx->get_executor());
-    GKO_ASSERT_MTX_NEAR(view, this->mtx, 0.0);
-}
-
-
-TYPED_TEST(Dense, CanMakeConstView)
-{
-    auto view = gko::make_const_dense_view(this->mtx);
-
-    ASSERT_EQ(view->get_const_values(), this->mtx->get_const_values());
-    ASSERT_EQ(view->get_executor(), this->mtx->get_executor());
-    GKO_ASSERT_MTX_NEAR(view, this->mtx, 0.0);
-}
-
-
-class CustomDense : public gko::matrix::Dense<>,
-                    public gko::ConvertibleTo<CustomDense> {
-    friend class gko::matrix::Dense<>;
-
-public:
-    static std::unique_ptr<CustomDense> create(
-        std::shared_ptr<const gko::Executor> exec, gko::dim<2> size, int data)
-    {
-        return std::unique_ptr<CustomDense>(
-            new CustomDense(std::move(exec), size, data));
-    }
-
-    int get_data() const { return data_; }
-
-    void convert_to(CustomDense* result) const override { *result = *this; }
-
-    void move_to(CustomDense* result) override { *result = std::move(*this); }
-
-    CustomDense& operator=(const CustomDense& other)
-    {
-        if (&other != this) {
-            gko::matrix::Dense<>::operator=(other);
-            data_ = other.data_;
-        }
-        return *this;
-    }
-
-    CustomDense& operator=(CustomDense&& other)
-    {
-        if (&other != this) {
-            gko::matrix::Dense<>::operator=(std::move(other));
-            data_ = std::exchange(other.data_, 0);
-        }
-        return *this;
-    }
-
-protected:
-    [[nodiscard]] std::unique_ptr<Cloneable> clone_impl(
-        std::shared_ptr<const gko::Executor> exec) const override
-    {
-        return create(exec, this->get_size(), this->data_);
-    }
-
-private:
-    explicit CustomDense(std::shared_ptr<const gko::Executor> exec,
-                         gko::dim<2> size = {}, int data = 0)
-        : gko::matrix::Dense<>(std::move(exec), size), data_(data)
-    {}
-
-    std::unique_ptr<gko::matrix::Dense<>> create_view_of_impl() override
-    {
-        auto view = create(this->get_executor(), {}, this->get_data());
-        gko::matrix::Dense<>::create_view_of_impl()->move_to(view);
-        return view;
-    }
-
-    int data_;
-};
-
-
-TEST(CustomDense, Clone)
-{
-    auto vector = CustomDense::create(gko::ReferenceExecutor::create(),
-                                      gko::dim<2>{3, 4}, 2);
-
-    auto v = gko::share(vector->clone());
-
-    GKO_ASSERT_EQ(gko::as<CustomDense>(v)->get_data(), 2);
-}
-
-
-TEST(CustomDense, CustomViewKeepsRuntimeType)
-{
-    auto vector = CustomDense::create(gko::ReferenceExecutor::create(),
-                                      gko::dim<2>{3, 4}, 2);
-
-    auto view = gko::make_dense_view(vector);
-
-    ASSERT_EQ(view->get_values(), vector->get_values());
-    EXPECT_TRUE(dynamic_cast<CustomDense*>(view.get()));
-    ASSERT_EQ(dynamic_cast<CustomDense*>(view.get())->get_data(), 2);
 }
 
 
@@ -559,5 +337,6 @@ TYPED_TEST(Dense, AllowsInfinitePaddingValue)
 
     ASSERT_NO_THROW(m->validate_data());
 }
+
 
 }  // namespace

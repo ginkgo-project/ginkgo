@@ -43,7 +43,7 @@ public:
     {}
 
 protected:
-    using vec = gko::matrix::Dense<ValueType>;
+    using vec = gko::matrix::MultiVector<ValueType>;
     using coef_type = gko::array<ValueType>;
 
     // Here we implement the application of the linear operator, x = A * b.
@@ -54,10 +54,11 @@ protected:
     // For simplicity, we assume that there is always only one right hand side
     // and the stride of consecutive elements in the vectors is 1 (both of these
     // are always true in this example).
-    void apply_impl(const gko::LinOp* b, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* b,
+                    gko::AbstractMultiVector* x) const override
     {
         // we only implement the operator for dense RHS.
-        // gko::as will throw an exception if its argument is not Dense.
+        // gko::as will throw an exception if its argument is not MultiVector.
         auto dense_b = gko::as<vec>(b);
         auto dense_x = gko::as<vec>(x);
 
@@ -111,8 +112,10 @@ protected:
     // x = alpha * A * b + beta * x. This function is commonly used and can
     // often be better optimized than implementing it using x = A * b. However,
     // for simplicity, we will implement it exactly like that in this example.
-    void apply_impl(const gko::LinOp* alpha, const gko::LinOp* b,
-                    const gko::LinOp* beta, gko::LinOp* x) const override
+    void apply_impl(const gko::AbstractMultiVector* alpha,
+                    const gko::AbstractMultiVector* b,
+                    const gko::AbstractMultiVector* beta,
+                    gko::AbstractMultiVector* x) const override
     {
         auto dense_b = gko::as<vec>(b);
         auto dense_x = gko::as<vec>(x);
@@ -155,7 +158,7 @@ void generate_stencil_matrix(gko::matrix::Csr<ValueType, IndexType>* matrix)
 // Generates the RHS vector given `f` and the boundary conditions.
 template <typename Closure, typename ValueType>
 void generate_rhs(Closure f, ValueType u0, ValueType u1,
-                  gko::matrix::Dense<ValueType>* rhs)
+                  gko::matrix::MultiVector<ValueType>* rhs)
 {
     const auto discretization_points = rhs->get_size()[0];
     auto values = rhs->get_values();
@@ -172,7 +175,7 @@ void generate_rhs(Closure f, ValueType u0, ValueType u1,
 // Prints the solution `u`.
 template <typename ValueType>
 void print_solution(ValueType u0, ValueType u1,
-                    const gko::matrix::Dense<ValueType>* u)
+                    const gko::matrix::MultiVector<ValueType>* u)
 {
     std::cout << u0 << '\n';
     for (int i = 0; i < u->get_size()[0]; ++i) {
@@ -186,7 +189,7 @@ void print_solution(ValueType u0, ValueType u1,
 // solution function `correct_u`.
 template <typename Closure, typename ValueType>
 double calculate_error(int discretization_points,
-                       const gko::matrix::Dense<ValueType>* u,
+                       const gko::matrix::MultiVector<ValueType>* u,
                        Closure correct_u)
 {
     const auto h = 1.0 / (discretization_points + 1);
@@ -208,7 +211,7 @@ int main(int argc, char* argv[])
     using RealValueType = gko::remove_complex<ValueType>;
     using IndexType = int;
 
-    using vec = gko::matrix::Dense<ValueType>;
+    using vec = gko::matrix::MultiVector<ValueType>;
     using mtx = gko::matrix::Csr<ValueType, IndexType>;
     using cg = gko::solver::Cg<ValueType>;
 
