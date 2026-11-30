@@ -62,6 +62,35 @@ GKO_REGISTER_OPERATION(fill_in_matrix_data, multivector::fill_in_matrix_data);
 
 
 template <typename ValueType>
+void Dense<ValueType>::convert_to(Dense* result) const
+{
+    if (this != result) {
+        result->resize(this->get_size());
+        // Need temporary_clone, not temporary_output_clone to avoid overwriting
+        // padding
+        auto exec = this->get_executor();
+        auto exec_values_array = make_temporary_clone(exec, &result->values_);
+        exec->run(multivector::make_copy(
+            this->get_const_device_view(),
+            view::dense<ValueType>{result->get_size(), result->get_stride(),
+                                   exec_values_array->get_data()}));
+    }
+}
+
+
+template <typename ValueType>
+void Dense<ValueType>::move_to(Dense* result)
+{
+    if (this != result) {
+        result->set_size(this->get_size());
+        this->set_size({});
+        result->values_ = std::move(values_);
+        result->stride_ = std::exchange(stride_, 0);
+    }
+}
+
+
+template <typename ValueType>
 void Dense<ValueType>::convert_to(MultiVector<ValueType>* result) const
 {
     if (result->get_size() != this->get_size()) {
@@ -897,56 +926,6 @@ template <typename ValueType>
 size_type Dense<ValueType>::get_num_stored_elements() const noexcept
 {
     return this->values_.get_size();
-}
-
-
-template <typename ValueType>
-Dense<ValueType>::Dense(const Dense& other) : Dense(other.get_executor())
-{
-    *this = other;
-}
-
-
-template <typename ValueType>
-Dense<ValueType>::Dense(Dense&& other) : Dense(other.get_executor())
-{
-    *this = std::move(other);
-}
-
-
-template <typename ValueType>
-Dense<ValueType>& Dense<ValueType>::operator=(const Dense& other)
-{
-    if (&other != this) {
-        auto old_size = this->get_size();
-        LinOp::operator=(other);
-        // NOTE: keep this consistent with resize(...)
-        if (old_size != other.get_size()) {
-            this->stride_ = this->get_size()[1];
-            this->values_.resize_and_reset(this->get_size()[0] * this->stride_);
-        }
-        // Need temporary_clone, not temporary_output_clone to avoid overwriting
-        // padding
-        auto exec = other.get_executor();
-        auto exec_values_array = make_temporary_clone(exec, &this->values_);
-        exec->run(
-            multivector::make_copy(other.get_const_device_view(),
-                                   device_view{this->get_size(), this->stride_,
-                                               exec_values_array->get_data()}));
-    }
-    return *this;
-}
-
-
-template <typename ValueType>
-Dense<ValueType>& Dense<ValueType>::operator=(Dense&& other)
-{
-    if (&other != this) {
-        LinOp::operator=(std::move(other));
-        stride_ = std::exchange(other.stride_, 0);
-        values_ = std::move(other.values_);
-    }
-    return *this;
 }
 
 

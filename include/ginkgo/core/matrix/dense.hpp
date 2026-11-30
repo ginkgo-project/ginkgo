@@ -161,9 +161,9 @@ public:
 
     using row_major_range = gko::range<gko::accessor::row_major<ValueType, 2>>;
 
-    void convert_to(Dense* result) const override { *result = *this; }
+    void convert_to(Dense* result) const override;
 
-    void move_to(Dense* result) override { *result = std::move(*this); }
+    void move_to(Dense* result) override;
 
     void convert_to(MultiVector<ValueType>* result) const override;
 
@@ -373,14 +373,6 @@ public:
     [[nodiscard]] size_type get_stride() const noexcept;
 
     [[nodiscard]] size_type get_num_stored_elements() const noexcept;
-
-    Dense(const Dense& other);
-
-    Dense(Dense&& other);
-
-    Dense& operator=(const Dense& other);
-
-    Dense& operator=(Dense&& other);
 
 protected:
     Dense(std::shared_ptr<const Executor> exec, const dim<2>& size = dim<2>{},
