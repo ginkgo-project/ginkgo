@@ -56,7 +56,7 @@ const matrix::MultiVector<ValueType>* get_local(const Vector<ValueType>* mtx)
  * @param host_buffer  the host buffer used if necessary
  */
 template <typename ValueType>
-void all_reduce_sum(const experimental::mpi::communicator& comm,
+void all_reduce_sum(const mpi::communicator& comm,
                     matrix::MultiVector<ValueType>* values,
                     const ::gko::detail::DenseCache<ValueType>& host_buffer)
 {
@@ -65,9 +65,9 @@ void all_reduce_sum(const experimental::mpi::communicator& comm,
     auto exec = values->get_executor();
     const auto count =
         static_cast<int>(values->get_size()[0] * values->get_size()[1]);
-    auto sum_op = experimental::mpi::sum<ValueType>();
+    auto sum_op = mpi::sum<ValueType>();
     exec->synchronize();
-    if (experimental::mpi::requires_host_buffer(exec, comm)) {
+    if (mpi::requires_host_buffer(exec, comm)) {
         host_buffer.init(exec->get_master(), values->get_size());
         host_buffer->copy_from(values);
         comm.all_reduce(exec->get_master(), host_buffer->get_values(), count,
@@ -84,7 +84,7 @@ void all_reduce_sum(const experimental::mpi::communicator& comm,
  */
 template <typename T>
 T global_add(std::shared_ptr<const Executor> exec,
-             const experimental::mpi::communicator& comm, const T& value)
+             const mpi::communicator& comm, const T& value)
 {
     T result;
     comm.all_reduce(std::move(exec), &value, &result, 1, MPI_SUM);
@@ -221,9 +221,8 @@ struct neighbor_exchange_buffers {
  */
 template <typename ValueType>
 const array<ValueType>& exchange_with_neighbors(
-    std::shared_ptr<const Executor> exec,
-    const experimental::mpi::communicator& comm,
-    const experimental::mpi::CollectiveCommunicator* coll_comm,
+    std::shared_ptr<const Executor> exec, const mpi::communicator& comm,
+    const mpi::CollectiveCommunicator* coll_comm,
     const array<ValueType>& send_buffer,
     neighbor_exchange_buffers<ValueType>& buffers)
 {
@@ -235,7 +234,7 @@ const array<ValueType>& exchange_with_neighbors(
     buffers.recv.resize_and_reset(total_recv_size);
 
     // not every executor/MPI combination can send from device memory
-    auto use_host_buffer = experimental::mpi::requires_host_buffer(exec, comm);
+    auto use_host_buffer = mpi::requires_host_buffer(exec, comm);
     if (use_host_buffer) {
         buffers.host_send.resize_and_reset(total_send_size);
         buffers.host_recv.resize_and_reset(total_recv_size);
@@ -266,9 +265,8 @@ const array<ValueType>& exchange_with_neighbors(
  */
 template <typename ValueType>
 array<ValueType> exchange_with_neighbors(
-    std::shared_ptr<const Executor> exec,
-    const experimental::mpi::communicator& comm,
-    const experimental::mpi::CollectiveCommunicator* coll_comm,
+    std::shared_ptr<const Executor> exec, const mpi::communicator& comm,
+    const mpi::CollectiveCommunicator* coll_comm,
     const array<ValueType>& send_buffer)
 {
     neighbor_exchange_buffers<ValueType> buffers{exec};

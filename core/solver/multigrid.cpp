@@ -271,8 +271,8 @@ public:
      */
     template <typename VectorType>
     void allocate_memory(int level, multigrid::cycle cycle,
-                         const experimental::mpi::communicator& current_comm,
-                         const experimental::mpi::communicator& next_comm,
+                         const mpi::communicator& current_comm,
+                         const mpi::communicator& next_comm,
                          size_type current_nrows, size_type next_nrows,
                          size_type current_local_nrows,
                          size_type next_local_nrows);
@@ -430,12 +430,13 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
 
 
 template <typename VectorType>
-void MultigridState::allocate_memory(
-    int level, multigrid::cycle cycle,
-    const experimental::mpi::communicator& current_comm,
-    const experimental::mpi::communicator& next_comm, size_type current_nrows,
-    size_type next_nrows, size_type current_local_nrows,
-    size_type next_local_nrows)
+void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
+                                     const mpi::communicator& current_comm,
+                                     const mpi::communicator& next_comm,
+                                     size_type current_nrows,
+                                     size_type next_nrows,
+                                     size_type current_local_nrows,
+                                     size_type next_local_nrows)
 {
     using value_type = typename VectorType::value_type;
     using vec = VectorType;

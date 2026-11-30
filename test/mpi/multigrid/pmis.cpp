@@ -615,7 +615,7 @@ TYPED_TEST(Pmis, KeepsCollectiveCommunicatorType)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using pmis = typename TestFixture::pmis;
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
-    using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
+    using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     const int n = static_cast<int>(this->size[0]);
     auto mat = gko::share(dist_mtx_type::create(
         this->exec,

@@ -22,8 +22,7 @@ using dist_mtx =
     gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
 
 
-std::string broadcast_json_input(std::istream& is,
-                                 gko::experimental::mpi::communicator comm)
+std::string broadcast_json_input(std::istream& is, gko::mpi::communicator comm)
 {
     auto exec = gko::ReferenceExecutor::create();
 

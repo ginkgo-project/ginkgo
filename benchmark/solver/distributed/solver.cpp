@@ -19,7 +19,7 @@
 
 
 struct Generator : public DistributedDefaultSystemGenerator<SolverGenerator> {
-    Generator(gko::experimental::mpi::communicator comm)
+    Generator(gko::mpi::communicator comm)
         : DistributedDefaultSystemGenerator<SolverGenerator>{std::move(comm),
                                                              {}}
     {}
@@ -62,13 +62,13 @@ struct Generator : public DistributedDefaultSystemGenerator<SolverGenerator> {
 
 int main(int argc, char* argv[])
 {
-    gko::experimental::mpi::environment mpi_env{argc, argv};
+    gko::mpi::environment mpi_env{argc, argv};
 
     // Set the default repetitions = 1.
     FLAGS_repetitions = "1";
     FLAGS_min_repetitions = 1;
 
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto rank = comm.rank();
     const auto do_print = rank == 0;
 

@@ -21,9 +21,9 @@ using Generator = DistributedDefaultSystemGenerator<DefaultSystemGenerator<>>;
 
 int main(int argc, char* argv[])
 {
-    gko::experimental::mpi::environment mpi_env{argc, argv};
+    gko::mpi::environment mpi_env{argc, argv};
 
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto do_print = comm.rank() == 0;
 
     // csr for both the local and the non-local matrix

@@ -353,7 +353,7 @@ struct DistributedDefaultSystemGenerator {
                            std::move(local));
     }
 
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
     LocalGenerator local_generator{};
 };
 

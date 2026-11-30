@@ -42,8 +42,7 @@ class Partition;
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_range(std::shared_ptr<const Executor> exec,
-                                 experimental::mpi::communicator comm,
-                                 span local_range);
+                                 mpi::communicator comm, span local_range);
 
 
 /**
@@ -61,8 +60,7 @@ build_partition_from_local_range(std::shared_ptr<const Executor> exec,
 template <typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_size(std::shared_ptr<const Executor> exec,
-                                experimental::mpi::communicator comm,
-                                size_type local_size);
+                                mpi::communicator comm, size_type local_size);
 
 
 }  // namespace distributed

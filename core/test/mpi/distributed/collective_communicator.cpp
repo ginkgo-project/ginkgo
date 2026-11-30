@@ -16,7 +16,7 @@
 
 #include "core/test/utils/assertions.hpp"
 
-using gko::experimental::mpi::comm_index_type;
+using gko::mpi::comm_index_type;
 
 template <typename CommunicatorType>
 class CollectiveCommunicator : public ::testing::Test {
@@ -44,7 +44,7 @@ protected:
     }
 
     std::shared_ptr<gko::Executor> ref = gko::ReferenceExecutor::create();
-    gko::experimental::mpi::communicator comm = MPI_COMM_WORLD;
+    gko::mpi::communicator comm = MPI_COMM_WORLD;
     std::array<gko::array<gko::int64>, 6> recv_connections{
         {{ref, {3, 5, 10, 11}},
          {ref, {0, 1, 7, 12, 13}},
@@ -64,8 +64,8 @@ protected:
     int rank = comm.rank();
 };
 
-using gko::experimental::mpi::DenseCommunicator;
-using gko::experimental::mpi::NeighborhoodCommunicator;
+using gko::mpi::DenseCommunicator;
+using gko::mpi::NeighborhoodCommunicator;
 using CommunicatorTypes = ::testing::Types<
 #if !GINKGO_HAVE_OPENMPI_PRE_4_1_X
     NeighborhoodCommunicator,

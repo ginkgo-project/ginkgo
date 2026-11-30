@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2024 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -10,7 +10,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace mpi {
 
 
@@ -46,5 +45,4 @@ std::shared_ptr<CollectiveCommunicator> create_default_collective_communicator(
 
 }  // namespace detail
 }  // namespace mpi
-}  // namespace experimental
 }  // namespace gko

@@ -10,7 +10,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace mpi {
 
 
@@ -314,5 +313,4 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 
 
 }  // namespace mpi
-}  // namespace experimental
 }  // namespace gko

@@ -73,7 +73,7 @@ protected:
 
     MatrixBuilder()
         : ref(gko::ReferenceExecutor::create()),
-          comm(gko::experimental::mpi::communicator(MPI_COMM_WORLD))
+          comm(gko::mpi::communicator(MPI_COMM_WORLD))
     {}
 
     void SetUp() override { ASSERT_EQ(this->comm.size(), 3); }
@@ -180,7 +180,7 @@ protected:
 
 
     std::shared_ptr<const gko::ReferenceExecutor> ref;
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
 };
 
 TYPED_TEST_SUITE(MatrixBuilder, gko::test::ValueLocalGlobalIndexTypes,
@@ -632,8 +632,7 @@ TYPED_TEST(MatrixBuilder, CanCreateFromRowGathererTemplate)
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
     auto row_gatherer = gko::share(row_gatherer_type::create(
         this->ref,
-        gko::experimental::mpi::detail::create_default_collective_communicator(
-            this->comm)));
+        gko::mpi::detail::create_default_collective_communicator(this->comm)));
 
     auto mtx = dist_mtx_type::create(this->ref, row_gatherer);
 
@@ -649,7 +648,7 @@ TYPED_TEST(MatrixBuilder, DefaultMatrixUsesDenseCommunicator)
 
     auto mtx = dist_mtx_type::create(this->ref, this->comm);
 
-    ASSERT_NE(dynamic_cast<const gko::experimental::mpi::DenseCommunicator*>(
+    ASSERT_NE(dynamic_cast<const gko::mpi::DenseCommunicator*>(
                   mtx->get_row_gatherer()->get_collective_communicator().get()),
               nullptr);
 }
@@ -661,7 +660,7 @@ TYPED_TEST(MatrixBuilder, CreateFromRowGathererUsesItsCommunicatorType)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using local_index_type = typename TestFixture::local_index_type;
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
-    using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
+    using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     auto row_gatherer = gko::share(row_gatherer_type::create(
         this->ref, std::make_shared<neighborhood_type>(this->comm)));
 
@@ -684,7 +683,7 @@ TYPED_TEST(MatrixBuilder, ReadDistributedKeepsCommunicatorType)
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
-    using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
+    using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     using part_type =
         gko::distributed::Partition<local_index_type, global_index_type>;
     auto row_gatherer = gko::share(row_gatherer_type::create(

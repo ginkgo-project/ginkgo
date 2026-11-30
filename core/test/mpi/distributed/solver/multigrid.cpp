@@ -116,12 +116,12 @@ protected:
 
     Multigrid()
         : ref(gko::ReferenceExecutor::create()),
-          comm(gko::experimental::mpi::communicator(MPI_COMM_WORLD))
+          comm(gko::mpi::communicator(MPI_COMM_WORLD))
     {}
 
 
     std::shared_ptr<const gko::ReferenceExecutor> ref;
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
 };
 
 

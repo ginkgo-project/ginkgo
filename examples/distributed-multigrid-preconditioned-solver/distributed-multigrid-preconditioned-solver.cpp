@@ -22,7 +22,7 @@ int main(int argc, char* argv[])
     // MPI at the begin and end respectively of our program. This can be easily
     // done with the following helper construct that uses RAII to automate the
     // initialization and finalization.
-    const gko::experimental::mpi::environment env(argc, argv);
+    const gko::mpi::environment env(argc, argv);
     // @sect3{Type Definitions}
     // Define the needed types. In a parallel program we need to differentiate
     // between global and local indices, thus we have two index types.
@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
     using uc = gko::multigrid::UniformCoarsening<ValueType, LocalIndexType>;
 
     // Create an MPI communicator get the rank of the calling process.
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto rank = comm.rank();
 
     // @sect3{User Input Handling}
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
         std::exit(-1);
     }
 
-    ValueType t_init = gko::experimental::mpi::get_walltime();
+    ValueType t_init = gko::mpi::get_walltime();
 
     const auto executor_string = argc >= 2 ? argv[1] : "reference";
     const auto grid_dim =
@@ -100,14 +100,14 @@ int main(int argc, char* argv[])
             {"omp", [](MPI_Comm) { return gko::OmpExecutor::create(); }},
             {"cuda",
              [](MPI_Comm comm) {
-                 int device_id = gko::experimental::mpi::map_rank_to_device_id(
+                 int device_id = gko::mpi::map_rank_to_device_id(
                      comm, gko::CudaExecutor::get_num_devices());
                  return gko::CudaExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
              }},
             {"hip",
              [](MPI_Comm comm) {
-                 int device_id = gko::experimental::mpi::map_rank_to_device_id(
+                 int device_id = gko::mpi::map_rank_to_device_id(
                      comm, gko::HipExecutor::get_num_devices());
                  return gko::HipExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
@@ -115,10 +115,10 @@ int main(int argc, char* argv[])
             {"dpcpp", [](MPI_Comm comm) {
                  int device_id = 0;
                  if (gko::DpcppExecutor::get_num_devices("gpu")) {
-                     device_id = gko::experimental::mpi::map_rank_to_device_id(
+                     device_id = gko::mpi::map_rank_to_device_id(
                          comm, gko::DpcppExecutor::get_num_devices("gpu"));
                  } else if (gko::DpcppExecutor::get_num_devices("cpu")) {
-                     device_id = gko::experimental::mpi::map_rank_to_device_id(
+                     device_id = gko::mpi::map_rank_to_device_id(
                          comm, gko::DpcppExecutor::get_num_devices("cpu"));
                  } else {
                      throw std::runtime_error("No suitable DPC++ devices");
@@ -192,7 +192,7 @@ int main(int argc, char* argv[])
 
     // Take timings.
     comm.synchronize();
-    ValueType t_init_end = gko::experimental::mpi::get_walltime();
+    ValueType t_init_end = gko::mpi::get_walltime();
 
     // Read the matrix data, currently this is only supported on CPU executors.
     // This will also set up the communication pattern needed for the
@@ -214,7 +214,7 @@ int main(int argc, char* argv[])
 
     // Take timings.
     comm.synchronize();
-    ValueType t_read_setup_end = gko::experimental::mpi::get_walltime();
+    ValueType t_read_setup_end = gko::mpi::get_walltime();
 
 
     // @sect3{Solve the Distributed System}
@@ -277,7 +277,7 @@ int main(int argc, char* argv[])
 
     // Take timings.
     comm.synchronize();
-    ValueType t_solver_generate_end = gko::experimental::mpi::get_walltime();
+    ValueType t_solver_generate_end = gko::mpi::get_walltime();
 
     // Apply the distributed solver, this is the same as in the non-distributed
     // case.
@@ -285,7 +285,7 @@ int main(int argc, char* argv[])
 
     // Take timings.
     comm.synchronize();
-    ValueType t_end = gko::experimental::mpi::get_walltime();
+    ValueType t_end = gko::mpi::get_walltime();
 
     // Get the residual.
     auto res_norm = gko::clone(exec->get_master(),

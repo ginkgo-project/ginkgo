@@ -31,8 +31,7 @@ GKO_REGISTER_OPERATION(build_local, distributed_vector::build_local);
 
 
 dim<2> compute_global_size(std::shared_ptr<const Executor> exec,
-                           experimental::mpi::communicator comm,
-                           dim<2> local_size)
+                           mpi::communicator comm, dim<2> local_size)
 {
     size_type num_global_rows = local_size[0];
     comm.all_reduce(std::move(exec), &num_global_rows, 1, MPI_SUM);
@@ -41,17 +40,16 @@ dim<2> compute_global_size(std::shared_ptr<const Executor> exec,
 
 template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
-                          experimental::mpi::communicator comm,
-                          dim<2> global_size, dim<2> local_size)
+                          mpi::communicator comm, dim<2> global_size,
+                          dim<2> local_size)
     : Vector(exec, comm, global_size, local_size, local_size[1])
 {}
 
 
 template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
-                          experimental::mpi::communicator comm,
-                          dim<2> global_size, dim<2> local_size,
-                          size_type stride)
+                          mpi::communicator comm, dim<2> global_size,
+                          dim<2> local_size, size_type stride)
     : EnableMultiVector<Vector>{exec, global_size, local_size},
       DistributedBase{comm},
       local_{exec, local_size, stride}
@@ -61,8 +59,7 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
 
 template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
-                          experimental::mpi::communicator comm,
-                          dim<2> global_size,
+                          mpi::communicator comm, dim<2> global_size,
                           std::unique_ptr<local_vector_type> local_vector)
     : EnableMultiVector<Vector>{exec, global_size, local_vector->get_size()},
       DistributedBase{comm},
@@ -74,7 +71,7 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
 
 template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
-                          experimental::mpi::communicator comm,
+                          mpi::communicator comm,
                           std::unique_ptr<local_vector_type> local_vector)
     : EnableMultiVector<Vector>{exec,
                                 compute_global_size(exec, comm,
@@ -88,7 +85,7 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
 
 template <typename ValueType>
 std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     dim<2> global_size, dim<2> local_size, size_type stride)
 {
     return std::unique_ptr<Vector>{
@@ -98,7 +95,7 @@ std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
 
 template <typename ValueType>
 std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     dim<2> global_size, dim<2> local_size)
 {
     return std::unique_ptr<Vector>{
@@ -108,7 +105,7 @@ std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
 
 template <typename ValueType>
 std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     dim<2> global_size, std::unique_ptr<local_vector_type> local_vector)
 {
     return std::unique_ptr<Vector>{
@@ -118,7 +115,7 @@ std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
 
 template <typename ValueType>
 std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     std::unique_ptr<local_vector_type> local_vector)
 {
     return std::unique_ptr<Vector>{
@@ -128,7 +125,7 @@ std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create(
 
 template <typename ValueType>
 std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_const(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     dim<2> global_size, std::unique_ptr<const local_vector_type> local_vector)
 {
     auto non_const_local_vector =
@@ -142,7 +139,7 @@ std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_const(
 
 template <typename ValueType>
 std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_const(
-    std::shared_ptr<const Executor> exec, experimental::mpi::communicator comm,
+    std::shared_ptr<const Executor> exec, mpi::communicator comm,
     std::unique_ptr<const local_vector_type> local_vector)
 {
     auto global_size =

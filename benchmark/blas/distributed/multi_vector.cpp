@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -22,9 +22,9 @@ using Generator = DistributedDefaultSystemGenerator<DefaultSystemGenerator<>>;
 
 int main(int argc, char* argv[])
 {
-    gko::experimental::mpi::environment mpi_env{argc, argv};
+    gko::mpi::environment mpi_env{argc, argv};
 
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto rank = comm.rank();
     const auto do_print = rank == 0;
 

@@ -1158,7 +1158,6 @@ inline constexpr GKO_ATTRIBUTES IndexType invalid_index()
 }
 
 
-namespace experimental {
 namespace mpi {
 
 
@@ -1171,16 +1170,15 @@ using comm_index_type = int;
 
 
 }  // namespace mpi
-}  // namespace experimental
 
 
 namespace distributed {
 
 
 /**
- * Make experimental::mpi::comm_index_type available in this namespace
+ * Make mpi::comm_index_type available in this namespace
  */
-using experimental::mpi::comm_index_type;
+using mpi::comm_index_type;
 
 
 /**
@@ -1202,6 +1200,15 @@ using experimental::mpi::comm_index_type;
 
 
 namespace experimental {
+
+
+/**
+ * Alias for backward compatibility, the namespace was moved from
+ * gko::experimental::mpi to gko::mpi.
+ *
+ * @deprecated Please use gko::mpi instead.
+ */
+namespace mpi = gko::mpi;
 
 
 /**

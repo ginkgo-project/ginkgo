@@ -42,7 +42,7 @@ class Partition;
  */
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
-    experimental::mpi::communicator comm,
+    mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
     ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition);
 

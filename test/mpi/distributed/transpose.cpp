@@ -275,8 +275,8 @@ TYPED_TEST(DistTranspose, ThrowsIfResultUsesAnotherCommunicator)
     auto a = dist_mtx::create(this->exec, this->comm);
     a->read_distributed(this->build_rectangular(), row_part, col_part);
     // the same ranks in reverse order: neither identical nor congruent
-    gko::experimental::mpi::communicator reversed{
-        this->comm, 0, nprocs - 1 - this->comm.rank()};
+    gko::mpi::communicator reversed{this->comm, 0,
+                                    nprocs - 1 - this->comm.rank()};
     auto transposed = dist_mtx::create(this->exec, reversed);
 
     ASSERT_THROW(a->transpose(transposed), gko::InvalidStateError);

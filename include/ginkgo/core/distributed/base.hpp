@@ -52,19 +52,17 @@ public:
      * Access the used mpi::communicator.
      * @return  used mpi::communicator
      */
-    experimental::mpi::communicator get_communicator() const { return comm_; }
+    mpi::communicator get_communicator() const { return comm_; }
 
 protected:
     /**
      * Creates a new DistributedBase with the specified mpi::communicator.
      * @param comm  used mpi::communicator
      */
-    explicit DistributedBase(experimental::mpi::communicator comm)
-        : comm_{std::move(comm)}
-    {}
+    explicit DistributedBase(mpi::communicator comm) : comm_{std::move(comm)} {}
 
 private:
-    experimental::mpi::communicator comm_;
+    mpi::communicator comm_;
 };
 
 

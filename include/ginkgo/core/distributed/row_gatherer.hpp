@@ -50,18 +50,18 @@ std::shared_ptr<const gko::detail::Event> apply_prepare(
 
 // give access to test function on protected function
 template <typename LocalIndexType>
-experimental::mpi::request apply_finalize(
-    const RowGatherer<LocalIndexType>* rg,
-    ptr_param<const AbstractMultiVector> b, ptr_param<AbstractMultiVector> x,
-    std::shared_ptr<const gko::detail::Event>);
+mpi::request apply_finalize(const RowGatherer<LocalIndexType>* rg,
+                            ptr_param<const AbstractMultiVector> b,
+                            ptr_param<AbstractMultiVector> x,
+                            std::shared_ptr<const gko::detail::Event>);
 
 // give access to test function on protected function
 template <typename LocalIndexType>
-experimental::mpi::request apply_finalize(
-    const RowGatherer<LocalIndexType>* rg,
-    ptr_param<const AbstractMultiVector> b, ptr_param<AbstractMultiVector> x,
-    std::shared_ptr<const gko::detail::Event>,
-    gko::detail::GenericDenseCache& workspace);
+mpi::request apply_finalize(const RowGatherer<LocalIndexType>* rg,
+                            ptr_param<const AbstractMultiVector> b,
+                            ptr_param<AbstractMultiVector> x,
+                            std::shared_ptr<const gko::detail::Event>,
+                            gko::detail::GenericDenseCache& workspace);
 
 
 }  // namespace detail
@@ -112,11 +112,11 @@ class RowGatherer final : public PolymorphicObject,
     detail::apply_prepare<LocalIndexType>(
         const RowGatherer* rg, ptr_param<const AbstractMultiVector> b,
         gko::detail::GenericDenseCache& workspace);
-    friend experimental::mpi::request detail::apply_finalize<LocalIndexType>(
+    friend mpi::request detail::apply_finalize<LocalIndexType>(
         const RowGatherer* rg, ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x,
         std::shared_ptr<const gko::detail::Event>);
-    friend experimental::mpi::request detail::apply_finalize<LocalIndexType>(
+    friend mpi::request detail::apply_finalize<LocalIndexType>(
         const RowGatherer* rg, ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x,
         std::shared_ptr<const gko::detail::Event>,
@@ -139,7 +139,7 @@ public:
      * @return  a mpi::request for this task. The task is guaranteed to
      *          be completed only after `.wait()` has been called on it.
      */
-    [[nodiscard]] experimental::mpi::request apply_async(
+    [[nodiscard]] mpi::request apply_async(
         ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x) const;
 
@@ -162,7 +162,7 @@ public:
      * @return  a mpi::request for this task. The task is guaranteed to
      *          be completed only after `.wait()` has been called on it.
      */
-    [[nodiscard]] experimental::mpi::request apply_async(
+    [[nodiscard]] mpi::request apply_async(
         ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x,
         gko::detail::GenericDenseCache& workspace) const;
@@ -175,7 +175,7 @@ public:
     /**
      * Get the used collective communicator.
      */
-    std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
+    std::shared_ptr<const mpi::CollectiveCommunicator>
     get_collective_communicator() const;
 
     /**
@@ -213,8 +213,7 @@ public:
                                           sizeof(LocalIndexType)>>
     static std::unique_ptr<RowGatherer> create(
         std::shared_ptr<const Executor> exec,
-        std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
-            coll_comm,
+        std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
         const index_map<LocalIndexType, GlobalIndexType>& imap)
     {
         return std::unique_ptr<RowGatherer>(
@@ -241,8 +240,7 @@ public:
      * Create method for an empty RowGatherer.
      */
     static std::unique_ptr<RowGatherer> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm);
+        std::shared_ptr<const Executor> exec, mpi::communicator comm);
 
     /**
      * Create method for an empty RowGatherer with an template for the
@@ -262,8 +260,7 @@ public:
      */
     static std::unique_ptr<RowGatherer> create(
         std::shared_ptr<const Executor> exec,
-        std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
-            coll_comm_template);
+        std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm_template);
 
     RowGatherer(const RowGatherer& o);
 
@@ -281,12 +278,12 @@ protected:
         ptr_param<const AbstractMultiVector> b,
         gko::detail::GenericDenseCache& workspace) const;
 
-    experimental::mpi::request apply_finalize(
+    mpi::request apply_finalize(
         ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x,
         std::shared_ptr<const gko::detail::Event>) const;
 
-    experimental::mpi::request apply_finalize(
+    mpi::request apply_finalize(
         ptr_param<const AbstractMultiVector> b,
         ptr_param<AbstractMultiVector> x,
         std::shared_ptr<const gko::detail::Event>,
@@ -300,32 +297,29 @@ private:
      */
     template <typename GlobalIndexType>
     RowGatherer(std::shared_ptr<const Executor> exec,
-                std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
-                    coll_comm,
+                std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
                 const index_map<LocalIndexType, GlobalIndexType>& imap);
 
     /**
      * @copydoc RowGatherer::create(std::shared_ptr<const
      *          Executor>, mpi::communicator)
      */
-    RowGatherer(std::shared_ptr<const Executor> exec,
-                experimental::mpi::communicator comm);
+    RowGatherer(std::shared_ptr<const Executor> exec, mpi::communicator comm);
 
     /**
      * @copydoc RowGatherer::create(std::shared_ptr<const
      *          Executor>, std::shared_ptr<const mpi::CollectiveCommunicator>)
      */
-    RowGatherer(std::shared_ptr<const Executor> exec,
-                std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
-                    coll_comm_template);
+    RowGatherer(
+        std::shared_ptr<const Executor> exec,
+        std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm_template);
 
     RowGatherer(std::shared_ptr<const Executor> exec,
-                std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
-                    coll_comm,
+                std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
                 array<LocalIndexType> send_idxs, dim<2> size);
 
     dim<2> size_;
-    std::shared_ptr<const experimental::mpi::CollectiveCommunicator> coll_comm_;
+    std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm_;
     array<LocalIndexType> send_idxs_;
     mutable gko::detail::GenericDenseCache send_cache_;
 };

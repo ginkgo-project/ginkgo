@@ -16,9 +16,9 @@
 
 using CollCommType =
 #if GINKGO_HAVE_OPENMPI_PRE_4_1_X
-    gko::experimental::mpi::DenseCommunicator;
+    gko::mpi::DenseCommunicator;
 #else
-    gko::experimental::mpi::NeighborhoodCommunicator;
+    gko::mpi::NeighborhoodCommunicator;
 #endif
 
 
@@ -52,7 +52,7 @@ protected:
     }
 
     std::shared_ptr<gko::Executor> ref = gko::ReferenceExecutor::create();
-    gko::experimental::mpi::communicator comm = MPI_COMM_WORLD;
+    gko::mpi::communicator comm = MPI_COMM_WORLD;
     std::shared_ptr<part_type> part = part_type::build_from_global_size_uniform(
         this->ref, this->comm.size(), this->comm.size() * 3);
     map_type imap = map_type{ref, part, comm.rank(),
@@ -72,8 +72,7 @@ TYPED_TEST(RowGatherer, CanDefaultConstructFromMpiCommunicator)
 
     GKO_ASSERT_EQUAL_DIMENSIONS(rg, gko::dim<2>());
     auto coll_comm = rg->get_collective_communicator();
-    ASSERT_NO_THROW(
-        gko::as<gko::experimental::mpi::DenseCommunicator>(coll_comm));
+    ASSERT_NO_THROW(gko::as<gko::mpi::DenseCommunicator>(coll_comm));
 }
 
 

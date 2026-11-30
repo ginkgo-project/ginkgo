@@ -293,7 +293,7 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(std::shared_ptr<const Executor> exec,
-                                          experimental::mpi::communicator comm,
+                                          mpi::communicator comm,
                                           dim<2> global_size, dim<2> local_size,
                                           size_type stride);
 
@@ -309,7 +309,7 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(std::shared_ptr<const Executor> exec,
-                                          experimental::mpi::communicator comm,
+                                          mpi::communicator comm,
                                           dim<2> global_size = {},
                                           dim<2> local_size = {});
 
@@ -331,9 +331,8 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm, dim<2> global_size,
-        std::unique_ptr<local_vector_type> local_vector);
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
+        dim<2> global_size, std::unique_ptr<local_vector_type> local_vector);
 
     /**
      * Creates a distributed vector from local vectors. The global size will
@@ -354,8 +353,7 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<Vector> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         std::unique_ptr<local_vector_type> local_vector);
 
     /**
@@ -371,8 +369,8 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<const Vector> create_const(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm, dim<2> global_size,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
+        dim<2> global_size,
         std::unique_ptr<const local_vector_type> local_vector);
 
     /**
@@ -388,25 +386,21 @@ public:
      * @return A smart pointer to the newly created vector.
      */
     static std::unique_ptr<const Vector> create_const(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         std::unique_ptr<const local_vector_type> local_vector);
 
 protected:
-    Vector(std::shared_ptr<const Executor> exec,
-           experimental::mpi::communicator comm, dim<2> global_size,
-           dim<2> local_size, size_type stride);
+    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
+           dim<2> global_size, dim<2> local_size, size_type stride);
 
     explicit Vector(std::shared_ptr<const Executor> exec,
-                    experimental::mpi::communicator comm,
-                    dim<2> global_size = {}, dim<2> local_size = {});
+                    mpi::communicator comm, dim<2> global_size = {},
+                    dim<2> local_size = {});
 
-    Vector(std::shared_ptr<const Executor> exec,
-           experimental::mpi::communicator comm, dim<2> global_size,
-           std::unique_ptr<local_vector_type> local_vector);
+    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
+           dim<2> global_size, std::unique_ptr<local_vector_type> local_vector);
 
-    Vector(std::shared_ptr<const Executor> exec,
-           experimental::mpi::communicator comm,
+    Vector(std::shared_ptr<const Executor> exec, mpi::communicator comm,
            std::unique_ptr<local_vector_type> local_vector);
 
     void resize(dim<2> global_size, dim<2> local_size);

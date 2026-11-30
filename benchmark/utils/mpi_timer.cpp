@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -10,7 +10,7 @@
 class MpiWrappedTimer : public Timer {
 public:
     MpiWrappedTimer(std::shared_ptr<const gko::Executor> exec,
-                    gko::experimental::mpi::communicator comm,
+                    gko::mpi::communicator comm,
                     std::shared_ptr<Timer> concrete_timer)
         : exec_(std::move(exec)),
           comm_(std::move(comm)),
@@ -30,14 +30,14 @@ protected:
 
 private:
     std::shared_ptr<const gko::Executor> exec_;
-    gko::experimental::mpi::communicator comm_;
+    gko::mpi::communicator comm_;
 
     std::shared_ptr<Timer> concrete_timer_;
 };
 
 
 std::shared_ptr<Timer> get_mpi_timer(std::shared_ptr<const gko::Executor> exec,
-                                     gko::experimental::mpi::communicator comm,
+                                     gko::mpi::communicator comm,
                                      bool use_gpu_timer)
 {
     return std::make_shared<MpiWrappedTimer>(exec, std::move(comm),

@@ -21,7 +21,7 @@ protected:
     using vector_type = gko::distributed::Vector<value_type>;
 
     VectorCache()
-        : comm(gko::experimental::mpi::communicator(MPI_COMM_WORLD)),
+        : comm(gko::mpi::communicator(MPI_COMM_WORLD)),
           ref(gko::ReferenceExecutor::create()),
           rank(comm.rank()),
           num_ranks(comm.size()),
@@ -33,7 +33,7 @@ protected:
     {}
 
     gko::distributed::detail::VectorCache<value_type> cache;
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
     std::shared_ptr<gko::ReferenceExecutor> ref;
     int rank;
     int num_ranks;
@@ -332,7 +332,7 @@ protected:
     using value_type = ValueType;
 
     GenericVectorCache()
-        : comm(gko::experimental::mpi::communicator(MPI_COMM_WORLD)),
+        : comm(gko::mpi::communicator(MPI_COMM_WORLD)),
           ref(gko::ReferenceExecutor::create()),
           rank(comm.rank()),
           num_ranks(comm.size()),
@@ -340,7 +340,7 @@ protected:
           default_global_size((num_ranks + 1) * num_ranks / 2, 3)
     {}
 
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
     std::shared_ptr<gko::ReferenceExecutor> ref;
     int rank;
     int num_ranks;

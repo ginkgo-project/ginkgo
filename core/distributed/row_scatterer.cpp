@@ -25,8 +25,8 @@ void RowScatterer<LocalIndexType>::apply_async(
                          "apply_async requires the previous scatter to be "
                          "finished by wait_and_accumulate.");
     auto exec = this->get_executor();
-    auto use_host_buffer = experimental::mpi::requires_host_buffer(
-        exec, coll_comm_->get_base_communicator());
+    auto use_host_buffer =
+        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
     auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
 
     // Dispatch on local_values as a distributed::Vector. It is not cloned to
@@ -64,8 +64,8 @@ void RowScatterer<LocalIndexType>::apply_async(
             lv_local->get_executor()->synchronize();
 
             // Start async MPI communication
-            experimental::mpi::contiguous_type type(
-                ncols, experimental::mpi::type_impl<ValueType>::get_type());
+            mpi::contiguous_type type(ncols,
+                                      mpi::type_impl<ValueType>::get_type());
             req_ = coll_comm_->i_all_to_all_v(mpi_exec, send_ptr, type.get(),
                                               recv_buffer->get_values(),
                                               type.get());
@@ -113,7 +113,7 @@ dim<2> RowScatterer<LocalIndexType>::get_size() const
 
 
 template <typename LocalIndexType>
-std::shared_ptr<const experimental::mpi::CollectiveCommunicator>
+std::shared_ptr<const mpi::CollectiveCommunicator>
 RowScatterer<LocalIndexType>::get_collective_communicator() const
 {
     return coll_comm_;
@@ -138,7 +138,7 @@ template <typename LocalIndexType>
 template <typename GlobalIndexType>
 RowScatterer<LocalIndexType>::RowScatterer(
     std::shared_ptr<const Executor> exec,
-    std::shared_ptr<const experimental::mpi::CollectiveCommunicator> coll_comm,
+    std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
     const index_map<LocalIndexType, GlobalIndexType>& imap)
     : PolymorphicObject(exec),
       DistributedBase(coll_comm->get_base_communicator()),
@@ -155,10 +155,10 @@ RowScatterer<LocalIndexType>::RowScatterer(
 
     auto inverse_comm = coll_comm_->create_inverse();
 
-    auto mpi_exec = experimental::mpi::requires_host_buffer(
-                        exec, coll_comm_->get_base_communicator())
-                        ? exec->get_master()
-                        : exec;
+    auto mpi_exec =
+        mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator())
+            ? exec->get_master()
+            : exec;
     auto temp_remote_local_idxs =
         make_temporary_clone(mpi_exec, &imap.get_remote_local_idxs());
 
@@ -205,7 +205,7 @@ RowScatterer<LocalIndexType>::create_from_gatherer(
 template <typename LocalIndexType>
 std::unique_ptr<RowScatterer<LocalIndexType>>
 RowScatterer<LocalIndexType>::create(std::shared_ptr<const Executor> exec,
-                                     experimental::mpi::communicator comm)
+                                     mpi::communicator comm)
 {
     return std::unique_ptr<RowScatterer>(
         new RowScatterer(std::move(exec), comm));
@@ -214,12 +214,10 @@ RowScatterer<LocalIndexType>::create(std::shared_ptr<const Executor> exec,
 
 template <typename LocalIndexType>
 RowScatterer<LocalIndexType>::RowScatterer(std::shared_ptr<const Executor> exec,
-                                           experimental::mpi::communicator comm)
+                                           mpi::communicator comm)
     : PolymorphicObject(exec),
       DistributedBase(comm),
-      coll_comm_(
-          experimental::mpi::detail::create_default_collective_communicator(
-              comm)),
+      coll_comm_(mpi::detail::create_default_collective_communicator(comm)),
       recv_idxs_(exec)
 {}
 
@@ -227,7 +225,7 @@ RowScatterer<LocalIndexType>::RowScatterer(std::shared_ptr<const Executor> exec,
 template <typename LocalIndexType>
 RowScatterer<LocalIndexType>::RowScatterer(
     std::shared_ptr<const Executor> exec,
-    std::shared_ptr<const experimental::mpi::CollectiveCommunicator> coll_comm,
+    std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm,
     array<LocalIndexType> recv_idxs, dim<2> size)
     : PolymorphicObject(exec),
       DistributedBase(coll_comm->get_base_communicator()),
@@ -267,9 +265,8 @@ RowScatterer<LocalIndexType>& RowScatterer<LocalIndexType>::operator=(
     if (this != &o) {
         size_ = std::exchange(o.size_, dim<2>{});
         coll_comm_ = std::exchange(
-            o.coll_comm_,
-            experimental::mpi::detail::create_default_collective_communicator(
-                o.get_communicator()));
+            o.coll_comm_, mpi::detail::create_default_collective_communicator(
+                              o.get_communicator()));
         recv_idxs_ = std::move(o.recv_idxs_);
     }
     return *this;
@@ -293,11 +290,10 @@ GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_ROW_SCATTERER);
 #undef GKO_DECLARE_ROW_SCATTERER
 
 
-#define GKO_DECLARE_ROW_SCATTERER_CONSTRUCTOR(_ltype, _gtype)            \
-    RowScatterer<_ltype>::RowScatterer(                                  \
-        std::shared_ptr<const Executor> exec,                            \
-        std::shared_ptr<const experimental::mpi::CollectiveCommunicator> \
-            coll_comm,                                                   \
+#define GKO_DECLARE_ROW_SCATTERER_CONSTRUCTOR(_ltype, _gtype)         \
+    RowScatterer<_ltype>::RowScatterer(                               \
+        std::shared_ptr<const Executor> exec,                         \
+        std::shared_ptr<const mpi::CollectiveCommunicator> coll_comm, \
         const index_map<_ltype, _gtype>& imap)
 
 GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(

@@ -28,14 +28,14 @@ GKO_REGISTER_OPERATION(fill_send_buffers, assembly::fill_send_buffers);
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
-    experimental::mpi::communicator comm,
+    mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
     ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition)
 {
     auto exec = input.get_executor();
     size_type num_entries = input.get_num_stored_elements();
     size_type num_parts = comm.size();
-    auto use_host_buffer = experimental::mpi::requires_host_buffer(exec, comm);
+    auto use_host_buffer = mpi::requires_host_buffer(exec, comm);
     auto local_part = comm.rank();
     auto global_dim = input.get_size();
     array<comm_index_type> send_sizes{exec, num_parts};
@@ -90,7 +90,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
         comm.all_to_all_v(mpi_exec, send_buffer, send_sizes.get_data(),
                           send_offsets.get_data(), recv_buffer,
                           recv_sizes.get_data(), recv_offsets.get_data());
-        return experimental::mpi::request{};
+        return mpi::request{};
 #else
         return comm.i_all_to_all_v(mpi_exec, send_buffer, send_sizes.get_data(),
                                    send_offsets.get_data(), recv_buffer,
@@ -141,7 +141,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
                                                  _global_type)             \
     device_matrix_data<_value_type, _global_type>                          \
     assemble_rows_from_neighbors(                                          \
-        experimental::mpi::communicator comm,                              \
+        mpi::communicator comm,                                            \
         const device_matrix_data<_value_type, _global_type>& input,        \
         ptr_param<const Partition<_local_type, _global_type>> partition)
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(

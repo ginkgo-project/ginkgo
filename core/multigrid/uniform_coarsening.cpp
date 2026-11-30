@@ -349,7 +349,7 @@ UniformCoarsening<ValueType, IndexType>::communicate_non_local_agg(
 
     array<GlobalIndexType> non_local_agg(exec, total_recv_size);
 
-    auto use_host_buffer = experimental::mpi::requires_host_buffer(exec, comm);
+    auto use_host_buffer = mpi::requires_host_buffer(exec, comm);
     array<GlobalIndexType> host_recv_buffer(exec->get_master());
     array<GlobalIndexType> host_send_buffer(exec->get_master());
     if (use_host_buffer) {

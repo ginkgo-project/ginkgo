@@ -576,7 +576,7 @@ public:
      * @return A smart pointer to the newly created matrix.
      */
     static std::unique_ptr<Matrix> create(std::shared_ptr<const Executor> exec,
-                                          experimental::mpi::communicator comm);
+                                          mpi::communicator comm);
 
     /**
      * Creates an empty distributed matrix with a specified implementation of
@@ -620,7 +620,7 @@ public:
               typename = std::enable_if_t<gko::detail::is_matrix_type_builder<
                   MatrixType, ValueType, LocalIndexType>::value>>
     static std::unique_ptr<Matrix> create(std::shared_ptr<const Executor> exec,
-                                          experimental::mpi::communicator comm,
+                                          mpi::communicator comm,
                                           MatrixType matrix_template)
     {
         return create(
@@ -664,8 +664,7 @@ public:
                   gko::detail::is_matrix_type_builder<
                       OffDiagMatrixType, ValueType, LocalIndexType>::value>>
     static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         DiagMatrixType diag_matrix_template,
         OffDiagMatrixType off_diag_matrix_template)
     {
@@ -692,8 +691,7 @@ public:
      * @return A smart pointer to the newly created matrix.
      */
     static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         ptr_param<const LinOp> matrix_template);
 
     /**
@@ -713,8 +711,7 @@ public:
      * @return A smart pointer to the newly created matrix.
      */
     static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         ptr_param<const LinOp> diag_matrix_template,
         ptr_param<const LinOp> off_diag_matrix_template);
 
@@ -731,8 +728,7 @@ public:
      * @return A smart pointer to the newly created matrix.
      */
     static std::unique_ptr<Matrix> create(std::shared_ptr<const Executor> exec,
-                                          experimental::mpi::communicator comm,
-                                          dim<2> size,
+                                          mpi::communicator comm, dim<2> size,
                                           std::shared_ptr<LinOp> diag_linop);
 
     /**
@@ -756,9 +752,8 @@ public:
     [[deprecated(
         "Please use the overload with an index_map instead.")]] static std::
         unique_ptr<Matrix>
-        create(std::shared_ptr<const Executor> exec,
-               experimental::mpi::communicator comm, dim<2> size,
-               std::shared_ptr<LinOp> diag_linop,
+        create(std::shared_ptr<const Executor> exec, mpi::communicator comm,
+               dim<2> size, std::shared_ptr<LinOp> diag_linop,
                std::shared_ptr<LinOp> off_diag_linop,
                std::vector<comm_index_type> recv_sizes,
                std::vector<comm_index_type> recv_offsets,
@@ -778,8 +773,7 @@ public:
      * @return A smart pointer to the newly created matrix.
      */
     static std::unique_ptr<Matrix> create(
-        std::shared_ptr<const Executor> exec,
-        experimental::mpi::communicator comm,
+        std::shared_ptr<const Executor> exec, mpi::communicator comm,
         index_map<local_index_type, global_index_type> imap,
         std::shared_ptr<LinOp> diag_linop,
         std::shared_ptr<LinOp> off_diag_linop);
@@ -808,7 +802,7 @@ public:
 
 protected:
     explicit Matrix(std::shared_ptr<const Executor> exec,
-                    experimental::mpi::communicator comm);
+                    mpi::communicator comm);
 
     explicit Matrix(std::shared_ptr<const Executor> exec,
                     std::shared_ptr<const RowGatherer<LocalIndexType>>
@@ -817,11 +811,11 @@ protected:
                     ptr_param<const LinOp> off_diag_matrix_template);
 
     explicit Matrix(std::shared_ptr<const Executor> exec,
-                    experimental::mpi::communicator comm, dim<2> size,
+                    mpi::communicator comm, dim<2> size,
                     std::shared_ptr<LinOp> diag_linop);
 
     explicit Matrix(std::shared_ptr<const Executor> exec,
-                    experimental::mpi::communicator comm,
+                    mpi::communicator comm,
                     index_map<local_index_type, global_index_type> imap,
                     std::shared_ptr<LinOp> diag_linop,
                     std::shared_ptr<LinOp> off_diag_linop);

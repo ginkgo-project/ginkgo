@@ -54,7 +54,7 @@ protected:
         ASSERT_EQ(comm.size(), 8);
     }
 
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
     int rank;
 };
 
@@ -86,7 +86,7 @@ TEST_F(Communicator, CommKnowsItsLocalRank)
 
 TEST_F(Communicator, CommunicatorCanBeCopyConstructed)
 {
-    gko::experimental::mpi::communicator copy(comm);
+    gko::mpi::communicator copy(comm);
 
     EXPECT_TRUE(copy == comm);
 }
@@ -94,7 +94,7 @@ TEST_F(Communicator, CommunicatorCanBeCopyConstructed)
 
 TEST_F(Communicator, CommunicatorCanBeCopyAssigned)
 {
-    gko::experimental::mpi::communicator copy = comm;
+    gko::mpi::communicator copy = comm;
 
     EXPECT_TRUE(copy == comm);
 }
@@ -102,8 +102,8 @@ TEST_F(Communicator, CommunicatorCanBeCopyAssigned)
 
 TEST_F(Communicator, CommunicatorCanBeMoveConstructed)
 {
-    gko::experimental::mpi::communicator comm2(MPI_COMM_WORLD);
-    gko::experimental::mpi::communicator copy(std::move(comm2));
+    gko::mpi::communicator comm2(MPI_COMM_WORLD);
+    gko::mpi::communicator copy(std::move(comm2));
 
     EXPECT_TRUE(copy == comm);
 }
@@ -111,8 +111,8 @@ TEST_F(Communicator, CommunicatorCanBeMoveConstructed)
 
 TEST_F(Communicator, CommunicatorCanBeMoveAssigned)
 {
-    gko::experimental::mpi::communicator comm2(MPI_COMM_WORLD);
-    gko::experimental::mpi::communicator copy(MPI_COMM_NULL);
+    gko::mpi::communicator comm2(MPI_COMM_WORLD);
+    gko::mpi::communicator copy(MPI_COMM_NULL);
     copy = std::move(comm2);
 
     EXPECT_TRUE(copy == comm);
@@ -131,8 +131,7 @@ TEST_F(Communicator, CanSetCustomCommunicator)
     auto world_size = comm.size();
     auto color = world_rank / 4;
 
-    auto row_comm =
-        gko::experimental::mpi::communicator(comm.get(), color, world_rank);
+    auto row_comm = gko::mpi::communicator(comm.get(), color, world_rank);
     for (auto i = 0; i < world_size; ++i) {
         EXPECT_LT(row_comm.rank(), 4);
     }
@@ -141,11 +140,10 @@ TEST_F(Communicator, CanSetCustomCommunicator)
 
 TEST_F(Communicator, SplitCommunicatorsSetForceHostBuffer)
 {
-    gko::experimental::mpi::communicator host_comm(MPI_COMM_WORLD, true);
+    gko::mpi::communicator host_comm(MPI_COMM_WORLD, true);
 
-    gko::experimental::mpi::communicator from_comm(host_comm, rank / 4, rank);
-    gko::experimental::mpi::communicator from_mpi_comm(MPI_COMM_WORLD, rank / 4,
-                                                       rank);
+    gko::mpi::communicator from_comm(host_comm, rank / 4, rank);
+    gko::mpi::communicator from_mpi_comm(MPI_COMM_WORLD, rank / 4, rank);
 
     EXPECT_TRUE(from_comm.force_host_buffer());
     EXPECT_FALSE(from_mpi_comm.force_host_buffer());

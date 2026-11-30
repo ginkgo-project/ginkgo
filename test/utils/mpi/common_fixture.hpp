@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -50,7 +50,7 @@ public:
         }
     }
 
-    gko::experimental::mpi::communicator comm;
+    gko::mpi::communicator comm;
 
 #ifdef GKO_COMPILING_CUDA
     gko::cuda_stream stream;

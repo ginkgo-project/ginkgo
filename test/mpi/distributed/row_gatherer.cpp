@@ -24,9 +24,9 @@
 
 
 #if GINKGO_HAVE_OPENMPI_PRE_4_1_X
-using CollCommType = gko::experimental::mpi::DenseCommunicator;
+using CollCommType = gko::mpi::DenseCommunicator;
 #else
-using CollCommType = gko::experimental::mpi::NeighborhoodCommunicator;
+using CollCommType = gko::mpi::NeighborhoodCommunicator;
 #endif
 
 
@@ -68,8 +68,7 @@ protected:
 
     std::shared_ptr<const gko::Executor> host_exec = exec->get_master();
     std::shared_ptr<const gko::Executor> mpi_exec =
-        gko::experimental::mpi::requires_host_buffer(exec, comm) ? host_exec
-                                                                 : exec;
+        gko::mpi::requires_host_buffer(exec, comm) ? host_exec : exec;
     std::shared_ptr<row_gatherer_type> rg;
 };
 
