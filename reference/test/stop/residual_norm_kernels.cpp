@@ -16,18 +16,21 @@
 #include "core/test/utils.hpp"
 
 
-class AllocationLogger : public gko::log::Logger {
-public:
-    mutable int count = 0;
+namespace {
 
-protected:
-    void on_allocation_completed(const gko::Executor* exec,
-                                 const gko::size_type& num_bytes,
-                                 const gko::uintptr& location) const override
+
+struct AllocationCounter : gko::log::Logger {
+    AllocationCounter()
+        : gko::log::Logger(gko::log::Logger::allocation_completed_mask)
+    {}
+
+    void on_allocation_completed(const gko::Executor*, const gko::size_type&,
+                                 const gko::uintptr&) const override
     {
-        std::cout << num_bytes << std::endl;
         ++count;
     }
+
+    mutable int count = 0;
 };
 
 
@@ -458,7 +461,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         bool one_changed{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
-        auto logger = std::make_shared<AllocationLogger>();
+        auto logger = std::make_shared<AllocationCounter>();
 
         ASSERT_FALSE(rhs_criterion->update().solution(solution).check(
             RelativeStoppingId, true, &stop_status, &one_changed));
@@ -486,7 +489,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         bool one_changed{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
-        auto logger = std::make_shared<AllocationLogger>();
+        auto logger = std::make_shared<AllocationCounter>();
 
         ASSERT_FALSE(rel_criterion->update().solution(solution).check(
             RelativeStoppingId, true, &stop_status, &one_changed));
@@ -512,7 +515,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         bool one_changed{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
-        auto logger = std::make_shared<AllocationLogger>();
+        auto logger = std::make_shared<AllocationCounter>();
 
         ASSERT_FALSE(abs_criterion->update().solution(solution).check(
             RelativeStoppingId, true, &stop_status, &one_changed));
@@ -1333,3 +1336,6 @@ TYPED_TEST(ResidualNormWithAbsolute, WaitsTillResidualGoalMultipleRHS)
     ASSERT_EQ(stop_status.get_data()[1].has_converged(), true);
     ASSERT_EQ(one_changed, true);
 }
+
+
+}  // namespace
