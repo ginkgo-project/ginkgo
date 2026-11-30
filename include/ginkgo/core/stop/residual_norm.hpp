@@ -82,7 +82,7 @@ private:
     // workspace for reduction
     mutable gko::array<char> reduction_tmp_;
     // temporary rhs for residual computation
-    mutable std::shared_ptr<AbstractMultiVector> rhs_{};
+    std::unique_ptr<AbstractMultiVector> rhs_{};
 };
 
 
