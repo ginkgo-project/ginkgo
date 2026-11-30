@@ -454,6 +454,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
     auto abs_criterion = this->abs_factory_->generate(system_mtx, rhs, nullptr,
                                                       initial_res.get());
     {
+        SCOPED_TRACE("rhs_norm");
         auto solution = gko::initialize<Mtx>({rhs_val - T{10.0}}, this->exec_);
         auto rhs_norm = gko::initialize<NormVector>({100.0}, this->exec_);
         rhs->compute_norm2(rhs_norm);
@@ -482,6 +483,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         this->exec_->remove_logger(logger);
     }
     {
+        SCOPED_TRACE("initial_resnorm");
         T initial_norm = 100.0;
         auto solution =
             gko::initialize<Mtx>({rhs_val - initial_norm}, this->exec_);
@@ -510,6 +512,7 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         this->exec_->remove_logger(logger);
     }
     {
+        SCOPED_TRACE("absolute");
         auto solution = gko::initialize<Mtx>({rhs_val - T{100.0}}, this->exec_);
         constexpr gko::uint8 RelativeStoppingId{1};
         bool one_changed{};
