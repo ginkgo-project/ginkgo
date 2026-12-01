@@ -355,6 +355,9 @@ endif()
 
 if(GINKGO_BUILD_TESTS)
     # Configure CTest
+    if(NOT DEFINED CUSTOM_COVERAGE_EXCLUDE)
+        set(CUSTOM_COVERAGE_EXCLUDE "")
+    endif()
     configure_file(
         ${CMAKE_CURRENT_LIST_DIR}/cmake/CTestCustom.cmake.in
         ${CMAKE_CURRENT_BINARY_DIR}/CTestCustom.cmake
