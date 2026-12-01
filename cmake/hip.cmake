@@ -38,3 +38,4 @@ if(GINKGO_HIP_AMD_UNSAFE_ATOMIC)
         "${CMAKE_HIP_FLAGS} -munsafe-fp-atomics -Wno-unused-command-line-argument"
     )
 endif()
+set(CMAKE_HIP_STANDARD 17)
