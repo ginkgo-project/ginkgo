@@ -26,6 +26,9 @@
 # ``ROCTX_FOUND``
 #   If false, do not try to use the ROCTX library.
 
+if(NOT DEFINED ROCTRACER_PATH)
+    set(ROCTRACER_PATH "")
+endif()
 find_path(
     ROCTX_INCLUDE_DIR
     NAMES roctx.h
