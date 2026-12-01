@@ -81,6 +81,8 @@ private:
     std::shared_ptr<const Vector> neg_one_{};
     // workspace for reduction
     mutable gko::array<char> reduction_tmp_;
+    // workspace for the residual b - A x
+    std::unique_ptr<AbstractMultiVector> residual_{};
 };
 
 
