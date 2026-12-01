@@ -67,17 +67,17 @@ foreach(GKO_JACOBI_BLOCK_SIZE RANGE 1 64)
     )
 endforeach()
 function(jacobi_generated_files variable_name block_sizes)
-    set(${variable_name})
+    set(generated_files "")
     foreach(block_size IN LISTS block_sizes)
         list(
             APPEND
-            variable_name
+            generated_files
             ${Ginkgo_BINARY_DIR}/common/cuda_hip/preconditioner/jacobi_generate_kernels.instantiate.${block_size}.cpp
             ${Ginkgo_BINARY_DIR}/common/cuda_hip/preconditioner/jacobi_simple_apply_kernels.instantiate.${block_size}.cpp
             ${Ginkgo_BINARY_DIR}/common/cuda_hip/preconditioner/jacobi_advanced_apply_kernels.instantiate.${block_size}.cpp
         )
     endforeach()
-    set(${variable_name} ${${variable_name}} PARENT_SCOPE)
+    set(${variable_name} ${generated_files} PARENT_SCOPE)
 endfunction()
 list(TRANSFORM CUDA_HIP_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
 set(GKO_CUDA_HIP_COMMON_SOURCES ${CUDA_HIP_SOURCES} PARENT_SCOPE)
