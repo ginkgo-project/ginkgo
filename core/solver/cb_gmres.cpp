@@ -354,7 +354,8 @@ void CbGmres<ValueType>::apply_impl(const AbstractMultiVector* b,
                 for (size_type i = 0; i < stop_encountered_rhs.get_size();
                      ++i) {
                     stop_encountered_rhs.get_data()[i] = false;
-                    fully_converged_rhs.get_data()[i] = false;
+                    fully_converged_rhs.get_data()[i] =
+                        host_stop_status.get_const_data()[i].has_converged();
                 }
                 // Start only after this value with performing forced iterations
                 // after convergence detection
