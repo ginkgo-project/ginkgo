@@ -61,13 +61,15 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.debug_enabled }}
 
       # MPI tests run one at a time after the other tests
+      # CMake warnings in Ginkgo's own files are errors; fetched dependencies are
+      # placed outside the source and build directories, where CMake does not warn.
       - name: configure
         run: |
           mkdir build
           mkdir install
           INSTALL_PREFIX="${PWD}/install"
           cd build
-          cmake .. -G Ninja -DCMAKE_CXX_FLAGS=-Wpedantic -DBUILD_SHARED_LIBS=${{ matrix.config.shared }} -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }} -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DMPIEXEC_MAX_NUMPROCS=8
+          cmake .. -G Ninja --warn-uninitialized -Wdev -Wdeprecated -Werror=dev -DFETCHCONTENT_BASE_DIR="${RUNNER_TEMP}/ginkgo-deps" -DCMAKE_CXX_FLAGS=-Wpedantic -DBUILD_SHARED_LIBS=${{ matrix.config.shared }} -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" -DCMAKE_BUILD_TYPE=${{ matrix.config.build_type }} -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DMPIEXEC_MAX_NUMPROCS=8
           ccache --zero-stats
           ninja -j4
           ccache --show-stats
