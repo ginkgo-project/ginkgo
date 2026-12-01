@@ -160,10 +160,14 @@ option(
     OFF
 )
 option(BUILD_SHARED_LIBS "Build shared (.so, .dylib, .dll) libraries" ON)
+set(GINKGO_BUILD_PAPI_SDE_DEFAULT OFF)
+if(PAPI_SDE_FOUND)
+    set(GINKGO_BUILD_PAPI_SDE_DEFAULT ON)
+endif()
 option(
     GINKGO_BUILD_PAPI_SDE
     "Build Ginkgo with PAPI SDE. Enabled if a system installation is found."
-    ${PAPI_SDE_FOUND}
+    ${GINKGO_BUILD_PAPI_SDE_DEFAULT}
 )
 option(
     GINKGO_DPCPP_SINGLE_MODE
@@ -396,6 +400,8 @@ set(GINKGO_HAVE_METIS 0)
 find_package(METIS)
 if(METIS_FOUND)
     set(GINKGO_HAVE_METIS 1)
+else()
+    set(METIS_HEADER "")
 endif()
 # Umpire is opt-in rather than auto-detected, because enabling it compiles one
 # translation unit at C++20 while the rest of Ginkgo stays at C++17.
@@ -654,6 +660,8 @@ set(GINKGO_TEST_EXPORTBUILD_CMD
 set(GINKGO_TEST_PKGCONFIG_CMD
     ${GINKGO_TEST_PKGCONFIG_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_pkgconfig
 )
+set(GINKGO_TEST_INSTALL_CUDA_CMD "")
+set(GINKGO_TEST_INSTALL_HIP_CMD "")
 if(GINKGO_BUILD_CUDA)
     set(GINKGO_TEST_INSTALL_CUDA_CMD
         ${GINKGO_TEST_INSTALL_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_install_cuda
