@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -13,16 +13,17 @@ namespace gko {
 namespace stop {
 
 
-bool Time::check_impl(uint8 stoppingId, bool setFinalized,
-                      array<stopping_status>* stop_status, bool* one_changed,
-                      const Updater& updater)
+stopping_indicators Time::check_impl(uint8 stoppingId, bool setFinalized,
+                                     array<stopping_status>* stop_status,
+                                     const Updater& updater)
 {
-    bool result = clock::now() - start_ >= time_limit_;
-    if (result) {
+    stopping_indicators indicators{};
+    if (clock::now() - start_ >= time_limit_) {
         this->set_all_statuses(stoppingId, setFinalized, stop_status);
-        *one_changed = true;
+        indicators.all_converged = true;
+        indicators.one_changed = true;
     }
-    return result;
+    return indicators;
 }
 
 

@@ -128,7 +128,6 @@ void Bicg<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
             GKO_SOLVER_STOP_REDUCTION_ARRAYS(converted_b->get_size()[1]);
 
             // rho = 0.0
@@ -204,13 +203,14 @@ void Bicg<ValueType>::apply_impl(const AbstractMultiVector* b,
                 z->compute_conj_dot(r2, rho, reduction_tmp);
 
                 ++iter;
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(iter)
-                                       .residual(r)
-                                       .implicit_sq_residual_norm(rho)
-                                       .solution(dense_x)
-                                       .check(RelativeStoppingId, true,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(iter)
+                        .residual(r)
+                        .implicit_sq_residual_norm(rho)
+                        .solution(dense_x)
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, dense_b, dense_x, iter, r, nullptr, rho, &stop_status,
                     all_stopped);

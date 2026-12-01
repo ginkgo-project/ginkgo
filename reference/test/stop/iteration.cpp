@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -36,24 +36,23 @@ TEST_F(Iteration, SimplifiedInterface)
 
 TEST_F(Iteration, WaitsTillIteration)
 {
-    bool one_changed{};
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
     auto criterion = factory_->generate(nullptr, nullptr, nullptr);
 
-    ASSERT_FALSE(
-        criterion->update()
-            .num_iterations(test_iterations - 1)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
-    ASSERT_TRUE(
-        criterion->update()
-            .num_iterations(test_iterations)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
-    ASSERT_TRUE(
-        criterion->update()
-            .num_iterations(test_iterations + 1)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
+    ASSERT_FALSE(criterion->update()
+                     .num_iterations(test_iterations - 1)
+                     .check(RelativeStoppingId, true, &stop_status)
+                     .all_converged);
+    ASSERT_TRUE(criterion->update()
+                    .num_iterations(test_iterations)
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
+    ASSERT_TRUE(criterion->update()
+                    .num_iterations(test_iterations + 1)
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
 }
 
 

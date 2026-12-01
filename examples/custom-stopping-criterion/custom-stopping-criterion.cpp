@@ -34,16 +34,18 @@ public:
     GKO_ENABLE_BUILD_METHOD(Factory);
 
 protected:
-    bool check_impl(gko::uint8 stoppingId, bool setFinalized,
-                    gko::array<gko::stopping_status>* stop_status,
-                    bool* one_changed, const Criterion::Updater&) override
+    gko::stopping_indicators check_impl(
+        gko::uint8 stoppingId, bool setFinalized,
+        gko::array<gko::stopping_status>* stop_status,
+        const Criterion::Updater&) override
     {
-        bool result = *(parameters_.stop_iteration_process);
-        if (result) {
+        gko::stopping_indicators indicators{};
+        if (*(parameters_.stop_iteration_process)) {
             this->set_all_statuses(stoppingId, setFinalized, stop_status);
-            *one_changed = true;
+            indicators.all_converged = true;
+            indicators.one_changed = true;
         }
-        return result;
+        return indicators;
     }
 
     explicit ByInteraction(std::shared_ptr<const gko::Executor> exec)

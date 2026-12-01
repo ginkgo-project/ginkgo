@@ -11,16 +11,17 @@ namespace gko {
 namespace stop {
 
 
-bool Iteration::check_impl(uint8 stoppingId, bool setFinalized,
-                           array<stopping_status>* stop_status,
-                           bool* one_changed, const Updater& updater)
+stopping_indicators Iteration::check_impl(uint8 stoppingId, bool setFinalized,
+                                          array<stopping_status>* stop_status,
+                                          const Updater& updater)
 {
-    bool result = updater.num_iterations_ >= parameters_.max_iters;
-    if (result) {
+    stopping_indicators indicators{};
+    if (updater.num_iterations_ >= parameters_.max_iters) {
         this->set_all_statuses(stoppingId, setFinalized, stop_status);
-        *one_changed = true;
+        indicators.all_converged = true;
+        indicators.one_changed = true;
     }
-    return result;
+    return indicators;
 }
 
 

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -63,25 +63,24 @@ protected:
  * the huge time picked. */
 TEST_F(Combined, WaitsTillIteration)
 {
-    bool one_changed{};
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
     auto criterion = factory_->generate(nullptr, nullptr, nullptr);
     gko::array<bool> converged(exec_, 1);
 
-    ASSERT_FALSE(
-        criterion->update()
-            .num_iterations(test_iterations - 1)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
-    ASSERT_TRUE(
-        criterion->update()
-            .num_iterations(test_iterations)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
-    ASSERT_TRUE(
-        criterion->update()
-            .num_iterations(test_iterations + 1)
-            .check(RelativeStoppingId, true, &stop_status, &one_changed));
+    ASSERT_FALSE(criterion->update()
+                     .num_iterations(test_iterations - 1)
+                     .check(RelativeStoppingId, true, &stop_status)
+                     .all_converged);
+    ASSERT_TRUE(criterion->update()
+                    .num_iterations(test_iterations)
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
+    ASSERT_TRUE(criterion->update()
+                    .num_iterations(test_iterations + 1)
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged);
     ASSERT_EQ(static_cast<int>(stop_status.get_data()[0].get_id()), 1);
 }
 
@@ -102,7 +101,6 @@ TEST_F(Combined, WaitsTillTime)
                     .on(exec_))
             .on(exec_);
     unsigned int iters = 0;
-    bool one_changed{};
     gko::array<gko::stopping_status> stop_status(exec_, 1);
     stop_status.get_data()[0].reset();
     constexpr gko::uint8 RelativeStoppingId{1};
@@ -111,8 +109,10 @@ TEST_F(Combined, WaitsTillTime)
 
     for (int i = 0; i < testiters; i++) {
         sleep_millisecond(timelimit_ms / testiters);
-        if (criterion->update().num_iterations(i).check(
-                RelativeStoppingId, true, &stop_status, &one_changed))
+        if (criterion->update()
+                .num_iterations(i)
+                .check(RelativeStoppingId, true, &stop_status)
+                .all_converged)
             break;
     }
     auto time = std::chrono::steady_clock::now() - start;

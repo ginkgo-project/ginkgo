@@ -37,9 +37,9 @@ public:
     GKO_ENABLE_BUILD_METHOD(Factory);
 
 protected:
-    bool check_impl(uint8 stoppingId, bool setFinalized,
-                    array<stopping_status>* stop_status, bool* one_changed,
-                    const Updater&) override;
+    stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
+                                   array<stopping_status>* stop_status,
+                                   const Updater&) override;
 
     explicit Time(std::shared_ptr<const gko::Executor> exec)
         : Criterion(std::move(exec)), time_limit_{}, start_{}

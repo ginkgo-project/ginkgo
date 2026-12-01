@@ -120,7 +120,6 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
             GKO_SOLVER_STOP_REDUCTION_ARRAYS(converted_b->get_size()[1]);
 
             // r = converted_b
@@ -172,13 +171,14 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                 ++iter;
                 rr->compute_conj_dot(r, rho, reduction_tmp);
 
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(iter)
-                                       .residual(r)
-                                       .implicit_sq_residual_norm(rho)
-                                       .solution(converted_x)
-                                       .check(RelativeStoppingId, true,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(iter)
+                        .residual(r)
+                        .implicit_sq_residual_norm(rho)
+                        .solution(converted_x)
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
@@ -212,15 +212,15 @@ void Bicgstab<ValueType>::apply_impl(const AbstractMultiVector* b,
                     rho->get_const_device_view(), alpha->get_device_view(),
                     beta->get_const_device_view(), stop_status));
 
-                all_stopped =
+                auto indicators =
                     stop_criterion->update()
                         .num_iterations(iter)
                         .residual(s)
                         .implicit_sq_residual_norm(rho)
                         // .solution(converted_x) // outdated at this point
-                        .check(RelativeStoppingId, false, &stop_status,
-                               &one_changed);
-                if (one_changed) {
+                        .check(RelativeStoppingId, false, &stop_status);
+                all_stopped = indicators.all_converged;
+                if (indicators.one_changed) {
                     exec->run(bicgstab::make_finalize(
                         converted_x
                             ->template get_local_device_view<ValueType>(),

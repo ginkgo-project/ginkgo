@@ -139,7 +139,6 @@ void Minres<ValueType>::apply_impl(const AbstractMultiVector* b,
 
             GKO_SOLVER_ONE_MINUS_ONE();
 
-            bool one_changed{};
             GKO_SOLVER_STOP_REDUCTION_ARRAYS(converted_b->get_size()[1]);
 
             // r = converted_b
@@ -192,13 +191,14 @@ void Minres<ValueType>::apply_impl(const AbstractMultiVector* b,
              */
             while (true) {
                 ++iter;
-                bool all_stopped = stop_criterion->update()
-                                       .num_iterations(iter)
-                                       .residual(nullptr)
-                                       .implicit_sq_residual_norm(tau)
-                                       .solution(converted_x)
-                                       .check(RelativeStoppingId, true,
-                                              &stop_status, &one_changed);
+                bool all_stopped =
+                    stop_criterion->update()
+                        .num_iterations(iter)
+                        .residual(nullptr)
+                        .implicit_sq_residual_norm(tau)
+                        .solution(converted_x)
+                        .check(RelativeStoppingId, true, &stop_status)
+                        .all_converged;
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, tau,
                     &stop_status, all_stopped);

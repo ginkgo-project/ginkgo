@@ -30,24 +30,23 @@ Combined::Combined(const Combined::Factory* factory, const CriterionArgs& args)
 }
 
 
-bool Combined::check_impl(uint8 stoppingId, bool setFinalized,
-                          array<stopping_status>* stop_status,
-                          bool* one_changed, const Updater& updater)
+stopping_indicators Combined::check_impl(uint8 stoppingId, bool setFinalized,
+                                         array<stopping_status>* stop_status,
+                                         const Updater& updater)
 {
-    bool one_converged = false;
+    stopping_indicators indicators{};
     gko::uint8 ids{1};
-    *one_changed = false;
     for (auto& c : criteria_) {
-        bool local_one_changed = false;
-        one_converged |= c->check(ids, setFinalized, stop_status,
-                                  &local_one_changed, updater);
-        *one_changed |= local_one_changed;
-        if (one_converged) {
+        auto local_indicators =
+            c->check(ids, setFinalized, stop_status, updater);
+        indicators.one_changed |= local_indicators.one_changed;
+        if (local_indicators.all_converged) {
+            indicators.all_converged = true;
             break;
         }
         ids++;
     }
-    return one_converged;
+    return indicators;
 }
 
 

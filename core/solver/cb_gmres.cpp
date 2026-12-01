@@ -273,7 +273,6 @@ void CbGmres<ValueType>::apply_impl(const AbstractMultiVector* b,
                 array<size_type> final_iter_nums(this->get_executor(), num_rhs);
                 auto y = Vector::create(exec, dim<2>{krylov_dim, num_rhs});
 
-                bool one_changed{};
                 array<char> reduction_tmp{this->get_executor()};
                 array<stopping_status> stop_status(this->get_executor(),
                                                    num_rhs);
@@ -362,19 +361,19 @@ void CbGmres<ValueType>::apply_impl(const AbstractMultiVector* b,
                             residual_norm.get(), nullptr, &stop_status, false);
                         ++forced_iterations;
                     } else {
-                        bool all_changed =
+                        auto indicators =
                             stop_criterion->update()
                                 .num_iterations(total_iter)
                                 .residual(residual)
                                 .residual_norm(residual_norm)
                                 .solution(dense_x)
-                                .check(RelativeStoppingId, true, &stop_status,
-                                       &one_changed);
+                                .check(RelativeStoppingId, true, &stop_status);
                         this->template log<log::Logger::iteration_complete>(
                             this, dense_b, dense_x, total_iter, residual.get(),
                             residual_norm.get(), nullptr, &stop_status,
-                            all_changed);
-                        if (one_changed || all_changed) {
+                            indicators.all_converged);
+                        if (indicators.one_changed ||
+                            indicators.all_converged) {
                             host_stop_status = stop_status;
                             bool host_array_changed{false};
                             for (size_type i = 0;
