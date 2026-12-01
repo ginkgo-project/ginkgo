@@ -1,5 +1,11 @@
-find_package(MKL CONFIG REQUIRED HINTS "$ENV{MKLROOT}" "$ENV{MKL_ROOT}")
-find_package(oneDPL REQUIRED HINTS "$ENV{DPL_ROOT}" "$ENV{DPLROOT}")
+foreach(root_env IN ITEMS MKLROOT MKL_ROOT DPL_ROOT DPLROOT)
+    set(${root_env}_hint "")
+    if(DEFINED ENV{${root_env}})
+        set(${root_env}_hint "$ENV{${root_env}}")
+    endif()
+endforeach()
+find_package(MKL CONFIG REQUIRED HINTS "${MKLROOT_hint}" "${MKL_ROOT_hint}")
+find_package(oneDPL REQUIRED HINTS "${DPL_ROOT_hint}" "${DPLROOT_hint}")
 # use the parameter from cmake
 set(GINKGO_MKL_ROOT "${MKL_DIR}" PARENT_SCOPE)
 set(GINKGO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
@@ -139,7 +145,10 @@ target_compile_definitions(
         _ONEDPL_COMPILE_KERNEL=0
 )
 
-set(GINKGO_DPCPP_FLAGS ${GINKGO_DPCPP_FLAGS} PARENT_SCOPE)
+if(NOT DEFINED GINKGO_DPCPP_FLAGS)
+    set(GINKGO_DPCPP_FLAGS "")
+endif()
+set(GINKGO_DPCPP_FLAGS "${GINKGO_DPCPP_FLAGS}" PARENT_SCOPE)
 target_compile_options(ginkgo_dpcpp PRIVATE "${GINKGO_DPCPP_FLAGS}")
 # all file in target ginkgo_dpcpp are necessarily compiled with sycl, so we can ignore the warning.
 # If we would like to use SOURCES, please use the new files copied from GKO_UNIFIED_COMMON_SOURCES.
