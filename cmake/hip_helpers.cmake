@@ -1,4 +1,7 @@
 function(ginkgo_find_hip_version)
+    if(NOT DEFINED HIP_ROOT_DIR)
+        set(HIP_ROOT_DIR "")
+    endif()
     find_program(
         HIP_HIPCONFIG_EXECUTABLE
         NAMES hipconfig
