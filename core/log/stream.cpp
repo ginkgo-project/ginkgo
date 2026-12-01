@@ -31,7 +31,7 @@ std::ostream& operator<<(std::ostream& os,
     os << "[" << std::endl;
     for (size_type i = 0; i < mtx->get_size()[0]; ++i) {
         for (size_type j = 0; j < mtx->get_size()[1]; ++j) {
-            os << '\t' << mtx->at(i, j);
+            os << '\t' << tmp->at(i, j);
         }
         os << std::endl;
     }
