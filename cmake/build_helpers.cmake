@@ -14,11 +14,14 @@ endfunction()
 
 function(ginkgo_compile_features name)
     target_compile_features("${name}" PUBLIC cxx_std_17)
+    # The CUDA and HIP features must not be part of the interface: they would
+    # be exported with the Ginkgo targets, and CMake rejects them in consuming
+    # projects that did not enable the CUDA or HIP language.
     if(GINKGO_BUILD_CUDA)
-        target_compile_features("${name}" PUBLIC cuda_std_17)
+        target_compile_features("${name}" PRIVATE cuda_std_17)
     endif()
     if(GINKGO_BUILD_HIP)
-        target_compile_features("${name}" PUBLIC hip_std_17)
+        target_compile_features("${name}" PRIVATE hip_std_17)
     endif()
     if(GINKGO_WITH_CLANG_TIDY AND GINKGO_CLANG_TIDY_PATH)
         set_property(
