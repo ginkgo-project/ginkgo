@@ -663,9 +663,11 @@ set(GINKGO_TEST_EXPORTBUILD_CMD
 set(GINKGO_TEST_PKGCONFIG_CMD
     ${GINKGO_TEST_PKGCONFIG_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_pkgconfig
 )
+set(GINKGO_TEST_CUDA_COMPILER "")
 set(GINKGO_TEST_INSTALL_CUDA_CMD "")
 set(GINKGO_TEST_INSTALL_HIP_CMD "")
 if(GINKGO_BUILD_CUDA)
+    set(GINKGO_TEST_CUDA_COMPILER "${CMAKE_CUDA_COMPILER}")
     set(GINKGO_TEST_INSTALL_CUDA_CMD
         ${GINKGO_TEST_INSTALL_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_install_cuda
     )
@@ -690,7 +692,7 @@ add_custom_target(
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
         -DCMAKE_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-        -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+        -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
         -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
     # `--config cfg` is ignored by single-configuration generator.
     # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
@@ -713,7 +715,7 @@ add_custom_target(
         -S${GINKGO_TEST_EXPORTBUILD_SRC_DIR}
         -B${GINKGO_TEST_EXPORTBUILD_BIN_DIR}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-        -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+        -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
         -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DGinkgo_ROOT=${Ginkgo_BINARY_DIR}
     # `--config cfg` is ignored by single-configuration generator.
     # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
@@ -735,7 +737,7 @@ if(BUILD_SHARED_LIBS OR NOT GINKGO_BUILD_HIP)
             -S${GINKGO_TEST_PKGCONFIG_SRC_DIR}
             -B${GINKGO_TEST_PKGCONFIG_BIN_DIR}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-            -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+            -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
             -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
         # `--config cfg` is ignored by single-configuration generator.
         # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
