@@ -36,7 +36,7 @@ jobs:
     - name: Checkout the latest code (shallow clone)
       uses: actions/checkout@v7
     - name: Setup MPI
-      uses: mpi4py/setup-mpi@3417e34f1394a16723d7913c236642c24e95fd5a # v1.4.4
+      uses: mpi4py/setup-mpi@231cbb22b6143150c89040e33af4e08f12ee5481 # v1.4.5
       with:
           mpi: intelmpi
     - name: setup (versioned)
