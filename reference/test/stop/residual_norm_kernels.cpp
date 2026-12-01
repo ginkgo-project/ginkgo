@@ -475,26 +475,29 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         auto rhs_norm = gko::initialize<NormVector>({100.0}, this->exec_);
         rhs->compute_norm2(rhs_norm);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::stopping_indicators indicators{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
         auto logger = std::make_shared<AllocationCounter>();
 
-        ASSERT_FALSE(rhs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rhs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
 
         solution->at(0) = rhs_val - r<T>::value * T{1.1} * rhs_norm->at(0);
-        ASSERT_FALSE(rhs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rhs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), false);
-        ASSERT_EQ(one_changed, false);
+        ASSERT_EQ(indicators.one_changed, false);
 
         solution->at(0) = rhs_val - r<T>::value * T{0.5} * rhs_norm->at(0);
         this->exec_->add_logger(logger);
-        ASSERT_TRUE(rhs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rhs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_TRUE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), true);
-        ASSERT_EQ(one_changed, true);
+        ASSERT_EQ(indicators.one_changed, true);
         ASSERT_EQ(logger->count, 0);
         this->exec_->remove_logger(logger);
     }
@@ -504,26 +507,29 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         auto solution =
             gko::initialize<Mtx>({rhs_val - initial_norm}, this->exec_);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::stopping_indicators indicators{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
         auto logger = std::make_shared<AllocationCounter>();
 
-        ASSERT_FALSE(rel_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rel_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
 
         solution->at(0) = rhs_val - r<T>::value * T{1.1} * initial_norm;
-        ASSERT_FALSE(rel_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rel_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), false);
-        ASSERT_EQ(one_changed, false);
+        ASSERT_EQ(indicators.one_changed, false);
 
         solution->at(0) = rhs_val - r<T>::value * T{0.5} * initial_norm;
         this->exec_->add_logger(logger);
-        ASSERT_TRUE(rel_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = rel_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_TRUE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), true);
-        ASSERT_EQ(one_changed, true);
+        ASSERT_EQ(indicators.one_changed, true);
         ASSERT_EQ(logger->count, 0);
         this->exec_->remove_logger(logger);
     }
@@ -531,28 +537,31 @@ TYPED_TEST(ResidualNorm, SelfCalculatesWithoutReallocation)
         SCOPED_TRACE("absolute");
         auto solution = gko::initialize<Mtx>({rhs_val - T{100.0}}, this->exec_);
         constexpr gko::uint8 RelativeStoppingId{1};
-        bool one_changed{};
+        gko::stopping_indicators indicators{};
         gko::array<gko::stopping_status> stop_status(this->exec_, 1);
         stop_status.get_data()[0].reset();
         auto logger = std::make_shared<AllocationCounter>();
 
-        ASSERT_FALSE(abs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = abs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
 
         // TODO FIXME: NVHPC calculates different result of rhs - r*1.2 from
         // rhs - tmp = rhs - (r * 1.2). https://godbolt.org/z/GrGE9PE67
         solution->at(0) = rhs_val - r<T>::value * T{1.4};
-        ASSERT_FALSE(abs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = abs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_FALSE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), false);
-        ASSERT_EQ(one_changed, false);
+        ASSERT_EQ(indicators.one_changed, false);
 
         solution->at(0) = rhs_val - r<T>::value * T{0.5};
         this->exec_->add_logger(logger);
-        ASSERT_TRUE(abs_criterion->update().solution(solution).check(
-            RelativeStoppingId, true, &stop_status, &one_changed));
+        indicators = abs_criterion->update().solution(solution).check(
+            RelativeStoppingId, true, &stop_status);
+        ASSERT_TRUE(indicators.all_converged);
         ASSERT_EQ(stop_status.get_data()[0].has_converged(), true);
-        ASSERT_EQ(one_changed, true);
+        ASSERT_EQ(indicators.one_changed, true);
         ASSERT_EQ(logger->count, 0);
         this->exec_->remove_logger(logger);
     }
