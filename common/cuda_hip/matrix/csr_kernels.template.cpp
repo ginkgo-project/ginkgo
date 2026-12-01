@@ -2545,16 +2545,16 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
     // CUDA 12.2 requires non-null row_ptrs
     auto c_descr = sparselib::create_csr(m, n, zero_nnz, c_row_ptrs, null_index,
                                          null_value);
-    auto spgemm_alg = CUSPARSE_SPGEMM_ALG1;
+    auto spgemm_alg = CUSPARSE_SPGEMM_DEFAULT;
 
     size_type buffer1_size{};
     size_type buffer2_size{};
     array<char> buffer1{exec};
     array<char> buffer2{exec};
 
-    // Try CUSPARSE_SPGEMM_ALG1 first as it is fastest for small matrices
+    // Try the default algorithm first as it is fastest for small matrices
     try {
-        // Memory estimate for Alg1
+        // Memory estimate for the default algorithm
         sparselib::spgemm_work_estimation(handle, &alpha, a_descr, b_descr,
                                           &beta, c_descr, spgemm_descr,
                                           spgemm_alg, buffer1_size, nullptr);
@@ -2570,10 +2570,8 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
         sparselib::spgemm_compute(
             handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
             spgemm_alg, buffer1.get_data(), buffer2_size, buffer2.get_data());
-    }
-
-    catch (const CusparseError& cse) {
-        // If estimated buffer size is too large and CUDA > 12.0,  fall back to
+    } catch (const CusparseError& cse) {
+        // If estimated buffer size is too large and CUDA >= 12.0, fall back to
         // ALG2
 #if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
@@ -2602,10 +2600,10 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                       buffer1.get_data(), buffer2_size,
                                       buffer2.get_data());
         } else {
-            throw(cse);
+            throw;
         }
 #else  // CUDA_VERSION < 12000
-        throw(cse);
+        throw;
 #endif
     }
 
@@ -2753,16 +2751,16 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
     auto c_descr =
         sparselib::create_csr(m, n, zero_nnz, c_tmp_row_ptrs_array.get_data(),
                               null_index, null_value);
-    auto spgemm_alg = CUSPARSE_SPGEMM_ALG1;
+    auto spgemm_alg = CUSPARSE_SPGEMM_DEFAULT;
 
     size_type buffer1_size{};
     size_type buffer2_size{};
     array<char> buffer1{exec};
     array<char> buffer2{exec};
 
-    // Try CUSPARSE_SPGEMM_ALG1 first as it is fastest for small matrices
+    // Try the default algorithm first as it is fastest for small matrices
     try {
-        // Memory estimate for Alg1
+        // Memory estimate for the default algorithm
         sparselib::spgemm_work_estimation(handle, &one_val, a_descr, b_descr,
                                           &zero_val, c_descr, spgemm_descr,
                                           spgemm_alg, buffer1_size, nullptr);
@@ -2779,10 +2777,8 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                   c_descr, spgemm_descr, spgemm_alg,
                                   buffer1.get_data(), buffer2_size,
                                   buffer2.get_data());
-    }
-
-    catch (const CusparseError& cse) {
-        // If estimated buffer size is too large and CUDA > 12.0,  fall back to
+    } catch (const CusparseError& cse) {
+        // If estimated buffer size is too large and CUDA >= 12.0, fall back to
         // ALG2
 #if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
@@ -2811,10 +2807,10 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                       spgemm_alg, buffer1.get_data(),
                                       buffer2_size, buffer2.get_data());
         } else {
-            throw(cse);
+            throw;
         }
 #else  // CUDA_VERSION < 12000
-        throw(cse);
+        throw;
 #endif
     }
 

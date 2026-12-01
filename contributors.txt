@@ -30,4 +30,4 @@ Riemer Lukas <lksriemer@gmail.com> Karlsruhe Institute of Technology
 Luka Stanisic <luka.stanisic@huawei.com> Huawei Technologies Duesseldorf GmbH
 Tsai Yu-Hsiang <yhmtsai@gmail.com> National Taiwan University
 Tschirpke Friedrich <friedrich.tschirpke@tum.de> Technical University of Munich
-Ilya Zilberter <izilberter@txcorp.com> Tech-X Corporation
+Zilberter Ilya <izilberter@txcorp.com> Tech-X Corporation
