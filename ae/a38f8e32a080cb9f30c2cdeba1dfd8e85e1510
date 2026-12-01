@@ -1,0 +1,14 @@
+core/distributed/vector.cpp
+  h_0aeb61ed714320 742,752-753
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "aea38f8e32a080cb9f30c2cdeba1dfd8e85e1510",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
