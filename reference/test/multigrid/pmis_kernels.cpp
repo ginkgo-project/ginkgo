@@ -1136,6 +1136,14 @@ TYPED_TEST(ClassicalInterpolation, ReproducesConstantsWithPositiveOffDiagonal)
     prolong->apply(ones_coarse, result);
 
     GKO_ASSERT_MTX_NEAR(result, ones_fine, r<value_type>::value * 50);
+    auto expected = Mtx::create(this->exec);
+    expected->read({{4, 2},
+                    {{0, 0, value_type{1}},
+                     {1, 1, value_type{1}},
+                     {2, 0, value_type{0.2}},
+                     {2, 1, value_type{0.8}},
+                     {3, 1, value_type{1}}}});
+    GKO_ASSERT_MTX_NEAR(prolong, expected, r<value_type>::value * 50);
 }
 
 
