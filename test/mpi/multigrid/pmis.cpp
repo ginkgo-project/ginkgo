@@ -15,6 +15,8 @@
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/matrix_data.hpp>
+#include <ginkgo/core/base/segmented_array.hpp>
+#include <ginkgo/core/distributed/index_map.hpp>
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/distributed/neighborhood_communicator.hpp>
 #include <ginkgo/core/distributed/partition.hpp>
@@ -30,6 +32,7 @@
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
 
+#include "core/multigrid/pmis_halo.hpp"
 #include "core/test/utils.hpp"
 #include "test/utils/mpi/common_fixture.hpp"
 
@@ -205,6 +208,23 @@ protected:
         gko::size_type global = 0;
         comm.all_reduce(ref, &local, &global, 1, MPI_SUM);
         return global;
+    }
+
+    std::shared_ptr<dist_mtx_type> build_cross_boundary()
+    {
+        auto mat = gko::share(dist_mtx_type::create(exec, comm));
+        mat->read_distributed(
+            cross_boundary_data<global_index_type>(static_cast<int>(size[0])),
+            row_part);
+        return mat;
+    }
+
+    std::shared_ptr<local_matrix_type> build_cross_boundary_serial()
+    {
+        auto mat = gko::share(local_matrix_type::create(exec));
+        mat->read(
+            cross_boundary_data<local_index_type>(static_cast<int>(size[0])));
+        return mat;
     }
 
     Pmis() : size{12, 12}
@@ -854,6 +874,129 @@ TYPED_TEST(Pmis, HierarchyIsIndependentOfRankCount)
 }
 
 
+TYPED_TEST(Pmis, FetchHaloRowsDropsSecondHopColumnsAndSortsSurvivors)
+{
+    using global_index_type = typename TestFixture::global_index_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+
+    auto cross_dist = this->build_cross_boundary();
+    auto serial_host =
+        gko::clone(this->ref, this->build_cross_boundary_serial());
+    auto diag = gko::as<local_matrix_type>(cross_dist->get_diag_matrix());
+    auto off_diag =
+        gko::as<local_matrix_type>(cross_dist->get_off_diag_matrix());
+    auto row_gatherer = cross_dist->get_row_gatherer();
+    const auto n_loc = diag->get_size()[0];
+    const auto n_halo = off_diag->get_size()[1];
+    const auto n_ext = n_loc + n_halo;
+
+    auto halo_rows = gko::multigrid::pmis::fetch_halo_rows(
+        this->exec, row_gatherer->get_collective_communicator().get(),
+        cross_dist->get_index_map(), diag.get(), off_diag.get(),
+        row_gatherer->get_const_send_idxs(), row_gatherer->get_num_send_idxs());
+
+    ASSERT_EQ(halo_rows->get_size(), gko::dim<2>(n_halo, n_ext));
+    ASSERT_TRUE(halo_rows->is_sorted_by_column_index());
+    auto host_halo = gko::clone(this->ref, halo_rows);
+    for (gko::size_type k = 0; k < host_halo->get_num_stored_elements(); k++) {
+        const auto col = host_halo->get_const_col_idxs()[k];
+        ASSERT_GE(col, 0);
+        ASSERT_LT(static_cast<gko::size_type>(col), n_ext);
+    }
+
+    const gko::size_type expected_halo[] = {1, 2, 1};
+    const gko::size_type expected_kept[] = {2, 4, 2};
+    const gko::size_type expected_dropped[] = {1, 2, 1};
+    const auto rank = static_cast<gko::size_type>(this->comm.rank());
+    ASSERT_EQ(n_halo, expected_halo[rank]);
+    ASSERT_EQ(halo_rows->get_num_stored_elements(), expected_kept[rank]);
+
+    gko::segmented_array<global_index_type> host_remote(
+        this->ref, cross_dist->get_index_map().get_remote_global_idxs());
+    ASSERT_EQ(host_remote.get_size(), n_halo);
+    const auto s_row_ptrs = serial_host->get_const_row_ptrs();
+    gko::size_type owner_nnz = 0;
+    for (gko::size_type j = 0; j < n_halo; j++) {
+        const auto g =
+            static_cast<gko::size_type>(host_remote.get_const_flat_data()[j]);
+        owner_nnz +=
+            static_cast<gko::size_type>(s_row_ptrs[g + 1] - s_row_ptrs[g]);
+    }
+    gko::size_type dropped = owner_nnz - halo_rows->get_num_stored_elements();
+    ASSERT_EQ(dropped, expected_dropped[rank]);
+    gko::size_type global_dropped = 0;
+    this->comm.all_reduce(this->ref, &dropped, &global_dropped, 1, MPI_SUM);
+    ASSERT_EQ(global_dropped, gko::size_type{4});
+}
+
+
+TYPED_TEST(Pmis, FetchedHaloRowEntriesMatchTheOwnersRow)
+{
+    using value_type = typename TestFixture::value_type;
+    using global_index_type = typename TestFixture::global_index_type;
+    using local_index_type = typename TestFixture::local_index_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+
+    auto cross_dist = this->build_cross_boundary();
+    auto serial_host =
+        gko::clone(this->ref, this->build_cross_boundary_serial());
+    auto diag = gko::as<local_matrix_type>(cross_dist->get_diag_matrix());
+    auto off_diag =
+        gko::as<local_matrix_type>(cross_dist->get_off_diag_matrix());
+    auto row_gatherer = cross_dist->get_row_gatherer();
+    const auto n_halo = off_diag->get_size()[1];
+
+    auto halo_rows = gko::multigrid::pmis::fetch_halo_rows(
+        this->exec, row_gatherer->get_collective_communicator().get(),
+        cross_dist->get_index_map(), diag.get(), off_diag.get(),
+        row_gatherer->get_const_send_idxs(), row_gatherer->get_num_send_idxs());
+
+    auto host_halo = gko::clone(this->ref, halo_rows);
+    const auto nnz = host_halo->get_num_stored_elements();
+    ASSERT_GT(nnz, 0);
+    const auto& imap = cross_dist->get_index_map();
+    gko::array<local_index_type> cols(this->exec,
+                                      host_halo->get_const_col_idxs(),
+                                      host_halo->get_const_col_idxs() + nnz);
+    const auto global_cols_dev =
+        imap.map_to_global(cols, gko::distributed::index_space::combined);
+    gko::array<global_index_type> global_cols(this->ref, global_cols_dev);
+    gko::segmented_array<global_index_type> host_remote(
+        this->ref, imap.get_remote_global_idxs());
+
+    const auto s_row_ptrs = serial_host->get_const_row_ptrs();
+    const auto s_col_idxs = serial_host->get_const_col_idxs();
+    const auto s_values = serial_host->get_const_values();
+    for (gko::size_type j = 0; j < n_halo; j++) {
+        const auto g =
+            static_cast<gko::size_type>(host_remote.get_const_flat_data()[j]);
+        bool saw_diagonal = false;
+        for (auto k = host_halo->get_const_row_ptrs()[j];
+             k < host_halo->get_const_row_ptrs()[j + 1]; k++) {
+            const auto gc =
+                static_cast<gko::size_type>(global_cols.get_const_data()[k]);
+            bool found = false;
+            for (auto s = s_row_ptrs[g]; s < s_row_ptrs[g + 1]; s++) {
+                if (static_cast<gko::size_type>(s_col_idxs[s]) == gc) {
+                    found = true;
+                    ASSERT_NEAR(gko::abs(host_halo->get_const_values()[k] -
+                                         s_values[s]),
+                                0.0, r<value_type>::value)
+                        << "halo row " << j << " (global " << g
+                        << "), global column " << gc;
+                }
+            }
+            ASSERT_TRUE(found) << "halo row " << j << " (global " << g
+                               << ") has no entry at global column " << gc
+                               << " in the owner's row";
+            saw_diagonal = saw_diagonal || gc == g;
+        }
+        ASSERT_TRUE(saw_diagonal)
+            << "halo row " << j << " (global " << g << ") lost its diagonal";
+    }
+}
+
+
 TYPED_TEST(Pmis, ClassicalInterpolationIsStillRejectedOnADistributedMatrix)
 {
     using pmis = typename TestFixture::pmis;
@@ -864,6 +1007,57 @@ TYPED_TEST(Pmis, ClassicalInterpolationIsStillRejectedOnADistributedMatrix)
             .on(this->exec)
             ->generate(this->dist_mat),
         gko::NotSupported);
+}
+
+
+TYPED_TEST(Pmis, ExtendedMatrixSplicesBothBlocksAndTheHaloRowsInSortedOrder)
+{
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+
+    auto cross_dist = this->build_cross_boundary();
+    auto diag = gko::as<local_matrix_type>(cross_dist->get_diag_matrix());
+    auto off_diag =
+        gko::as<local_matrix_type>(cross_dist->get_off_diag_matrix());
+    auto row_gatherer = cross_dist->get_row_gatherer();
+    const auto n_loc = diag->get_size()[0];
+    const auto n_halo = off_diag->get_size()[1];
+    const auto n_ext = n_loc + n_halo;
+
+    auto halo_rows = gko::multigrid::pmis::fetch_halo_rows(
+        this->exec, row_gatherer->get_collective_communicator().get(),
+        cross_dist->get_index_map(), diag.get(), off_diag.get(),
+        row_gatherer->get_const_send_idxs(), row_gatherer->get_num_send_idxs());
+    auto a_ext = gko::multigrid::pmis::splice_extended_matrix(
+        this->exec, diag.get(), off_diag.get(), halo_rows.get());
+
+    ASSERT_EQ(a_ext->get_size(), gko::dim<2>(n_ext, n_ext));
+    ASSERT_EQ(a_ext->get_num_stored_elements(),
+              diag->get_num_stored_elements() +
+                  off_diag->get_num_stored_elements() +
+                  halo_rows->get_num_stored_elements());
+    ASSERT_TRUE(a_ext->is_sorted_by_column_index());
+
+    auto host = gko::clone(this->ref, a_ext);
+    auto host_halo = gko::clone(this->ref, halo_rows);
+    const auto ptrs = host->get_const_row_ptrs();
+    gko::size_type shifted = 0;
+    for (gko::size_type row = 0; row < n_loc; row++) {
+        for (auto k = ptrs[row]; k < ptrs[row + 1]; k++) {
+            if (static_cast<gko::size_type>(host->get_const_col_idxs()[k]) >=
+                n_loc) {
+                shifted++;
+            }
+        }
+    }
+    ASSERT_EQ(shifted, off_diag->get_num_stored_elements());
+    const auto local_nnz = static_cast<gko::size_type>(ptrs[n_loc]);
+    ASSERT_EQ(local_nnz, diag->get_num_stored_elements() +
+                             off_diag->get_num_stored_elements());
+    for (gko::size_type k = 0; k < host_halo->get_num_stored_elements(); k++) {
+        ASSERT_EQ(host->get_const_col_idxs()[local_nnz + k],
+                  host_halo->get_const_col_idxs()[k])
+            << "halo entry " << k;
+    }
 }
 
 
