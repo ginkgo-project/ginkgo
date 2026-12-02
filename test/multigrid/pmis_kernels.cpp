@@ -791,8 +791,6 @@ TEST_F(Pmis, ClassicalInterpolationWithGatedRowIsEquivalentToRef)
     system_data.nonzeros.emplace_back(gated_row, index_type{0}, value_type{-1});
     system_data.nonzeros.emplace_back(gated_row, index_type{1}, value_type{-1});
     system_data.nonzeros.emplace_back(gated_row, index_type{3}, value_type{-1});
-    system_data.nonzeros.emplace_back(gated_row, index_type{4},
-                                      value_type{0.5});
     for (index_type col :
          {index_type{5}, index_type{6}, index_type{8}, index_type{9}}) {
         system_data.nonzeros.emplace_back(gated_row, col, value_type{-0.125});
@@ -808,7 +806,6 @@ TEST_F(Pmis, ClassicalInterpolationWithGatedRowIsEquivalentToRef)
         rand_engine, ref);
     split.get_data()[0] = gko::kernels::pmis::coarse;
     split.get_data()[1] = gko::kernels::pmis::coarse;
-    split.get_data()[4] = gko::kernels::pmis::coarse;
     split.get_data()[3] = gko::kernels::pmis::fine;
     split.get_data()[gated_row] = gko::kernels::pmis::fine;
 

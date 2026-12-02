@@ -748,51 +748,31 @@ void classical_interpolation_fill(
                 ((real(denominator) >= zero(real(denominator))) ==
                  (real(diag) >= zero(real(diag)))) &&
                 abs(denominator) >= stability_factor * abs(diag);
-            auto final_denominator = denominator;
+            // otherwise fall back to direct interpolation
+            auto neg = zero<value_type>();
+            auto neg_divisor = zero<value_type>();
+            auto pos = zero<value_type>();
             if (!stable) {
-                // fall back to the direct formula
-                auto pos = zero<value_type>();
-                auto neg = zero<value_type>();
-                auto pos_divisor = zero<value_type>();
-                auto neg_divisor = zero<value_type>();
                 for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
                     const auto col = col_idxs[idx];
                     if (col == row) {
                         continue;
                     }
                     const auto val = values[idx];
-                    const auto is_coarse_and_strong =
-                        status[col] == kernels::pmis::coarse &&
+                    if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
+                        pos += val;
+                        continue;
+                    }
+                    neg += val;
+                    if (status[col] == kernels::pmis::coarse &&
                         kernels::pmis::is_strong_dep(val, diag_real[row],
                                                      neg_scale[row],
-                                                     strength_threshold);
-                    if (real(val) >= zero(real(val))) {
-                        pos += val;
-                        if (is_coarse_and_strong) {
-                            pos_divisor += val;
-                        }
-                    } else {
-                        neg += val;
-                        if (is_coarse_and_strong) {
-                            neg_divisor += val;
-                        }
+                                                     strength_threshold)) {
+                        neg_divisor += val;
                     }
                 }
-                const auto alpha = safe_divide(pos, pos_divisor);
-                const auto beta = safe_divide(neg, neg_divisor);
-                for (auto o = out_begin; o < out_end; o++) {
-                    const auto encoded = prolong_col_idxs[o];
-                    const auto j = encoded >= zero(encoded)
-                                       ? encoded
-                                       : -encoded - one<index_type>();
-                    const auto a_ij =
-                        lookup_value(row_ptrs, col_idxs, values, row_idx, j);
-                    prolong_values[o] = real(a_ij) >= zero(real(a_ij))
-                                            ? alpha * a_ij
-                                            : beta * a_ij;
-                }
-                final_denominator = diag;
             }
+            const auto final_denominator = stable ? denominator : diag + pos;
 
             // absolute gate: the relative check can pass with a tiny divisor
             const auto too_small =
@@ -803,9 +783,15 @@ void classical_interpolation_fill(
                                    ? encoded
                                    : -encoded - one<index_type>();
                 prolong_col_idxs[o] = coarse_map[j];
-                prolong_values[o] =
-                    too_small ? zero<value_type>()
-                              : -prolong_values[o] / final_denominator;
+                if (too_small) {
+                    prolong_values[o] = zero<value_type>();
+                } else if (stable) {
+                    prolong_values[o] = -prolong_values[o] / final_denominator;
+                } else {
+                    prolong_values[o] = kernels::pmis::direct_weight(
+                        lookup_value(row_ptrs, col_idxs, values, row_idx, j),
+                        neg, neg_divisor, pos, diag);
+                }
             }
         },
         csr->get_size()[0], row_maxabs, neg_scale, row_sum, diag_real,

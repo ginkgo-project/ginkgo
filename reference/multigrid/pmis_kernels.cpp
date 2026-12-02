@@ -632,60 +632,46 @@ void classical_interpolation_fill(
         const auto stable = ((real(denominator) >= zero<real_type>()) ==
                              (real(diag) >= zero<real_type>())) &&
                             abs(denominator) >= real_type{0.1} * abs(diag);
-        auto final_denominator = denominator;
+        // otherwise fall back to direct interpolation
+        ValueType neg = zero<ValueType>();
+        ValueType neg_divisor = zero<ValueType>();
+        ValueType pos = zero<ValueType>();
         if (!stable) {
-            // fall back to the direct formula
-            ValueType pos = zero<ValueType>();
-            ValueType neg = zero<ValueType>();
-            ValueType pos_divisor = zero<ValueType>();
-            ValueType neg_divisor = zero<ValueType>();
             for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
                 const auto col = col_idxs[idx];
                 if (col == static_cast<IndexType>(row)) {
                     continue;
                 }
                 const auto val = values[idx];
-                const auto is_coarse_and_strong =
-                    status[col] == kernels::pmis::coarse &&
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
+                    pos += val;
+                    continue;
+                }
+                neg += val;
+                if (status[col] == kernels::pmis::coarse &&
                     kernels::pmis::is_strong_dep(val, diag_real[row],
                                                  neg_scale[row],
-                                                 strength_threshold);
-                if (real(val) >= zero<real_type>()) {
-                    pos += val;
-                    if (is_coarse_and_strong) {
-                        pos_divisor += val;
-                    }
-                } else {
-                    neg += val;
-                    if (is_coarse_and_strong) {
-                        neg_divisor += val;
-                    }
+                                                 strength_threshold)) {
+                    neg_divisor += val;
                 }
             }
-            const auto alpha = safe_divide(pos, pos_divisor);
-            const auto beta = safe_divide(neg, neg_divisor);
-            for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
-                w[jj] = real(strong_c_vals[jj]) >= zero<real_type>()
-                            ? alpha * strong_c_vals[jj]
-                            : beta * strong_c_vals[jj];
-            }
-            final_denominator = diag;
         }
+        const auto final_denominator = stable ? denominator : diag + pos;
 
         // absolute gate: the relative check can pass with a tiny divisor
-        if (abs(final_denominator) < real_type{1e-3} * max_abs) {
-            // near-singular row: emit zero weights
-            for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
-                prolong_col_idxs[out_idx] = coarse_map[strong_c_cols[jj]];
+        const auto too_small =
+            abs(final_denominator) < real_type{1e-3} * max_abs;
+        for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
+            prolong_col_idxs[out_idx] = coarse_map[strong_c_cols[jj]];
+            if (too_small) {
                 prolong_values[out_idx] = zero<ValueType>();
-                out_idx++;
-            }
-        } else {
-            for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
-                prolong_col_idxs[out_idx] = coarse_map[strong_c_cols[jj]];
+            } else if (stable) {
                 prolong_values[out_idx] = -w[jj] / final_denominator;
-                out_idx++;
+            } else {
+                prolong_values[out_idx] = kernels::pmis::direct_weight(
+                    strong_c_vals[jj], neg, neg_divisor, pos, diag);
             }
+            out_idx++;
         }
     }
 }
