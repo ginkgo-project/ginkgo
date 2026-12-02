@@ -503,6 +503,17 @@ public:
     get_row_partition() const;
 
     /**
+     * Returns the index map of this matrix. It describes the column index
+     * spaces of the local blocks, the locally owned columns (diagonal block)
+     * and the non-locally owned columns (off-diagonal block), together with
+     * their mapping to global indices.
+     */
+    const index_map<local_index_type, global_index_type>& get_index_map() const
+    {
+        return imap_;
+    }
+
+    /**
      * Computes the distributed sparse matrix-matrix product C = A * B,
      * where A is this matrix. The output c is filled in place; any prior
      * contents are overwritten.
