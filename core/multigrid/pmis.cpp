@@ -496,36 +496,36 @@ void Pmis<ValueType, IndexType>::generate()
                 prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
                 prolong_values.get_data());
 
+            // node indices cannot encode the coarse column of a halo
+            // C-point, hence the global triplets
+            array<global_index_type> prolong_cols(exec, prolong_nnz);
+            exec->run(pmis::make_gather(
+                prolong_nnz, coarse_global.get_const_data(),
+                prolong_col_idxs.get_const_data(), prolong_cols.get_data()));
+
             array<IndexType> trunc_row_ptrs{exec};
-            array<IndexType> trunc_col_idxs{exec};
+            array<global_index_type> trunc_cols{exec};
             array<ValueType> trunc_values{exec};
             const auto truncate = parameters_.p_max_elmts > 0;
             if (truncate) {
                 pmis::truncate_prolongation(
                     exec, n_loc, parameters_.p_max_elmts,
                     prolong_row_ptrs.get_const_data(),
-                    prolong_col_idxs.get_const_data(),
-                    prolong_values.get_const_data(), trunc_row_ptrs,
-                    trunc_col_idxs, trunc_values);
+                    prolong_cols.get_const_data(),
+                    prolong_values.get_const_data(), trunc_row_ptrs, trunc_cols,
+                    trunc_values);
             }
             const auto* p_row_ptrs = truncate
                                          ? trunc_row_ptrs.get_const_data()
                                          : prolong_row_ptrs.get_const_data();
-            const auto* p_col_idxs = truncate
-                                         ? trunc_col_idxs.get_const_data()
-                                         : prolong_col_idxs.get_const_data();
             const auto* p_values = truncate ? trunc_values.get_const_data()
                                             : prolong_values.get_const_data();
             const auto p_nnz =
                 truncate
                     ? static_cast<size_type>(get_element(trunc_row_ptrs, n_loc))
                     : prolong_nnz;
-
-            // node indices cannot encode the coarse column of a halo
-            // C-point, hence the global triplets
-            array<global_index_type> p_cols(exec, p_nnz);
-            exec->run(pmis::make_gather(p_nnz, coarse_global.get_const_data(),
-                                        p_col_idxs, p_cols.get_data()));
+            auto p_cols =
+                truncate ? std::move(trunc_cols) : std::move(prolong_cols);
             array<IndexType> p_local_rows(exec, p_nnz);
             exec->run(pmis::make_convert_ptrs_to_idxs(p_row_ptrs, n_loc,
                                                       p_local_rows.get_data()));

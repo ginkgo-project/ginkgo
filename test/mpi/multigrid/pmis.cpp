@@ -933,3 +933,79 @@ TYPED_TEST(Pmis, OversizedPMaxElmtsLeavesProlongationAlone)
     this->assert_csr_identical(expected.off_diag.get(), wide.off_diag.get(),
                                "oversized p_max_elmts, off-diagonal block");
 }
+
+
+TYPED_TEST(Pmis, TruncatedProlongationMatchesSerial)
+{
+    SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
+    using value_type = typename TestFixture::value_type;
+    using local_index_type = typename TestFixture::local_index_type;
+    using global_index_type = typename TestFixture::global_index_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+    using dist_mtx_type = typename TestFixture::dist_mtx_type;
+    using dist_vec_type = typename TestFixture::dist_vec_type;
+    using local_vec_type = typename TestFixture::local_vec_type;
+    using Partition = typename TestFixture::Partition;
+    using pmis = typename TestFixture::pmis;
+    const auto n = this->size[0];
+    auto factory = pmis::build().with_p_max_elmts(1u).on(this->exec);
+    auto serial = gko::share(local_matrix_type::create(this->exec));
+    serial->read(TestFixture::template banded_dense_data<local_index_type>(
+        static_cast<int>(n)));
+    auto serial_level = factory->generate(serial);
+    const auto n_coarse = serial_level->get_prolong_op()->get_size()[1];
+    auto serial_x = local_vec_type::create(this->ref, gko::dim<2>{n_coarse, 1});
+    for (gko::size_type i = 0; i < n_coarse; i++) {
+        serial_x->at(i, 0) = static_cast<value_type>(i + 1);
+    }
+    auto serial_y = local_vec_type::create(this->exec, gko::dim<2>{n, 1});
+    serial_level->get_prolong_op()->apply(gko::clone(this->exec, serial_x),
+                                          serial_y);
+    auto expected = gko::clone(this->ref, serial_y);
+    const std::vector<std::vector<global_index_type>> layouts{{0, 4, 8, 12},
+                                                              {0, 0, 6, 12}};
+
+    for (const auto& bounds : layouts) {
+        SCOPED_TRACE(bounds[1]);
+        auto part = gko::share(Partition::build_from_contiguous(
+            this->exec, gko::array<global_index_type>(
+                            this->exec, bounds.begin(), bounds.end())));
+        auto mat = gko::share(dist_mtx_type::create(this->exec, this->comm));
+        mat->read_distributed(
+            TestFixture::template banded_dense_data<global_index_type>(
+                static_cast<int>(n)),
+            part);
+        auto dist_level = factory->generate(mat);
+        auto p = gko::as<dist_mtx_type>(dist_level->get_prolong_op());
+        const auto local_size =
+            gko::as<local_matrix_type>(p->get_diag_matrix())->get_size();
+        gko::size_type offsets[2] = {0, 0};
+        const gko::size_type local[2] = {local_size[0], local_size[1]};
+        this->comm.scan(this->ref, local, offsets, 2, MPI_SUM);
+        auto local_x =
+            local_vec_type::create(this->ref, gko::dim<2>{local[1], 1});
+        for (gko::size_type i = 0; i < local[1]; i++) {
+            local_x->at(i, 0) =
+                static_cast<value_type>(offsets[1] - local[1] + i + 1);
+        }
+        auto x = dist_vec_type::create(this->exec, this->comm,
+                                       gko::dim<2>{n_coarse, 1},
+                                       gko::clone(this->exec, local_x));
+        auto y =
+            dist_vec_type::create(this->exec, this->comm, gko::dim<2>{n, 1},
+                                  gko::dim<2>{local[0], 1});
+
+        p->apply(x, y);
+
+        auto result = gko::clone(this->ref, y->get_local_vector());
+        for (gko::size_type i = 0; i < local[0]; i++) {
+            const auto row = offsets[0] - local[0] + i;
+            EXPECT_NEAR(gko::abs(result->at(i, 0) - expected->at(row, 0)), 0.0,
+                        r<value_type>::value)
+                << "row " << row;
+        }
+        this->assert_coarse_matches_serial(dist_level->get_coarse_op().get(),
+                                           serial_level->get_coarse_op().get());
+    }
+}

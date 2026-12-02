@@ -269,19 +269,21 @@ struct interpolation_workspace {
 
 
 // Truncates P to p_max_elmts entries per row, keeping the largest by magnitude
-// and rescaling to the original row sum.
+// and rescaling to the original row sum. Ties go to the smaller column index,
+// so a distributed caller passes global columns.
 #define GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT(IndexType)          \
     void truncate_interpolation_row_count(                               \
         std::shared_ptr<const DefaultExecutor> exec, size_type num_rows, \
         size_type p_max_elmts, const IndexType* in_row_ptrs,             \
         IndexType* out_row_ptrs)
 
-#define GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, IndexType)    \
+#define GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, IndexType,    \
+                                                ColIndexType)            \
     void truncate_interpolation_fill(                                    \
         std::shared_ptr<const DefaultExecutor> exec, size_type num_rows, \
         size_type p_max_elmts, const IndexType* in_row_ptrs,             \
-        const IndexType* in_col_idxs, const ValueType* in_values,        \
-        const IndexType* out_row_ptrs, IndexType* out_col_idxs,          \
+        const ColIndexType* in_col_idxs, const ValueType* in_values,     \
+        const IndexType* out_row_ptrs, ColIndexType* out_col_idxs,       \
         ValueType* out_values)
 
 
@@ -320,8 +322,10 @@ struct interpolation_workspace {
     GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS(ValueType, IndexType); \
     template <typename IndexType>                                            \
     GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT(IndexType);                 \
-    template <typename ValueType, typename IndexType>                        \
-    GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, IndexType)
+    template <typename ValueType, typename LocalIndexType,                   \
+              typename GlobalIndexType>                                      \
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, LocalIndexType,       \
+                                            GlobalIndexType)
 
 
 }  // namespace pmis

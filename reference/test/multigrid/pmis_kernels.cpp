@@ -1099,6 +1099,26 @@ TYPED_TEST(TruncateInterpolation, KeptEntriesSummingToZeroAreLeftUnscaled)
 }
 
 
+TYPED_TEST(TruncateInterpolation, BreaksTiesByTheSmallerColumnIndex)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto mtx = Mtx::create(
+        this->exec, gko::dim<2>{1, 8},
+        gko::array<value_type>(
+            this->exec, {value_type{1}, value_type{-1}, value_type{0.5}}),
+        gko::array<index_type>(this->exec, {5, 2, 7}),
+        gko::array<index_type>(this->exec, {0, 3}));
+
+    auto out = this->truncate(mtx.get(), gko::size_type{1});
+
+    ASSERT_EQ(out->get_num_stored_elements(), 1);
+    EXPECT_EQ(out->get_const_col_idxs()[0], index_type{2});
+    EXPECT_EQ(out->get_const_values()[0], value_type{0.5});
+}
+
+
 template <typename ValueIndexType>
 class TruncateInterpolationComplex : public ::testing::Test {
 protected:

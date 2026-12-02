@@ -146,16 +146,18 @@ void fill_prolongation(
 /**
  * Truncates the first num_rows rows of an assembled prolongation to at most
  * p_max_elmts entries each, keeping the largest by magnitude and rescaling them
- * to the row's original sum. The out arrays are sized here.
+ * to the row's original sum. Ties go to the smaller column index, so the
+ * result does not depend on the partition if the columns are global. The out
+ * arrays are sized here.
  */
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename ColIndexType>
 void truncate_prolongation(std::shared_ptr<const Executor> exec,
                            size_type num_rows, size_type p_max_elmts,
                            const IndexType* in_row_ptrs,
-                           const IndexType* in_col_idxs,
+                           const ColIndexType* in_col_idxs,
                            const ValueType* in_values,
                            array<IndexType>& out_row_ptrs,
-                           array<IndexType>& out_col_idxs,
+                           array<ColIndexType>& out_col_idxs,
                            array<ValueType>& out_values)
 {
     out_row_ptrs.resize_and_reset(num_rows + 1);
