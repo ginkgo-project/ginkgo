@@ -226,7 +226,7 @@ template <typename ValueType, typename IndexType>
 void Cudss<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
                                              AbstractMultiVector* x) const
 {
-    using MultiVector = MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     auto converted_b = as<MultiVector>(b->as_precision(precision_v<ValueType>));
     auto converted_x = as<MultiVector>(x->as_precision(precision_v<ValueType>));
     const auto exec = this->get_executor();
