@@ -21,6 +21,18 @@ namespace multigrid {
 
 
 /**
+ * Selects how a Pmis level builds its prolongation from the C/F splitting.
+ *
+ * - `direct`: each F-point interpolates from its strong C-neighbours only.
+ * - `classical`: Ruge-Stueben interpolation, which also distributes each strong
+ *   F-neighbour's coupling over the C-points the two rows share. A row whose
+ *   denominator is numerically unsafe falls back to the direct formula. Not
+ *   available for distributed matrices.
+ */
+enum class interpolation_type { direct, classical };
+
+
+/**
  * Parallel modified independent set (Pmis) is the classical coarsening method
  * introduced in the paper H. De Sterck et al., "Reducing complexity in parallel
  * algebraic multigrid preconditioners".
@@ -104,6 +116,10 @@ public:
          * incorrect.
          */
         bool GKO_FACTORY_PARAMETER_SCALAR(skip_sorting, false);
+
+        /** The interpolation scheme used to build the prolongation. */
+        interpolation_type GKO_FACTORY_PARAMETER_SCALAR(
+            interpolation, interpolation_type::direct);
     };
     GKO_ENABLE_LIN_OP_FACTORY(Pmis, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);

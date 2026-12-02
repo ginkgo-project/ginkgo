@@ -125,6 +125,8 @@ struct Pmis : MultigridLevelConfigTest<gko::multigrid::Pmis<float, int>,
         param.with_p_max_elmts(decltype(param.p_max_elmts){4});
         config_map["skip_sorting"] = pnode{true};
         param.with_skip_sorting(true);
+        config_map["interpolation"] = pnode{"classical"};
+        param.with_interpolation(gko::multigrid::interpolation_type::classical);
     }
 
     template <typename AnswerType>
@@ -137,6 +139,7 @@ struct Pmis : MultigridLevelConfigTest<gko::multigrid::Pmis<float, int>,
         ASSERT_EQ(res_param.max_row_sum, ans_param.max_row_sum);
         ASSERT_EQ(res_param.p_max_elmts, ans_param.p_max_elmts);
         ASSERT_EQ(res_param.skip_sorting, ans_param.skip_sorting);
+        ASSERT_EQ(res_param.interpolation, ans_param.interpolation);
     }
 };
 
@@ -214,6 +217,19 @@ TYPED_TEST(MultigridLevel, Set)
     auto ans = params.on(this->exec);
 
     Config::validate(res.get(), ans.get());
+}
+
+
+TEST(PmisConfig, ThrowWhenInterpolationIsInvalid)
+{
+    auto exec = gko::ReferenceExecutor::create();
+    type_descriptor td("float64", "int32");
+    registry reg;
+    auto config_map = ::Pmis::setup_base();
+    config_map["interpolation"] = pnode{"unknown"};
+    auto config = pnode(config_map);
+
+    ASSERT_THROW(parse(config, reg, td).on(exec), gko::InvalidStateError);
 }
 
 

@@ -854,6 +854,19 @@ TYPED_TEST(Pmis, HierarchyIsIndependentOfRankCount)
 }
 
 
+TYPED_TEST(Pmis, ClassicalInterpolationIsStillRejectedOnADistributedMatrix)
+{
+    using pmis = typename TestFixture::pmis;
+
+    ASSERT_THROW(
+        pmis::build()
+            .with_interpolation(gko::multigrid::interpolation_type::classical)
+            .on(this->exec)
+            ->generate(this->dist_mat),
+        gko::NotSupported);
+}
+
+
 TYPED_TEST(Pmis, TruncationCapsEveryLocalRowAndKeepsItsRowSum)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
