@@ -547,15 +547,10 @@ void classical_interpolation_fill(
 
         const auto diag =
             lookup(static_cast<IndexType>(row), static_cast<IndexType>(row));
-        // only a coupling opposing the diagonal's sign is distributed
-        auto distributable = [&](ValueType val) {
-            return real(val) * real(diag) < zero<real_type>();
-        };
 
         ValueType weak_sum = zero<ValueType>();
         std::vector<IndexType> strong_c_cols;
         std::vector<ValueType> strong_c_vals;
-        std::vector<bool> strong_c_distributable;
         std::vector<IndexType> strong_f_cols;
         std::vector<ValueType> strong_f_vals;
         for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
@@ -569,7 +564,6 @@ void classical_interpolation_fill(
                 if (status[col] == kernels::pmis::coarse) {
                     strong_c_cols.push_back(col);
                     strong_c_vals.push_back(val);
-                    strong_c_distributable.push_back(distributable(val));
                 } else {
                     strong_f_cols.push_back(col);
                     strong_f_vals.push_back(val);
@@ -580,35 +574,20 @@ void classical_interpolation_fill(
         }
 
         auto denominator = diag + weak_sum;
-        std::vector<ValueType> w(strong_c_cols.size(), zero<ValueType>());
-        for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
-            if (strong_c_distributable[jj]) {
-                w[jj] = strong_c_vals[jj];
-            } else {
-                denominator += strong_c_vals[jj];
-            }
-        }
+        std::vector<ValueType> w(strong_c_vals);
 
         std::vector<ValueType> a_km(strong_c_cols.size());
         std::vector<bool> a_km_distributable(strong_c_cols.size());
         for (size_type kk = 0; kk < strong_f_cols.size(); kk++) {
             const auto k = strong_f_cols[kk];
             const auto a_ik = strong_f_vals[kk];
-            if (!distributable(a_ik)) {
-                denominator += a_ik;
-                continue;
-            }
-            // s_k over the distributable strong C-neighbours, so sum_m a_km /
-            // s_k == 1
+            // s_k over the a_km opposing the diagonal, so sum_m a_km / s_k == 1
             std::fill(a_km_distributable.begin(), a_km_distributable.end(),
                       false);
             ValueType s_k = zero<ValueType>();
             for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
-                if (!strong_c_distributable[jj]) {
-                    continue;
-                }
                 const auto val = lookup(k, strong_c_cols[jj]);
-                if (!distributable(val)) {
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
                     continue;
                 }
                 a_km[jj] = val;
