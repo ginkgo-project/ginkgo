@@ -97,6 +97,9 @@ Pmis<ValueType, IndexType>::parse(const config::pnode& config,
         params.with_max_row_sum(
             config::get_value<remove_complex<ValueType>>(obj));
     }
+    if (auto& obj = config_check.get("p_max_elmts")) {
+        params.with_p_max_elmts(config::get_value<size_type>(obj));
+    }
     if (auto& obj = config_check.get("skip_sorting")) {
         params.with_skip_sorting(config::get_value<bool>(obj));
     }
@@ -493,26 +496,51 @@ void Pmis<ValueType, IndexType>::generate()
                 prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
                 prolong_values.get_data());
 
+            array<IndexType> trunc_row_ptrs{exec};
+            array<IndexType> trunc_col_idxs{exec};
+            array<ValueType> trunc_values{exec};
+            const auto truncate = parameters_.p_max_elmts > 0;
+            if (truncate) {
+                pmis::truncate_prolongation(
+                    exec, n_loc, parameters_.p_max_elmts,
+                    prolong_row_ptrs.get_const_data(),
+                    prolong_col_idxs.get_const_data(),
+                    prolong_values.get_const_data(), trunc_row_ptrs,
+                    trunc_col_idxs, trunc_values);
+            }
+            const auto* p_row_ptrs = truncate
+                                         ? trunc_row_ptrs.get_const_data()
+                                         : prolong_row_ptrs.get_const_data();
+            const auto* p_col_idxs = truncate
+                                         ? trunc_col_idxs.get_const_data()
+                                         : prolong_col_idxs.get_const_data();
+            const auto* p_values = truncate ? trunc_values.get_const_data()
+                                            : prolong_values.get_const_data();
+            const auto p_nnz =
+                truncate
+                    ? static_cast<size_type>(get_element(trunc_row_ptrs, n_loc))
+                    : prolong_nnz;
+
             // node indices cannot encode the coarse column of a halo
             // C-point, hence the global triplets
-            array<global_index_type> p_cols(exec, prolong_nnz);
-            exec->run(pmis::make_gather(
-                prolong_nnz, coarse_global.get_const_data(),
-                prolong_col_idxs.get_const_data(), p_cols.get_data()));
-            array<IndexType> p_local_rows(exec, prolong_nnz);
-            exec->run(pmis::make_convert_ptrs_to_idxs(
-                prolong_row_ptrs.get_const_data(), n_loc,
-                p_local_rows.get_data()));
+            array<global_index_type> p_cols(exec, p_nnz);
+            exec->run(pmis::make_gather(p_nnz, coarse_global.get_const_data(),
+                                        p_col_idxs, p_cols.get_data()));
+            array<IndexType> p_local_rows(exec, p_nnz);
+            exec->run(pmis::make_convert_ptrs_to_idxs(p_row_ptrs, n_loc,
+                                                      p_local_rows.get_data()));
             auto p_rows = row_imap.map_to_global(
                 p_local_rows, distributed::index_space::local);
 
             using dist_mtx_type =
                 distributed::Matrix<ValueType, IndexType, global_index_type>;
+            // device_matrix_data requires the three arrays to agree in length
+            array<ValueType> p_vals(exec, p_nnz);
+            exec->copy_from(exec, p_nnz, p_values, p_vals.get_data());
             device_matrix_data<ValueType, global_index_type> p_data{
                 exec,
                 dim<2>{matrix->get_size()[0], coarse_partition->get_size()},
-                std::move(p_rows), std::move(p_cols),
-                std::move(prolong_values)};
+                std::move(p_rows), std::move(p_cols), std::move(p_vals)};
             auto prolong_op = share(dist_mtx_type::create(exec, row_gatherer));
             // local_only: every rank emits only the rows it owns
             prolong_op->read_distributed(
@@ -687,6 +715,20 @@ void Pmis<ValueType, IndexType>::generate()
             exec, dim<2>{pmis_op->get_size()[0], num_coarse},
             std::move(prolong_values), std::move(prolong_col_idxs),
             std::move(prolong_row_ptrs)));
+        if (parameters_.p_max_elmts > 0) {
+            array<IndexType> trunc_row_ptrs{exec};
+            array<IndexType> trunc_col_idxs{exec};
+            array<ValueType> trunc_values{exec};
+            pmis::truncate_prolongation(
+                exec, prolongation->get_size()[0], parameters_.p_max_elmts,
+                prolongation->get_const_row_ptrs(),
+                prolongation->get_const_col_idxs(),
+                prolongation->get_const_values(), trunc_row_ptrs,
+                trunc_col_idxs, trunc_values);
+            prolongation = share(csr_type::create(
+                exec, prolongation->get_size(), std::move(trunc_values),
+                std::move(trunc_col_idxs), std::move(trunc_row_ptrs)));
+        }
         auto restriction = share(as<csr_type>(prolongation->transpose()));
         auto internal = pmis_op->multiply(prolongation);
         auto coarse = share(restriction->multiply(internal));

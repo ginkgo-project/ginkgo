@@ -217,6 +217,21 @@ protected:
             nnz, coarse_map, prolong_col_idxs, prolong_col_idxs));
     }
 
+    std::shared_ptr<Csr> truncate_prolongation(
+        std::shared_ptr<const gko::Executor> e, const Csr* mtx,
+        gko::size_type p_max_elmts)
+    {
+        gko::array<index_type> t_row_ptrs(e);
+        gko::array<index_type> t_col_idxs(e);
+        gko::array<value_type> t_values(e);
+        gko::multigrid::pmis::truncate_prolongation<value_type, index_type>(
+            e, mtx->get_size()[0], p_max_elmts, mtx->get_const_row_ptrs(),
+            mtx->get_const_col_idxs(), mtx->get_const_values(), t_row_ptrs,
+            t_col_idxs, t_values);
+        return Csr::create(e, mtx->get_size(), std::move(t_values),
+                           std::move(t_col_idxs), std::move(t_row_ptrs));
+    }
+
 
     using sparsity_block =
         gko::multigrid::pmis::column_block<SparsityCsr, index_type>;
@@ -687,4 +702,86 @@ TEST_F(Pmis, MaxRowSumFilterIsEquivalentToRef)
             EXPECT_EQ(u_rows[row + 1] - u_rows[row], index_type{1});
         }
     }
+}
+
+
+class PmisTruncateInterpolation : public Pmis {
+protected:
+    std::shared_ptr<Csr> wide_mtx()
+    {
+        auto mtx = Csr::create(ref);
+        mtx->read({{3, 6},
+                   {{0, 0, value_type{4}},
+                    {0, 5, value_type{-2}},
+                    {1, 1, value_type{3}},
+                    {1, 2, value_type{-7}},
+                    {1, 3, value_type{1}},
+                    {2, 0, value_type{5}},
+                    {2, 1, value_type{-1}},
+                    {2, 2, value_type{4}},
+                    {2, 3, value_type{-8}},
+                    {2, 4, value_type{2}}}});
+        return mtx;
+    }
+};
+
+
+TEST_F(PmisTruncateInterpolation, FillKeepsLargestMagnitudeEntriesAndRescales)
+{
+    auto mtx = wide_mtx();
+    auto d_mtx = gko::clone(exec, mtx);
+    const gko::size_type p_max_elmts = 3;
+
+    auto out = truncate_prolongation(ref, mtx.get(), p_max_elmts);
+    auto d_out = truncate_prolongation(exec, d_mtx.get(), p_max_elmts);
+    auto d_out_on_ref = gko::clone(ref, d_out);
+
+    GKO_ASSERT_MTX_NEAR(d_out_on_ref, out, 0);
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[3] - row_ptrs[2], index_type{3});
+    EXPECT_EQ(col_idxs[row_ptrs[2]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 1], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 2], index_type{3});
+    EXPECT_EQ(values[row_ptrs[2]], value_type{10});
+    EXPECT_EQ(values[row_ptrs[2] + 1], value_type{8});
+    EXPECT_EQ(values[row_ptrs[2] + 2], value_type{-16});
+    auto rescaled_sum =
+        values[row_ptrs[2]] + values[row_ptrs[2] + 1] + values[row_ptrs[2] + 2];
+    EXPECT_EQ(rescaled_sum, value_type{2});
+}
+
+
+TEST_F(PmisTruncateInterpolation, FillLeavesZeroSumKeptEntriesUnscaled)
+{
+    auto mtx = Csr::create(ref);
+    mtx->read({{1, 3},
+               {{0, 0, value_type{5}},
+                {0, 1, value_type{-5}},
+                {0, 2, value_type{2}}}});
+    auto d_mtx = gko::clone(exec, mtx);
+    const gko::size_type p_max_elmts = 2;
+
+    auto out = truncate_prolongation(ref, mtx.get(), p_max_elmts);
+    auto d_out = truncate_prolongation(exec, d_mtx.get(), p_max_elmts);
+    auto d_out_on_ref = gko::clone(ref, d_out);
+
+    GKO_ASSERT_MTX_NEAR(d_out_on_ref, out, 0);
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[0]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[0] + 1], index_type{1});
+    EXPECT_EQ(values[row_ptrs[0]], value_type{5});
+    EXPECT_EQ(values[row_ptrs[0] + 1], value_type{-5});
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0]]));
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0] + 1]));
+
+    const auto d_values = d_out_on_ref->get_const_values();
+    EXPECT_TRUE(gko::is_finite(d_values[0]));
+    EXPECT_TRUE(gko::is_finite(d_values[1]));
 }

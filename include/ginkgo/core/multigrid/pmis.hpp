@@ -82,6 +82,13 @@ public:
         remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
             max_row_sum, remove_complex<ValueType>{0.9});
 
+        /**
+         * If p_max_elmts > 0, each row of the prolongation keeps only its
+         * p_max_elmts entries of largest magnitude, rescaled to the row's
+         * original sum unless the kept entries sum to zero. 0 disables it.
+         */
+        size_type GKO_FACTORY_PARAMETER_SCALAR(p_max_elmts, size_type{0});
+
 
         /**
          * The `system_matrix`, which will be given to this factory, must be
