@@ -203,7 +203,7 @@ int main(int argc, char* argv[])
     // The gko::Executor class is one of the cornerstones of Ginkgo.
     // Currently, we have support for an gko::OmpExecutor, which uses OpenMP
     // multi-threading in most of its kernels, a gko::ReferenceExecutor, a
-    // single threaded specialization of the OpenMP executor and a
+    // single threaded executor running the reference kernels and a
     // gko::CudaExecutor which runs the code on a NVIDIA GPU if available.
     // @note With the help of C++, you see that you only ever need to change
     // the executor and all the other functions/ routines within Ginkgo
