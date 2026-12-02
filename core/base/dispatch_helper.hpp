@@ -281,7 +281,7 @@ template <typename ValueType, typename Fn>
 void apply_precision_dispatch(Fn&& fn, const AbstractMultiVector* b,
                               AbstractMultiVector* x)
 {
-    using MultiVector = MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     precision_dispatch<ValueType>(
         [&fn](auto b_, auto x_) {
             fn(as<MultiVector>(b_)->get_const_device_view(),
@@ -305,7 +305,7 @@ void apply_precision_dispatch(Fn&& fn, const AbstractMultiVector* alpha,
                               const AbstractMultiVector* beta,
                               AbstractMultiVector* x)
 {
-    using MultiVector = MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     auto p = precision_v<ValueType>;
     auto dense_alpha = as<MultiVector>(alpha->as_precision(p));
     auto dense_beta = as<MultiVector>(beta->as_precision(p));

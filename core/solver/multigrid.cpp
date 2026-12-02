@@ -508,8 +508,8 @@ void MultigridState::run_mg_cycle(multigrid::cycle cycle, size_type level,
             {
                 using value_type =
                     typename std::decay_t<decltype(*mg_level)>::value_type;
-                this->run_cycle<typename MultiVector<value_type>>(
-                    cycle, level, matrix, b, x, mode);
+                this->run_cycle<MultiVector<value_type>>(cycle, level, matrix,
+                                                         b, x, mode);
             }
         });
 }

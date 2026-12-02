@@ -30,7 +30,7 @@ std::unique_ptr<AbstractMultiVector> apply_inner_operators(
     const std::vector<std::shared_ptr<const LinOp>>& operators,
     array<ValueType>& storage, const AbstractMultiVector* rhs)
 {
-    using MultiVector = MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     // determine amount of necessary storage:
     // maximum sum of two subsequent intermediate vectors
     // (and the out dimension of the last op if we only have one operator)

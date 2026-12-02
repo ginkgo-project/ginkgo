@@ -104,7 +104,7 @@ public:
              ValueType, IndexType>;
     using Comp = Composition<ValueType>;
     using Csr = matrix::Csr<ValueType, IndexType>;
-    using MultiVector = MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     static constexpr isai_type type{IsaiType};
 
     /**
