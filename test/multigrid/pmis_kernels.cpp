@@ -236,6 +236,97 @@ protected:
     using sparsity_block =
         gko::multigrid::pmis::column_block<SparsityCsr, index_type>;
 
+    void check_classical_interpolation_matches_ref(
+        const Csr* mtx, const gko::array<int>& split, real_type max_row_sum,
+        std::unique_ptr<Csr>* out_ref_prolong = nullptr)
+    {
+        const auto num = mtx->get_size()[0];
+        auto d_mtx = gko::clone(exec, mtx);
+
+        gko::array<real_type> maxabs_ref(ref, num);
+        maxabs_ref.fill(gko::zero<real_type>());
+        gko::kernels::reference::pmis::compute_row_maxabs(
+            ref, mtx, true, maxabs_ref.get_data());
+        gko::array<real_type> d_maxabs(exec, num);
+        d_maxabs.fill(gko::zero<real_type>());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_row_maxabs(
+            exec, d_mtx.get(), true, d_maxabs.get_data());
+        const auto s_ref = compute_scales(ref, mtx);
+        const auto s_dev = compute_scales(exec, d_mtx.get());
+
+        gko::array<index_type> map(ref, num + 1);
+        gko::kernels::reference::components::convert_precision(
+            ref, num, split.get_const_data(), map.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            ref, map.get_data(), map.get_size());
+        const auto num_coarse =
+            static_cast<gko::size_type>(map.get_const_data()[num]);
+        gko::array<int> d_split(exec, split);
+        gko::array<index_type> d_map(exec, map);
+
+        gko::array<index_type> p_row_ptrs(ref, num + 1);
+        gko::array<index_type> d_p_row_ptrs(exec, num + 1);
+        gko::kernels::reference::pmis::classical_interpolation_row_count(
+            ref, mtx, s_ref.neg_scale.get_const_data(),
+            s_ref.row_sum.get_const_data(), s_ref.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, split.get_const_data(),
+            p_row_ptrs.get_data());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::
+            classical_interpolation_row_count(
+                exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
+                s_dev.row_sum.get_const_data(),
+                s_dev.diag_real.get_const_data(), strength_threshold,
+                max_row_sum, d_split.get_const_data(), d_p_row_ptrs.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            ref, p_row_ptrs.get_data(), p_row_ptrs.get_size());
+        gko::kernels::GKO_DEVICE_NAMESPACE::components::prefix_sum_nonnegative(
+            exec, d_p_row_ptrs.get_data(), d_p_row_ptrs.get_size());
+        GKO_ASSERT_ARRAY_EQ(d_p_row_ptrs, p_row_ptrs);
+
+        const auto nnz =
+            static_cast<gko::size_type>(p_row_ptrs.get_const_data()[num]);
+        gko::array<index_type> p_col_idxs(ref, nnz);
+        gko::array<value_type> p_values(ref, nnz);
+        gko::array<index_type> d_p_col_idxs(exec, nnz);
+        gko::array<value_type> d_p_values(exec, nnz);
+
+        gko::kernels::reference::pmis::classical_interpolation_fill(
+            ref, mtx, maxabs_ref.get_const_data(),
+            s_ref.neg_scale.get_const_data(), s_ref.row_sum.get_const_data(),
+            s_ref.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            split.get_const_data(), map.get_const_data(),
+            p_row_ptrs.get_const_data(), p_col_idxs.get_data(),
+            p_values.get_data());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::classical_interpolation_fill(
+            exec, d_mtx.get(), d_maxabs.get_const_data(),
+            s_dev.neg_scale.get_const_data(), s_dev.row_sum.get_const_data(),
+            s_dev.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            d_split.get_const_data(), d_map.get_const_data(),
+            d_p_row_ptrs.get_const_data(), d_p_col_idxs.get_data(),
+            d_p_values.get_data());
+
+        auto P =
+            Csr::create(ref, gko::dim<2>{num, num_coarse}, std::move(p_values),
+                        std::move(p_col_idxs), std::move(p_row_ptrs));
+        auto d_P = Csr::create(exec, gko::dim<2>{num, num_coarse},
+                               std::move(d_p_values), std::move(d_p_col_idxs),
+                               std::move(d_p_row_ptrs));
+
+        GKO_ASSERT_MTX_NEAR(d_P, P, r<value_type>::value * 100);
+        gko::size_type interpolating_fine_rows = 0;
+        const auto p_rows = P->get_const_row_ptrs();
+        for (gko::size_type row = 0; row < num; row++) {
+            if (split.get_const_data()[row] != gko::kernels::pmis::coarse &&
+                p_rows[row + 1] > p_rows[row]) {
+                interpolating_fine_rows++;
+            }
+        }
+        ASSERT_GT(interpolating_fine_rows, 0);
+        if (out_ref_prolong) {
+            *out_ref_prolong = std::move(P);
+        }
+    }
+
     std::shared_ptr<Csr> sign_rule_mtx(gko::size_type num,
                                        gko::size_type stripe)
     {
@@ -651,6 +742,91 @@ TEST_F(Pmis, DirectInterpolationFillIsEquivalentToRef)
     GKO_ASSERT_ARRAY_EQ(d_prolong_col_idxs, prolong_col_idxs);
     GKO_ASSERT_ARRAY_NEAR(d_prolong_values, prolong_values,
                           r<value_type>::value);
+}
+
+
+TEST_F(Pmis, ClassicalInterpolationIsEquivalentToRef)
+{
+    constexpr gko::size_type num = 60;
+    auto system_data =
+        gko::test::generate_random_matrix_data<value_type, index_type>(
+            num, num, std::uniform_int_distribution<>(3, 10),
+            std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
+    gko::utils::make_diag_dominant(system_data);
+    auto mtx = Csr::create(ref);
+    mtx->read(system_data);
+
+    auto split = gko::test::generate_random_array<int>(
+        num,
+        std::uniform_int_distribution<>(gko::kernels::pmis::fine,
+                                        gko::kernels::pmis::coarse),
+        rand_engine, ref);
+    bool has_coarse = false;
+    for (gko::size_type i = 0; i < num; i++) {
+        has_coarse |= split.get_const_data()[i] == gko::kernels::pmis::coarse;
+    }
+    if (!has_coarse) {
+        split.get_data()[0] = gko::kernels::pmis::coarse;
+    }
+
+    check_classical_interpolation_matches_ref(mtx.get(), split, max_row_sum);
+}
+
+
+TEST_F(Pmis, ClassicalInterpolationWithGatedRowIsEquivalentToRef)
+{
+    constexpr gko::size_type num = 60;
+    constexpr index_type gated_row = 7;
+    auto system_data =
+        gko::test::generate_random_matrix_data<value_type, index_type>(
+            num, num, std::uniform_int_distribution<>(3, 10),
+            std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
+    gko::utils::make_diag_dominant(system_data);
+    system_data.nonzeros.erase(
+        std::remove_if(
+            system_data.nonzeros.begin(), system_data.nonzeros.end(),
+            [gated_row](const auto& entry) { return entry.row == gated_row; }),
+        system_data.nonzeros.end());
+    system_data.nonzeros.emplace_back(gated_row, gated_row, value_type{1e-4});
+    system_data.nonzeros.emplace_back(gated_row, index_type{0}, value_type{-1});
+    system_data.nonzeros.emplace_back(gated_row, index_type{1}, value_type{-1});
+    system_data.nonzeros.emplace_back(gated_row, index_type{3}, value_type{-1});
+    system_data.nonzeros.emplace_back(gated_row, index_type{4},
+                                      value_type{0.5});
+    for (index_type col :
+         {index_type{5}, index_type{6}, index_type{8}, index_type{9}}) {
+        system_data.nonzeros.emplace_back(gated_row, col, value_type{-0.125});
+    }
+    system_data.sort_row_major();
+    auto mtx = Csr::create(ref);
+    mtx->read(system_data);
+
+    auto split = gko::test::generate_random_array<int>(
+        num,
+        std::uniform_int_distribution<>(gko::kernels::pmis::fine,
+                                        gko::kernels::pmis::coarse),
+        rand_engine, ref);
+    split.get_data()[0] = gko::kernels::pmis::coarse;
+    split.get_data()[1] = gko::kernels::pmis::coarse;
+    split.get_data()[4] = gko::kernels::pmis::coarse;
+    split.get_data()[3] = gko::kernels::pmis::fine;
+    split.get_data()[gated_row] = gko::kernels::pmis::fine;
+
+    std::unique_ptr<Csr> P;
+    check_classical_interpolation_matches_ref(mtx.get(), split, real_type{1.0},
+                                              &P);
+
+    const auto p_row_ptrs = P->get_const_row_ptrs();
+    const auto p_col_idxs = P->get_const_col_idxs();
+    const auto p_values = P->get_const_values();
+    ASSERT_EQ(p_row_ptrs[gated_row + 1] - p_row_ptrs[gated_row], 2);
+    for (auto idx = p_row_ptrs[gated_row]; idx < p_row_ptrs[gated_row + 1];
+         idx++) {
+        SCOPED_TRACE(idx);
+        EXPECT_GE(p_col_idxs[idx], index_type{0});
+        EXPECT_LT(p_col_idxs[idx], static_cast<index_type>(P->get_size()[1]));
+        EXPECT_EQ(p_values[idx], gko::zero<value_type>());
+    }
 }
 
 

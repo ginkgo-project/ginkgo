@@ -48,6 +48,7 @@ namespace {
 
 
 GKO_REGISTER_OPERATION(fill_array, components::fill_array);
+GKO_REGISTER_OPERATION(compute_row_maxabs, pmis::compute_row_maxabs);
 GKO_REGISTER_OPERATION(initialize_weight_and_status,
                        pmis::initialize_weight_and_status);
 GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
@@ -57,6 +58,10 @@ GKO_REGISTER_OPERATION(direct_interpolation_row_count,
                        pmis::direct_interpolation_row_count);
 GKO_REGISTER_OPERATION(coarse_global_index, pmis::coarse_global_index);
 GKO_REGISTER_OPERATION(convert_ptrs_to_idxs, components::convert_ptrs_to_idxs);
+GKO_REGISTER_OPERATION(classical_interpolation_row_count,
+                       pmis::classical_interpolation_row_count);
+GKO_REGISTER_OPERATION(classical_interpolation_fill,
+                       pmis::classical_interpolation_fill);
 GKO_REGISTER_OPERATION(convert_precision, components::convert_precision);
 
 
@@ -102,6 +107,16 @@ Pmis<ValueType, IndexType>::parse(const config::pnode& config,
     }
     if (auto& obj = config_check.get("skip_sorting")) {
         params.with_skip_sorting(config::get_value<bool>(obj));
+    }
+    if (auto& obj = config_check.get("interpolation")) {
+        auto str = obj.get_string();
+        if (str == "direct") {
+            params.with_interpolation(interpolation_type::direct);
+        } else if (str == "classical") {
+            params.with_interpolation(interpolation_type::classical);
+        } else {
+            GKO_INVALID_CONFIG_VALUE("interpolation", str);
+        }
     }
 
     return params;
@@ -158,6 +173,11 @@ void Pmis<ValueType, IndexType>::generate()
 #if GINKGO_BUILD_MPI
     if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
             system_matrix_)) {
+        if (parameters_.interpolation == interpolation_type::classical) {
+            throw NotSupported(__FILE__, __LINE__, __func__,
+                               "Pmis on a distributed matrix supports only "
+                               "interpolation_type::direct");
+        }
         using fst_mtx_type =
             distributed::Matrix<ValueType, IndexType, IndexType>;
         using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
@@ -593,6 +613,15 @@ void Pmis<ValueType, IndexType>::generate()
         exec->run(pmis::make_compute_row_scales(
             pmis_op.get(), true, neg_scale.get_data(), row_sum.get_data(),
             diag_real.get_data()));
+        array<remove_complex<ValueType>> row_maxabs(exec);
+        if (parameters_.interpolation != interpolation_type::direct) {
+            row_maxabs.resize_and_reset(pmis_op->get_size()[0]);
+            exec->run(pmis::make_fill_array(row_maxabs.get_data(),
+                                            row_maxabs.get_size(),
+                                            zero<remove_complex<ValueType>>()));
+            exec->run(pmis::make_compute_row_maxabs(pmis_op.get(), true,
+                                                    row_maxabs.get_data()));
+        }
         // store |S_i| in sparsity_rows[i]
         exec->run(pmis::make_compute_strong_dep_row(
             pmis_op.get(), true, neg_scale.get_const_data(),
@@ -657,13 +686,24 @@ void Pmis<ValueType, IndexType>::generate()
             std::swap(new_status_ptr, status_ptr);
         }
         array<IndexType> prolong_row_ptrs(exec, pmis_op->get_size()[0] + 1);
-        // direct_interpolation_row_count skips coarse rows, so seed their
-        // identity entry, which is exactly what converting the status yields
-        exec->run(pmis::make_convert_precision(
-            pmis_op->get_size()[0], status_ptr, prolong_row_ptrs.get_data()));
-        exec->run(pmis::make_direct_interpolation_row_count(
-            IndexType{0}, strong_dep.get(), status_ptr,
-            prolong_row_ptrs.get_data()));
+        if (parameters_.interpolation == interpolation_type::direct) {
+            // direct_interpolation_row_count skips coarse rows, so seed their
+            // identity entry, which is exactly what converting the status
+            // yields
+            exec->run(
+                pmis::make_convert_precision(pmis_op->get_size()[0], status_ptr,
+                                             prolong_row_ptrs.get_data()));
+            exec->run(pmis::make_direct_interpolation_row_count(
+                IndexType{0}, strong_dep.get(), status_ptr,
+                prolong_row_ptrs.get_data()));
+        } else {
+            exec->run(pmis::make_classical_interpolation_row_count(
+                pmis_op.get(), neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
+                this->get_parameters().strength_threshold,
+                this->get_parameters().max_row_sum, status_ptr,
+                prolong_row_ptrs.get_data()));
+        }
 
         // coarse_map[i] holds the coarse index of i if i is a C-point, and
         // is undefined otherwise. It is kept separate from status_ptr, which
@@ -693,20 +733,33 @@ void Pmis<ValueType, IndexType>::generate()
         array<IndexType> prolong_col_idxs(exec, prolong_nnz);
         array<ValueType> prolong_values(exec, prolong_nnz);
 
-        pmis::fill_prolongation<ValueType, IndexType>(
-            exec, pmis_op->get_size()[0], {{pmis_op.get(), true, IndexType{0}}},
-            neg_scale.get_const_data(), row_sum.get_const_data(),
-            diag_real.get_const_data(),
-            this->get_parameters().strength_threshold,
-            this->get_parameters().max_row_sum, status_ptr,
-            prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
-            prolong_values.get_data());
-        // without a halo, the prefix-summed coarse_map maps node indices to
-        // coarse columns directly. Input and output alias, which is safe
-        // because entry i only reads entry i.
-        exec->run(pmis::make_gather(prolong_nnz, coarse_map.get_const_data(),
-                                    prolong_col_idxs.get_const_data(),
-                                    prolong_col_idxs.get_data()));
+        if (parameters_.interpolation == interpolation_type::direct) {
+            pmis::fill_prolongation<ValueType, IndexType>(
+                exec, pmis_op->get_size()[0],
+                {{pmis_op.get(), true, IndexType{0}}},
+                neg_scale.get_const_data(), row_sum.get_const_data(),
+                diag_real.get_const_data(),
+                this->get_parameters().strength_threshold,
+                this->get_parameters().max_row_sum, status_ptr,
+                prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
+                prolong_values.get_data());
+            // without a halo, the prefix-summed coarse_map maps node indices
+            // to coarse columns directly. Input and output alias, which is
+            // safe because entry i only reads entry i.
+            exec->run(pmis::make_gather(prolong_nnz,
+                                        coarse_map.get_const_data(),
+                                        prolong_col_idxs.get_const_data(),
+                                        prolong_col_idxs.get_data()));
+        } else {
+            exec->run(pmis::make_classical_interpolation_fill(
+                pmis_op.get(), row_maxabs.get_const_data(),
+                neg_scale.get_const_data(), row_sum.get_const_data(),
+                diag_real.get_const_data(),
+                this->get_parameters().strength_threshold,
+                this->get_parameters().max_row_sum, status_ptr,
+                coarse_map.get_const_data(), prolong_row_ptrs.get_const_data(),
+                prolong_col_idxs.get_data(), prolong_values.get_data()));
+        }
         auto prolongation = share(csr_type::create(
             exec, dim<2>{pmis_op->get_size()[0], num_coarse},
             std::move(prolong_values), std::move(prolong_col_idxs),

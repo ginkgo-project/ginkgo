@@ -545,6 +545,280 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS);
 
 
+// random access a_{row, col} by binary search
+template <typename IndexType, typename ValueType>
+GKO_ATTRIBUTES GKO_INLINE ValueType lookup_value(const IndexType* row_ptrs,
+                                                 const IndexType* col_idxs,
+                                                 const ValueType* values,
+                                                 IndexType row, IndexType col)
+{
+    auto begin = row_ptrs[row];
+    auto end = row_ptrs[row + 1];
+    while (begin < end) {
+        const auto mid = begin + (end - begin) / 2;
+        if (col_idxs[mid] < col) {
+            begin = mid + 1;
+        } else {
+            end = mid;
+        }
+    }
+    return (begin < row_ptrs[row + 1] && col_idxs[begin] == col)
+               ? values[begin]
+               : zero<ValueType>();
+}
+
+
+// Classical interpolation, one thread per row; see the reference kernel
+template <typename ValueType, typename IndexType>
+void classical_interpolation_row_count(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    IndexType* prolong_row_count)
+{
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto neg_scale, auto row_sum, auto diag_real,
+                      auto strength_threshold, auto max_row_sum, auto status,
+                      auto row_ptrs, auto col_idxs, auto values,
+                      auto prolong_row_count) {
+            if (status[row] == kernels::pmis::coarse) {
+                prolong_row_count[row] = one<IndexType>();
+                return;
+            }
+            auto count = zero<IndexType>();
+            if (!kernels::pmis::row_is_fully_summed(
+                    row_sum[row], diag_real[row], max_row_sum)) {
+                for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+                    const auto col = col_idxs[idx];
+                    if (col == row) {
+                        continue;
+                    }
+                    if (kernels::pmis::is_strong_dep(
+                            values[idx], diag_real[row], neg_scale[row],
+                            strength_threshold) &&
+                        status[col] == kernels::pmis::coarse) {
+                        count++;
+                    }
+                }
+            }
+            prolong_row_count[row] = count;
+        },
+        csr->get_size()[0], neg_scale, row_sum, diag_real, strength_threshold,
+        max_row_sum, status, csr->get_const_row_ptrs(),
+        csr->get_const_col_idxs(), csr->get_const_values(), prolong_row_count);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_CLASSICAL_INTERPOLATION_ROW_COUNT);
+
+
+template <typename ValueType, typename IndexType>
+void classical_interpolation_fill(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* row_maxabs,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    const IndexType* coarse_map, const IndexType* prolong_row_ptrs,
+    IndexType* prolong_col_idxs, ValueType* prolong_values)
+{
+    // built host-side: not device-constructible for gko::half
+    const remove_complex<ValueType> stability_factor{0.1};
+    const remove_complex<ValueType> absolute_gate_factor{1e-3};
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto row_maxabs, auto neg_scale, auto row_sum,
+                      auto diag_real, auto strength_threshold, auto max_row_sum,
+                      auto stability_factor, auto absolute_gate_factor,
+                      auto status, auto coarse_map, auto row_ptrs,
+                      auto col_idxs, auto values, auto prolong_row_ptrs,
+                      auto prolong_col_idxs, auto prolong_values) {
+            using value_type = device_type<ValueType>;
+            using index_type = device_type<IndexType>;
+            const auto out_begin = prolong_row_ptrs[row];
+            const auto out_end = prolong_row_ptrs[row + 1];
+            if (status[row] == kernels::pmis::coarse) {
+                prolong_col_idxs[out_begin] = coarse_map[row];
+                prolong_values[out_begin] = one<value_type>();
+                return;
+            }
+            const auto max_abs = row_maxabs[row];
+            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
+                                                   max_row_sum)) {
+                return;
+            }
+
+            const auto row_idx = static_cast<index_type>(row);
+            const auto diag =
+                lookup_value(row_ptrs, col_idxs, values, row_idx, row_idx);
+            // only a coupling opposing the diagonal's sign is distributed
+            auto distributable = [&](value_type val) {
+                return real(val) * real(diag) < zero(real(diag));
+            };
+
+            // pass 1: a distributable slot stores col, any other -(col + 1)
+            auto weak_sum = zero<value_type>();
+            auto absorbed = zero<value_type>();
+            auto out_idx = out_begin;
+            for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+                const auto col = col_idxs[idx];
+                const auto val = values[idx];
+                if (col == row) {
+                    continue;
+                }
+                if (kernels::pmis::is_strong_dep(val, diag_real[row],
+                                                 neg_scale[row],
+                                                 strength_threshold)) {
+                    if (status[col] == kernels::pmis::coarse) {
+                        if (distributable(val)) {
+                            prolong_col_idxs[out_idx] = col;
+                            prolong_values[out_idx] = val;
+                        } else {
+                            prolong_col_idxs[out_idx] =
+                                -(col + one<index_type>());
+                            prolong_values[out_idx] = zero<value_type>();
+                            absorbed += val;
+                        }
+                        out_idx++;
+                    }
+                } else {
+                    weak_sum += val;
+                }
+            }
+            auto denominator = diag + weak_sum + absorbed;
+
+            // pass 2: distribute each strong F-neighbour's coupling
+            for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+                const auto col = col_idxs[idx];
+                const auto val = values[idx];
+                if (col == row ||
+                    !kernels::pmis::is_strong_dep(val, diag_real[row],
+                                                  neg_scale[row],
+                                                  strength_threshold) ||
+                    status[col] == kernels::pmis::coarse) {
+                    continue;
+                }
+                const auto k = col;
+                const auto a_ik = val;
+                if (!distributable(a_ik)) {
+                    denominator += a_ik;
+                    continue;
+                }
+                auto s_k = zero<value_type>();
+                for (auto o = out_begin; o < out_end; o++) {
+                    if (prolong_col_idxs[o] < zero(prolong_col_idxs[o])) {
+                        continue;  // non-distributable slot, excluded
+                    }
+                    const auto a_km = lookup_value(row_ptrs, col_idxs, values,
+                                                   k, prolong_col_idxs[o]);
+                    if (!distributable(a_km)) {
+                        continue;  // wrong-signed a_km, excluded from s_k
+                    }
+                    s_k += a_km;
+                }
+                // nowhere to distribute a_ik: lump it and treat k as weak
+                if (s_k == zero(s_k)) {
+                    denominator += a_ik;
+                    continue;
+                }
+                for (auto o = out_begin; o < out_end; o++) {
+                    if (prolong_col_idxs[o] < zero(prolong_col_idxs[o])) {
+                        continue;
+                    }
+                    const auto a_km = lookup_value(row_ptrs, col_idxs, values,
+                                                   k, prolong_col_idxs[o]);
+                    if (!distributable(a_km)) {
+                        continue;
+                    }
+                    prolong_values[o] += a_ik * a_km / s_k;
+                }
+            }
+
+            // the denominator has to keep diag's sign and a tenth of its
+            // magnitude
+            const auto stable =
+                ((real(denominator) >= zero(real(denominator))) ==
+                 (real(diag) >= zero(real(diag)))) &&
+                abs(denominator) >= stability_factor * abs(diag);
+            auto final_denominator = denominator;
+            if (!stable) {
+                // fall back to the direct formula
+                auto pos = zero<value_type>();
+                auto neg = zero<value_type>();
+                auto pos_divisor = zero<value_type>();
+                auto neg_divisor = zero<value_type>();
+                for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+                    const auto col = col_idxs[idx];
+                    if (col == row) {
+                        continue;
+                    }
+                    const auto val = values[idx];
+                    const auto is_coarse_and_strong =
+                        status[col] == kernels::pmis::coarse &&
+                        kernels::pmis::is_strong_dep(val, diag_real[row],
+                                                     neg_scale[row],
+                                                     strength_threshold);
+                    if (real(val) >= zero(real(val))) {
+                        pos += val;
+                        if (is_coarse_and_strong) {
+                            pos_divisor += val;
+                        }
+                    } else {
+                        neg += val;
+                        if (is_coarse_and_strong) {
+                            neg_divisor += val;
+                        }
+                    }
+                }
+                const auto alpha = safe_divide(pos, pos_divisor);
+                const auto beta = safe_divide(neg, neg_divisor);
+                for (auto o = out_begin; o < out_end; o++) {
+                    const auto encoded = prolong_col_idxs[o];
+                    const auto j = encoded >= zero(encoded)
+                                       ? encoded
+                                       : -encoded - one<index_type>();
+                    const auto a_ij =
+                        lookup_value(row_ptrs, col_idxs, values, row_idx, j);
+                    prolong_values[o] = real(a_ij) >= zero(real(a_ij))
+                                            ? alpha * a_ij
+                                            : beta * a_ij;
+                }
+                final_denominator = diag;
+            }
+
+            // absolute gate: the relative check can pass with a tiny divisor
+            const auto too_small =
+                abs(final_denominator) < absolute_gate_factor * max_abs;
+            for (auto o = out_begin; o < out_end; o++) {
+                const auto encoded = prolong_col_idxs[o];
+                const auto j = encoded >= zero(encoded)
+                                   ? encoded
+                                   : -encoded - one<index_type>();
+                prolong_col_idxs[o] = coarse_map[j];
+                prolong_values[o] =
+                    too_small ? zero<value_type>()
+                              : -prolong_values[o] / final_denominator;
+            }
+        },
+        csr->get_size()[0], row_maxabs, neg_scale, row_sum, diag_real,
+        strength_threshold, max_row_sum, stability_factor, absolute_gate_factor,
+        status, coarse_map, csr->get_const_row_ptrs(),
+        csr->get_const_col_idxs(), csr->get_const_values(), prolong_row_ptrs,
+        prolong_col_idxs, prolong_values);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_CLASSICAL_INTERPOLATION_FILL);
+
+
 // a plain function, so it is found inside a GKO_KERNEL lambda
 GKO_ATTRIBUTES GKO_INLINE size_type truncated_row_nnz(size_type row_nnz,
                                                       size_type p_max_elmts)
