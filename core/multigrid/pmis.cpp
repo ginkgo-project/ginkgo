@@ -448,12 +448,14 @@ void Pmis<ValueType, IndexType>::generate()
                 device_matrix_data<ValueType, global_index_type> id_data{
                     exec, dim<2>{matrix->get_size()[0], matrix->get_size()[0]},
                     std::move(id_rows), std::move(id_cols), std::move(id_vals)};
-                auto prolong_op = share(identity_mtx_type::create(exec, comm));
+                auto prolong_op =
+                    share(identity_mtx_type::create(exec, row_gatherer));
                 prolong_op->read_distributed(
                     id_data, matrix->get_row_partition(),
                     matrix->get_row_partition(),
                     distributed::assembly_mode::local_only);
-                auto restrict_op = share(identity_mtx_type::create(exec, comm));
+                auto restrict_op =
+                    share(identity_mtx_type::create(exec, row_gatherer));
                 prolong_op->transpose(restrict_op);
                 this->set_multigrid_level(prolong_op, this->get_fine_op(),
                                           restrict_op);
