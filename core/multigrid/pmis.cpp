@@ -174,9 +174,7 @@ void Pmis<ValueType, IndexType>::generate()
     if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
             system_matrix_)) {
         if (parameters_.interpolation == interpolation_type::classical) {
-            throw NotSupported(__FILE__, __LINE__, __func__,
-                               "Pmis on a distributed matrix supports only "
-                               "interpolation_type::direct");
+            GKO_NOT_SUPPORTED(system_matrix_);
         }
         using fst_mtx_type =
             distributed::Matrix<ValueType, IndexType, IndexType>;
