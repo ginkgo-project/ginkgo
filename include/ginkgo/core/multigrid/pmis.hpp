@@ -68,9 +68,12 @@ public:
         /**
          * strength_threshold gives the threshold to decide which elements
          * strongly depend on another element: i strongly depends on j if
-         * -real(mtx(i, j)) > strength_threshold * max(0, max (k!=i)
-         * -real(mtx(i, k))), so a positive off-diagonal is never strong. This
-         * value is usually chosen between 0.25 and 0.5.
+         * -s_i real(mtx(i, j)) > strength_threshold * max(0, max (k!=i)
+         * -s_i real(mtx(i, k))), where s_i is the sign of real(mtx(i, i)),
+         * taken as 1 for a zero diagonal. So only an off-diagonal whose sign
+         * opposes the diagonal's can be strong, and a negative definite matrix
+         * coarsens like its negation. This value is usually chosen between
+         * 0.25 and 0.5.
          */
         remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
             strength_threshold, remove_complex<ValueType>{0.25});

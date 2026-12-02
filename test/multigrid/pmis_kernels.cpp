@@ -37,7 +37,7 @@ protected:
     struct row_scales {
         gko::array<real_type> neg_scale;
         gko::array<real_type> row_sum;
-        gko::array<real_type> diag_abs;
+        gko::array<real_type> diag_real;
     };
 
     Pmis()
@@ -81,7 +81,7 @@ protected:
         scales = compute_scales(ref, system_mtx.get());
         gko::kernels::reference::pmis::compute_strong_dep_row(
             ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
-            scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             strength_threshold, max_row_sum, row_ptrs.get_data());
         gko::kernels::reference::components::prefix_sum_nonnegative(
             ref, row_ptrs.get_data(), row_ptrs.get_size());
@@ -91,7 +91,7 @@ protected:
             ref, system_mtx->get_size(), col_idxs, row_ptrs);
         gko::kernels::reference::pmis::compute_strong_dep(
             ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
-            scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             strength_threshold, max_row_sum, strong_dep.get());
         trans_strong_dep = gko::as<SparsityCsr>(strong_dep->transpose());
         weight.resize_and_reset(num);
@@ -166,10 +166,10 @@ protected:
                        gko::array<real_type>(e, num)};
         out.neg_scale.fill(gko::zero<real_type>());
         out.row_sum.fill(gko::zero<real_type>());
-        out.diag_abs.fill(gko::zero<real_type>());
+        out.diag_real.fill(gko::zero<real_type>());
         e->run(gko::multigrid::pmis::make_compute_row_scales(
             mtx, true, out.neg_scale.get_data(), out.row_sum.get_data(),
-            out.diag_abs.get_data()));
+            out.diag_real.get_data()));
         return out;
     }
 
@@ -182,7 +182,7 @@ protected:
         gko::array<index_type> rows(e, num + 1);
         e->run(gko::multigrid::pmis::make_compute_strong_dep_row(
             mtx, true, s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
-            s.diag_abs.get_const_data(), strength_threshold, max_row_sum,
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
             rows.get_data()));
         e->run(gko::multigrid::pmis::make_prefix_sum_nonnegative(
             rows.get_data(), rows.get_size()));
@@ -194,7 +194,7 @@ protected:
                                          std::move(rows));
         e->run(gko::multigrid::pmis::make_compute_strong_dep(
             mtx, true, s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
-            s.diag_abs.get_const_data(), strength_threshold, max_row_sum,
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
             graph.get()));
         return graph;
     }
@@ -211,7 +211,7 @@ protected:
         gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
             e, mtx->get_size()[0], {{mtx, true, index_type{0}}},
             s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
-            s.diag_abs.get_const_data(), strength_threshold, max_row_sum,
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
             status, prolong_row_ptrs, prolong_col_idxs, prolong_values);
         e->run(gko::multigrid::pmis::make_gather(
             nnz, coarse_map, prolong_col_idxs, prolong_col_idxs));
@@ -312,11 +312,11 @@ TEST_F(Pmis, ComputeStrongDepRowIsEquivalentToRef)
 
     gko::kernels::reference::pmis::compute_strong_dep_row(
         ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
-        scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
         strength_threshold, max_row_sum, rows.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_strong_dep_row(
         exec, d_system_mtx.get(), true, d_scales.neg_scale.get_const_data(),
-        d_scales.row_sum.get_const_data(), d_scales.diag_abs.get_const_data(),
+        d_scales.row_sum.get_const_data(), d_scales.diag_real.get_const_data(),
         strength_threshold, max_row_sum, d_rows.get_data());
 
     GKO_ASSERT_ARRAY_EQ(d_rows, rows);
@@ -336,11 +336,11 @@ TEST_F(Pmis, ComputeStrongDepIsEquivalentToRef)
 
     gko::kernels::reference::pmis::compute_strong_dep(
         ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
-        scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
         strength_threshold, max_row_sum, strong_dep.get());
     gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_strong_dep(
         exec, d_system_mtx.get(), true, d_scales.neg_scale.get_const_data(),
-        d_scales.row_sum.get_const_data(), d_scales.diag_abs.get_const_data(),
+        d_scales.row_sum.get_const_data(), d_scales.diag_real.get_const_data(),
         strength_threshold, max_row_sum, d_strong_dep.get());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(d_strong_dep, strong_dep);
@@ -661,7 +661,7 @@ TEST_F(Pmis, ComputeRowScalesIsEquivalentToRef)
     const auto d_scales = compute_scales(exec, d_system_mtx.get());
 
     GKO_ASSERT_ARRAY_EQ(d_scales.neg_scale, scales.neg_scale);
-    GKO_ASSERT_ARRAY_EQ(d_scales.diag_abs, scales.diag_abs);
+    GKO_ASSERT_ARRAY_EQ(d_scales.diag_real, scales.diag_real);
     GKO_ASSERT_ARRAY_NEAR(d_scales.row_sum, scales.row_sum,
                           r<value_type>::value * 100);
 }

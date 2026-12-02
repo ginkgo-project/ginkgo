@@ -68,30 +68,35 @@ void compute_row_scales(std::shared_ptr<const DefaultExecutor> exec,
                         const matrix::Csr<ValueType, IndexType>* csr,
                         bool has_diagonal, remove_complex<ValueType>* neg_scale,
                         remove_complex<ValueType>* row_sum,
-                        remove_complex<ValueType>* diag_abs)
+                        remove_complex<ValueType>* diag_real)
 {
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto has_diagonal, auto row_ptrs, auto col_idxs,
                       auto values, auto neg_scale, auto row_sum,
-                      auto diag_abs) {
-            auto scale = neg_scale[row];
+                      auto diag_real) {
             auto sum = row_sum[row];
+            auto diag = diag_real[row];
+            auto max_neg = zero(diag);
+            auto max_pos = zero(diag);
             for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
                 const auto val = real(values[idx]);
                 sum += val;
                 if (has_diagonal && col_idxs[idx] == row) {
-                    diag_abs[row] = abs(val);
+                    diag = val;
                     continue;
                 }
-                scale = gko::max(scale, -val);
+                max_neg = gko::max(max_neg, -val);
+                max_pos = gko::max(max_pos, val);
             }
-            neg_scale[row] = gko::max(scale, zero(scale));
+            diag_real[row] = diag;
+            neg_scale[row] =
+                gko::max(neg_scale[row], diag < zero(diag) ? max_pos : max_neg);
             row_sum[row] = sum;
         },
         csr->get_size()[0], has_diagonal, csr->get_const_row_ptrs(),
         csr->get_const_col_idxs(), csr->get_const_values(), neg_scale, row_sum,
-        diag_abs);
+        diag_real);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
@@ -104,7 +109,7 @@ void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
                             bool has_diagonal,
                             const remove_complex<ValueType>* neg_scale,
                             const remove_complex<ValueType>* row_sum,
-                            const remove_complex<ValueType>* diag_abs,
+                            const remove_complex<ValueType>* diag_real,
                             remove_complex<ValueType> strength_threshold,
                             remove_complex<ValueType> max_row_sum,
                             IndexType* sparsity_rows)
@@ -112,12 +117,12 @@ void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel_row_reduction(
         exec,
         [] GKO_KERNEL(auto row, auto tid, auto has_diagonal, auto neg_scale,
-                      auto row_sum, auto diag_abs, auto strength_threshold,
+                      auto row_sum, auto diag_real, auto strength_threshold,
                       auto max_row_sum, auto row_ptrs, auto col_idxs,
                       auto values) {
             auto count = zero<IndexType>();
             // all `width` threads of a row see the same condition
-            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
                                                    max_row_sum)) {
                 return count;
             }
@@ -126,7 +131,8 @@ void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
                 if (has_diagonal && row == col_idxs[idx]) {
                     continue;
                 }
-                if (kernels::pmis::is_strong_dep(values[idx], neg_scale[row],
+                if (kernels::pmis::is_strong_dep(values[idx], diag_real[row],
+                                                 neg_scale[row],
                                                  strength_threshold)) {
                     count++;
                 }
@@ -135,7 +141,7 @@ void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
         },
         GKO_KERNEL_REDUCE_SUM(IndexType), sparsity_rows, 1,
         dim<2>{csr->get_size()[0], width}, has_diagonal, neg_scale, row_sum,
-        diag_abs, strength_threshold, max_row_sum, csr->get_const_row_ptrs(),
+        diag_real, strength_threshold, max_row_sum, csr->get_const_row_ptrs(),
         csr->get_const_col_idxs(), csr->get_const_values());
 }
 
@@ -149,7 +155,7 @@ void compute_strong_dep(std::shared_ptr<const DefaultExecutor> exec,
                         bool has_diagonal,
                         const remove_complex<ValueType>* neg_scale,
                         const remove_complex<ValueType>* row_sum,
-                        const remove_complex<ValueType>* diag_abs,
+                        const remove_complex<ValueType>* diag_real,
                         remove_complex<ValueType> strength_threshold,
                         remove_complex<ValueType> max_row_sum,
                         matrix::SparsityCsr<ValueType, IndexType>* strong_dep)
@@ -159,10 +165,10 @@ void compute_strong_dep(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto has_diagonal, auto neg_scale, auto row_sum,
-                      auto diag_abs, auto strength_threshold, auto max_row_sum,
+                      auto diag_real, auto strength_threshold, auto max_row_sum,
                       auto row_ptrs, auto col_idxs, auto values,
                       auto dep_row_ptrs, auto dep_col_idxs) {
-            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
                                                    max_row_sum)) {
                 return;
             }
@@ -172,14 +178,15 @@ void compute_strong_dep(std::shared_ptr<const DefaultExecutor> exec,
                 if (has_diagonal && row == col) {
                     continue;
                 }
-                if (kernels::pmis::is_strong_dep(values[idx], neg_scale[row],
+                if (kernels::pmis::is_strong_dep(values[idx], diag_real[row],
+                                                 neg_scale[row],
                                                  strength_threshold)) {
                     dep_col_idxs[d_idx] = col;
                     d_idx++;
                 }
             }
         },
-        csr->get_size()[0], has_diagonal, neg_scale, row_sum, diag_abs,
+        csr->get_size()[0], has_diagonal, neg_scale, row_sum, diag_real,
         strength_threshold, max_row_sum, csr->get_const_row_ptrs(),
         csr->get_const_col_idxs(), csr->get_const_values(),
         strong_dep->get_const_row_ptrs(), strong_dep->get_col_idxs());
@@ -406,7 +413,7 @@ void direct_interpolation_accumulate(
     const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,
     IndexType col_offset, const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
-    const remove_complex<ValueType>* diag_abs,
+    const remove_complex<ValueType>* diag_real,
     const remove_complex<ValueType> strength_threshold,
     const remove_complex<ValueType> max_row_sum, const int* status,
     kernels::pmis::interpolation_workspace<ValueType, IndexType> ws)
@@ -414,14 +421,14 @@ void direct_interpolation_accumulate(
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto has_diagonal, auto col_offset,
-                      auto neg_scale, auto row_sum, auto diag_abs,
+                      auto neg_scale, auto row_sum, auto diag_real,
                       auto strength_threshold, auto max_row_sum, auto status,
                       auto row_ptrs, auto col_idxs, auto values, auto ws) {
             if (status[row] == kernels::pmis::coarse) {
                 return;
             }
             // no interpolation entry, but the emit pass still reads the sums
-            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
                                                    max_row_sum)) {
                 return;
             }
@@ -435,8 +442,8 @@ void direct_interpolation_accumulate(
                 const bool is_coarse =
                     status[col_offset + col] == kernels::pmis::coarse;
                 const bool is_strong = kernels::pmis::is_strong_dep(
-                    val, neg_scale[row], strength_threshold);
-                if (real(val) >= zero(real(val))) {
+                    val, diag_real[row], neg_scale[row], strength_threshold);
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
                     ws.pos[row] += val;
                     if (is_coarse && is_strong) {
                         ws.pos_divisor[row] += val;
@@ -452,7 +459,7 @@ void direct_interpolation_accumulate(
             }
         },
         csr->get_size()[0], has_diagonal, col_offset, neg_scale, row_sum,
-        diag_abs, strength_threshold, max_row_sum, status,
+        diag_real, strength_threshold, max_row_sum, status,
         csr->get_const_row_ptrs(), csr->get_const_col_idxs(),
         csr->get_const_values(), as_device_workspace(ws));
 }
@@ -467,7 +474,7 @@ void direct_interpolation_emit(
     const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,
     IndexType col_offset, const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
-    const remove_complex<ValueType>* diag_abs,
+    const remove_complex<ValueType>* diag_real,
     const remove_complex<ValueType> strength_threshold,
     const remove_complex<ValueType> max_row_sum, const int* status,
     kernels::pmis::interpolation_workspace<ValueType, IndexType> ws,
@@ -476,14 +483,14 @@ void direct_interpolation_emit(
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto has_diagonal, auto col_offset,
-                      auto neg_scale, auto row_sum, auto diag_abs,
+                      auto neg_scale, auto row_sum, auto diag_real,
                       auto strength_threshold, auto max_row_sum, auto status,
                       auto row_ptrs, auto col_idxs, auto values, auto ws,
                       auto prolong_col_idxs, auto prolong_values) {
             if (status[row] == kernels::pmis::coarse) {
                 return;
             }
-            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+            if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
                                                    max_row_sum)) {
                 return;
             }
@@ -496,17 +503,20 @@ void direct_interpolation_emit(
                 const auto val = values[idx];
                 const auto col = col_idxs[idx];
                 if ((has_diagonal && col == row) ||
-                    !kernels::pmis::is_strong_dep(val, neg_scale[row],
+                    !kernels::pmis::is_strong_dep(val, diag_real[row],
+                                                  neg_scale[row],
                                                   strength_threshold) ||
                     status[col_offset + col] != kernels::pmis::coarse) {
                     continue;
                 }
-                if (real(val) >= zero(real(val)) && ws.enable_pos[row]) {
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[row]) &&
+                    ws.enable_pos[row]) {
                     prolong_col_idxs[ws.cursor[row]] = col_offset + col;
                     prolong_values[ws.cursor[row]] = -beta * val / ws.diag[row];
                     ws.cursor[row]++;
                 }
-                if (real(val) < zero(real(val)) && ws.enable_neg[row]) {
+                if (kernels::pmis::opposes_diagonal(val, diag_real[row]) &&
+                    ws.enable_neg[row]) {
                     prolong_col_idxs[ws.cursor[row]] = col_offset + col;
                     prolong_values[ws.cursor[row]] =
                         -alpha * val / ws.diag[row];
@@ -515,7 +525,7 @@ void direct_interpolation_emit(
             }
         },
         csr->get_size()[0], has_diagonal, col_offset, neg_scale, row_sum,
-        diag_abs, strength_threshold, max_row_sum, status,
+        diag_real, strength_threshold, max_row_sum, status,
         csr->get_const_row_ptrs(), csr->get_const_col_idxs(),
         csr->get_const_values(), as_device_workspace(ws), prolong_col_idxs,
         prolong_values);

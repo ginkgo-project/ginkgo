@@ -45,24 +45,41 @@ GKO_ATTRIBUTES GKO_INLINE float random_weight_from_index(uint64 idx)
 }
 
 
-// strong(i, j) iff -real(a_ij) > strength_threshold * neg_scale[i], with
-// neg_scale[i] = max(0, max_{j != i} -real(a_ij)).
+// strong(i, j) iff -s_i real(a_ij) > strength_threshold * neg_scale[i], where
+// s_i is the sign of diag_real[i] = real(a_ii), taken as 1 for a zero diagonal,
+// and neg_scale[i] = max(0, max_{j != i} -s_i real(a_ij)). A row with a
+// negative diagonal is thus treated like its negation.
 template <typename ValueType, typename RealType>
-GKO_ATTRIBUTES GKO_INLINE bool is_strong_dep(ValueType val, RealType neg_scale,
+GKO_ATTRIBUTES GKO_INLINE bool is_strong_dep(ValueType val, RealType diag_real,
+                                             RealType neg_scale,
                                              RealType strength_threshold)
 {
-    return -real(val) > strength_threshold * neg_scale;
+    const auto v = real(val);
+    return (diag_real < zero(diag_real) ? v : -v) >
+           strength_threshold * neg_scale;
+}
+
+
+// Whether real(a_ij) has the sign opposite to the diagonal's, see
+// is_strong_dep. Only such a coupling can be strong.
+template <typename ValueType, typename RealType>
+GKO_ATTRIBUTES GKO_INLINE bool opposes_diagonal(ValueType val,
+                                                RealType diag_real)
+{
+    const auto v = real(val);
+    return diag_real < zero(diag_real) ? v > zero(diag_real)
+                                       : v < zero(diag_real);
 }
 
 
 // Row-sum filter, applied before the per-entry rule; off at max_row_sum >= 1.
 template <typename RealType>
 GKO_ATTRIBUTES GKO_INLINE bool row_is_fully_summed(RealType row_sum,
-                                                   RealType diag_abs,
+                                                   RealType diag_real,
                                                    RealType max_row_sum)
 {
     return max_row_sum < one(max_row_sum) &&
-           abs(row_sum) > max_row_sum * diag_abs;
+           abs(row_sum) > max_row_sum * abs(diag_real);
 }
 
 
@@ -96,14 +113,15 @@ struct interpolation_workspace {
 
 
 // The three per-row scalars of the strength rule, in one pass. They accumulate,
-// so zero them first; only the block carrying the diagonal writes diag_abs.
+// so zero them first. Only the block carrying the diagonal writes diag_real,
+// and it has to come first, because the other blocks read the diagonal's sign.
 #define GKO_DECLARE_PMIS_COMPUTE_ROW_SCALES_KERNEL(ValueType, IndexType)  \
     void compute_row_scales(std::shared_ptr<const DefaultExecutor> exec,  \
                             const matrix::Csr<ValueType, IndexType>* csr, \
                             bool has_diagonal,                            \
                             remove_complex<ValueType>* neg_scale,         \
                             remove_complex<ValueType>* row_sum,           \
-                            remove_complex<ValueType>* diag_abs)
+                            remove_complex<ValueType>* diag_real)
 
 
 #define GKO_DECLARE_PMIS_COMPUTE_STRONG_DEP_ROW_KERNEL(ValueType, IndexType) \
@@ -112,7 +130,7 @@ struct interpolation_workspace {
         const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,     \
         const remove_complex<ValueType>* neg_scale,                          \
         const remove_complex<ValueType>* row_sum,                            \
-        const remove_complex<ValueType>* diag_abs,                           \
+        const remove_complex<ValueType>* diag_real,                          \
         remove_complex<ValueType> strength_threshold,                        \
         remove_complex<ValueType> max_row_sum, IndexType* sparsity_rows)
 
@@ -122,7 +140,7 @@ struct interpolation_workspace {
         const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal, \
         const remove_complex<ValueType>* neg_scale,                      \
         const remove_complex<ValueType>* row_sum,                        \
-        const remove_complex<ValueType>* diag_abs,                       \
+        const remove_complex<ValueType>* diag_real,                      \
         remove_complex<ValueType> strength_threshold,                    \
         remove_complex<ValueType> max_row_sum,                           \
         matrix::SparsityCsr<ValueType, IndexType>* strong_dep)
@@ -213,7 +231,7 @@ struct interpolation_workspace {
         const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,  \
         IndexType col_offset, const remove_complex<ValueType>* neg_scale, \
         const remove_complex<ValueType>* row_sum,                         \
-        const remove_complex<ValueType>* diag_abs,                        \
+        const remove_complex<ValueType>* diag_real,                       \
         const remove_complex<ValueType> strength_threshold,               \
         const remove_complex<ValueType> max_row_sum, const int* status,   \
         kernels::pmis::interpolation_workspace<ValueType, IndexType> ws)
@@ -224,7 +242,7 @@ struct interpolation_workspace {
         const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,  \
         IndexType col_offset, const remove_complex<ValueType>* neg_scale, \
         const remove_complex<ValueType>* row_sum,                         \
-        const remove_complex<ValueType>* diag_abs,                        \
+        const remove_complex<ValueType>* diag_real,                       \
         const remove_complex<ValueType> strength_threshold,               \
         const remove_complex<ValueType> max_row_sum, const int* status,   \
         kernels::pmis::interpolation_workspace<ValueType, IndexType> ws,  \
