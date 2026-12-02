@@ -1,0 +1,20 @@
+INTERFACE_CHANGE.2.md
+  s_611b5e3137871c::t_75f8a4345f3954 241-247
+  s_611b5e3137871c::t_b8cb64ad0c111f 248-250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "48168d0d14e2dc010020920953d211cdb5eafa9e",
+  "prompts": {},
+  "sessions": {
+    "s_611b5e3137871c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "363c4b43-b5e5-499d-848e-ff1e25ea5614",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
