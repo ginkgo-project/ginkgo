@@ -94,9 +94,9 @@ void classify_round(
 
 /**
  * Fills the prolongation's column indices and values for the local rows. Every
- * block is accumulated before any is emitted, because alpha and beta sum over
- * the whole row. The emitted column indices are node indices in the extended
- * numbering, which the caller maps with a gather.
+ * block is accumulated before any is emitted, because the weights depend on
+ * sums over the whole row. The emitted column indices are node indices in the
+ * extended numbering, which the caller maps with a gather.
  */
 template <typename ValueType, typename IndexType>
 void fill_prolongation(
@@ -111,26 +111,21 @@ void fill_prolongation(
     const IndexType* prolong_row_ptrs, IndexType* prolong_col_idxs,
     ValueType* prolong_values)
 {
-    array<ValueType> pos{exec, num_rows};
-    array<ValueType> pos_divisor{exec, num_rows};
     array<ValueType> neg{exec, num_rows};
     array<ValueType> neg_divisor{exec, num_rows};
+    array<ValueType> pos{exec, num_rows};
     array<ValueType> diag{exec, num_rows};
-    array<int> enable_pos{exec, num_rows};
-    array<int> enable_neg{exec, num_rows};
+    array<int> enable{exec, num_rows};
     array<IndexType> cursor{exec, num_rows};
-    pos.fill(zero<ValueType>());
-    pos_divisor.fill(zero<ValueType>());
     neg.fill(zero<ValueType>());
     neg_divisor.fill(zero<ValueType>());
+    pos.fill(zero<ValueType>());
     diag.fill(zero<ValueType>());
-    enable_pos.fill(0);
-    enable_neg.fill(0);
+    enable.fill(0);
     exec->copy_from(exec, num_rows, prolong_row_ptrs, cursor.get_data());
     const kernels::pmis::interpolation_workspace<ValueType, IndexType> ws{
-        pos.get_data(),         pos_divisor.get_data(), neg.get_data(),
-        neg_divisor.get_data(), diag.get_data(),        enable_pos.get_data(),
-        enable_neg.get_data(),  cursor.get_data()};
+        neg.get_data(),  neg_divisor.get_data(), pos.get_data(),
+        diag.get_data(), enable.get_data(),      cursor.get_data()};
 
     exec->run(pmis::make_direct_interpolation_fill_coarse_rows(
         num_rows, status, prolong_row_ptrs, prolong_col_idxs, prolong_values));

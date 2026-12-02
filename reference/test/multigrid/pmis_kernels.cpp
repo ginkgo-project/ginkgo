@@ -129,8 +129,9 @@ protected:
         // For mtx.at(0), we have same weight before randomization, so there is
         // no deterministic result
         prolong_op1->read(
-            {{5, 1}, {{2, 0, value_type{1}}, {3, 0, value_type{0.5}}}});
-        coarse_op1->read({{1, 1}, {{0, 0, value_type{3}}}});
+            {{5, 1},
+             {{2, 0, value_type{1}}, {3, 0, value_type{1} / value_type{3}}}});
+        coarse_op1->read({{1, 1}, {{0, 0, value_type{26} / value_type{9}}}});
     }
 
     // one selection round over a single block, as core/multigrid/pmis.cpp
@@ -651,10 +652,12 @@ TYPED_TEST(Pmis, DirectInterpolationFill)
         gko::array<index_type>(this->exec, {0, 0, 0, 1}),
         gko::array<index_type>(this->exec, {0, 0, 1})};
     std::array<gko::array<value_type>, 2> expected_values{
-        gko::array<value_type>(this->exec, {value_type(0.25), value_type(1),
-                                            value_type(9), value_type(1)}),
+        gko::array<value_type>(this->exec,
+                               {value_type{1} / value_type{10}, value_type{1},
+                                value_type{9}, value_type{1}}),
         gko::array<value_type>(
-            this->exec, {value_type{1}, value_type{0.5}, value_type{1}})};
+            this->exec,
+            {value_type{1}, value_type{1} / value_type{3}, value_type{1}})};
     for (int i = 0; i < 2; i++) {
         SCOPED_TRACE(i);
         auto prolong_nnz =
@@ -775,22 +778,19 @@ TYPED_TEST(Pmis, AccumulateAndEmitAcrossBlocksMatchesWholeRow)
                 this->exec, b.first, b.second == 0, neg_scale.get_data(),
                 row_sum.get_data(), diag_real.get_data());
         }
-        gko::array<value_type> pos(this->exec, {gko::zero<value_type>()});
-        gko::array<value_type> pos_div(this->exec, {gko::zero<value_type>()});
         gko::array<value_type> neg(this->exec, {gko::zero<value_type>()});
         gko::array<value_type> neg_div(this->exec, {gko::zero<value_type>()});
+        gko::array<value_type> pos(this->exec, {gko::zero<value_type>()});
         gko::array<value_type> diag(this->exec, {gko::zero<value_type>()});
-        gko::array<int> en_pos(this->exec, {0});
-        gko::array<int> en_neg(this->exec, {0});
+        gko::array<int> enable(this->exec, {0});
         gko::array<index_type> cursor(this->exec, {0});
         gko::array<index_type> cols(this->exec, {0, 0});
         gko::array<value_type> vals(
             this->exec, {gko::zero<value_type>(), gko::zero<value_type>()});
         const gko::kernels::pmis::interpolation_workspace<value_type,
                                                           index_type>
-            ws{pos.get_data(),     pos_div.get_data(), neg.get_data(),
-               neg_div.get_data(), diag.get_data(),    en_pos.get_data(),
-               en_neg.get_data(),  cursor.get_data()};
+            ws{neg.get_data(),  neg_div.get_data(), pos.get_data(),
+               diag.get_data(), enable.get_data(),  cursor.get_data()};
         for (auto& b : blocks) {
             gko::kernels::reference::pmis::direct_interpolation_accumulate(
                 this->exec, b.first, b.second == 0, b.second,
@@ -821,6 +821,7 @@ TYPED_TEST(Pmis, GenerateMgLevel)
     using MgLevel = typename TestFixture::MgLevel;
     using Mtx = typename TestFixture::Mtx;
     using real_type = typename TestFixture::real_type;
+    using value_type = typename TestFixture::value_type;
     auto factory = MgLevel::build()
                        .with_skip_sorting(true)
                        .with_max_row_sum(real_type{1.0})
@@ -831,7 +832,7 @@ TYPED_TEST(Pmis, GenerateMgLevel)
 
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_fine_op()), this->mtx.at(1), 0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_coarse_op()), this->coarse_op1,
-                        0.0);
+                        r<value_type>::value);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_prolong_op()), this->prolong_op1,
                         0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_restrict_op()), restrict_op, 0.0);
@@ -918,6 +919,7 @@ TYPED_TEST(Pmis, GenerateMgLevelOnUnsortedMtx)
     using MgLevel = typename TestFixture::MgLevel;
     using Mtx = typename TestFixture::Mtx;
     using real_type = typename TestFixture::real_type;
+    using value_type = typename TestFixture::value_type;
     auto factory =
         MgLevel::build().with_max_row_sum(real_type{1.0}).on(this->exec);
     auto restrict_op = gko::as<Mtx>(this->prolong_op1->transpose());
@@ -928,7 +930,7 @@ TYPED_TEST(Pmis, GenerateMgLevelOnUnsortedMtx)
 
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_fine_op()), this->mtx.at(1), 0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_coarse_op()), this->coarse_op1,
-                        0.0);
+                        r<value_type>::value);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_prolong_op()), this->prolong_op1,
                         0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_restrict_op()), restrict_op, 0.0);
