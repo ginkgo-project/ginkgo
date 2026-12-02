@@ -76,8 +76,11 @@ void HipExecutor::populate_exec_info()
 }
 
 
-void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
-                              const void* src_ptr, void* dest_ptr) const
+namespace {
+
+
+void copy_host_to_device(const HipExecutor* dest, size_type num_bytes,
+                         const void* src_ptr, void* dest_ptr)
 {
     if (num_bytes > 0) {
         detail::hip_scoped_device_id_guard g(dest->get_device_id());
@@ -86,6 +89,37 @@ void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
                                                 dest->get_stream()));
         dest->synchronize();
     }
+}
+
+
+void copy_device_to_host(const HipExecutor* src, size_type num_bytes,
+                         const void* src_ptr, void* dest_ptr)
+{
+    if (num_bytes > 0) {
+        detail::hip_scoped_device_id_guard g(src->get_device_id());
+        GKO_ASSERT_NO_HIP_ERRORS(hipMemcpyAsync(dest_ptr, src_ptr, num_bytes,
+                                                hipMemcpyDeviceToHost,
+                                                src->get_stream()));
+        src->synchronize();
+    }
+}
+
+
+}  // namespace
+
+
+void ReferenceExecutor::raw_copy_to(const HipExecutor* dest,
+                                    size_type num_bytes, const void* src_ptr,
+                                    void* dest_ptr) const
+{
+    copy_host_to_device(dest, num_bytes, src_ptr, dest_ptr);
+}
+
+
+void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    copy_host_to_device(dest, num_bytes, src_ptr, dest_ptr);
 }
 
 
@@ -103,16 +137,17 @@ void* HipExecutor::raw_alloc(size_type num_bytes) const
 }
 
 
+void HipExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    copy_device_to_host(this, num_bytes, src_ptr, dest_ptr);
+}
+
+
 void HipExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
 {
-    if (num_bytes > 0) {
-        detail::hip_scoped_device_id_guard g(this->get_device_id());
-        GKO_ASSERT_NO_HIP_ERRORS(hipMemcpyAsync(dest_ptr, src_ptr, num_bytes,
-                                                hipMemcpyDeviceToHost,
-                                                this->get_stream()));
-        this->synchronize();
-    }
+    copy_device_to_host(this, num_bytes, src_ptr, dest_ptr);
 }
 
 

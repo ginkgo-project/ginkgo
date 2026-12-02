@@ -81,6 +81,12 @@ target_sources(
         stop/residual_norm_kernels.cpp
 )
 
+# Need to link against ginkgo_cuda for the `raw_copy_to(CudaExecutor ...)` method
+target_link_libraries(ginkgo_reference PRIVATE ginkgo_cuda)
+# Need to link against ginkgo_hip for the `raw_copy_to(HipExecutor ...)` method
+target_link_libraries(ginkgo_reference PRIVATE ginkgo_hip)
+# Need to link against ginkgo_dpcpp for the `raw_copy_to(DpcppExecutor ...)` method
+target_link_libraries(ginkgo_reference PRIVATE ginkgo_dpcpp)
 target_link_libraries(ginkgo_reference PUBLIC ginkgo_device)
 target_compile_definitions(
     ginkgo_reference
