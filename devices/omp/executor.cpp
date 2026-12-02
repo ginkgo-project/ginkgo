@@ -47,6 +47,15 @@ void OmpExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
 }
 
 
+void OmpExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        std::memcpy(dest_ptr, src_ptr, num_bytes);
+    }
+}
+
+
 void OmpExecutor::synchronize() const
 {
     // This is a no-op for single-threaded OMP

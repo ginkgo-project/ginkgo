@@ -105,6 +105,11 @@ void HipExecutor::populate_exec_info()
 }
 
 
+void ReferenceExecutor::raw_copy_to(const HipExecutor*, size_type num_bytes,
+                                    const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(hip);
+
+
 void OmpExecutor::raw_copy_to(const HipExecutor*, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
     GKO_NOT_COMPILED(hip);
@@ -119,6 +124,11 @@ void HipExecutor::raw_free(void* ptr) const noexcept
 
 
 void* HipExecutor::raw_alloc(size_type num_bytes) const GKO_NOT_COMPILED(hip);
+
+
+void HipExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(hip);
 
 
 void HipExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,

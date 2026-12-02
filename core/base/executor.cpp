@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,26 +12,13 @@
 namespace gko {
 
 
-void Operation::run(std::shared_ptr<const OmpExecutor> executor) const
-    GKO_NOT_IMPLEMENTED;
+#define GKO_DEFINE_RUN_OVERLOAD(_type, ...)                    \
+    void Operation::run(std::shared_ptr<const _type> executor) \
+        const GKO_NOT_IMPLEMENTED
 
+GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_DEFINE_RUN_OVERLOAD);
 
-void Operation::run(std::shared_ptr<const CudaExecutor> executor) const
-    GKO_NOT_IMPLEMENTED;
-
-
-void Operation::run(std::shared_ptr<const HipExecutor> executor) const
-    GKO_NOT_IMPLEMENTED;
-
-
-void Operation::run(std::shared_ptr<const DpcppExecutor> executor) const
-    GKO_NOT_IMPLEMENTED;
-
-
-void Operation::run(std::shared_ptr<const ReferenceExecutor> executor) const
-{
-    this->run(static_cast<std::shared_ptr<const OmpExecutor>>(executor));
-}
+#undef GKO_DEFINE_RUN_OVERLOAD
 
 
 const char* Operation::get_name() const noexcept

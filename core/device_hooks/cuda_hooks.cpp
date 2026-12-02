@@ -106,6 +106,11 @@ void CudaExecutor::populate_exec_info()
 }
 
 
+void ReferenceExecutor::raw_copy_to(const CudaExecutor*, size_type num_bytes,
+                                    const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(cuda);
+
+
 void OmpExecutor::raw_copy_to(const CudaExecutor*, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
     GKO_NOT_COMPILED(cuda);
@@ -120,6 +125,11 @@ void CudaExecutor::raw_free(void* ptr) const noexcept
 
 
 void* CudaExecutor::raw_alloc(size_type num_bytes) const GKO_NOT_COMPILED(cuda);
+
+
+void CudaExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(cuda);
 
 
 void CudaExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
