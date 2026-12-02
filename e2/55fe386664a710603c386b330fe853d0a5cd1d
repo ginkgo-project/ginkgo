@@ -1,0 +1,16 @@
+core/test/base/executor.cpp
+  h_0aeb61ed714320 179-209
+extensions/test/kokkos/spaces.cpp
+  h_0aeb61ed714320 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e255fe386664a710603c386b330fe853d0a5cd1d",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
