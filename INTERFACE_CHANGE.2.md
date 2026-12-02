@@ -259,3 +259,14 @@ Please update to `gko::distributed` and `gko::mpi` instead.
 Since a namespace alias cannot be reopened, code that declares or specializes entities inside
 `namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
 `namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
+
+## `ReferenceExecutor` no longer derives from `OmpExecutor`
+`ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `DpcppExecutor`, all of them
+deriving directly from `Executor`. This has the following consequences:
+- A `ReferenceExecutor` can no longer be converted to an `OmpExecutor`, i.e.
+  `std::dynamic_pointer_cast<const OmpExecutor>(ref)` returns `nullptr`.
+- `ReferenceExecutor` no longer provides `get_num_cores()`, `get_num_threads_per_core()` and `get_num_omp_threads()`.
+- Custom `Operation`s are no longer run with the `OmpExecutor` overload on a `ReferenceExecutor`. If an `Operation` does
+  not override `run(std::shared_ptr<const ReferenceExecutor>)`, running it on a `ReferenceExecutor` throws
+  `NotImplemented`. To keep the previous behavior, override the `ReferenceExecutor` overload and forward to the same
+  implementation as the `OmpExecutor` overload.
