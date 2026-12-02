@@ -1,0 +1,14 @@
+core/solver/gmres.cpp
+  h_0aeb61ed714320 232,259,275,535,671,679
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d33eb0db4314818c95a37809967b1ad8e2cb523",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
