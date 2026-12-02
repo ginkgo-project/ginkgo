@@ -642,7 +642,7 @@
                         "copy": 1.0,
                         "free": 1.0,
                         "csr::sort_by_column_index": 1.0,
-                        "pmis::compute_row_maxabs": 1.0,
+                        "pmis::compute_row_scales": 1.0,
                         "pmis::compute_strong_dep_row": 1.0,
                         "components::prefix_sum_nonnegative": 1.0,
                         "pmis::compute_strong_dep": 1.0,
@@ -719,7 +719,7 @@
                         1.0,
                         1.0
                     ],
-                    "storage": 23660
+                    "storage": 23293
                 },
                 "parameters": {
                     "coarsest_solver": [
@@ -760,6 +760,8 @@
                     "max_levels": 10,
                     "mg_level": [
                         {
+                            "max_row_sum": 0.9,
+                            "p_max_elmts": 0,
                             "skip_sorting": false,
                             "strength_threshold": 0.25,
                             "type": "multigrid::Pmis",
@@ -776,7 +778,7 @@
                     ],
                     "type": "solver::Multigrid"
                 },
-                "storage": 360836,
+                "storage": 387380,
                 "levels": [
                     {
                         "fine_rows": 1000,
@@ -795,12 +797,27 @@
                     },
                     {
                         "fine_rows": 352,
-                        "coarse_rows": 61,
-                        "coarse_nonzeros": 1165,
+                        "coarse_rows": 72,
+                        "coarse_nonzeros": 1622,
                         "restrict_type": "csr",
-                        "restrict_nonzeros": 732,
+                        "restrict_nonzeros": 822,
                         "prolong_type": "csr",
-                        "prolong_nonzeros": 732,
+                        "prolong_nonzeros": 822,
+                        "pre_smoother": "gko::solver::Ir<double>",
+                        "pre_smoother_solver": "gko::preconditioner::Jacobi<double, int>",
+                        "mid_smoother": "gko::solver::Ir<double>",
+                        "mid_smoother_solver": "gko::preconditioner::Jacobi<double, int>",
+                        "post_smoother": "gko::solver::Ir<double>",
+                        "post_smoother_solver": "gko::preconditioner::Jacobi<double, int>"
+                    },
+                    {
+                        "fine_rows": 72,
+                        "coarse_rows": 13,
+                        "coarse_nonzeros": 149,
+                        "restrict_type": "csr",
+                        "restrict_nonzeros": 129,
+                        "prolong_type": "csr",
+                        "prolong_nonzeros": 129,
                         "pre_smoother": "gko::solver::Ir<double>",
                         "pre_smoother_solver": "gko::preconditioner::Jacobi<double, int>",
                         "mid_smoother": "gko::solver::Ir<double>",
