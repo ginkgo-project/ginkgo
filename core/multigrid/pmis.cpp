@@ -229,30 +229,30 @@ void Pmis<ValueType, IndexType>::generate()
             // diagonal block would change S and coarsen block-locally
             array<remove_complex<ValueType>> neg_scale(exec, n_loc);
             array<remove_complex<ValueType>> row_sum(exec, n_loc);
-            array<remove_complex<ValueType>> diag_abs(exec, n_loc);
+            array<remove_complex<ValueType>> diag_real(exec, n_loc);
             exec->run(pmis::make_fill_array(neg_scale.get_data(), n_loc,
                                             zero<remove_complex<ValueType>>()));
             exec->run(pmis::make_fill_array(row_sum.get_data(), n_loc,
                                             zero<remove_complex<ValueType>>()));
-            exec->run(pmis::make_fill_array(diag_abs.get_data(), n_loc,
+            exec->run(pmis::make_fill_array(diag_real.get_data(), n_loc,
                                             zero<remove_complex<ValueType>>()));
             exec->run(pmis::make_compute_row_scales(
                 diag.get(), true, neg_scale.get_data(), row_sum.get_data(),
-                diag_abs.get_data()));
+                diag_real.get_data()));
             exec->run(pmis::make_compute_row_scales(
                 off_diag.get(), false, neg_scale.get_data(), row_sum.get_data(),
-                diag_abs.get_data()));
+                diag_real.get_data()));
 
             array<IndexType> s_diag_rows(exec, n_loc + 1);
             array<IndexType> s_offd_rows(exec, n_loc + 1);
             exec->run(pmis::make_compute_strong_dep_row(
                 diag.get(), true, neg_scale.get_const_data(),
-                row_sum.get_const_data(), diag_abs.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
                 parameters_.strength_threshold, parameters_.max_row_sum,
                 s_diag_rows.get_data()));
             exec->run(pmis::make_compute_strong_dep_row(
                 off_diag.get(), false, neg_scale.get_const_data(),
-                row_sum.get_const_data(), diag_abs.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
                 parameters_.strength_threshold, parameters_.max_row_sum,
                 s_offd_rows.get_data()));
             exec->run(pmis::make_prefix_sum_nonnegative(s_diag_rows.get_data(),
@@ -273,12 +273,12 @@ void Pmis<ValueType, IndexType>::generate()
                 std::move(s_offd_rows));
             exec->run(pmis::make_compute_strong_dep(
                 diag.get(), true, neg_scale.get_const_data(),
-                row_sum.get_const_data(), diag_abs.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
                 parameters_.strength_threshold, parameters_.max_row_sum,
                 s_diag.get()));
             exec->run(pmis::make_compute_strong_dep(
                 off_diag.get(), false, neg_scale.get_const_data(),
-                row_sum.get_const_data(), diag_abs.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
                 parameters_.strength_threshold, parameters_.max_row_sum,
                 s_offd.get()));
 
@@ -491,7 +491,7 @@ void Pmis<ValueType, IndexType>::generate()
                 {{diag.get(), true, IndexType{0}},
                  {off_diag.get(), false, static_cast<IndexType>(n_loc)}},
                 neg_scale.get_const_data(), row_sum.get_const_data(),
-                diag_abs.get_const_data(), parameters_.strength_threshold,
+                diag_real.get_const_data(), parameters_.strength_threshold,
                 parameters_.max_row_sum, status_ptr,
                 prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
                 prolong_values.get_data());
@@ -576,7 +576,8 @@ void Pmis<ValueType, IndexType>::generate()
         array<remove_complex<ValueType>> neg_scale(exec,
                                                    pmis_op->get_size()[0]);
         array<remove_complex<ValueType>> row_sum(exec, pmis_op->get_size()[0]);
-        array<remove_complex<ValueType>> diag_abs(exec, pmis_op->get_size()[0]);
+        array<remove_complex<ValueType>> diag_real(exec,
+                                                   pmis_op->get_size()[0]);
         array<remove_complex<ValueType>> weight_(exec, pmis_op->get_size()[0]);
         // compute_row_scales accumulates, so start from zero
         exec->run(pmis::make_fill_array(neg_scale.get_data(),
@@ -584,16 +585,16 @@ void Pmis<ValueType, IndexType>::generate()
                                         zero<remove_complex<ValueType>>()));
         exec->run(pmis::make_fill_array(row_sum.get_data(), row_sum.get_size(),
                                         zero<remove_complex<ValueType>>()));
-        exec->run(pmis::make_fill_array(diag_abs.get_data(),
-                                        diag_abs.get_size(),
+        exec->run(pmis::make_fill_array(diag_real.get_data(),
+                                        diag_real.get_size(),
                                         zero<remove_complex<ValueType>>()));
         exec->run(pmis::make_compute_row_scales(
             pmis_op.get(), true, neg_scale.get_data(), row_sum.get_data(),
-            diag_abs.get_data()));
+            diag_real.get_data()));
         // store |S_i| in sparsity_rows[i]
         exec->run(pmis::make_compute_strong_dep_row(
             pmis_op.get(), true, neg_scale.get_const_data(),
-            row_sum.get_const_data(), diag_abs.get_const_data(),
+            row_sum.get_const_data(), diag_real.get_const_data(),
             this->get_parameters().strength_threshold,
             this->get_parameters().max_row_sum, sparsity_rows.get_data()));
         exec->run(pmis::make_prefix_sum_nonnegative(sparsity_rows.get_data(),
@@ -605,7 +606,7 @@ void Pmis<ValueType, IndexType>::generate()
             std::move(sparsity_rows));
         exec->run(pmis::make_compute_strong_dep(
             pmis_op.get(), true, neg_scale.get_const_data(),
-            row_sum.get_const_data(), diag_abs.get_const_data(),
+            row_sum.get_const_data(), diag_real.get_const_data(),
             this->get_parameters().strength_threshold,
             this->get_parameters().max_row_sum, strong_dep.get()));
         // status: -1 unassigned, 0 fine, 1 coarse
@@ -700,7 +701,7 @@ void Pmis<ValueType, IndexType>::generate()
         pmis::fill_prolongation<ValueType, IndexType>(
             exec, pmis_op->get_size()[0], {{pmis_op.get(), true, IndexType{0}}},
             neg_scale.get_const_data(), row_sum.get_const_data(),
-            diag_abs.get_const_data(),
+            diag_real.get_const_data(),
             this->get_parameters().strength_threshold,
             this->get_parameters().max_row_sum, status_ptr,
             prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),

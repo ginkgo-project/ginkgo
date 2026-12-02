@@ -35,7 +35,7 @@ template <typename ValueType, typename IndexType>
 struct pmis_row_scales {
     gko::array<gko::remove_complex<ValueType>> neg_scale;
     gko::array<gko::remove_complex<ValueType>> row_sum;
-    gko::array<gko::remove_complex<ValueType>> diag_abs;
+    gko::array<gko::remove_complex<ValueType>> diag_real;
 };
 
 
@@ -52,10 +52,10 @@ pmis_row_scales<ValueType, IndexType> compute_pmis_row_scales(
         gko::array<real_type>(exec, num_rows)};
     scales.neg_scale.fill(gko::zero<real_type>());
     scales.row_sum.fill(gko::zero<real_type>());
-    scales.diag_abs.fill(gko::zero<real_type>());
+    scales.diag_real.fill(gko::zero<real_type>());
     gko::kernels::reference::pmis::compute_row_scales(
         exec, mtx, true, scales.neg_scale.get_data(), scales.row_sum.get_data(),
-        scales.diag_abs.get_data());
+        scales.diag_real.get_data());
     return scales;
 }
 
@@ -159,7 +159,7 @@ protected:
         gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
             exec, num_rows, {{mtx, true, index_type{0}}},
             scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
-            scales.diag_abs.get_const_data(), strength_threshold, max_row_sum,
+            scales.diag_real.get_const_data(), strength_threshold, max_row_sum,
             status, prolong_row_ptrs, prolong_col_idxs, prolong_values);
         const auto nnz =
             static_cast<gko::size_type>(prolong_row_ptrs[num_rows]);
@@ -195,7 +195,7 @@ protected:
         gko::array<index_type> rows(exec, num_rows + 1);
         gko::kernels::reference::pmis::compute_strong_dep_row(
             exec, mtx, true, scales.neg_scale.get_const_data(),
-            scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             strength_threshold, max_row_sum, rows.get_data());
         gko::kernels::reference::components::prefix_sum_nonnegative(
             exec, rows.get_data(), rows.get_size());
@@ -207,7 +207,7 @@ protected:
                                          std::move(rows));
         gko::kernels::reference::pmis::compute_strong_dep(
             exec, mtx, true, scales.neg_scale.get_const_data(),
-            scales.row_sum.get_const_data(), scales.diag_abs.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             strength_threshold, max_row_sum, graph.get());
         return graph;
     }
@@ -283,7 +283,7 @@ TYPED_TEST(Pmis, ComputeStrongDepRow)
         gko::kernels::reference::pmis::compute_strong_dep_row(
             this->exec, this->mtx.at(i).get(), true,
             scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
-            scales.diag_abs.get_const_data(), real_type{0.25}, real_type{1.0},
+            scales.diag_real.get_const_data(), real_type{0.25}, real_type{1.0},
             sparsity_rows.get_data());
         gko::kernels::reference::components::prefix_sum_nonnegative(
             this->exec, sparsity_rows.get_data(), sparsity_rows.get_size());
@@ -769,11 +769,11 @@ TYPED_TEST(Pmis, AccumulateAndEmitAcrossBlocksMatchesWholeRow)
     auto run = [&](std::vector<std::pair<Mtx*, index_type>> blocks) {
         gko::array<real_type> neg_scale(this->exec, {gko::zero<real_type>()});
         gko::array<real_type> row_sum(this->exec, {gko::zero<real_type>()});
-        gko::array<real_type> diag_abs(this->exec, {gko::zero<real_type>()});
+        gko::array<real_type> diag_real(this->exec, {gko::zero<real_type>()});
         for (auto& b : blocks) {
             gko::kernels::reference::pmis::compute_row_scales(
                 this->exec, b.first, b.second == 0, neg_scale.get_data(),
-                row_sum.get_data(), diag_abs.get_data());
+                row_sum.get_data(), diag_real.get_data());
         }
         gko::array<value_type> pos(this->exec, {gko::zero<value_type>()});
         gko::array<value_type> pos_div(this->exec, {gko::zero<value_type>()});
@@ -795,14 +795,14 @@ TYPED_TEST(Pmis, AccumulateAndEmitAcrossBlocksMatchesWholeRow)
             gko::kernels::reference::pmis::direct_interpolation_accumulate(
                 this->exec, b.first, b.second == 0, b.second,
                 neg_scale.get_const_data(), row_sum.get_const_data(),
-                diag_abs.get_const_data(), real_type{0.25}, real_type{0.9},
+                diag_real.get_const_data(), real_type{0.25}, real_type{0.9},
                 status.get_const_data(), ws);
         }
         for (auto& b : blocks) {
             gko::kernels::reference::pmis::direct_interpolation_emit(
                 this->exec, b.first, b.second == 0, b.second,
                 neg_scale.get_const_data(), row_sum.get_const_data(),
-                diag_abs.get_const_data(), real_type{0.25}, real_type{0.9},
+                diag_real.get_const_data(), real_type{0.25}, real_type{0.9},
                 status.get_const_data(), ws, cols.get_data(), vals.get_data());
         }
         return vals;
@@ -866,6 +866,49 @@ TYPED_TEST(Pmis, GenerateMgLevelStopsCoarseningWhenEveryRowIsFullySummed)
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_prolong_op()), identity, 0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_restrict_op()), identity, 0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_coarse_op()), this->mtx.at(1),
+                        0.0);
+}
+
+
+TYPED_TEST(Pmis, NegativeDefiniteMatrixCoarsensLikeItsNegation)
+{
+    using MgLevel = typename TestFixture::MgLevel;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>(9, 9)};
+    for (index_type i = 0; i < 9; i++) {
+        if (i > 0) {
+            data.nonzeros.emplace_back(i, i - 1, value_type{-1});
+        }
+        data.nonzeros.emplace_back(i, i, value_type{2});
+        if (i < 8) {
+            data.nonzeros.emplace_back(i, i + 1, value_type{-1});
+        }
+    }
+    auto spd = gko::share(Mtx::create(this->exec));
+    spd->read(data);
+    for (auto& entry : data.nonzeros) {
+        entry.value = -entry.value;
+    }
+    auto snd = gko::share(Mtx::create(this->exec));
+    snd->read(data);
+    auto factory = MgLevel::build().on(this->exec);
+
+    auto spd_mg = factory->generate(spd);
+    auto snd_mg = factory->generate(snd);
+
+    ASSERT_LT(spd_mg->get_coarse_op()->get_size()[0], 9);
+    GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(snd_mg->get_prolong_op()),
+                        gko::as<Mtx>(spd_mg->get_prolong_op()), 0.0);
+    gko::matrix_data<value_type, index_type> coarse_data;
+    gko::as<Mtx>(spd_mg->get_coarse_op())->write(coarse_data);
+    for (auto& entry : coarse_data.nonzeros) {
+        entry.value = -entry.value;
+    }
+    auto negated_coarse = Mtx::create(this->exec);
+    negated_coarse->read(coarse_data);
+    GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(snd_mg->get_coarse_op()), negated_coarse,
                         0.0);
 }
 

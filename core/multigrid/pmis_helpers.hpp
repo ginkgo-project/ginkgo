@@ -105,7 +105,7 @@ void fill_prolongation(
         column_block<matrix::Csr<ValueType, IndexType>, IndexType>>& blocks,
     const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
-    const remove_complex<ValueType>* diag_abs,
+    const remove_complex<ValueType>* diag_real,
     remove_complex<ValueType> strength_threshold,
     remove_complex<ValueType> max_row_sum, const int* status,
     const IndexType* prolong_row_ptrs, IndexType* prolong_col_idxs,
@@ -137,12 +137,12 @@ void fill_prolongation(
     for (const auto& block : blocks) {
         exec->run(pmis::make_direct_interpolation_accumulate(
             block.mtx, block.has_diagonal, block.col_offset, neg_scale, row_sum,
-            diag_abs, strength_threshold, max_row_sum, status, ws));
+            diag_real, strength_threshold, max_row_sum, status, ws));
     }
     for (const auto& block : blocks) {
         exec->run(pmis::make_direct_interpolation_emit(
             block.mtx, block.has_diagonal, block.col_offset, neg_scale, row_sum,
-            diag_abs, strength_threshold, max_row_sum, status, ws,
+            diag_real, strength_threshold, max_row_sum, status, ws,
             prolong_col_idxs, prolong_values));
     }
 }
