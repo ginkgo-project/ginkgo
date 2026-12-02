@@ -127,9 +127,6 @@ GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_FORWARD_DECLARE);
 #undef GKO_FORWARD_DECLARE
 
 
-class ReferenceExecutor;
-
-
 namespace detail {
 
 
@@ -179,7 +176,6 @@ class ExecutorBase;
  *     void run(const gko::DpcppExecutor *exec) const override
  *     { os_ << "DPC++(" << exec->get_device_id() << ")"; }
  *
- *     // This is optional, if not overloaded, defaults to OmpExecutor overload
  *     void run(const gko::ReferenceExecutor *) const override
  *     { os_ << "Reference CPU"; }
  *
@@ -264,9 +260,6 @@ public:
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_DECLARE_RUN_OVERLOAD);
 
 #undef GKO_DECLARE_RUN_OVERLOAD
-
-    // ReferenceExecutor overload can be defaulted to OmpExecutor's
-    virtual void run(std::shared_ptr<const ReferenceExecutor> executor) const;
 
     /**
      * Returns the operation's name.
@@ -619,7 +612,6 @@ class Executor : public log::EnableLogging<Executor> {
     friend class detail::ExecutorBase;
 
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_DECLARE_EXECUTOR_FRIEND);
-    friend class ReferenceExecutor;
 
 public:
     virtual ~Executor() = default;
@@ -816,8 +808,12 @@ public:
     }
 
     /**
-     * Returns the master OmpExecutor of this Executor.
-     * @return the master OmpExecutor of this Executor.
+     * Returns the master executor of this Executor.
+     *
+     * For host executors (ReferenceExecutor and OmpExecutor), this is the
+     * executor itself.
+     *
+     * @return the master executor of this Executor.
      */
     virtual std::shared_ptr<Executor> get_master() noexcept = 0;
 
@@ -1080,15 +1076,11 @@ protected:
 
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_ENABLE_VERIFY_MEMORY_TO);
 
-    GKO_ENABLE_VERIFY_MEMORY_TO(ReferenceExecutor, ref);
-
 #undef GKO_ENABLE_VERIFY_MEMORY_TO
 
     /**
      * Populates the executor specific info from the global machine topology
      * object.
-     *
-     * @param mach_topo the machine topology object.
      */
     virtual void populate_exec_info() = 0;
 
@@ -1443,16 +1435,24 @@ using DefaultExecutor = OmpExecutor;
 
 
 /**
- * This is a specialization of the OmpExecutor, which runs the reference
- * implementations of the kernels used for debugging purposes.
+ * This is the Executor subclass which runs the sequential reference
+ * implementations of the kernels on the host (CPU). It is mainly used for
+ * debugging and testing purposes.
  *
  * @ingroup exec_ref
  * @ingroup Executor
  */
-class ReferenceExecutor : public OmpExecutor {
+class ReferenceExecutor
+    : public detail::ExecutorBase<ReferenceExecutor>,
+      public std::enable_shared_from_this<ReferenceExecutor> {
+    friend class detail::ExecutorBase<ReferenceExecutor>;
+
 public:
     using Executor::run;
 
+    /**
+     * Creates a new ReferenceExecutor.
+     */
     static std::shared_ptr<ReferenceExecutor> create(
         std::shared_ptr<CpuAllocatorBase> alloc =
             std::make_shared<CpuAllocator>())
@@ -1461,6 +1461,12 @@ public:
             new ReferenceExecutor(std::move(alloc)));
     }
 
+    std::shared_ptr<Executor> get_master() noexcept override;
+
+    std::shared_ptr<const Executor> get_master() const noexcept override;
+
+    void synchronize() const override;
+
     scoped_device_id_guard get_scoped_device_id_guard() const override
     {
         return {this, 0};
@@ -1468,17 +1474,9 @@ public:
 
     std::string get_description() const override { return "ReferenceExecutor"; }
 
-    void run(const Operation& op) const override
-    {
-        this->template log<log::Logger::operation_launched>(this, &op);
-        op.run(std::static_pointer_cast<const ReferenceExecutor>(
-            this->shared_from_this()));
-        this->template log<log::Logger::operation_completed>(this, &op);
-    }
-
 protected:
     ReferenceExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
-        : OmpExecutor{std::move(alloc)}
+        : alloc_{std::move(alloc)}
     {
         this->ReferenceExecutor::populate_exec_info();
     }
@@ -1490,10 +1488,11 @@ protected:
         this->get_exec_info().num_pu_per_cu = 1;
     }
 
-    bool verify_memory_from(const Executor* src_exec) const override
-    {
-        return src_exec->verify_memory_to(this);
-    }
+    void* raw_alloc(size_type size) const override;
+
+    void raw_free(void* ptr) const noexcept override;
+
+    GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_OVERRIDE_RAW_COPY_TO);
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(ReferenceExecutor, true);
 
@@ -1504,6 +1503,8 @@ protected:
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(CudaExecutor, false);
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(HipExecutor, false);
+
+    std::shared_ptr<CpuAllocatorBase> alloc_;
 };
 
 

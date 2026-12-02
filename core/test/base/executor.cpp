@@ -116,7 +116,6 @@ TEST(ReferenceExecutor, CopiesData)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = ref->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     ref->copy(num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);
@@ -145,7 +144,6 @@ TEST(ReferenceExecutor, CopiesDataFromOmp)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = ref->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     ref->copy_from(omp, num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);
@@ -162,7 +160,6 @@ TEST(ReferenceExecutor, CopiesDataToOmp)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = omp->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     omp->copy_from(ref, num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -70,6 +70,17 @@ TEST_F(Executor, RunsCorrectOperation)
     int value = 0;
 
     exec->run(ExampleOperation(value));
+
+    ASSERT_EQ(GKO_DEVICE_NAMESPACE::value, value);
+}
+
+
+TEST_F(Executor, RunsCorrectOperationThroughDynamicType)
+{
+    int value = 0;
+
+    auto generic_exec = std::shared_ptr<gko::Executor>(exec);
+    generic_exec->run(ExampleOperation(value));
 
     ASSERT_EQ(GKO_DEVICE_NAMESPACE::value, value);
 }

@@ -238,3 +238,14 @@ auto indicators = criterion->update()
 // indicators.all_converged, indicators.one_changed
 ```
 Custom criteria override `stopping_indicators check_impl(uint8, bool, array<stopping_status>*, const Updater&)` and return both values instead of writing to `one_changed`.
+
+## `ReferenceExecutor` no longer derives from `OmpExecutor`
+`ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `DpcppExecutor`, all of them
+deriving directly from `Executor`. This has the following consequences:
+- A `ReferenceExecutor` can no longer be converted to an `OmpExecutor`, i.e.
+  `std::dynamic_pointer_cast<const OmpExecutor>(ref)` returns `nullptr`.
+- `ReferenceExecutor` no longer provides `get_num_cores()`, `get_num_threads_per_core()` and `get_num_omp_threads()`.
+- Custom `Operation`s are no longer run with the `OmpExecutor` overload on a `ReferenceExecutor`. If an `Operation` does
+  not override `run(std::shared_ptr<const ReferenceExecutor>)`, running it on a `ReferenceExecutor` throws
+  `NotImplemented`. To keep the previous behavior, override the `ReferenceExecutor` overload and forward to the same
+  implementation as the `OmpExecutor` overload.
