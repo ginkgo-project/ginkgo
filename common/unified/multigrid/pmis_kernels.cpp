@@ -548,6 +548,107 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS);
 
 
+// a plain function, so it is found inside a GKO_KERNEL lambda
+GKO_ATTRIBUTES GKO_INLINE size_type truncated_row_nnz(size_type row_nnz,
+                                                      size_type p_max_elmts)
+{
+    return row_nnz < p_max_elmts ? row_nnz : p_max_elmts;
+}
+
+
+template <typename IndexType>
+void truncate_interpolation_row_count(
+    std::shared_ptr<const DefaultExecutor> exec, size_type num_rows,
+    size_type p_max_elmts, const IndexType* in_row_ptrs,
+    IndexType* out_row_ptrs)
+{
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto p_max_elmts, auto in_row_ptrs,
+                      auto out_row_ptrs) {
+            using index_type = device_type<IndexType>;
+            const auto row_nnz =
+                static_cast<size_type>(in_row_ptrs[row + 1] - in_row_ptrs[row]);
+            out_row_ptrs[row] = static_cast<index_type>(
+                truncated_row_nnz(row_nnz, p_max_elmts));
+        },
+        num_rows, p_max_elmts, in_row_ptrs, out_row_ptrs);
+}
+
+GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT);
+
+
+template <typename ValueType, typename IndexType>
+void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
+                                 size_type num_rows, size_type p_max_elmts,
+                                 const IndexType* in_row_ptrs,
+                                 const IndexType* in_col_idxs,
+                                 const ValueType* in_values,
+                                 const IndexType* out_row_ptrs,
+                                 IndexType* out_col_idxs, ValueType* out_values)
+{
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto p_max_elmts, auto in_row_ptrs,
+                      auto in_col_idxs, auto in_values, auto out_row_ptrs,
+                      auto out_col_idxs, auto out_values) {
+            using value_type = device_type<ValueType>;
+            const auto begin = in_row_ptrs[row];
+            const auto end = in_row_ptrs[row + 1];
+            const auto row_nnz = static_cast<size_type>(end - begin);
+            const auto out_begin = out_row_ptrs[row];
+            // hard bound: with a NaN every comparison is false and every rank 0
+            const auto out_end = out_row_ptrs[row + 1];
+            auto out_idx = out_begin;
+            if (truncated_row_nnz(row_nnz, p_max_elmts) == row_nnz) {
+                for (auto idx = begin; idx < end; idx++, out_idx++) {
+                    out_col_idxs[out_idx] = in_col_idxs[idx];
+                    out_values[out_idx] = in_values[idx];
+                }
+                return;
+            }
+            auto original_row_sum = zero<value_type>();
+            for (auto idx = begin; idx < end; idx++) {
+                original_row_sum += in_values[idx];
+            }
+            // keep a position if fewer than p_max_elmts others outrank it
+            auto kept_sum = zero<value_type>();
+            for (auto idx = begin; idx < end; idx++) {
+                const auto abs_val = abs(in_values[idx]);
+                auto rank = zero(p_max_elmts);
+                for (auto idx2 = begin; idx2 < end; idx2++) {
+                    if (idx2 == idx) {
+                        continue;
+                    }
+                    const auto abs_val2 = abs(in_values[idx2]);
+                    if (abs_val2 > abs_val ||
+                        (abs_val2 == abs_val && idx2 < idx)) {
+                        rank++;
+                    }
+                }
+                if (rank < p_max_elmts && out_idx < out_end) {
+                    out_col_idxs[out_idx] = in_col_idxs[idx];
+                    out_values[out_idx] = in_values[idx];
+                    kept_sum += in_values[idx];
+                    out_idx++;
+                }
+            }
+            if (kept_sum != zero(kept_sum)) {
+                const auto scale = original_row_sum / kept_sum;
+                for (auto o = out_begin; o < out_idx; o++) {
+                    out_values[o] *= scale;
+                }
+            }
+        },
+        num_rows, p_max_elmts, in_row_ptrs, in_col_idxs, in_values,
+        out_row_ptrs, out_col_idxs, out_values);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL);
+
+
 }  // namespace pmis
 }  // namespace GKO_DEVICE_NAMESPACE
 }  // namespace kernels

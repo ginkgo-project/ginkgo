@@ -467,6 +467,101 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS);
 
 
+namespace {
+
+
+GKO_INLINE size_type truncated_row_nnz(size_type row_nnz, size_type p_max_elmts)
+{
+    return std::min(row_nnz, p_max_elmts);
+}
+
+
+}  // namespace
+
+
+template <typename IndexType>
+void truncate_interpolation_row_count(
+    std::shared_ptr<const DefaultExecutor> exec, size_type num_rows,
+    size_type p_max_elmts, const IndexType* in_row_ptrs,
+    IndexType* out_row_ptrs)
+{
+    for (size_type row = 0; row < num_rows; row++) {
+        const auto row_nnz =
+            static_cast<size_type>(in_row_ptrs[row + 1] - in_row_ptrs[row]);
+        out_row_ptrs[row] =
+            static_cast<IndexType>(truncated_row_nnz(row_nnz, p_max_elmts));
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT);
+
+
+template <typename ValueType, typename IndexType>
+void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
+                                 size_type num_rows, size_type p_max_elmts,
+                                 const IndexType* in_row_ptrs,
+                                 const IndexType* in_col_idxs,
+                                 const ValueType* in_values,
+                                 const IndexType* out_row_ptrs,
+                                 IndexType* out_col_idxs, ValueType* out_values)
+{
+    std::vector<size_type> order;
+    for (size_type row = 0; row < num_rows; row++) {
+        const auto begin = in_row_ptrs[row];
+        const auto end = in_row_ptrs[row + 1];
+        const auto row_nnz = static_cast<size_type>(end - begin);
+        auto out_idx = out_row_ptrs[row];
+        if (truncated_row_nnz(row_nnz, p_max_elmts) == row_nnz) {
+            for (auto idx = begin; idx < end; idx++, out_idx++) {
+                out_col_idxs[out_idx] = in_col_idxs[idx];
+                out_values[out_idx] = in_values[idx];
+            }
+            continue;
+        }
+        // rank by descending |value|, ties by position
+        order.resize(row_nnz);
+        for (size_type i = 0; i < row_nnz; i++) {
+            order[i] = i;
+        }
+        std::partial_sort(
+            order.begin(),
+            order.begin() + static_cast<std::ptrdiff_t>(p_max_elmts),
+            order.end(), [&](size_type a, size_type b) {
+                const auto abs_a =
+                    abs(in_values[begin + static_cast<IndexType>(a)]);
+                const auto abs_b =
+                    abs(in_values[begin + static_cast<IndexType>(b)]);
+                return abs_a > abs_b || (abs_a == abs_b && a < b);
+            });
+        order.resize(p_max_elmts);
+        // restore ascending column order for the spgemm
+        std::sort(order.begin(), order.end());
+
+        auto original_row_sum = zero<ValueType>();
+        for (auto idx = begin; idx < end; idx++) {
+            original_row_sum += in_values[idx];
+        }
+        auto kept_sum = zero<ValueType>();
+        for (const auto local : order) {
+            kept_sum += in_values[begin + static_cast<IndexType>(local)];
+        }
+        const auto scale = kept_sum == zero<ValueType>()
+                               ? one<ValueType>()
+                               : original_row_sum / kept_sum;
+        for (const auto local : order) {
+            const auto idx = begin + static_cast<IndexType>(local);
+            out_col_idxs[out_idx] = in_col_idxs[idx];
+            out_values[out_idx] = in_values[idx] * scale;
+            out_idx++;
+        }
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL);
+
+
 }  // namespace pmis
 }  // namespace reference
 }  // namespace kernels

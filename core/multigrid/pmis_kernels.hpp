@@ -238,39 +238,60 @@ struct interpolation_workspace {
         IndexType* prolong_col_idxs, ValueType* prolong_values)
 
 
-#define GKO_DECLARE_ALL_AS_TEMPLATES                                       \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_PMIS_COMPUTE_ROW_MAXABS_KERNEL(ValueType, IndexType);      \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_PMIS_COMPUTE_ROW_SCALES_KERNEL(ValueType, IndexType);      \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_PMIS_COMPUTE_STRONG_DEP_ROW_KERNEL(ValueType, IndexType);  \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_PMIS_COMPUTE_STRONG_DEP_KERNEL(ValueType, IndexType);      \
-    template <typename ValueType, typename LocalIndexType,                 \
-              typename GlobalIndexType>                                    \
-    GKO_DECLARE_PMIS_INITIALIZE_WEIGHT_AND_STATUS_KERNEL(                  \
-        ValueType, LocalIndexType, GlobalIndexType);                       \
-    template <typename IndexType>                                          \
-    GKO_DECLARE_PMIS_ADD_AT_INDICES(IndexType);                            \
-    template <typename ValueType, typename LocalIndexType,                 \
-              typename GlobalIndexType>                                    \
-    GKO_DECLARE_PMIS_CLASSIFY_SELECT_KERNEL(ValueType, LocalIndexType,     \
-                                            GlobalIndexType);              \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_PMIS_CLASSIFY_MARK_FINE_KERNEL(ValueType, IndexType);      \
-    GKO_DECLARE_COUNT_UNASSIGNED_KERNEL;                                   \
-    GKO_DECLARE_PMIS_CLASSIFY_SEED_KERNEL;                                 \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_DIRECT_INTERPOLATION_ROW_COUNT(ValueType, IndexType);      \
-    template <typename LocalIndexType, typename GlobalIndexType>           \
-    GKO_DECLARE_PMIS_COARSE_GLOBAL_INDEX(LocalIndexType, GlobalIndexType); \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_DIRECT_INTERPOLATION_ACCUMULATE(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_DIRECT_INTERPOLATION_EMIT(ValueType, IndexType);           \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS(ValueType, IndexType)
+// Truncates P to p_max_elmts entries per row, keeping the largest by magnitude
+// and rescaling to the original row sum.
+#define GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT(IndexType)          \
+    void truncate_interpolation_row_count(                               \
+        std::shared_ptr<const DefaultExecutor> exec, size_type num_rows, \
+        size_type p_max_elmts, const IndexType* in_row_ptrs,             \
+        IndexType* out_row_ptrs)
+
+#define GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, IndexType)    \
+    void truncate_interpolation_fill(                                    \
+        std::shared_ptr<const DefaultExecutor> exec, size_type num_rows, \
+        size_type p_max_elmts, const IndexType* in_row_ptrs,             \
+        const IndexType* in_col_idxs, const ValueType* in_values,        \
+        const IndexType* out_row_ptrs, IndexType* out_col_idxs,          \
+        ValueType* out_values)
+
+
+#define GKO_DECLARE_ALL_AS_TEMPLATES                                         \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_PMIS_COMPUTE_ROW_MAXABS_KERNEL(ValueType, IndexType);        \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_PMIS_COMPUTE_ROW_SCALES_KERNEL(ValueType, IndexType);        \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_PMIS_COMPUTE_STRONG_DEP_ROW_KERNEL(ValueType, IndexType);    \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_PMIS_COMPUTE_STRONG_DEP_KERNEL(ValueType, IndexType);        \
+    template <typename ValueType, typename LocalIndexType,                   \
+              typename GlobalIndexType>                                      \
+    GKO_DECLARE_PMIS_INITIALIZE_WEIGHT_AND_STATUS_KERNEL(                    \
+        ValueType, LocalIndexType, GlobalIndexType);                         \
+    template <typename IndexType>                                            \
+    GKO_DECLARE_PMIS_ADD_AT_INDICES(IndexType);                              \
+    template <typename ValueType, typename LocalIndexType,                   \
+              typename GlobalIndexType>                                      \
+    GKO_DECLARE_PMIS_CLASSIFY_SELECT_KERNEL(ValueType, LocalIndexType,       \
+                                            GlobalIndexType);                \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_PMIS_CLASSIFY_MARK_FINE_KERNEL(ValueType, IndexType);        \
+    GKO_DECLARE_COUNT_UNASSIGNED_KERNEL;                                     \
+    GKO_DECLARE_PMIS_CLASSIFY_SEED_KERNEL;                                   \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_DIRECT_INTERPOLATION_ROW_COUNT(ValueType, IndexType);        \
+    template <typename LocalIndexType, typename GlobalIndexType>             \
+    GKO_DECLARE_PMIS_COARSE_GLOBAL_INDEX(LocalIndexType, GlobalIndexType);   \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_DIRECT_INTERPOLATION_ACCUMULATE(ValueType, IndexType);       \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_DIRECT_INTERPOLATION_EMIT(ValueType, IndexType);             \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_DIRECT_INTERPOLATION_FILL_COARSE_ROWS(ValueType, IndexType); \
+    template <typename IndexType>                                            \
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT(IndexType);                 \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL(ValueType, IndexType)
 
 
 }  // namespace pmis

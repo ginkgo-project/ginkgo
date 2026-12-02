@@ -890,3 +890,229 @@ TYPED_TEST(Pmis, GenerateMgLevelOnUnsortedMtx)
                         0.0);
     GKO_EXPECT_MTX_NEAR(gko::as<Mtx>(mg->get_restrict_op()), restrict_op, 0.0);
 }
+
+
+template <typename ValueIndexType>
+class TruncateInterpolation : public ::testing::Test {
+protected:
+    using value_type =
+        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+    using index_type =
+        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
+    using real_type = gko::remove_complex<value_type>;
+    using Mtx = gko::matrix::Csr<value_type, index_type>;
+
+    TruncateInterpolation()
+        : exec(gko::ReferenceExecutor::create()), wide(Mtx::create(exec))
+    {
+        wide->read({{3, 6},
+                    {{0, 0, value_type{4}},
+                     {0, 5, value_type{-2}},
+                     {1, 1, value_type{3}},
+                     {1, 2, value_type{-7}},
+                     {1, 3, value_type{1}},
+                     {2, 0, value_type{5}},
+                     {2, 1, value_type{-1}},
+                     {2, 2, value_type{4}},
+                     {2, 3, value_type{-8}},
+                     {2, 4, value_type{2}}}});
+    }
+
+    std::shared_ptr<Mtx> truncate(const Mtx* mtx, gko::size_type p_max_elmts)
+    {
+        const auto num_rows = mtx->get_size()[0];
+        gko::array<index_type> row_ptrs(exec, num_rows + 1);
+        gko::kernels::reference::pmis::truncate_interpolation_row_count(
+            exec, num_rows, p_max_elmts, mtx->get_const_row_ptrs(),
+            row_ptrs.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            exec, row_ptrs.get_data(), row_ptrs.get_size());
+        const auto nnz =
+            static_cast<gko::size_type>(row_ptrs.get_const_data()[num_rows]);
+        gko::array<index_type> col_idxs(exec, nnz);
+        gko::array<value_type> values(exec, nnz);
+        gko::kernels::reference::pmis::truncate_interpolation_fill(
+            exec, num_rows, p_max_elmts, mtx->get_const_row_ptrs(),
+            mtx->get_const_col_idxs(), mtx->get_const_values(),
+            row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+        return Mtx::create(exec, mtx->get_size(), std::move(values),
+                           std::move(col_idxs), std::move(row_ptrs));
+    }
+
+    value_type row_sum(const Mtx* mtx, index_type row) const
+    {
+        const auto row_ptrs = mtx->get_const_row_ptrs();
+        const auto values = mtx->get_const_values();
+        auto sum = gko::zero<value_type>();
+        for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+            sum += values[idx];
+        }
+        return sum;
+    }
+
+    std::shared_ptr<const gko::ReferenceExecutor> exec;
+    std::shared_ptr<Mtx> wide;
+};
+
+TYPED_TEST_SUITE(TruncateInterpolation, gko::test::ValueIndexTypes,
+                 PairTypenameNameGenerator);
+
+
+TYPED_TEST(TruncateInterpolation, LeavesRowWithFewerEntriesUntouched)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    auto out = this->truncate(this->wide.get(), gko::size_type{3});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], 2);
+    EXPECT_EQ(col_idxs[row_ptrs[0]], index_type{0});
+    EXPECT_EQ(values[row_ptrs[0]], value_type{4});
+    EXPECT_EQ(col_idxs[row_ptrs[0] + 1], index_type{5});
+    EXPECT_EQ(values[row_ptrs[0] + 1], value_type{-2});
+}
+
+
+TYPED_TEST(TruncateInterpolation, LeavesRowWithExactlyPMaxElmtsUntouched)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    auto out = this->truncate(this->wide.get(), gko::size_type{3});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[2] - row_ptrs[1], 3);
+    EXPECT_EQ(col_idxs[row_ptrs[1]], index_type{1});
+    EXPECT_EQ(values[row_ptrs[1]], value_type{3});
+    EXPECT_EQ(col_idxs[row_ptrs[1] + 1], index_type{2});
+    EXPECT_EQ(values[row_ptrs[1] + 1], value_type{-7});
+    EXPECT_EQ(col_idxs[row_ptrs[1] + 2], index_type{3});
+    EXPECT_EQ(values[row_ptrs[1] + 2], value_type{1});
+}
+
+
+TYPED_TEST(TruncateInterpolation, KeepsLargestMagnitudeEntries)
+{
+    using index_type = typename TestFixture::index_type;
+    auto out = this->truncate(this->wide.get(), gko::size_type{3});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    ASSERT_EQ(row_ptrs[3] - row_ptrs[2], 3);
+    EXPECT_EQ(col_idxs[row_ptrs[2]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 1], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 2], index_type{3});
+}
+
+
+TYPED_TEST(TruncateInterpolation, ReproducesOriginalRowSum)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    const auto expected = this->row_sum(this->wide.get(), 2);
+    const auto tol = std::numeric_limits<real_type>::epsilon() * real_type{16};
+
+    auto out = this->truncate(this->wide.get(), gko::size_type{3});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto values = out->get_const_values();
+    auto actual = gko::zero<value_type>();
+    for (auto idx = row_ptrs[2]; idx < row_ptrs[3]; idx++) {
+        actual += values[idx];
+    }
+    EXPECT_LE(static_cast<double>(gko::abs(actual - expected)),
+              static_cast<double>(tol * gko::abs(expected)));
+}
+
+
+TYPED_TEST(TruncateInterpolation, KeptEntriesSummingToZeroAreLeftUnscaled)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto mtx = Mtx::create(this->exec);
+    mtx->read({{1, 3},
+               {{0, 0, value_type{5}},
+                {0, 1, value_type{-5}},
+                {0, 2, value_type{2}}}});
+
+    auto out = this->truncate(mtx.get(), gko::size_type{2});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], 2);
+    EXPECT_EQ(col_idxs[row_ptrs[0]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[0] + 1], index_type{1});
+    EXPECT_EQ(values[row_ptrs[0]], value_type{5});
+    EXPECT_EQ(values[row_ptrs[0] + 1], value_type{-5});
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0]]));
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0] + 1]));
+}
+
+
+template <typename ValueIndexType>
+class TruncateInterpolationComplex : public ::testing::Test {
+protected:
+    using value_type =
+        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+    using index_type =
+        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
+    using real_type = gko::remove_complex<value_type>;
+    using Mtx = gko::matrix::Csr<value_type, index_type>;
+
+    TruncateInterpolationComplex() : exec(gko::ReferenceExecutor::create()) {}
+
+    std::shared_ptr<Mtx> truncate(const Mtx* mtx, gko::size_type p_max_elmts)
+    {
+        const auto num_rows = mtx->get_size()[0];
+        gko::array<index_type> row_ptrs(exec, num_rows + 1);
+        gko::kernels::reference::pmis::truncate_interpolation_row_count(
+            exec, num_rows, p_max_elmts, mtx->get_const_row_ptrs(),
+            row_ptrs.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            exec, row_ptrs.get_data(), row_ptrs.get_size());
+        const auto nnz =
+            static_cast<gko::size_type>(row_ptrs.get_const_data()[num_rows]);
+        gko::array<index_type> col_idxs(exec, nnz);
+        gko::array<value_type> values(exec, nnz);
+        gko::kernels::reference::pmis::truncate_interpolation_fill(
+            exec, num_rows, p_max_elmts, mtx->get_const_row_ptrs(),
+            mtx->get_const_col_idxs(), mtx->get_const_values(),
+            row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+        return Mtx::create(exec, mtx->get_size(), std::move(values),
+                           std::move(col_idxs), std::move(row_ptrs));
+    }
+
+    std::shared_ptr<const gko::ReferenceExecutor> exec;
+};
+
+TYPED_TEST_SUITE(TruncateInterpolationComplex,
+                 gko::test::ComplexValueIndexTypes, PairTypenameNameGenerator);
+
+
+TYPED_TEST(TruncateInterpolationComplex, SelectionUsesMagnitudeNotRealPart)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto mtx = Mtx::create(this->exec);
+    mtx->read({{1, 2}, {{0, 0, value_type{3, 0}}, {0, 1, value_type{1, 4}}}});
+
+    auto out = this->truncate(mtx.get(), gko::size_type{1});
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], 1);
+    EXPECT_EQ(col_idxs[row_ptrs[0]], index_type{1});
+    const auto mass = gko::abs(value_type{3, 0}) + gko::abs(value_type{1, 4});
+    const auto tol = std::numeric_limits<real_type>::epsilon() * real_type{16};
+    EXPECT_LE(
+        static_cast<double>(gko::abs(values[row_ptrs[0]] - value_type{4, 4})),
+        static_cast<double>(tol * mass));
+}
