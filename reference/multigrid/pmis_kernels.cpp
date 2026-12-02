@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <memory>
 #include <tuple>
+#include <vector>
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
@@ -54,11 +55,48 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
+void compute_row_scales(std::shared_ptr<const DefaultExecutor> exec,
+                        const matrix::Csr<ValueType, IndexType>* csr,
+                        bool has_diagonal, remove_complex<ValueType>* neg_scale,
+                        remove_complex<ValueType>* row_sum,
+                        remove_complex<ValueType>* diag_abs)
+{
+    using real_type = remove_complex<ValueType>;
+    const auto nrow = csr->get_size()[0];
+    const auto row_ptrs = csr->get_const_row_ptrs();
+    const auto col_idxs = csr->get_const_col_idxs();
+    const auto vals = csr->get_const_values();
+
+    for (IndexType row = 0; row < nrow; row++) {
+        auto scale = neg_scale[row];
+        auto sum = row_sum[row];
+        for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+            const auto val = real(vals[idx]);
+            sum += val;
+            if (has_diagonal && col_idxs[idx] == row) {
+                diag_abs[row] = abs(val);
+                continue;
+            }
+            scale = std::max(scale, -val);
+        }
+        neg_scale[row] = std::max(scale, zero<real_type>());
+        row_sum[row] = sum;
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_PMIS_COMPUTE_ROW_SCALES_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
 void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
                             const matrix::Csr<ValueType, IndexType>* csr,
                             bool has_diagonal,
-                            const remove_complex<ValueType>* row_maxabs,
+                            const remove_complex<ValueType>* neg_scale,
+                            const remove_complex<ValueType>* row_sum,
+                            const remove_complex<ValueType>* diag_abs,
                             remove_complex<ValueType> strength_threshold,
+                            remove_complex<ValueType> max_row_sum,
                             IndexType* sparsity_rows)
 {
     const auto nrow = csr->get_size()[0];
@@ -67,19 +105,19 @@ void compute_strong_dep_row(std::shared_ptr<const DefaultExecutor> exec,
     const auto vals = csr->get_const_values();
 
     for (IndexType row = 0; row < nrow; row++) {
-        // count the number of strongest neighbor
-        IndexType count = 0;
-        auto max_abs = row_maxabs[row];
-        if (max_abs == zero<remove_complex<ValueType>>()) {
+        if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+                                               max_row_sum)) {
             sparsity_rows[row] = zero<IndexType>();
             continue;
         }
+        IndexType count = 0;
         for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
             if (has_diagonal && col_idxs[idx] == row) {
                 continue;
             }
 
-            if (abs(vals[idx]) >= strength_threshold * max_abs) {
+            if (kernels::pmis::is_strong_dep(vals[idx], neg_scale[row],
+                                             strength_threshold)) {
                 count++;
             }
         }
@@ -95,15 +133,18 @@ template <typename ValueType, typename IndexType>
 void compute_strong_dep(std::shared_ptr<const DefaultExecutor> exec,
                         const matrix::Csr<ValueType, IndexType>* csr,
                         bool has_diagonal,
-                        const remove_complex<ValueType>* row_maxabs,
+                        const remove_complex<ValueType>* neg_scale,
+                        const remove_complex<ValueType>* row_sum,
+                        const remove_complex<ValueType>* diag_abs,
                         remove_complex<ValueType> strength_threshold,
+                        remove_complex<ValueType> max_row_sum,
                         matrix::SparsityCsr<ValueType, IndexType>* strong_dep)
 {
     const auto vals = csr->get_const_values();
     for (IndexType row = 0; row < csr->get_size()[0]; row++) {
         auto s_idx = strong_dep->get_const_row_ptrs()[row];
-        auto max_abs = row_maxabs[row];
-        if (max_abs == zero<remove_complex<ValueType>>()) {
+        if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+                                               max_row_sum)) {
             continue;
         }
         for (auto idx = csr->get_const_row_ptrs()[row];
@@ -111,7 +152,8 @@ void compute_strong_dep(std::shared_ptr<const DefaultExecutor> exec,
             if (has_diagonal && csr->get_const_col_idxs()[idx] == row) {
                 continue;
             }
-            if (abs(vals[idx]) >= strength_threshold * max_abs) {
+            if (kernels::pmis::is_strong_dep(vals[idx], neg_scale[row],
+                                             strength_threshold)) {
                 strong_dep->get_col_idxs()[s_idx] =
                     csr->get_const_col_idxs()[idx];
                 s_idx++;
@@ -299,8 +341,11 @@ template <typename ValueType, typename IndexType>
 void direct_interpolation_accumulate(
     std::shared_ptr<const DefaultExecutor> exec,
     const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,
-    IndexType col_offset, const remove_complex<ValueType>* row_maxabs,
-    const remove_complex<ValueType> strength_threshold, const int* status,
+    IndexType col_offset, const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_abs,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
     kernels::pmis::interpolation_workspace<ValueType, IndexType> ws)
 {
     const auto values = csr->get_const_values();
@@ -312,8 +357,8 @@ void direct_interpolation_accumulate(
         }
         // no strong dependence, so no interpolation entry, matching
         // compute_strong_dep{,_row} and direct_interpolation_row_count
-        const auto max_abs = row_maxabs[row];
-        if (max_abs == zero<remove_complex<ValueType>>()) {
+        if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+                                               max_row_sum)) {
             continue;
         }
         for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
@@ -325,7 +370,8 @@ void direct_interpolation_accumulate(
             }
             const bool is_coarse =
                 status[col_offset + col] == kernels::pmis::coarse;
-            const bool is_strong = abs(val) >= strength_threshold * max_abs;
+            const bool is_strong = kernels::pmis::is_strong_dep(
+                val, neg_scale[row], strength_threshold);
             if (real(val) >= 0) {
                 ws.pos[row] += val;
                 if (is_coarse && is_strong) {
@@ -351,8 +397,11 @@ template <typename ValueType, typename IndexType>
 void direct_interpolation_emit(
     std::shared_ptr<const DefaultExecutor> exec,
     const matrix::Csr<ValueType, IndexType>* csr, bool has_diagonal,
-    IndexType col_offset, const remove_complex<ValueType>* row_maxabs,
-    const remove_complex<ValueType> strength_threshold, const int* status,
+    IndexType col_offset, const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_abs,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
     kernels::pmis::interpolation_workspace<ValueType, IndexType> ws,
     IndexType* prolong_col_idxs, ValueType* prolong_values)
 {
@@ -363,8 +412,8 @@ void direct_interpolation_emit(
         if (status[row] == kernels::pmis::coarse) {
             continue;
         }
-        const auto max_abs = row_maxabs[row];
-        if (max_abs == zero<remove_complex<ValueType>>()) {
+        if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_abs[row],
+                                               max_row_sum)) {
             continue;
         }
         if (!ws.enable_pos[row] && !ws.enable_neg[row]) {
@@ -376,7 +425,8 @@ void direct_interpolation_emit(
             const auto val = values[idx];
             const auto col = col_idxs[idx];
             if ((has_diagonal && col == static_cast<IndexType>(row)) ||
-                abs(val) < strength_threshold * max_abs ||
+                !kernels::pmis::is_strong_dep(val, neg_scale[row],
+                                              strength_threshold) ||
                 status[col_offset + col] != kernels::pmis::coarse) {
                 continue;
             }
