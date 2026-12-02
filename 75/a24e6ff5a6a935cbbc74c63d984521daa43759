@@ -1,0 +1,18 @@
+benchmark/test/reference/preconditioner_distributed.matrix.stderr
+  h_0aeb61ed714320 8
+benchmark/test/reference/preconditioner_distributed.mg.stdout
+  h_0aeb61ed714320 122,124,126,137,139,141,152,154,156,167,169,171
+benchmark/test/reference/preconditioner_distributed.simple.stderr
+  h_0aeb61ed714320 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "75a24e6ff5a6a935cbbc74c63d984521daa43759",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
