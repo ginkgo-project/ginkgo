@@ -54,6 +54,7 @@ TYPED_TEST(PmisFactory, DefaultSetting)
 
     ASSERT_EQ(factory->get_parameters().strength_threshold, real_type{0.25});
     ASSERT_EQ(factory->get_parameters().skip_sorting, false);
+    ASSERT_EQ(factory->get_parameters().max_row_sum, real_type{0.9});
 }
 
 

@@ -17,6 +17,7 @@
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/components/gather_kernels.hpp"
+#include "core/components/prefix_sum_kernels.hpp"
 #include "core/multigrid/pmis_kernels.hpp"
 
 
@@ -35,6 +36,11 @@ GKO_REGISTER_OPERATION(direct_interpolation_accumulate,
 GKO_REGISTER_OPERATION(direct_interpolation_emit,
                        pmis::direct_interpolation_emit);
 GKO_REGISTER_OPERATION(gather, components::gather);
+GKO_REGISTER_OPERATION(compute_row_scales, pmis::compute_row_scales);
+GKO_REGISTER_OPERATION(compute_strong_dep_row, pmis::compute_strong_dep_row);
+GKO_REGISTER_OPERATION(compute_strong_dep, pmis::compute_strong_dep);
+GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
+                       components::prefix_sum_nonnegative);
 
 
 // A single column block: a local matrix consists of one block holding the
@@ -92,8 +98,11 @@ void fill_prolongation(
     std::shared_ptr<const Executor> exec, size_type num_rows,
     const std::vector<
         column_block<matrix::Csr<ValueType, IndexType>, IndexType>>& blocks,
-    const remove_complex<ValueType>* row_maxabs,
-    remove_complex<ValueType> strength_threshold, const int* status,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_abs,
+    remove_complex<ValueType> strength_threshold,
+    remove_complex<ValueType> max_row_sum, const int* status,
     const IndexType* prolong_row_ptrs, IndexType* prolong_col_idxs,
     ValueType* prolong_values)
 {
@@ -122,13 +131,14 @@ void fill_prolongation(
         num_rows, status, prolong_row_ptrs, prolong_col_idxs, prolong_values));
     for (const auto& block : blocks) {
         exec->run(pmis::make_direct_interpolation_accumulate(
-            block.mtx, block.has_diagonal, block.col_offset, row_maxabs,
-            strength_threshold, status, ws));
+            block.mtx, block.has_diagonal, block.col_offset, neg_scale, row_sum,
+            diag_abs, strength_threshold, max_row_sum, status, ws));
     }
     for (const auto& block : blocks) {
         exec->run(pmis::make_direct_interpolation_emit(
-            block.mtx, block.has_diagonal, block.col_offset, row_maxabs,
-            strength_threshold, status, ws, prolong_col_idxs, prolong_values));
+            block.mtx, block.has_diagonal, block.col_offset, neg_scale, row_sum,
+            diag_abs, strength_threshold, max_row_sum, status, ws,
+            prolong_col_idxs, prolong_values));
     }
 }
 

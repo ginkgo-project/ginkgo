@@ -478,6 +478,7 @@ struct write_case<gko::multigrid::Pmis<ValueType, IndexType>> {
     {
         return gko::multigrid::Pmis<ValueType, IndexType>::build()
             .with_strength_threshold(gko::remove_complex<ValueType>{0.5})
+            .with_max_row_sum(gko::remove_complex<ValueType>{0.5})
             .with_skip_sorting(true)
             .on(exec);
     }
