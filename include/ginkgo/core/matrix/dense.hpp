@@ -297,6 +297,18 @@ public:
     void conj_transpose(ptr_param<Dense> output) const;
 
     /**
+     * Computes the dense matrix-matrix product `this * other`.
+     *
+     * @param other  The right-hand side matrix. Its number of rows must match
+     *               the number of columns of this matrix.
+     *
+     * @return  the product of the two matrices with dimensions
+     *          `{this->get_size()[0], other->get_size()[1]}`, stored on the
+     *          same executor as this matrix.
+     */
+    std::unique_ptr<Dense> multiply(ptr_param<const Dense> other) const;
+
+    /**
      * Adds a scaled diagonal to this A = A + alpha * D.
      *
      * @param alpha A 1x1 scalar MultiVector

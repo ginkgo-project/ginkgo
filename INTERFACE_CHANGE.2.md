@@ -93,6 +93,7 @@ since our matrices and solvers dynamically cast the inputs to either `matrix::De
 Only very few exception accepted other inputs. Current usages of apply with parameters other than `matrix::Dense` or
 `distributed::Vector` are:
 
+- `matrix::Dense`: inputs of type `matrix::Dense`,
 - `matrix::Diagonal`: inputs of type `matrix::Csr`,
 - `matrix::Csr`: inputs of type `matrix::Csr`, or `matrix::Identity` and `matrix::Csr`.
 
@@ -118,6 +119,9 @@ available:
   (SpGEAM) and returns the result as a new matrix.
 
 Both of these methods are also available as reusable overloads.
+
+The `matrix::Dense` also supports a dense matrix-matrix product through
+`matrix::Dense::multiply(other) -> std::unique_ptr<matrix::Dense>`.
 
 Due to the splitting of `matrix::Dense`, using it as an input for the `LinOp::apply` is not intended anymore. To ease
 the transition, it is still possible to call `LinOp::apply` with inputs of _static_ type `matrix::Dense`. However, this
