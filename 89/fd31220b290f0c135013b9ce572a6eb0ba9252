@@ -1,0 +1,19 @@
+examples/custom-matrix-format/custom-matrix-format.cpp
+  s_611b5e3137871c::t_410a2cc98f9d15 73-96,102,113-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "89fd31220b290f0c135013b9ce572a6eb0ba9252",
+  "prompts": {},
+  "sessions": {
+    "s_611b5e3137871c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "363c4b43-b5e5-499d-848e-ff1e25ea5614",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
