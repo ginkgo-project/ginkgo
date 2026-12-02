@@ -5,4 +5,4 @@ Running with preconditioners: schwarz-jacobi
 Running test case <filename>
 Matrix is of size (36, 36), 208
 	Running preconditioner: schwarz-jacobi
-No config writer for gko::experimental::distributed::preconditioner::Schwarz<double, int, long>::Factory
+No config writer for gko::distributed::preconditioner::Schwarz<double, int, long>::Factory

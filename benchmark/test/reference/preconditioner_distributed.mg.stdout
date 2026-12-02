@@ -119,11 +119,11 @@
                         "prolong_type": "distributed",
                         "prolong_nonzeros": null,
                         "pre_smoother": "gko::solver::Ir<double>",
-                        "pre_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "pre_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "mid_smoother": "gko::solver::Ir<double>",
-                        "mid_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "mid_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "post_smoother": "gko::solver::Ir<double>",
-                        "post_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>"
+                        "post_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>"
                     },
                     {
                         "fine_rows": 446,
@@ -134,11 +134,11 @@
                         "prolong_type": "distributed",
                         "prolong_nonzeros": null,
                         "pre_smoother": "gko::solver::Ir<double>",
-                        "pre_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "pre_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "mid_smoother": "gko::solver::Ir<double>",
-                        "mid_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "mid_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "post_smoother": "gko::solver::Ir<double>",
-                        "post_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>"
+                        "post_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>"
                     },
                     {
                         "fine_rows": 215,
@@ -149,11 +149,11 @@
                         "prolong_type": "distributed",
                         "prolong_nonzeros": null,
                         "pre_smoother": "gko::solver::Ir<double>",
-                        "pre_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "pre_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "mid_smoother": "gko::solver::Ir<double>",
-                        "mid_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "mid_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "post_smoother": "gko::solver::Ir<double>",
-                        "post_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>"
+                        "post_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>"
                     },
                     {
                         "fine_rows": 105,
@@ -164,11 +164,11 @@
                         "prolong_type": "distributed",
                         "prolong_nonzeros": null,
                         "pre_smoother": "gko::solver::Ir<double>",
-                        "pre_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "pre_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "mid_smoother": "gko::solver::Ir<double>",
-                        "mid_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>",
+                        "mid_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>",
                         "post_smoother": "gko::solver::Ir<double>",
-                        "post_smoother_solver": "gko::experimental::distributed::preconditioner::Schwarz<double, int, long>"
+                        "post_smoother_solver": "gko::distributed::preconditioner::Schwarz<double, int, long>"
                     }
                 ],
                 "completed": true
