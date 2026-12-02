@@ -327,6 +327,133 @@ protected:
         }
     }
 
+    void check_ext_i_interpolation_matches_ref(
+        const Csr* mtx, const gko::array<int>& split, real_type max_row_sum,
+        std::unique_ptr<Csr>* out_dev_prolong = nullptr)
+    {
+        const auto num = mtx->get_size()[0];
+        auto d_mtx = gko::clone(exec, mtx);
+
+        gko::array<real_type> maxabs_ref(ref, num);
+        maxabs_ref.fill(gko::zero<real_type>());
+        gko::kernels::reference::pmis::compute_row_maxabs(
+            ref, mtx, true, maxabs_ref.get_data());
+        gko::array<real_type> d_maxabs(exec, num);
+        d_maxabs.fill(gko::zero<real_type>());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_row_maxabs(
+            exec, d_mtx.get(), true, d_maxabs.get_data());
+        const auto s_ref = compute_scales(ref, mtx);
+        const auto s_dev = compute_scales(exec, d_mtx.get());
+
+        gko::array<index_type> map(ref, num + 1);
+        gko::kernels::reference::components::convert_precision(
+            ref, num, split.get_const_data(), map.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            ref, map.get_data(), map.get_size());
+        const auto num_coarse =
+            static_cast<gko::size_type>(map.get_const_data()[num]);
+        gko::array<int> d_split(exec, split);
+        gko::array<index_type> d_map(exec, map);
+
+        gko::array<index_type> p_row_ptrs(ref, num + 1);
+        gko::array<index_type> d_p_row_ptrs(exec, num + 1);
+        p_row_ptrs.fill(gko::zero<index_type>());
+        d_p_row_ptrs.fill(gko::zero<index_type>());
+        gko::kernels::reference::pmis::ext_i_interpolation_row_count(
+            ref, mtx, s_ref.neg_scale.get_const_data(),
+            s_ref.row_sum.get_const_data(), s_ref.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, split.get_const_data(),
+            p_row_ptrs.get_data());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_row_count(
+            exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
+            s_dev.row_sum.get_const_data(), s_dev.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, d_split.get_const_data(),
+            d_p_row_ptrs.get_data());
+        GKO_ASSERT_ARRAY_EQ(d_p_row_ptrs, p_row_ptrs);
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            ref, p_row_ptrs.get_data(), p_row_ptrs.get_size());
+        gko::kernels::GKO_DEVICE_NAMESPACE::components::prefix_sum_nonnegative(
+            exec, d_p_row_ptrs.get_data(), d_p_row_ptrs.get_size());
+        GKO_ASSERT_ARRAY_EQ(d_p_row_ptrs, p_row_ptrs);
+
+        const auto nnz =
+            static_cast<gko::size_type>(p_row_ptrs.get_const_data()[num]);
+        gko::array<index_type> p_col_idxs(ref, nnz);
+        gko::array<value_type> p_values(ref, nnz);
+        gko::array<index_type> d_p_col_idxs(exec, nnz);
+        gko::array<value_type> d_p_values(exec, nnz);
+        p_col_idxs.fill(index_type{-99});
+        d_p_col_idxs.fill(index_type{-99});
+
+        gko::kernels::reference::pmis::ext_i_interpolation_fill(
+            ref, mtx, maxabs_ref.get_const_data(),
+            s_ref.neg_scale.get_const_data(), s_ref.row_sum.get_const_data(),
+            s_ref.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            split.get_const_data(), map.get_const_data(),
+            p_row_ptrs.get_const_data(), p_col_idxs.get_data(),
+            p_values.get_data());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_fill(
+            exec, d_mtx.get(), d_maxabs.get_const_data(),
+            s_dev.neg_scale.get_const_data(), s_dev.row_sum.get_const_data(),
+            s_dev.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            d_split.get_const_data(), d_map.get_const_data(),
+            d_p_row_ptrs.get_const_data(), d_p_col_idxs.get_data(),
+            d_p_values.get_data());
+
+        GKO_ASSERT_ARRAY_EQ(d_p_col_idxs, p_col_idxs);
+        GKO_ASSERT_ARRAY_NEAR(d_p_values, p_values, r<value_type>::value * 100);
+        for (gko::size_type idx = 0; idx < nnz; idx++) {
+            SCOPED_TRACE(idx);
+            ASSERT_NE(p_col_idxs.get_const_data()[idx], index_type{-99});
+        }
+        gko::size_type interpolating_fine_rows = 0;
+        for (gko::size_type row = 0; row < num; row++) {
+            if (split.get_const_data()[row] != gko::kernels::pmis::coarse &&
+                p_row_ptrs.get_const_data()[row + 1] >
+                    p_row_ptrs.get_const_data()[row]) {
+                interpolating_fine_rows++;
+            }
+        }
+        ASSERT_GT(interpolating_fine_rows, 0);
+
+        if (out_dev_prolong) {
+            auto d_P = Csr::create(
+                exec, gko::dim<2>{num, num_coarse}, std::move(d_p_values),
+                std::move(d_p_col_idxs), std::move(d_p_row_ptrs));
+            *out_dev_prolong = gko::clone(ref, d_P);
+        }
+    }
+
+    struct device_row_counts {
+        gko::array<index_type> ext_i;
+        gko::array<index_type> classical;
+    };
+
+    device_row_counts device_row_counts_for(const Csr* mtx,
+                                            const gko::array<int>& split,
+                                            real_type max_row_sum)
+    {
+        const auto num = mtx->get_size()[0];
+        auto d_mtx = gko::clone(exec, mtx);
+        const auto s_dev = compute_scales(exec, d_mtx.get());
+        gko::array<int> d_split(exec, split);
+        gko::array<index_type> d_ext_i(exec, num);
+        gko::array<index_type> d_classical(exec, num);
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_row_count(
+            exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
+            s_dev.row_sum.get_const_data(), s_dev.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, d_split.get_const_data(),
+            d_ext_i.get_data());
+        gko::kernels::GKO_DEVICE_NAMESPACE::pmis::
+            classical_interpolation_row_count(
+                exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
+                s_dev.row_sum.get_const_data(),
+                s_dev.diag_real.get_const_data(), strength_threshold,
+                max_row_sum, d_split.get_const_data(), d_classical.get_data());
+        return {gko::array<index_type>(ref, d_ext_i),
+                gko::array<index_type>(ref, d_classical)};
+    }
+
     std::shared_ptr<Csr> sign_rule_mtx(gko::size_type num,
                                        gko::size_type stripe)
     {
@@ -875,6 +1002,158 @@ TEST_F(Pmis, MaxRowSumFilterIsEquivalentToRef)
             EXPECT_EQ(u_rows[row + 1] - u_rows[row], index_type{1});
         }
     }
+}
+
+
+TEST_F(Pmis, ExtIInterpolationIsEquivalentToRef)
+{
+    constexpr gko::size_type num = 60;
+    auto system_data =
+        gko::test::generate_random_matrix_data<value_type, index_type>(
+            num, num, std::uniform_int_distribution<>(3, 10),
+            std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
+    gko::utils::make_diag_dominant(system_data);
+    auto mtx = Csr::create(ref);
+    mtx->read(system_data);
+
+    auto split = gko::test::generate_random_array<int>(
+        num,
+        std::uniform_int_distribution<>(gko::kernels::pmis::fine,
+                                        gko::kernels::pmis::coarse),
+        rand_engine, ref);
+    bool has_coarse = false;
+    for (gko::size_type i = 0; i < num; i++) {
+        has_coarse |= split.get_const_data()[i] == gko::kernels::pmis::coarse;
+    }
+    if (!has_coarse) {
+        split.get_data()[0] = gko::kernels::pmis::coarse;
+    }
+
+    const auto counts = device_row_counts_for(mtx.get(), split, max_row_sum);
+    gko::size_type extended_rows = 0;
+    for (gko::size_type row = 0; row < num; row++) {
+        SCOPED_TRACE(row);
+        const auto diff = counts.ext_i.get_const_data()[row] -
+                          counts.classical.get_const_data()[row];
+        ASSERT_GE(diff, index_type{0});
+        if (diff > index_type{0}) {
+            extended_rows++;
+        }
+    }
+    ASSERT_GT(extended_rows, 0);
+
+    check_ext_i_interpolation_matches_ref(mtx.get(), split, max_row_sum);
+}
+
+
+TEST_F(Pmis, ExtIInterpolationWithZeroSigmaKIsEquivalentToRef)
+{
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>{5, 5}};
+    data.nonzeros.emplace_back(0, 0, value_type{1});
+    data.nonzeros.emplace_back(0, 1, value_type{-1});
+    data.nonzeros.emplace_back(1, 0, value_type{-1});
+    data.nonzeros.emplace_back(1, 1, value_type{2});
+    data.nonzeros.emplace_back(1, 2, value_type{-1});
+    data.nonzeros.emplace_back(2, 1, value_type{1});
+    data.nonzeros.emplace_back(2, 2, value_type{2});
+    data.nonzeros.emplace_back(2, 4, value_type{-3});
+    data.nonzeros.emplace_back(3, 3, value_type{1});
+    data.nonzeros.emplace_back(3, 4, value_type{-1});
+    data.nonzeros.emplace_back(4, 2, value_type{-1});
+    data.nonzeros.emplace_back(4, 3, value_type{-1});
+    data.nonzeros.emplace_back(4, 4, value_type{2});
+    data.sort_row_major();
+    auto mtx = Csr::create(ref);
+    mtx->read(data);
+    gko::array<int> split(ref,
+                          {gko::kernels::pmis::coarse, gko::kernels::pmis::fine,
+                           gko::kernels::pmis::fine, gko::kernels::pmis::coarse,
+                           gko::kernels::pmis::fine});
+
+    std::unique_ptr<Csr> d_P;
+    check_ext_i_interpolation_matches_ref(mtx.get(), split, max_row_sum, &d_P);
+
+    const auto row_ptrs = d_P->get_const_row_ptrs();
+    const auto col_idxs = d_P->get_const_col_idxs();
+    const auto values = d_P->get_const_values();
+    ASSERT_EQ(row_ptrs[2] - row_ptrs[1], index_type{1});
+    EXPECT_EQ(col_idxs[row_ptrs[1]], index_type{0});
+    EXPECT_NEAR(static_cast<double>(gko::real(values[row_ptrs[1]])), 1.0,
+                static_cast<double>(r<value_type>::value) * 50);
+}
+
+
+TEST_F(Pmis, ExtIInterpolationWithCollapsingDivisorIsEquivalentToRef)
+{
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>{4, 4}};
+    data.nonzeros.emplace_back(0, 0, value_type{1});
+    data.nonzeros.emplace_back(0, 1, value_type{-1});
+    data.nonzeros.emplace_back(1, 0, value_type{-1});
+    data.nonzeros.emplace_back(1, 1, value_type{1});
+    data.nonzeros.emplace_back(1, 2, value_type{-1});
+    data.nonzeros.emplace_back(2, 1, value_type{-1});
+    data.nonzeros.emplace_back(2, 2, value_type{2});
+    data.nonzeros.emplace_back(2, 3, value_type{-1});
+    data.nonzeros.emplace_back(3, 2, value_type{-1});
+    data.nonzeros.emplace_back(3, 3, value_type{1});
+    data.sort_row_major();
+    auto mtx = Csr::create(ref);
+    mtx->read(data);
+    gko::array<int> split(ref,
+                          {gko::kernels::pmis::coarse, gko::kernels::pmis::fine,
+                           gko::kernels::pmis::fine, gko::kernels::pmis::fine});
+
+    std::unique_ptr<Csr> d_P;
+    check_ext_i_interpolation_matches_ref(mtx.get(), split, real_type{1.0},
+                                          &d_P);
+
+    const auto row_ptrs = d_P->get_const_row_ptrs();
+    const auto col_idxs = d_P->get_const_col_idxs();
+    const auto values = d_P->get_const_values();
+    ASSERT_EQ(row_ptrs[2] - row_ptrs[1], index_type{1});
+    const auto idx = row_ptrs[1];
+    EXPECT_EQ(col_idxs[idx], index_type{0});
+    EXPECT_TRUE(gko::is_finite(values[idx])) << "entry " << idx;
+    EXPECT_EQ(values[idx], gko::zero<value_type>());
+}
+
+
+TEST_F(Pmis, ExtIInterpolationWithNegativeNeighbourDiagonalIsEquivalentToRef)
+{
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>{4, 4}};
+    data.nonzeros.emplace_back(0, 0, value_type{1});
+    data.nonzeros.emplace_back(0, 1, value_type{-1});
+    data.nonzeros.emplace_back(1, 0, value_type{-1});
+    data.nonzeros.emplace_back(1, 1, value_type{3});
+    data.nonzeros.emplace_back(1, 2, value_type{-1});
+    data.nonzeros.emplace_back(1, 3, value_type{-1});
+    data.nonzeros.emplace_back(2, 0, value_type{2});
+    data.nonzeros.emplace_back(2, 1, value_type{1});
+    data.nonzeros.emplace_back(2, 2, value_type{-4});
+    data.nonzeros.emplace_back(2, 3, value_type{1});
+    data.nonzeros.emplace_back(3, 1, value_type{-1});
+    data.nonzeros.emplace_back(3, 3, value_type{1});
+    data.sort_row_major();
+    auto mtx = Csr::create(ref);
+    mtx->read(data);
+    gko::array<int> split(
+        ref, {gko::kernels::pmis::coarse, gko::kernels::pmis::fine,
+              gko::kernels::pmis::fine, gko::kernels::pmis::coarse});
+
+    std::unique_ptr<Csr> d_P;
+    check_ext_i_interpolation_matches_ref(mtx.get(), split, max_row_sum, &d_P);
+
+    const auto row_ptrs = d_P->get_const_row_ptrs();
+    const auto col_idxs = d_P->get_const_col_idxs();
+    const auto values = d_P->get_const_values();
+    const auto tol = static_cast<double>(r<value_type>::value) * 50;
+    ASSERT_EQ(row_ptrs[2] - row_ptrs[1], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[1]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[1] + 1], index_type{1});
+    EXPECT_NEAR(static_cast<double>(gko::real(values[row_ptrs[1]])), 6.0 / 11.0,
+                tol);
+    EXPECT_NEAR(static_cast<double>(gko::real(values[row_ptrs[1] + 1])),
+                5.0 / 11.0, tol);
 }
 
 

@@ -189,12 +189,41 @@ protected:
         return data;
     }
 
+    template <typename IndexType>
+    static gko::matrix_data<value_type, IndexType> banded_dense_data_unsorted(
+        int n)
+    {
+        const auto weak = value_type{-1} / value_type{8};
+        gko::matrix_data<value_type, IndexType> data{gko::dim<2>(n, n)};
+        for (int i = 0; i < n; i++) {
+            for (int j = n - 1; j >= 0; j--) {
+                const auto dist = i > j ? i - j : j - i;
+                if (dist == 0) {
+                    data.nonzeros.emplace_back(i, j, value_type{4});
+                } else if (dist <= 2) {
+                    data.nonzeros.emplace_back(i, j, value_type{-1});
+                } else {
+                    data.nonzeros.emplace_back(i, j, weak);
+                }
+            }
+        }
+        return data;
+    }
+
     std::shared_ptr<dist_mtx_type> build_banded_dense()
     {
         auto mat = gko::share(dist_mtx_type::create(exec, comm));
         mat->read_distributed(
             banded_dense_data<global_index_type>(static_cast<int>(size[0])),
             row_part);
+        return mat;
+    }
+
+    std::shared_ptr<local_matrix_type> build_banded_dense_serial()
+    {
+        auto mat = gko::share(local_matrix_type::create(exec));
+        mat->read(
+            banded_dense_data<local_index_type>(static_cast<int>(size[0])));
         return mat;
     }
 
@@ -1061,6 +1090,154 @@ TYPED_TEST(Pmis, ExtendedMatrixSplicesBothBlocksAndTheHaloRowsInSortedOrder)
 }
 
 
+TYPED_TEST(Pmis, ExtendedInterpolationGeneratesAProlongationOverAllLocalRows)
+{
+    SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    using dist_mtx_type = typename TestFixture::dist_mtx_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+    using pmis = typename TestFixture::pmis;
+
+    auto ext_level =
+        pmis::build()
+            .with_interpolation(gko::multigrid::interpolation_type::ext_i)
+            .on(this->exec)
+            ->generate(this->dist_mat);
+    auto direct_level = pmis::build().on(this->exec)->generate(this->dist_mat);
+
+    auto ext_p = gko::as<dist_mtx_type>(ext_level->get_prolong_op());
+    auto direct_p = gko::as<dist_mtx_type>(direct_level->get_prolong_op());
+    ASSERT_EQ(ext_p->get_size()[0], this->size[0]);
+    ASSERT_EQ(ext_p->get_size(), direct_p->get_size());
+    ASSERT_GT(ext_p->get_size()[1], 0);
+    ASSERT_LT(ext_p->get_size()[1], this->size[0]);
+
+    auto host_diag = gko::clone(
+        this->ref, gko::as<local_matrix_type>(ext_p->get_diag_matrix()));
+    auto host_off = gko::clone(
+        this->ref, gko::as<local_matrix_type>(ext_p->get_off_diag_matrix()));
+    for (gko::size_type row = 0; row < host_diag->get_size()[0]; row++) {
+        const auto n_diag = host_diag->get_const_row_ptrs()[row + 1] -
+                            host_diag->get_const_row_ptrs()[row];
+        const auto n_off = host_off->get_const_row_ptrs()[row + 1] -
+                           host_off->get_const_row_ptrs()[row];
+        ASSERT_GT(n_diag + n_off, 0)
+            << "row " << row << " has no coarse parent";
+    }
+    for (gko::size_type k = 0; k < host_diag->get_num_stored_elements(); k++) {
+        ASSERT_TRUE(gko::is_finite(host_diag->get_const_values()[k]))
+            << "diagonal-block entry " << k;
+    }
+    for (gko::size_type k = 0; k < host_off->get_num_stored_elements(); k++) {
+        ASSERT_TRUE(gko::is_finite(host_off->get_const_values()[k]))
+            << "off-diagonal-block entry " << k;
+    }
+    ASSERT_GE(this->global_nnz(ext_p.get()), this->global_nnz(direct_p.get()));
+}
+
+
+TYPED_TEST(Pmis, ExtendedInterpolationOnASingleOwningRankMatchesSerial)
+{
+    SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    using global_index_type = typename TestFixture::global_index_type;
+    using local_index_type = typename TestFixture::local_index_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+    using dist_mtx_type = typename TestFixture::dist_mtx_type;
+    using Partition = typename TestFixture::Partition;
+    using pmis = typename TestFixture::pmis;
+    const int n = static_cast<int>(this->size[0]);
+
+    auto all_on_rank_zero = gko::share(Partition::build_from_contiguous(
+        this->exec, gko::array<global_index_type>(
+                        this->exec, I<global_index_type>{0, 12, 12, 12})));
+    auto dist = gko::share(dist_mtx_type::create(this->exec, this->comm));
+    dist->read_distributed(
+        TestFixture::template laplace_data<global_index_type>(n),
+        all_on_rank_zero);
+    auto serial = gko::share(local_matrix_type::create(this->exec));
+    serial->read(TestFixture::template laplace_data<local_index_type>(n));
+
+    auto factory =
+        pmis::build()
+            .with_interpolation(gko::multigrid::interpolation_type::ext_i)
+            .on(this->exec);
+    auto dist_level = factory->generate(dist);
+    auto serial_level = factory->generate(serial);
+
+    ASSERT_EQ(
+        gko::as<local_matrix_type>(dist->get_off_diag_matrix())->get_size()[1],
+        0u);
+    this->assert_coarse_matches_serial(dist_level->get_coarse_op().get(),
+                                       serial_level->get_coarse_op().get());
+}
+
+
+TYPED_TEST(Pmis, ExtendedInterpolationMatchesSerialWhenEveryNodeIsAddressable)
+{
+    SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    using dist_mtx_type = typename TestFixture::dist_mtx_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+    using pmis = typename TestFixture::pmis;
+
+    auto dist = this->build_banded_dense();
+    auto serial = this->build_banded_dense_serial();
+    const auto n_loc =
+        gko::as<local_matrix_type>(dist->get_diag_matrix())->get_size()[0];
+    ASSERT_EQ(
+        gko::as<local_matrix_type>(dist->get_off_diag_matrix())->get_size()[1],
+        this->size[0] - n_loc);
+
+    auto factory =
+        pmis::build()
+            .with_interpolation(gko::multigrid::interpolation_type::ext_i)
+            .on(this->exec);
+    auto dist_level = factory->generate(dist);
+    auto serial_level = factory->generate(serial);
+
+    this->assert_coarse_matches_serial(dist_level->get_coarse_op().get(),
+                                       serial_level->get_coarse_op().get());
+
+    auto dist_p = gko::as<dist_mtx_type>(dist_level->get_prolong_op());
+    auto serial_p = gko::as<local_matrix_type>(serial_level->get_prolong_op());
+    ASSERT_EQ(this->global_nnz(dist_p.get()),
+              serial_p->get_num_stored_elements());
+    ASSERT_EQ(this->global_nnz(dist_p.get()), gko::size_type{19});
+    auto direct_level = pmis::build().on(this->exec)->generate(dist);
+    auto direct_p = gko::as<dist_mtx_type>(direct_level->get_prolong_op());
+    ASSERT_GT(this->global_nnz(dist_p.get()), this->global_nnz(direct_p.get()));
+}
+
+
+TYPED_TEST(Pmis, ExtendedInterpolationHandlesUnsortedInputTriplets)
+{
+    SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    using global_index_type = typename TestFixture::global_index_type;
+    using local_matrix_type = typename TestFixture::local_matrix_type;
+    using dist_mtx_type = typename TestFixture::dist_mtx_type;
+    using pmis = typename TestFixture::pmis;
+    const int n = static_cast<int>(this->size[0]);
+
+    auto unsorted = gko::share(dist_mtx_type::create(this->exec, this->comm));
+    unsorted->read_distributed(
+        TestFixture::template banded_dense_data_unsorted<global_index_type>(n),
+        this->row_part);
+    ASSERT_FALSE(gko::as<local_matrix_type>(unsorted->get_diag_matrix())
+                     ->is_sorted_by_column_index());
+
+    auto serial = this->build_banded_dense_serial();
+    auto factory =
+        pmis::build()
+            .with_interpolation(gko::multigrid::interpolation_type::ext_i)
+            .on(this->exec);
+    auto dist_level = factory->generate(unsorted);
+    auto serial_level = factory->generate(serial);
+
+    this->assert_coarse_matches_serial(dist_level->get_coarse_op().get(),
+                                       serial_level->get_coarse_op().get());
+    auto dist_p = gko::as<dist_mtx_type>(dist_level->get_prolong_op());
+    ASSERT_EQ(this->global_nnz(dist_p.get()), gko::size_type{19});
+}
+
+
 TYPED_TEST(Pmis, TruncationCapsEveryLocalRowAndKeepsItsRowSum)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
@@ -1074,50 +1251,60 @@ TYPED_TEST(Pmis, TruncationCapsEveryLocalRowAndKeepsItsRowSum)
     const auto tol = std::numeric_limits<real_type>::epsilon() * real_type{16};
 
     auto mat = this->build_banded_dense();
-    auto full_level = pmis::build().on(this->exec)->generate(mat);
-    auto trunc_level = pmis::build()
-                           .with_p_max_elmts(p_max_elmts)
-                           .on(this->exec)
-                           ->generate(mat);
-    auto full_p = gko::as<dist_mtx_type>(full_level->get_prolong_op());
-    auto trunc_p = gko::as<dist_mtx_type>(trunc_level->get_prolong_op());
-    auto full = this->local_rows_of(full_p.get());
-    auto trunc = this->local_rows_of(trunc_p.get());
+    for (auto interpolation : {gko::multigrid::interpolation_type::direct,
+                               gko::multigrid::interpolation_type::ext_i}) {
+        SCOPED_TRACE(static_cast<int>(interpolation));
+        auto full_level = pmis::build()
+                              .with_interpolation(interpolation)
+                              .on(this->exec)
+                              ->generate(mat);
+        auto trunc_level = pmis::build()
+                               .with_interpolation(interpolation)
+                               .with_p_max_elmts(p_max_elmts)
+                               .on(this->exec)
+                               ->generate(mat);
+        auto full_p = gko::as<dist_mtx_type>(full_level->get_prolong_op());
+        auto trunc_p = gko::as<dist_mtx_type>(trunc_level->get_prolong_op());
+        auto full = this->local_rows_of(full_p.get());
+        auto trunc = this->local_rows_of(trunc_p.get());
 
-    gko::size_type truncated_rows = 0;
-    gko::size_type expected_nnz = 0;
-    for (gko::size_type row = 0; row < trunc.num_rows(); row++) {
-        expected_nnz += std::min(full.row_nnz(row), p_max_elmts);
-        if (trunc.row_nnz(row) < full.row_nnz(row)) {
-            truncated_rows++;
+        gko::size_type truncated_rows = 0;
+        gko::size_type expected_nnz = 0;
+        for (gko::size_type row = 0; row < trunc.num_rows(); row++) {
+            expected_nnz += std::min(full.row_nnz(row), p_max_elmts);
+            if (trunc.row_nnz(row) < full.row_nnz(row)) {
+                truncated_rows++;
+            }
         }
-    }
-    gko::size_type local_totals[2] = {truncated_rows, expected_nnz};
-    gko::size_type global_totals[2] = {0, 0};
-    this->comm.all_reduce(this->ref, local_totals, global_totals, 2, MPI_SUM);
-    const auto full_global_nnz = this->global_nnz(full_p.get());
-    const auto trunc_global_nnz = this->global_nnz(trunc_p.get());
+        gko::size_type local_totals[2] = {truncated_rows, expected_nnz};
+        gko::size_type global_totals[2] = {0, 0};
+        this->comm.all_reduce(this->ref, local_totals, global_totals, 2,
+                              MPI_SUM);
+        const auto full_global_nnz = this->global_nnz(full_p.get());
+        const auto trunc_global_nnz = this->global_nnz(trunc_p.get());
 
-    ASSERT_EQ(trunc_p->get_size(), full_p->get_size());
-    ASSERT_EQ(trunc.num_rows(), full.num_rows());
-    for (gko::size_type row = 0; row < full.num_rows(); row++) {
-        const auto n_full = full.row_nnz(row);
-        const auto n_trunc = trunc.row_nnz(row);
-        ASSERT_EQ(n_trunc, std::min(n_full, p_max_elmts))
-            << "rank " << this->comm.rank() << " row " << row;
-        if (n_trunc == n_full) {
-            continue;
+        ASSERT_EQ(trunc_p->get_size(), full_p->get_size());
+        ASSERT_EQ(trunc.num_rows(), full.num_rows());
+        for (gko::size_type row = 0; row < full.num_rows(); row++) {
+            const auto n_full = full.row_nnz(row);
+            const auto n_trunc = trunc.row_nnz(row);
+            ASSERT_EQ(n_trunc, std::min(n_full, p_max_elmts))
+                << "rank " << this->comm.rank() << " row " << row;
+            if (n_trunc == n_full) {
+                continue;
+            }
+            const auto full_sum = full.row_sum(row);
+            const auto trunc_sum = trunc.row_sum(row);
+            ASSERT_NE(trunc_sum, gko::zero<value_type>())
+                << "rank " << this->comm.rank() << " row " << row;
+            ASSERT_LE(gko::abs(trunc_sum - full_sum),
+                      tol * full.row_abs_sum(row))
+                << "rank " << this->comm.rank() << " row " << row;
         }
-        const auto full_sum = full.row_sum(row);
-        const auto trunc_sum = trunc.row_sum(row);
-        ASSERT_NE(trunc_sum, gko::zero<value_type>())
-            << "rank " << this->comm.rank() << " row " << row;
-        ASSERT_LE(gko::abs(trunc_sum - full_sum), tol * full.row_abs_sum(row))
-            << "rank " << this->comm.rank() << " row " << row;
+        ASSERT_GT(global_totals[0], 0);
+        ASSERT_EQ(trunc_global_nnz, global_totals[1]);
+        ASSERT_LT(trunc_global_nnz, full_global_nnz);
     }
-    ASSERT_GT(global_totals[0], 0);
-    ASSERT_EQ(trunc_global_nnz, global_totals[1]);
-    ASSERT_LT(trunc_global_nnz, full_global_nnz);
 }
 
 
@@ -1128,19 +1315,30 @@ TYPED_TEST(Pmis, OversizedPMaxElmtsLeavesProlongationAlone)
     using pmis = typename TestFixture::pmis;
 
     auto mat = this->build_banded_dense();
-    auto default_level = pmis::build().on(this->exec)->generate(mat);
-    auto wide_level =
-        pmis::build().with_p_max_elmts(1000u).on(this->exec)->generate(mat);
-    auto expected = this->local_rows_of(default_level->get_prolong_op().get());
-    auto wide = this->local_rows_of(wide_level->get_prolong_op().get());
+    for (auto interpolation : {gko::multigrid::interpolation_type::direct,
+                               gko::multigrid::interpolation_type::ext_i}) {
+        SCOPED_TRACE(static_cast<int>(interpolation));
+        auto default_level = pmis::build()
+                                 .with_interpolation(interpolation)
+                                 .on(this->exec)
+                                 ->generate(mat);
+        auto wide_level = pmis::build()
+                              .with_interpolation(interpolation)
+                              .with_p_max_elmts(1000u)
+                              .on(this->exec)
+                              ->generate(mat);
+        auto expected =
+            this->local_rows_of(default_level->get_prolong_op().get());
+        auto wide = this->local_rows_of(wide_level->get_prolong_op().get());
 
-    for (gko::size_type row = 0; row < expected.num_rows(); row++) {
-        ASSERT_LT(expected.row_nnz(row), gko::size_type{1000});
+        for (gko::size_type row = 0; row < expected.num_rows(); row++) {
+            ASSERT_LT(expected.row_nnz(row), gko::size_type{1000});
+        }
+        this->assert_csr_identical(expected.diag.get(), wide.diag.get(),
+                                   "oversized p_max_elmts, diagonal block");
+        this->assert_csr_identical(expected.off_diag.get(), wide.off_diag.get(),
+                                   "oversized p_max_elmts, off-diagonal block");
     }
-    this->assert_csr_identical(expected.diag.get(), wide.diag.get(),
-                               "oversized p_max_elmts, diagonal block");
-    this->assert_csr_identical(expected.off_diag.get(), wide.off_diag.get(),
-                               "oversized p_max_elmts, off-diagonal block");
 }
 
 
