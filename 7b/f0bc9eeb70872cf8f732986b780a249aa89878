@@ -1,0 +1,30 @@
+.github/workflows/clang-tidy.yml
+  h_0aeb61ed714320 35,39-56,59
+core/base/composition.cpp
+  h_0aeb61ed714320 33
+core/base/dispatch_helper.hpp
+  h_0aeb61ed714320 284,308
+core/base/multivector.cpp
+  h_0aeb61ed714320 184
+core/base/multivector_kernels.hpp
+  h_0aeb61ed714320 5-6,396
+core/solver/multigrid.cpp
+  h_0aeb61ed714320 518-519
+core/test/base/CMakeLists.txt
+  h_0aeb61ed714320 2
+extensions/cuda/solver/cudss.cpp
+  h_0aeb61ed714320 271
+include/ginkgo/core/preconditioner/isai.hpp
+  h_0aeb61ed714320 107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7bf0bc9eeb70872cf8f732986b780a249aa89878",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
