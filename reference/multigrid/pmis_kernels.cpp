@@ -375,22 +375,16 @@ void direct_interpolation_accumulate(
                 ws.diag[row] = val;
                 continue;
             }
-            const bool is_coarse =
-                status[col_offset + col] == kernels::pmis::coarse;
-            const bool is_strong = kernels::pmis::is_strong_dep(
-                val, diag_real[row], neg_scale[row], strength_threshold);
             if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
                 ws.pos[row] += val;
-                if (is_coarse && is_strong) {
-                    ws.pos_divisor[row] += val;
-                    ws.enable_pos[row] = 1;
-                }
-            } else {
-                ws.neg[row] += val;
-                if (is_coarse && is_strong) {
-                    ws.neg_divisor[row] += val;
-                    ws.enable_neg[row] = 1;
-                }
+                continue;
+            }
+            ws.neg[row] += val;
+            if (status[col_offset + col] == kernels::pmis::coarse &&
+                kernels::pmis::is_strong_dep(
+                    val, diag_real[row], neg_scale[row], strength_threshold)) {
+                ws.neg_divisor[row] += val;
+                ws.enable[row] = 1;
             }
         }
     }
@@ -423,11 +417,9 @@ void direct_interpolation_emit(
                                                max_row_sum)) {
             continue;
         }
-        if (!ws.enable_pos[row] && !ws.enable_neg[row]) {
+        if (!ws.enable[row]) {
             continue;
         }
-        const auto alpha = safe_divide(ws.neg[row], ws.neg_divisor[row]);
-        const auto beta = safe_divide(ws.pos[row], ws.pos_divisor[row]);
         for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
             const auto val = values[idx];
             const auto col = col_idxs[idx];
@@ -437,18 +429,11 @@ void direct_interpolation_emit(
                 status[col_offset + col] != kernels::pmis::coarse) {
                 continue;
             }
-            if (!kernels::pmis::opposes_diagonal(val, diag_real[row]) &&
-                ws.enable_pos[row]) {
-                prolong_col_idxs[ws.cursor[row]] = col_offset + col;
-                prolong_values[ws.cursor[row]] = -beta * val / ws.diag[row];
-                ws.cursor[row]++;
-            }
-            if (kernels::pmis::opposes_diagonal(val, diag_real[row]) &&
-                ws.enable_neg[row]) {
-                prolong_col_idxs[ws.cursor[row]] = col_offset + col;
-                prolong_values[ws.cursor[row]] = -alpha * val / ws.diag[row];
-                ws.cursor[row]++;
-            }
+            prolong_col_idxs[ws.cursor[row]] = col_offset + col;
+            prolong_values[ws.cursor[row]] = kernels::pmis::direct_weight(
+                val, ws.neg[row], ws.neg_divisor[row], ws.pos[row],
+                ws.diag[row]);
+            ws.cursor[row]++;
         }
     }
 }

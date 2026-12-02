@@ -691,13 +691,6 @@ void Pmis<ValueType, IndexType>::generate()
         array<IndexType> prolong_col_idxs(exec, prolong_nnz);
         array<ValueType> prolong_values(exec, prolong_nnz);
 
-        // Direct interpolation: a C-point i gets w_{i, c[i]} = 1, a fine
-        // point gets w_{i, c[k]} = -{alpha_i or beta_i} * a_ik / a_ii for each
-        // strong C-neighbour k, with
-        //   alpha_i = sum_j(a_ij < 0) / sum_k(a_ik < 0, S_ik, k coarse)
-        //   beta_i  = sum_j(a_ij > 0) / sum_k(a_ik > 0, S_ik, k coarse)
-        // If the denominator of alpha_i or beta_i is empty, the entries that
-        // would use it are dropped.
         pmis::fill_prolongation<ValueType, IndexType>(
             exec, pmis_op->get_size()[0], {{pmis_op.get(), true, IndexType{0}}},
             neg_scale.get_const_data(), row_sum.get_const_data(),

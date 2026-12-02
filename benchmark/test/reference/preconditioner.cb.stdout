@@ -719,7 +719,7 @@
                         1.0,
                         1.0
                     ],
-                    "storage": 23293
+                    "storage": 23229
                 },
                 "parameters": {
                     "coarsest_solver": [
@@ -778,7 +778,7 @@
                     ],
                     "type": "solver::Multigrid"
                 },
-                "storage": 387380,
+                "storage": 386652,
                 "levels": [
                     {
                         "fine_rows": 1000,
@@ -812,12 +812,12 @@
                     },
                     {
                         "fine_rows": 72,
-                        "coarse_rows": 13,
-                        "coarse_nonzeros": 149,
+                        "coarse_rows": 11,
+                        "coarse_nonzeros": 107,
                         "restrict_type": "csr",
-                        "restrict_nonzeros": 129,
+                        "restrict_nonzeros": 122,
                         "prolong_type": "csr",
-                        "prolong_nonzeros": 129,
+                        "prolong_nonzeros": 122,
                         "pre_smoother": "gko::solver::Ir<double>",
                         "pre_smoother_solver": "gko::preconditioner::Jacobi<double, int>",
                         "mid_smoother": "gko::solver::Ir<double>",

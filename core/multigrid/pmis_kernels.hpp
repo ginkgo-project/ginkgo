@@ -83,20 +83,32 @@ GKO_ATTRIBUTES GKO_INLINE bool row_is_fully_summed(RealType row_sum,
 }
 
 
+// Direct interpolation weight of the strong coarse coupling a_ik (Stueben,
+// "Algebraic Multigrid (AMG): An Introduction with Applications", GMD Report
+// 70, 1999, Sec. 7.2.1). neg sums the couplings that oppose the diagonal,
+// neg_divisor the strong coarse ones among them, and pos the remaining ones,
+// which are lumped onto the diagonal so that the row sum is preserved.
+template <typename ValueType>
+GKO_ATTRIBUTES GKO_INLINE ValueType direct_weight(ValueType a_ik, ValueType neg,
+                                                  ValueType neg_divisor,
+                                                  ValueType pos, ValueType diag)
+{
+    return -safe_divide(neg, neg_divisor) * a_ik / (diag + pos);
+}
+
+
 // Per-row workspace shared by the two interpolation passes: the accumulate
 // pass fills every member except cursor, the emit pass reads them and advances
 // cursor. The members are raw pointers so that the caller can map them to
-// device types and pass the workspace by value. The enable flags are int
+// device types and pass the workspace by value. The enable flag is int
 // because array::fill has no bool instantiation.
 template <typename ValueType, typename IndexType>
 struct interpolation_workspace {
-    ValueType* pos;
-    ValueType* pos_divisor;
     ValueType* neg;
     ValueType* neg_divisor;
+    ValueType* pos;
     ValueType* diag;
-    int* enable_pos;
-    int* enable_neg;
+    int* enable;
     IndexType* cursor;
 };
 
@@ -218,8 +230,8 @@ struct interpolation_workspace {
         GlobalIndexType offset, const int* status,                            \
         const LocalIndexType* coarse_map, GlobalIndexType* coarse_global)
 
-// Direct interpolation runs in three passes, because alpha and beta sum over
-// the whole row while the emission divides by them: one pass for the identity
+// Direct interpolation runs in three passes, because the weights depend on sums
+// over the whole row, see direct_weight: one pass for the identity
 // entries of the coarse rows, one accumulating over every block, and one
 // emitting. All three are driven by the caller, see multigrid/pmis.cpp. They
 // determine whether a column is coarse from status rather than from
