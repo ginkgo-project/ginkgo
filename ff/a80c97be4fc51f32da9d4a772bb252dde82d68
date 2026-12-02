@@ -1,0 +1,18 @@
+.clang-tidy
+  h_0aeb61ed714320 37,39
+benchmark/utils/stencil_matrix.hpp
+  h_0aeb61ed714320 568
+include/ginkgo/core/base/types.hpp
+  h_0aeb61ed714320 1211,1220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ffa80c97be4fc51f32da9d4a772bb252dde82d68",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
