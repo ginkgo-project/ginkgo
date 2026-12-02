@@ -576,14 +576,15 @@ GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename ColIndexType>
 void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
                                  size_type num_rows, size_type p_max_elmts,
                                  const IndexType* in_row_ptrs,
-                                 const IndexType* in_col_idxs,
+                                 const ColIndexType* in_col_idxs,
                                  const ValueType* in_values,
                                  const IndexType* out_row_ptrs,
-                                 IndexType* out_col_idxs, ValueType* out_values)
+                                 ColIndexType* out_col_idxs,
+                                 ValueType* out_values)
 {
     run_kernel(
         exec,
@@ -620,7 +621,8 @@ void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
                     }
                     const auto abs_val2 = abs(in_values[idx2]);
                     if (abs_val2 > abs_val ||
-                        (abs_val2 == abs_val && idx2 < idx)) {
+                        (abs_val2 == abs_val &&
+                         in_col_idxs[idx2] < in_col_idxs[idx])) {
                         rank++;
                     }
                 }
@@ -642,7 +644,7 @@ void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
         out_row_ptrs, out_col_idxs, out_values);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL);
 
 

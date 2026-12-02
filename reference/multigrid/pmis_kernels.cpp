@@ -491,14 +491,15 @@ GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(
     GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename ColIndexType>
 void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
                                  size_type num_rows, size_type p_max_elmts,
                                  const IndexType* in_row_ptrs,
-                                 const IndexType* in_col_idxs,
+                                 const ColIndexType* in_col_idxs,
                                  const ValueType* in_values,
                                  const IndexType* out_row_ptrs,
-                                 IndexType* out_col_idxs, ValueType* out_values)
+                                 ColIndexType* out_col_idxs,
+                                 ValueType* out_values)
 {
     std::vector<size_type> order;
     for (size_type row = 0; row < num_rows; row++) {
@@ -513,7 +514,7 @@ void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
             }
             continue;
         }
-        // rank by descending |value|, ties by position
+        // rank by descending |value|, ties by column
         order.resize(row_nnz);
         for (size_type i = 0; i < row_nnz; i++) {
             order[i] = i;
@@ -522,11 +523,13 @@ void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
             order.begin(),
             order.begin() + static_cast<std::ptrdiff_t>(p_max_elmts),
             order.end(), [&](size_type a, size_type b) {
-                const auto abs_a =
-                    abs(in_values[begin + static_cast<IndexType>(a)]);
-                const auto abs_b =
-                    abs(in_values[begin + static_cast<IndexType>(b)]);
-                return abs_a > abs_b || (abs_a == abs_b && a < b);
+                const auto idx_a = begin + static_cast<IndexType>(a);
+                const auto idx_b = begin + static_cast<IndexType>(b);
+                const auto abs_a = abs(in_values[idx_a]);
+                const auto abs_b = abs(in_values[idx_b]);
+                return abs_a > abs_b ||
+                       (abs_a == abs_b &&
+                        in_col_idxs[idx_a] < in_col_idxs[idx_b]);
             });
         order.resize(p_max_elmts);
         // restore ascending column order for the spgemm
@@ -552,7 +555,7 @@ void truncate_interpolation_fill(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_TRUNCATE_INTERPOLATION_FILL);
 
 
