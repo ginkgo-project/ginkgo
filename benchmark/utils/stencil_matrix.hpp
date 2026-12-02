@@ -565,7 +565,7 @@ generate_3d_stencil(gko::mpi::communicator comm,
  */
 template <typename ValueType, typename IndexType>
 std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>> generate_stencil(
-    std::string stencil_name, gko::mpi::communicator comm,
+    const std::string& stencil_name, gko::mpi::communicator comm,
     const gko::size_type target_local_size, bool optimal_comm)
 {
     if (stencil_name == "5pt") {

@@ -1208,7 +1208,7 @@ namespace experimental {
  *
  * @deprecated Please use gko::mpi instead.
  */
-namespace mpi = gko::mpi;
+namespace mpi = gko::mpi;  // NOLINT(misc-unused-alias-decls)
 
 
 /**
@@ -1217,7 +1217,7 @@ namespace mpi = gko::mpi;
  *
  * @deprecated Please use gko::distributed instead.
  */
-namespace distributed = gko::distributed;
+namespace distributed = gko::distributed;  // NOLINT(misc-unused-alias-decls)
 
 
 }  // namespace experimental

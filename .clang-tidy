@@ -34,9 +34,9 @@ Checks: >
 CheckOptions:
   # executors and other shared objects are passed as shared_ptr by value
   - key: performance-unnecessary-value-param.AllowedTypes
-    value: 'shared_ptr'
+    value: 'shared_ptr;communicator'
   - key: performance-unnecessary-copy-initialization.AllowedTypes
-    value: 'shared_ptr'
+    value: 'shared_ptr;communicator'
   # conversions between value types are deliberate in mixed-precision code
   - key: bugprone-narrowing-conversions.WarnOnFloatingPointNarrowingConversion
     value: false
