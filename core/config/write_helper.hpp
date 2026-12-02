@@ -184,6 +184,7 @@ inline pnode write_value(multigrid::interpolation_type type)
     switch (type) {
         GKO_WRITE_ENUM_CASE(multigrid::interpolation_type, direct);
         GKO_WRITE_ENUM_CASE(multigrid::interpolation_type, classical);
+        GKO_WRITE_ENUM_CASE(multigrid::interpolation_type, ext_i);
     }
     GKO_NOT_SUPPORTED(type);
 }

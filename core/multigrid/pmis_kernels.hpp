@@ -294,6 +294,32 @@ struct interpolation_workspace {
         IndexType* prolong_col_idxs, ValueType* prolong_values)
 
 
+// Extended+i interpolation; its row pattern is Chat_i, the distance-two set.
+#define GKO_DECLARE_EXT_I_INTERPOLATION_ROW_COUNT(ValueType, IndexType) \
+    void ext_i_interpolation_row_count(                                 \
+        std::shared_ptr<const DefaultExecutor> exec,                    \
+        const matrix::Csr<ValueType, IndexType>* csr,                   \
+        const remove_complex<ValueType>* neg_scale,                     \
+        const remove_complex<ValueType>* row_sum,                       \
+        const remove_complex<ValueType>* diag_real,                     \
+        const remove_complex<ValueType> strength_threshold,             \
+        const remove_complex<ValueType> max_row_sum, const int* status, \
+        IndexType* prolong_row_count)
+
+#define GKO_DECLARE_EXT_I_INTERPOLATION_FILL(ValueType, IndexType)      \
+    void ext_i_interpolation_fill(                                      \
+        std::shared_ptr<const DefaultExecutor> exec,                    \
+        const matrix::Csr<ValueType, IndexType>* csr,                   \
+        const remove_complex<ValueType>* row_maxabs,                    \
+        const remove_complex<ValueType>* neg_scale,                     \
+        const remove_complex<ValueType>* row_sum,                       \
+        const remove_complex<ValueType>* diag_real,                     \
+        const remove_complex<ValueType> strength_threshold,             \
+        const remove_complex<ValueType> max_row_sum, const int* status, \
+        const IndexType* coarse_map, const IndexType* prolong_row_ptrs, \
+        IndexType* prolong_col_idxs, ValueType* prolong_values)
+
+
 // Truncates P to p_max_elmts entries per row, keeping the largest by magnitude
 // and rescaling to the original row sum. Ties go to the smaller column index,
 // so a distributed caller passes global columns.
@@ -350,6 +376,10 @@ struct interpolation_workspace {
     GKO_DECLARE_CLASSICAL_INTERPOLATION_ROW_COUNT(ValueType, IndexType);     \
     template <typename ValueType, typename IndexType>                        \
     GKO_DECLARE_CLASSICAL_INTERPOLATION_FILL(ValueType, IndexType);          \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_EXT_I_INTERPOLATION_ROW_COUNT(ValueType, IndexType);         \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_EXT_I_INTERPOLATION_FILL(ValueType, IndexType);              \
     template <typename IndexType>                                            \
     GKO_DECLARE_TRUNCATE_INTERPOLATION_ROW_COUNT(IndexType);                 \
     template <typename ValueType, typename LocalIndexType,                   \
