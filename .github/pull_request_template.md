@@ -35,6 +35,9 @@ Please delete the irrelevant entries in the following.
 - [ ] have the corresponding entries in
       `core/device_hooks/common_kernels.inc.cpp`
 - [ ] check whether the changes are also required for other backends
-## Being a new contributor introducing new stuff or performance improvement
-- [ ] add yourself into `contributors.txt` with
+## Implementing a new feature, performance improvement, or bug fix
+- [ ] if you are a new contributor, add yourself into `contributors.txt` with
       `LastName FirstName <email> affiliation` in alphabetical order
+- [ ] for user-visible changes, add an entry to the wiki changelog or
+      provide a description a maintainer can add to the changelog
+- [ ] (optional) mention and link related issues and related PRs
