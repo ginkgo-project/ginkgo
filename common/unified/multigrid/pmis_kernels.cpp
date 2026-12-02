@@ -659,14 +659,9 @@ void classical_interpolation_fill(
             const auto row_idx = static_cast<index_type>(row);
             const auto diag =
                 lookup_value(row_ptrs, col_idxs, values, row_idx, row_idx);
-            // only a coupling opposing the diagonal's sign is distributed
-            auto distributable = [&](value_type val) {
-                return real(val) * real(diag) < zero(real(diag));
-            };
 
-            // pass 1: a distributable slot stores col, any other -(col + 1)
+            // pass 1: each strong C-neighbour starts its slot with a_ij
             auto weak_sum = zero<value_type>();
-            auto absorbed = zero<value_type>();
             auto out_idx = out_begin;
             for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
                 const auto col = col_idxs[idx];
@@ -678,22 +673,15 @@ void classical_interpolation_fill(
                                                  neg_scale[row],
                                                  strength_threshold)) {
                     if (status[col] == kernels::pmis::coarse) {
-                        if (distributable(val)) {
-                            prolong_col_idxs[out_idx] = col;
-                            prolong_values[out_idx] = val;
-                        } else {
-                            prolong_col_idxs[out_idx] =
-                                -(col + one<index_type>());
-                            prolong_values[out_idx] = zero<value_type>();
-                            absorbed += val;
-                        }
+                        prolong_col_idxs[out_idx] = col;
+                        prolong_values[out_idx] = val;
                         out_idx++;
                     }
                 } else {
                     weak_sum += val;
                 }
             }
-            auto denominator = diag + weak_sum + absorbed;
+            auto denominator = diag + weak_sum;
 
             // pass 2: distribute each strong F-neighbour's coupling
             for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
@@ -708,18 +696,12 @@ void classical_interpolation_fill(
                 }
                 const auto k = col;
                 const auto a_ik = val;
-                if (!distributable(a_ik)) {
-                    denominator += a_ik;
-                    continue;
-                }
                 auto s_k = zero<value_type>();
                 for (auto o = out_begin; o < out_end; o++) {
-                    if (prolong_col_idxs[o] < zero(prolong_col_idxs[o])) {
-                        continue;  // non-distributable slot, excluded
-                    }
                     const auto a_km = lookup_value(row_ptrs, col_idxs, values,
                                                    k, prolong_col_idxs[o]);
-                    if (!distributable(a_km)) {
+                    if (!kernels::pmis::opposes_diagonal(a_km,
+                                                         diag_real[row])) {
                         continue;  // wrong-signed a_km, excluded from s_k
                     }
                     s_k += a_km;
@@ -730,12 +712,10 @@ void classical_interpolation_fill(
                     continue;
                 }
                 for (auto o = out_begin; o < out_end; o++) {
-                    if (prolong_col_idxs[o] < zero(prolong_col_idxs[o])) {
-                        continue;
-                    }
                     const auto a_km = lookup_value(row_ptrs, col_idxs, values,
                                                    k, prolong_col_idxs[o]);
-                    if (!distributable(a_km)) {
+                    if (!kernels::pmis::opposes_diagonal(a_km,
+                                                         diag_real[row])) {
                         continue;
                     }
                     prolong_values[o] += a_ik * a_km / s_k;
@@ -778,10 +758,7 @@ void classical_interpolation_fill(
             const auto too_small =
                 abs(final_denominator) < absolute_gate_factor * max_abs;
             for (auto o = out_begin; o < out_end; o++) {
-                const auto encoded = prolong_col_idxs[o];
-                const auto j = encoded >= zero(encoded)
-                                   ? encoded
-                                   : -encoded - one<index_type>();
+                const auto j = prolong_col_idxs[o];
                 prolong_col_idxs[o] = coarse_map[j];
                 if (too_small) {
                     prolong_values[o] = zero<value_type>();
