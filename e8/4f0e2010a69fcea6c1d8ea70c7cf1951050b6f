@@ -1,0 +1,26 @@
+cuda/base/executor.cpp
+  h_0aeb61ed714320 50,53,59,66-67
+devices/cuda/executor.cpp
+  h_0aeb61ed714320 1,11,16
+devices/dpcpp/executor.cpp
+  h_0aeb61ed714320 1,17,22
+devices/hip/executor.cpp
+  h_0aeb61ed714320 1,11,16
+dpcpp/base/executor.dp.cpp
+  h_0aeb61ed714320 68,72
+hip/base/executor.hip.cpp
+  h_0aeb61ed714320 45-49,51,57,64-65
+include/ginkgo/core/base/executor.hpp
+  h_0aeb61ed714320 1536,1547,1552,1560,1566,1696,1698,1727,1763,1776,1781,1897,1900,1929,1964,1973,2082,2085,2113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e84f0e2010a69fcea6c1d8ea70c7cf1951050b6f",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
