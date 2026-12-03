@@ -215,6 +215,10 @@ Like the other factories, the `GaussSeidel` factory is no longer `Cloneable`.
 ## Remove HWLOC related stuff [#2060](https://github.com/ginkgo-project/ginkgo/pull/2060)
 It removes the HWLOC usage in Ginkgo, `struct machine_topology`, `get_closest_pus()`,  and `get_closest_numa()`.
 
+## Rename master executor to host executor [#2215](https://github.com/ginkgo-project/ginkgo/pull/2215)
+The function `Executor::get_master()` is renamed to `Executor::get_host()`. Additionally, the `master` parameter in
+`CudaExecutor::create`, `HipExecutor::create`, and `DpcppExecutor::create` is renamed to `host`.
+
 # Changed Interface
 ## Clone related function is not longer belonging to PolymorphicObject [#2005](https://github.com/ginkgo-project/ginkgo/pull/2005)
 For those classes supporting clone, the clone is still available under concreate type or via `Cloneable` class.
