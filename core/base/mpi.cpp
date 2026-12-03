@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -65,7 +65,7 @@ int map_rank_to_device_id(MPI_Comm comm, const int num_devices)
 bool requires_host_buffer(const std::shared_ptr<const Executor>& exec,
                           const communicator& comm)
 {
-    return exec != exec->get_master() &&
+    return exec != exec->get_host() &&
            (comm.force_host_buffer() || !is_gpu_aware());
 }
 

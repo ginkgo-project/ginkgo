@@ -53,7 +53,7 @@ void check_spmv(std::shared_ptr<gko::Executor> exec,
 
 #if defined(HAS_HIP) || defined(HAS_CUDA)
     // If we are on a device, we need to run a reference test to compare against
-    auto exec_ref = exec->get_master();
+    auto exec_ref = exec->get_host();
     auto test_ref = Mtx::create(exec_ref);
     auto x_ref = gko::clone(exec_ref, x);
     test_ref->read(A_raw);
@@ -95,7 +95,7 @@ void check_solver(std::shared_ptr<gko::Executor> exec,
 
 #if defined(HAS_HIP) || defined(HAS_CUDA)
     // If we are on a device, we need to run a reference test to compare against
-    auto exec_ref = exec->get_master();
+    auto exec_ref = exec->get_host();
     auto A_ref = gko::share(
         Mtx::create(exec_ref, gko::matrix::csr::spmv_strategy::classical));
     A_ref->read(A_raw);
@@ -555,9 +555,9 @@ int main()
         // b is constant, so it lies in the nullspace
         auto b_clone = gko::clone(b);
         test->project(b_clone);
-        auto zero = vec::create(exec->get_master(), b->get_size());
+        auto zero = vec::create(exec->get_host(), b->get_size());
         zero->fill(0.0);
-        assert_similar_matrices(gko::clone(exec->get_master(), b_clone), zero,
+        assert_similar_matrices(gko::clone(exec->get_host(), b_clone), zero,
                                 1e-14);
 #endif  // HAS_REFERENCE
     }

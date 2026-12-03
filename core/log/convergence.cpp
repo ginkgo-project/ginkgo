@@ -60,8 +60,7 @@ void Convergence<ValueType>::on_iteration_complete(
     const array<stopping_status>* status, const bool stopped) const
 {
     if (stopped) {
-        array<stopping_status> tmp(status->get_executor()->get_master(),
-                                   *status);
+        array<stopping_status> tmp(status->get_executor()->get_host(), *status);
         this->convergence_status_ = true;
         for (int i = 0; i < status->get_size(); i++) {
             if (!tmp.get_data()[i].has_converged()) {

@@ -93,7 +93,7 @@ validation::ValidationResult dense_matrix_values_are_finite(
     if constexpr (std::is_integral<ValueType>::value) {
         return {true, ""};
     } else {
-        const auto host_mtx = mtx->clone(mtx->get_executor()->get_master());
+        const auto host_mtx = mtx->clone(mtx->get_executor()->get_host());
         const auto num_rows = host_mtx->get_size()[0];
         const auto num_cols = host_mtx->get_size()[1];
         const auto host_values = host_mtx->get_const_values();
@@ -390,7 +390,7 @@ namespace {
 template <typename MatrixType, typename MatrixData>
 inline void write_impl(const MatrixType* mtx, MatrixData& data)
 {
-    auto tmp = make_temporary_clone(mtx->get_executor()->get_master(), mtx);
+    auto tmp = make_temporary_clone(mtx->get_executor()->get_host(), mtx);
 
     data = {mtx->get_size(), {}};
 

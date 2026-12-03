@@ -132,7 +132,7 @@ std::unique_ptr<LinOp> NestedDissection<ValueType, IndexType>::generate_impl(
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
     const auto exec = this->get_executor();
-    const auto host_exec = exec->get_master();
+    const auto host_exec = exec->get_host();
     // most matrix formats are convertible to Csr, but not to SparsityCsr, so we
     // take the detour through Csr
     const auto csr_mtx = copy_and_convert_to<matrix_type>(exec, system_matrix);

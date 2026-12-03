@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -37,9 +37,9 @@ std::string broadcast_json_input(std::istream& is,
     }
 
     auto input_size = json_input.size();
-    comm.broadcast(exec->get_master(), &input_size, 1, 0);
+    comm.broadcast(exec->get_host(), &input_size, 1, 0);
     json_input.resize(input_size);
-    comm.broadcast(exec->get_master(), &json_input[0],
+    comm.broadcast(exec->get_host(), &json_input[0],
                    static_cast<int>(input_size), 0);
 
     return json_input;

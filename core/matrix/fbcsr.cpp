@@ -298,7 +298,7 @@ void Fbcsr<ValueType, IndexType>::read(const mat_data& data)
 template <typename ValueType, typename IndexType>
 void Fbcsr<ValueType, IndexType>::write(mat_data& data) const
 {
-    auto tmp = make_temporary_clone(this->get_executor()->get_master(), this);
+    auto tmp = make_temporary_clone(this->get_executor()->get_host(), this);
 
     data = {tmp->get_size(), {}};
 

@@ -16,13 +16,13 @@ void ReferenceExecutor::raw_free(void* ptr) const noexcept
 }
 
 
-std::shared_ptr<Executor> ReferenceExecutor::get_master() noexcept
+std::shared_ptr<Executor> ReferenceExecutor::get_host() noexcept
 {
     return this->shared_from_this();
 }
 
 
-std::shared_ptr<const Executor> ReferenceExecutor::get_master() const noexcept
+std::shared_ptr<const Executor> ReferenceExecutor::get_host() const noexcept
 {
     return this->shared_from_this();
 }

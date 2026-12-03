@@ -327,10 +327,10 @@ void CbGmres<ValueType>::apply_impl(const AbstractMultiVector* b,
                     matrix::MultiVector<ValueType>::create_with_config_of(
                         dense_x);
 
-                array<bool> stop_encountered_rhs(exec->get_master(), num_rhs);
-                array<bool> fully_converged_rhs(exec->get_master(), num_rhs);
+                array<bool> stop_encountered_rhs(exec->get_host(), num_rhs);
+                array<bool> fully_converged_rhs(exec->get_host(), num_rhs);
                 array<stopping_status> host_stop_status(
-                    this->get_executor()->get_master(), stop_status);
+                    this->get_executor()->get_host(), stop_status);
                 for (size_type i = 0; i < stop_encountered_rhs.get_size();
                      ++i) {
                     stop_encountered_rhs.get_data()[i] = false;

@@ -205,7 +205,7 @@ void symbolic_lu(const matrix::Csr<ValueType, IndexType>* mtx,
 {
     using matrix_type = matrix::Csr<ValueType, IndexType>;
     const auto exec = mtx->get_executor();
-    const auto host_exec = exec->get_master();
+    const auto host_exec = exec->get_host();
     const auto num_rows = mtx->get_size()[0];
     const auto host_mtx = make_temporary_clone(host_exec, mtx);
     const auto in_row_ptrs = host_mtx->get_const_row_ptrs();

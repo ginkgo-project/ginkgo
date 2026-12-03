@@ -40,7 +40,7 @@ DenseCommunicator::DenseCommunicator(
     if (!exec) {
         return;
     }
-    auto host_exec = exec->get_master();
+    auto host_exec = exec->get_host();
 
     auto recv_target_ids_arr =
         make_temporary_clone(host_exec, &imap.get_remote_target_ids());
@@ -132,7 +132,7 @@ DenseCommunicator::resize(
 
     std::vector<comm_index_type> recv_factors(this->get_recv_size());
 
-    this->i_all_to_all_v(exec->get_master(), send_factors.data(),
+    this->i_all_to_all_v(exec->get_host(), send_factors.data(),
                          recv_factors.data())
         .wait();
 

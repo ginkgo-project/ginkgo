@@ -52,7 +52,7 @@ matrix_data<ValueType, IndexType> fill_random_matrix_data(
     Engine&& engine)
 {
     matrix_data<ValueType, IndexType> data{gko::dim<2>{num_rows, num_cols}, {}};
-    auto host_exec = row_indices.get_executor()->get_master();
+    auto host_exec = row_indices.get_executor()->get_host();
     auto host_row_indices = make_temporary_clone(host_exec, &row_indices);
     auto host_col_indices = make_temporary_clone(host_exec, &col_indices);
 

@@ -44,7 +44,7 @@ inline std::pair<std::string, json> describe_operator(const gko::LinOp* op)
             return {"distributed", nullptr};
         }
         auto nonzeros = diag.get<gko::int64>() + off_diag.get<gko::int64>();
-        dist->get_communicator().all_reduce(dist->get_executor()->get_master(),
+        dist->get_communicator().all_reduce(dist->get_executor()->get_host(),
                                             &nonzeros, 1, MPI_SUM);
         return {"distributed", nonzeros};
     }

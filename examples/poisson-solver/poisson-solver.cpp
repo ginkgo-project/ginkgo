@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
     // executor where Ginkgo will perform the computation
     const auto exec = exec_map.at(executor_string)();  // throws if not valid
     // executor used by the application
-    const auto app_exec = exec->get_master();
+    const auto app_exec = exec->get_host();
 
     // Set up the problem: define the exact solution, the right hand side and
     // the Dirichlet boundary condition.

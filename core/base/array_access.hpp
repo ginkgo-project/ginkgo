@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -55,7 +55,7 @@ void set_element(array<ValueType>& array, size_type index, ParameterType value)
     // TODO2.0 add bounds check for negative indices
     GKO_ENSURE_IN_BOUNDS(index, array.get_size());
     auto exec = array.get_executor();
-    exec->copy_from(exec->get_master(), 1, &converted_value,
+    exec->copy_from(exec->get_host(), 1, &converted_value,
                     array.get_data() + index);
 }
 

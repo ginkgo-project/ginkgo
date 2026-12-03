@@ -606,7 +606,7 @@ protected:
             // if parameter max_block_stride is not zero, set max_block_stride =
             // param_max_block_stride
             max_block_stride = param_max_block_stride;
-            if (this->get_executor() != this->get_executor()->get_master() &&
+            if (this->get_executor() != this->get_executor()->get_host() &&
                 max_block_stride != default_block_stride) {
                 // only support the default value on the gpu device
                 GKO_NOT_SUPPORTED(this);

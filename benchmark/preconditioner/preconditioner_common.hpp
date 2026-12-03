@@ -196,8 +196,7 @@ struct PreconditionerBenchmark : Benchmark<preconditioner_benchmark_state> {
         gko::int64 nonzeros = data.nonzeros.size();
 #ifdef GKO_BENCHMARK_DISTRIBUTED
         if (!replicated) {
-            generator.comm.all_reduce(exec->get_master(), &nonzeros, 1,
-                                      MPI_SUM);
+            generator.comm.all_reduce(exec->get_host(), &nonzeros, 1, MPI_SUM);
         }
 #endif
         if (do_print) {
@@ -303,14 +302,14 @@ struct PreconditionerBenchmark : Benchmark<preconditioner_benchmark_state> {
                     precond_case["generate"]["components"],
                     ic_gen.get_num_repetitions());
                 exec->add_logger(gen_logger);
-                if (exec->get_master() != exec) {
-                    exec->get_master()->add_logger(gen_logger);
+                if (exec->get_host() != exec) {
+                    exec->get_host()->add_logger(gen_logger);
                 }
                 for (auto i = 0u; i < ic_gen.get_num_repetitions(); ++i) {
                     auto precond_op = precond->generate(state.system_matrix);
                 }
-                if (exec->get_master() != exec) {
-                    exec->get_master()->remove_logger(gen_logger);
+                if (exec->get_host() != exec) {
+                    exec->get_host()->remove_logger(gen_logger);
                 }
                 exec->remove_logger(gen_logger);
             }
@@ -323,14 +322,14 @@ struct PreconditionerBenchmark : Benchmark<preconditioner_benchmark_state> {
                 precond_case["apply"]["components"],
                 ic_apply.get_num_repetitions());
             exec->add_logger(apply_logger);
-            if (exec->get_master() != exec) {
-                exec->get_master()->add_logger(apply_logger);
+            if (exec->get_host() != exec) {
+                exec->get_host()->add_logger(apply_logger);
             }
             for (auto i = 0u; i < ic_apply.get_num_repetitions(); ++i) {
                 precond_op->apply(state.b, x_clone);
             }
-            if (exec->get_master() != exec) {
-                exec->get_master()->remove_logger(apply_logger);
+            if (exec->get_host() != exec) {
+                exec->get_host()->remove_logger(apply_logger);
             }
             exec->remove_logger(apply_logger);
         }

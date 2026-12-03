@@ -411,7 +411,7 @@ std::enable_if_t<!gko::is_complex_s<ValueType>::value,
                  std::unique_ptr<vec<ValueType>>>
 create_matrix_sin(std::shared_ptr<const gko::Executor> exec, gko::dim<2> size)
 {
-    auto h_res = vec<ValueType>::create(exec->get_master(), size);
+    auto h_res = vec<ValueType>::create(exec->get_host(), size);
     for (gko::size_type i = 0; i < size[0]; ++i) {
         for (gko::size_type j = 0; j < size[1]; ++j) {
             h_res->at(i, j) = std::sin(static_cast<ValueType>(i));
@@ -429,7 +429,7 @@ std::enable_if_t<gko::is_complex_s<ValueType>::value,
 create_matrix_sin(std::shared_ptr<const gko::Executor> exec, gko::dim<2> size)
 {
     using rc_vtype = gko::remove_complex<ValueType>;
-    auto h_res = vec<ValueType>::create(exec->get_master(), size);
+    auto h_res = vec<ValueType>::create(exec->get_host(), size);
     for (gko::size_type i = 0; i < size[0]; ++i) {
         for (gko::size_type j = 0; j < size[1]; ++j) {
             h_res->at(i, j) =
@@ -508,9 +508,9 @@ gko::remove_complex<ValueType> compute_max_relative_norm2(
         vec<rc_vtype>::create(exec, gko::dim<2>{1, answer->get_size()[1]});
     result->compute_norm2(absolute_norm);
     auto host_answer_norm =
-        clone(answer_norm->get_executor()->get_master(), answer_norm);
+        clone(answer_norm->get_executor()->get_host(), answer_norm);
     auto host_absolute_norm =
-        clone(absolute_norm->get_executor()->get_master(), absolute_norm);
+        clone(absolute_norm->get_executor()->get_host(), absolute_norm);
     rc_vtype max_relative_norm2 = 0;
     for (gko::size_type i = 0; i < host_answer_norm->get_size()[1]; i++) {
         max_relative_norm2 =
@@ -531,7 +531,7 @@ std::unique_ptr<VectorType> create_normalized_manufactured_rhs(
     auto vec_size = solution->get_size();
     auto scaled_solution = gko::clone(solution);
     auto scalar = gko::matrix::MultiVector<rc_etype>::create(
-        exec->get_master(), gko::dim<2>{1, vec_size[1]});
+        exec->get_host(), gko::dim<2>{1, vec_size[1]});
     solution->compute_norm2(scalar);
     for (gko::size_type i = 0; i < vec_size[1]; ++i) {
         scalar->at(0, i) = gko::one<rc_etype>() / scalar->at(0, i);

@@ -107,7 +107,7 @@ std::unique_ptr<Composition<ValueType>> Ic<ValueType, IndexType>::generate(
     // Compute IC factorization
     if (parameters_.algorithm == incomplete_algorithm::syncfree ||
         (!std::dynamic_pointer_cast<const ReferenceExecutor>(exec) &&
-         exec == exec->get_master())) {
+         exec == exec->get_host())) {
         std::unique_ptr<gko::factorization::elimination_forest<IndexType>>
             forest;
         const auto nnz = local_system_matrix->get_num_stored_elements();
