@@ -1,0 +1,23 @@
+reference/test/solver/ir_kernels.cpp
+  s_093ee7bfcaab93::t_a44c0c44f87f8e 451-492
+reference/test/solver/chebyshev_kernels.cpp
+  s_093ee7bfcaab93::t_e2a5abc25a4ecc 306-350
+reference/test/solver/multigrid_kernels.cpp
+  s_093ee7bfcaab93::t_8d90806b891f26 1373-1418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "348a74428d88796af07fb62fe388784ee5ce2a1b",
+  "prompts": {},
+  "sessions": {
+    "s_093ee7bfcaab93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eede592f-9b28-42fc-8d45-cf9a5f8bfe6d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
