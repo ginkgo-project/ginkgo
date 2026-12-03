@@ -2572,10 +2572,10 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             spgemm_alg, buffer1.get_data(), buffer2_size, buffer2.get_data());
     } catch (const CusparseError& cse) {
         // If estimated buffer size is too large and CUDA >= 12.0, fall back to
-        // ALG2
+        // ALG3
 #if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
-            spgemm_alg = CUSPARSE_SPGEMM_ALG2;
+            spgemm_alg = CUSPARSE_SPGEMM_ALG3;
             // Memory estimate for Alg2/Alg3
             sparselib::spgemm_work_estimation(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
@@ -2587,11 +2587,11 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             size_type buffer3_size{};
             sparselib::spgemm_estimate_memory(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
-                spgemm_alg, 1.0f, buffer3_size, nullptr, nullptr);
+                spgemm_alg, 0.25f, buffer3_size, nullptr, nullptr);
             array<char> buffer3{exec, buffer3_size};
             sparselib::spgemm_estimate_memory(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
-                spgemm_alg, 1.0f, buffer3_size, buffer3.get_data(),
+                spgemm_alg, 0.25f, buffer3_size, buffer3.get_data(),
                 &buffer2_size);
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
@@ -2779,10 +2779,10 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                   buffer2.get_data());
     } catch (const CusparseError& cse) {
         // If estimated buffer size is too large and CUDA >= 12.0, fall back to
-        // ALG2
+        // ALG3
 #if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
-            spgemm_alg = CUSPARSE_SPGEMM_ALG2;
+            spgemm_alg = CUSPARSE_SPGEMM_ALG3;
             // Memory estimate for Alg2/Alg3
             sparselib::spgemm_work_estimation(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
@@ -2792,13 +2792,14 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
                 spgemm_descr, spgemm_alg, buffer1_size, buffer1.get_data());
             size_type buffer3_size{};
-            sparselib::spgemm_estimate_memory(
-                handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
-                spgemm_descr, spgemm_alg, 1.0f, buffer3_size, nullptr, nullptr);
+            sparselib::spgemm_estimate_memory(handle, &one_val, a_descr,
+                                              b_descr, &zero_val, c_descr,
+                                              spgemm_descr, spgemm_alg, 0.25f,
+                                              buffer3_size, nullptr, nullptr);
             array<char> buffer3{exec, buffer3_size};
             sparselib::spgemm_estimate_memory(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
-                spgemm_descr, spgemm_alg, 1.0f, buffer3_size,
+                spgemm_descr, spgemm_alg, 0.25f, buffer3_size,
                 buffer3.get_data(), &buffer2_size);
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
