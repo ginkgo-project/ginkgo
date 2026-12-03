@@ -1,0 +1,14 @@
+reference/test/matrix/dense_kernels.cpp
+  h_0aeb61ed714320 460
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a6fd982ca0184ef20e4f165457367d4816604a2",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
