@@ -1086,8 +1086,8 @@ void Multigrid::apply_with_initial_guess_impl(const AbstractMultiVector* alpha,
             typename std::decay_t<decltype(*mg_level)>::value_type;
         precision_dispatch<value_type>(
             [this, guess, alpha, beta](auto converted_b, auto converted_x) {
-                prepare_initial_guess(converted_b, converted_x, guess);
                 auto x_clone = converted_x->clone();
+                prepare_initial_guess(converted_b, x_clone.get(), guess);
                 this->apply_with_initial_guess_prepared_impl(
                     converted_b, x_clone.get(), guess);
                 converted_x->scale(beta);

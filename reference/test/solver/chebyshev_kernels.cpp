@@ -303,3 +303,48 @@ TYPED_TEST(Chebyshev, ApplyWithGivenInitialGuessModeIsEquivalentToRef)
         GKO_ASSERT_MTX_NEAR(x, ref_x, 0.0);
     }
 }
+
+
+TYPED_TEST(Chebyshev, AdvancedApplyWithGivenInitialGuessModeIsEquivalentToRef)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using initial_guess_mode = gko::solver::initial_guess_mode;
+    using coeff_type = typename TestFixture::coeff_type;
+    auto ref_solver =
+        gko::solver::Chebyshev<value_type>::build()
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(1u))
+            .with_foci(coeff_type{0.9}, coeff_type{1.1})
+            .on(this->exec)
+            ->generate(this->mtx);
+    auto b = gko::initialize<Mtx>({3.9, 9.0, 2.2}, this->exec);
+    auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
+    auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
+    for (auto guess : {initial_guess_mode::provided, initial_guess_mode::rhs,
+                       initial_guess_mode::zero}) {
+        auto solver =
+            gko::solver::Chebyshev<value_type>::build()
+                .with_criteria(gko::stop::Iteration::build().with_max_iters(1u))
+                .with_foci(coeff_type{0.9}, coeff_type{1.1})
+                .with_default_initial_guess(guess)
+                .on(this->exec)
+                ->generate(this->mtx);
+        auto x = gko::initialize<Mtx>({1.0, -1.0, 1.0}, this->exec);
+        std::shared_ptr<Mtx> ref_x = nullptr;
+        if (guess == initial_guess_mode::provided) {
+            ref_x = x->clone();
+        } else if (guess == initial_guess_mode::rhs) {
+            ref_x = b->clone();
+        } else {
+            ref_x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
+        }
+        auto x_clone = gko::clone(x);
+
+        solver->apply(alpha, b, beta, x);
+        ref_solver->apply(b, ref_x);
+        ref_x->scale(alpha);
+        ref_x->add_scaled(beta, x_clone);
+
+        GKO_ASSERT_MTX_NEAR(x, ref_x, 0.0);
+    }
+}
