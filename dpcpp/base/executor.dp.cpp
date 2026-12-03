@@ -65,11 +65,11 @@ bool OmpExecutor::verify_memory_to(const DpcppExecutor* dest_exec) const
 
 
 std::shared_ptr<DpcppExecutor> DpcppExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, std::string device_type,
+    int device_id, std::shared_ptr<Executor> host, std::string device_type,
     dpcpp_queue_property property)
 {
     return std::shared_ptr<DpcppExecutor>(
-        new DpcppExecutor(device_id, std::move(master), device_type, property));
+        new DpcppExecutor(device_id, std::move(host), device_type, property));
 }
 
 

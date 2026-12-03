@@ -1533,7 +1533,7 @@ public:
      * Creates a new CudaExecutor.
      *
      * @param device_id  the CUDA device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      * kernels
      * @param device_reset  this option no longer has any effect.
      * @param alloc_mode  the allocation mode that the executor should operate
@@ -1544,12 +1544,12 @@ public:
         "calling this CudaExecutor::create method is deprecated, because"
         "device_reset no longer has an effect"
         "call CudaExecutor::create("
-        "  int device_id, std::shared_ptr<Executor> master,"
+        "  int device_id, std::shared_ptr<Executor> host,"
         "  std::shared_ptr<CudaAllocatorBase> alloc,"
         "  CUstream_st* stream);"
         "instead")
     static std::shared_ptr<CudaExecutor> create(
-        int device_id, std::shared_ptr<Executor> master, bool device_reset,
+        int device_id, std::shared_ptr<Executor> host, bool device_reset,
         allocation_mode alloc_mode = default_cuda_alloc_mode,
         CUstream_st* stream = nullptr);
 
@@ -1557,13 +1557,13 @@ public:
      * Creates a new CudaExecutor with a custom allocator and device stream.
      *
      * @param device_id  the CUDA device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels.
      * @param alloc  the allocator to use for device memory allocations.
      * @param stream  the stream to execute operations on.
      */
     static std::shared_ptr<CudaExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::shared_ptr<CudaAllocatorBase> alloc =
             std::make_shared<CudaAllocator>(),
         CUstream_st* stream = nullptr);
@@ -1693,9 +1693,9 @@ protected:
 
     void init_handles();
 
-    CudaExecutor(int device_id, std::shared_ptr<Executor> master,
+    CudaExecutor(int device_id, std::shared_ptr<Executor> host,
                  std::shared_ptr<CudaAllocatorBase> alloc, CUstream_st* stream)
-        : master_(master), alloc_{std::move(alloc)}, stream_{stream}
+        : host_(host), alloc_{std::move(alloc)}, stream_{stream}
     {
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
@@ -1724,7 +1724,7 @@ protected:
     void populate_exec_info() override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using handle_manager = std::unique_ptr<T, std::function<void(T*)>>;
@@ -1760,7 +1760,7 @@ public:
      * Creates a new HipExecutor.
      *
      * @param device_id  the HIP device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_reset  whether to reset the device after the object exits
      *                      the scope.
@@ -1773,12 +1773,12 @@ public:
         "alloc_mode was replaced by the Allocator type "
         "hierarchy.")
     static std::shared_ptr<HipExecutor> create(
-        int device_id, std::shared_ptr<Executor> master, bool device_reset,
+        int device_id, std::shared_ptr<Executor> host, bool device_reset,
         allocation_mode alloc_mode = default_hip_alloc_mode,
         GKO_HIP_STREAM_STRUCT* stream = nullptr);
 
     static std::shared_ptr<HipExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::shared_ptr<HipAllocatorBase> alloc =
             std::make_shared<HipAllocator>(),
         GKO_HIP_STREAM_STRUCT* stream = nullptr);
@@ -1894,10 +1894,10 @@ protected:
 
     void init_handles();
 
-    HipExecutor(int device_id, std::shared_ptr<Executor> master,
+    HipExecutor(int device_id, std::shared_ptr<Executor> host,
                 std::shared_ptr<HipAllocatorBase> alloc,
                 GKO_HIP_STREAM_STRUCT* stream)
-        : master_{std::move(master)}, alloc_{std::move(alloc)}, stream_{stream}
+        : host_{std::move(host)}, alloc_{std::move(alloc)}, stream_{stream}
     {
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
@@ -1926,7 +1926,7 @@ protected:
     void populate_exec_info() override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using handle_manager = std::unique_ptr<T, std::function<void(T*)>>;
@@ -1961,7 +1961,7 @@ public:
      * Creates a new DpcppExecutor.
      *
      * @param device_id  the DPCPP device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_type  a string representing the type of device to consider
      *                     (accelerator, cpu, gpu or all).
@@ -1970,7 +1970,7 @@ public:
      *                  @ref dpcpp_queue_property for more details
      */
     static std::shared_ptr<DpcppExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
         dpcpp_queue_property property = dpcpp_queue_property::in_order);
 
@@ -2079,10 +2079,10 @@ protected:
         dpcpp_queue_property property = dpcpp_queue_property::in_order);
 
     DpcppExecutor(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
         dpcpp_queue_property property = dpcpp_queue_property::in_order)
-        : master_(master)
+        : host_(host)
     {
         std::for_each(device_type.begin(), device_type.end(),
                       [](char& c) { c = std::tolower(c); });
@@ -2110,7 +2110,7 @@ protected:
     bool verify_memory_to(const DpcppExecutor* dest_exec) const override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using queue_manager = std::unique_ptr<T, std::function<void(T*)>>;

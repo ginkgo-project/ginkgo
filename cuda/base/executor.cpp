@@ -47,24 +47,24 @@ std::unique_ptr<CudaAllocatorBase> cuda_allocator_from_mode(
 
 
 std::shared_ptr<CudaExecutor> CudaExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, bool device_reset,
+    int device_id, std::shared_ptr<Executor> host, bool device_reset,
     allocation_mode alloc_mode, cudaStream_t stream)
 {
-    return create(device_id, master,
+    return create(device_id, host,
                   cuda_allocator_from_mode(device_id, alloc_mode), stream);
 }
 
 
 std::shared_ptr<CudaExecutor> CudaExecutor::create(
-    int device_id, std::shared_ptr<Executor> master,
+    int device_id, std::shared_ptr<Executor> host,
     std::shared_ptr<CudaAllocatorBase> alloc, cudaStream_t stream)
 {
     if (!alloc->check_environment(device_id, stream)) {
         throw Error{__FILE__, __LINE__,
                     "Allocator uses incorrect stream or device ID."};
     }
-    return std::shared_ptr<CudaExecutor>(new CudaExecutor(
-        device_id, std::move(master), std::move(alloc), stream));
+    return std::shared_ptr<CudaExecutor>(
+        new CudaExecutor(device_id, std::move(host), std::move(alloc), stream));
 }
 
 

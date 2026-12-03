@@ -82,21 +82,20 @@ bool CudaHostAllocator::check_environment(int device_id,
 
 
 std::shared_ptr<CudaExecutor> CudaExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, bool device_reset,
+    int device_id, std::shared_ptr<Executor> host, bool device_reset,
     allocation_mode alloc_mode, CUstream_st* stream)
 {
-    return std::shared_ptr<CudaExecutor>(
-        new CudaExecutor(device_id, std::move(master),
-                         std::make_shared<CudaAllocator>(), stream));
+    return std::shared_ptr<CudaExecutor>(new CudaExecutor(
+        device_id, std::move(host), std::make_shared<CudaAllocator>(), stream));
 }
 
 
 std::shared_ptr<CudaExecutor> CudaExecutor::create(
-    int device_id, std::shared_ptr<Executor> master,
+    int device_id, std::shared_ptr<Executor> host,
     std::shared_ptr<CudaAllocatorBase> alloc, CUstream_st* stream)
 {
-    return std::shared_ptr<CudaExecutor>(new CudaExecutor(
-        device_id, std::move(master), std::move(alloc), stream));
+    return std::shared_ptr<CudaExecutor>(
+        new CudaExecutor(device_id, std::move(host), std::move(alloc), stream));
 }
 
 
