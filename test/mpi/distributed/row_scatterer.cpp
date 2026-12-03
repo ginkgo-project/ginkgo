@@ -83,7 +83,7 @@ protected:
         return gko::clone(mpi_exec, host_ghost_vals);
     }
 
-    std::shared_ptr<const gko::Executor> host_exec = exec->get_master();
+    std::shared_ptr<const gko::Executor> host_exec = exec->get_host();
     std::shared_ptr<const gko::Executor> mpi_exec =
         gko::experimental::mpi::requires_host_buffer(exec, comm) ? host_exec
                                                                  : exec;

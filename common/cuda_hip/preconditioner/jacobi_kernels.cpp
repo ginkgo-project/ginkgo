@@ -246,7 +246,7 @@ size_type find_natural_blocks(
     generate_natural_block_pointer<<<1, 1, 0, exec->get_stream()>>>(
         mtx.size[0], max_block_size, matching_next_row.get_const_data(),
         block_ptrs, nums.get_data());
-    nums.set_executor(exec->get_master());
+    nums.set_executor(exec->get_host());
     return nums.get_const_data()[0];
 }
 
@@ -261,7 +261,7 @@ inline size_type agglomerate_supervariables(
     agglomerate_supervariables_kernel<<<1, 1, 0, exec->get_stream()>>>(
         max_block_size, num_natural_blocks, block_ptrs, nums.get_data());
 
-    nums.set_executor(exec->get_master());
+    nums.set_executor(exec->get_host());
     return nums.get_const_data()[0];
 }
 

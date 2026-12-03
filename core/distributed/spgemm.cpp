@@ -64,7 +64,7 @@ std::unique_ptr<matrix::Csr<ValueType, GlobalIndexType>> merge_to_global_csr(
     auto local = as<local_csr>(local_mtx);
     auto non_local = as<local_csr>(non_local_mtx);
 
-    auto host = exec->get_master();
+    auto host = exec->get_host();
 
     // The row_ptrs and values are read by the merge loop below, which runs on
     // the host, so the blocks themselves have to be available there.
@@ -151,7 +151,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::multiply(
     auto* c_ptr = c.get();
 
     auto exec = this->get_executor();
-    auto host = exec->get_master();
+    auto host = exec->get_host();
     auto comm = this->get_communicator();
     auto rank = comm.rank();
 

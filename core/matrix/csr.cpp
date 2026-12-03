@@ -787,7 +787,7 @@ void Csr<ValueType, IndexType>::read(const mat_data& data)
                          array<IndexType>{exec, data.nonzeros.size()},
                          this->col_idxs_.as_view(), this->values_.as_view()};
     const auto host_data =
-        make_array_view(exec->get_master(), data.nonzeros.size(),
+        make_array_view(exec->get_host(), data.nonzeros.size(),
                         const_cast<matrix_data_entry<ValueType, IndexType>*>(
                             data.nonzeros.data()));
     exec->run(
@@ -849,7 +849,7 @@ void Csr<ValueType, IndexType>::read(device_mat_data&& data)
 template <typename ValueType, typename IndexType>
 void Csr<ValueType, IndexType>::write(mat_data& data) const
 {
-    auto tmp = make_temporary_clone(this->get_executor()->get_master(), this);
+    auto tmp = make_temporary_clone(this->get_executor()->get_host(), this);
 
     data = {tmp->get_size(), {}};
 

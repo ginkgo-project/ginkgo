@@ -413,7 +413,7 @@ void Hybrid<ValueType, IndexType>::write(mat_data& data) const
 {
     std::unique_ptr<const LinOp> op{};
     auto tmp_clone =
-        make_temporary_clone(this->get_executor()->get_master(), this);
+        make_temporary_clone(this->get_executor()->get_host(), this);
     auto tmp = tmp_clone.get();
     data = {tmp->get_size(), {}};
     size_type coo_ind = 0;

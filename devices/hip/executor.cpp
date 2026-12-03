@@ -8,10 +8,10 @@
 namespace gko {
 
 
-std::shared_ptr<Executor> HipExecutor::get_master() noexcept { return host_; }
+std::shared_ptr<Executor> HipExecutor::get_host() noexcept { return host_; }
 
 
-std::shared_ptr<const Executor> HipExecutor::get_master() const noexcept
+std::shared_ptr<const Executor> HipExecutor::get_host() const noexcept
 {
     return host_;
 }

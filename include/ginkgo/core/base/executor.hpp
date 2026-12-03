@@ -568,7 +568,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * multiple NVIDIA GPUs present on the system, the first parameter instructs the
  * library to use the first device (i.e. the one with device ID zero, as in
  * cudaSetDevice() routine from the CUDA runtime API). In addition, since GPUs
- * are not stand-alone processors, it is required to pass a "master" OmpExecutor
+ * are not stand-alone processors, it is required to pass a "host" OmpExecutor
  * which will be used to schedule the requested CUDA kernels on the accelerator.
  *
  * The second command creates a copy of the matrix A on the GPU. Notice the use
@@ -751,18 +751,17 @@ public:
                                 dest_ptr);
         } catch (NotSupported&) {
 #if (GKO_VERBOSE_LEVEL >= 1) && !defined(NDEBUG)
-            // Unoptimized copy. Try to go through the masters.
+            // Unoptimized copy. Try to go through the hosts.
             // output to log when verbose >= 1 and debug build
-            std::cerr << "Not direct copy. Try to copy data from the masters."
+            std::cerr << "Not direct copy. Try to copy data from the hosts."
                       << std::endl;
 #endif
-            auto src_master = src_exec->get_master().get();
-            if (num_elems > 0 && src_master != src_exec.get()) {
-                auto* master_ptr = src_exec->get_master()->alloc<T>(num_elems);
-                src_master->copy_from<T>(src_exec, num_elems, src_ptr,
-                                         master_ptr);
-                this->copy_from<T>(src_master, num_elems, master_ptr, dest_ptr);
-                src_master->free(master_ptr);
+            auto src_host = src_exec->get_host().get();
+            if (num_elems > 0 && src_host != src_exec.get()) {
+                auto* host_ptr = src_exec->get_host()->alloc<T>(num_elems);
+                src_host->copy_from<T>(src_exec, num_elems, src_ptr, host_ptr);
+                this->copy_from<T>(src_host, num_elems, host_ptr, dest_ptr);
+                src_host->free(host_ptr);
             }
         }
         this->template log<log::Logger::copy_completed>(
@@ -803,27 +802,27 @@ public:
     T copy_val_to_host(const T* ptr) const
     {
         T out{};
-        this->get_master()->copy_from(this, 1, ptr, &out);
+        this->get_host()->copy_from(this, 1, ptr, &out);
         return out;
     }
 
     /**
-     * Returns the master executor of this Executor.
+     * Returns the host executor of this Executor.
      *
      * For host executors (ReferenceExecutor and OmpExecutor), this is the
      * executor itself.
      *
-     * @return the master executor of this Executor.
+     * @return the host executor of this Executor.
      */
-    virtual std::shared_ptr<Executor> get_master() noexcept = 0;
+    virtual std::shared_ptr<Executor> get_host() noexcept = 0;
 
     /**
-     * @copydoc get_master
+     * @copydoc get_host
      */
-    virtual std::shared_ptr<const Executor> get_master() const noexcept = 0;
+    virtual std::shared_ptr<const Executor> get_host() const noexcept = 0;
 
     /**
-     * Synchronize the operations launched on the executor with its master.
+     * Synchronize the operations launched on the executor with its host.
      */
     virtual void synchronize() const = 0;
 
@@ -1376,9 +1375,9 @@ public:
         return std::shared_ptr<OmpExecutor>(new OmpExecutor(std::move(alloc)));
     }
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1461,9 +1460,9 @@ public:
             new ReferenceExecutor(std::move(alloc)));
     }
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1568,9 +1567,9 @@ public:
             std::make_shared<CudaAllocator>(),
         CUstream_st* stream = nullptr);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1783,9 +1782,9 @@ public:
             std::make_shared<HipAllocator>(),
         GKO_HIP_STREAM_STRUCT* stream = nullptr);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1974,9 +1973,9 @@ public:
         std::string device_type = "all",
         dpcpp_queue_property property = dpcpp_queue_property::in_order);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 

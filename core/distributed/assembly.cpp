@@ -47,10 +47,10 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
         input, partition.get(), local_part, send_sizes, send_positions,
         original_positions));
 
-    send_sizes.set_executor(exec->get_master());
-    array<comm_index_type> send_offsets{exec->get_master(), num_parts + 1};
-    array<comm_index_type> recv_sizes{exec->get_master(), num_parts};
-    array<comm_index_type> recv_offsets{exec->get_master(), num_parts + 1};
+    send_sizes.set_executor(exec->get_host());
+    array<comm_index_type> send_offsets{exec->get_host(), num_parts + 1};
+    array<comm_index_type> recv_sizes{exec->get_host(), num_parts};
+    array<comm_index_type> recv_offsets{exec->get_host(), num_parts + 1};
 
     std::partial_sum(send_sizes.get_data(), send_sizes.get_data() + num_parts,
                      send_offsets.get_data() + 1);
@@ -76,15 +76,15 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     exec->synchronize();
 
     if (use_host_buffer) {
-        send_row_idxs.set_executor(exec->get_master());
-        send_col_idxs.set_executor(exec->get_master());
-        send_values.set_executor(exec->get_master());
-        recv_row_idxs.set_executor(exec->get_master());
-        recv_col_idxs.set_executor(exec->get_master());
-        recv_values.set_executor(exec->get_master());
+        send_row_idxs.set_executor(exec->get_host());
+        send_col_idxs.set_executor(exec->get_host());
+        send_values.set_executor(exec->get_host());
+        recv_row_idxs.set_executor(exec->get_host());
+        recv_col_idxs.set_executor(exec->get_host());
+        recv_values.set_executor(exec->get_host());
     }
     auto exchange = [&](const auto* send_buffer, auto* recv_buffer) {
-        auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
+        auto mpi_exec = use_host_buffer ? exec->get_host() : exec;
 #if GINKGO_HAVE_OPENMPI_PRE_4_1_X
         // OpenMPI 4.0.x runs a nonblocking exchange whose send and receive
         // buffers are both null in place, which deadlocks later collectives

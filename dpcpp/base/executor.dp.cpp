@@ -183,7 +183,7 @@ std::string DpcppExecutor::get_description() const
            this->get_queue()
                ->get_device()
                .get_info<sycl::info::device::name>() +
-           ") with host " + this->get_master()->get_description();
+           ") with host " + this->get_host()->get_description();
 }
 
 

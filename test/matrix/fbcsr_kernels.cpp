@@ -124,7 +124,7 @@ TYPED_TEST(Fbcsr, SpmvIsEquivalentToRefSorted)
     using Mtx = typename TestFixture::Mtx;
     using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename Mtx::value_type;
-    if (this->exec->get_master() != this->exec) {
+    if (this->exec->get_host() != this->exec) {
         // FBCSR on accelerator does not have half/bfloat16 precision apply
         // through vendor libraries.
         SKIP_IF_HALF(value_type);
@@ -152,7 +152,7 @@ TYPED_TEST(Fbcsr, SpmvMultiIsEquivalentToRefSorted)
     using Mtx = typename TestFixture::Mtx;
     using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename Mtx::value_type;
-    if (this->exec->get_master() != this->exec) {
+    if (this->exec->get_host() != this->exec) {
         // FBCSR on accelerator does not have half/bfloat16 precision apply
         // through vendor libraries.
         SKIP_IF_HALF(value_type);
@@ -181,7 +181,7 @@ TYPED_TEST(Fbcsr, AdvancedSpmvIsEquivalentToRefSorted)
     using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename TestFixture::value_type;
     using real_type = typename TestFixture::real_type;
-    if (this->exec->get_master() != this->exec) {
+    if (this->exec->get_host() != this->exec) {
         // FBCSR on accelerator does not have half/bfloat16 precision apply
         // through vendor libraries.
         SKIP_IF_HALF(value_type);
@@ -217,7 +217,7 @@ TYPED_TEST(Fbcsr, AdvancedSpmvMultiIsEquivalentToRefSorted)
     using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename TestFixture::value_type;
     using real_type = typename TestFixture::real_type;
-    if (this->exec->get_master() != this->exec) {
+    if (this->exec->get_host() != this->exec) {
         // FBCSR on accelerator does not have half/bfloat16 precision apply
         // through vendor libraries.
         SKIP_IF_HALF(value_type);

@@ -134,8 +134,7 @@ int main(int argc, char* argv[])
 
     // Each rank owns (nearly) the same number of consecutive rows.
     auto partition = gko::share(part_type::build_from_global_size_uniform(
-        exec->get_master(), comm.size(),
-        static_cast<GlobalIndexType>(num_rows)));
+        exec->get_host(), comm.size(), static_cast<GlobalIndexType>(num_rows)));
     const auto range_start = partition->get_range_bounds()[rank];
     const auto range_end = partition->get_range_bounds()[rank + 1];
 
@@ -147,8 +146,8 @@ int main(int argc, char* argv[])
     // up all contributions, so no values of u have to be exchanged. Edges to
     // the boundary, where u = 0, only contribute to the diagonal.
     auto assemble = [&](const dist_vec* u) {
-        auto u_local = gko::make_temporary_clone(exec->get_master(),
-                                                 u->get_local_vector());
+        auto u_local =
+            gko::make_temporary_clone(exec->get_host(), u->get_local_vector());
         gko::matrix_data<ValueType, GlobalIndexType> data;
         data.size = {num_rows, num_rows};
         for (auto i = range_start; i < range_end; i++) {

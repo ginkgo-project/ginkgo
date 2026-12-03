@@ -89,7 +89,7 @@ std::unique_ptr<LinOp> Amd<IndexType>::generate_impl(
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
     const auto exec = this->get_executor();
-    const auto host_exec = exec->get_master();
+    const auto host_exec = exec->get_host();
     const auto num_rows = system_matrix->get_size()[0];
     using complex_scalar = matrix::MultiVector<std::complex<float>>;
     using real_scalar = matrix::MultiVector<float>;

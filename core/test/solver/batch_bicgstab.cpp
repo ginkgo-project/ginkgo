@@ -29,7 +29,7 @@ protected:
     BatchBicgstab()
         : exec(gko::ReferenceExecutor::create()),
           mtx(gko::share(gko::test::generate_3pt_stencil_batch_matrix<Mtx>(
-              this->exec->get_master(), num_batch_items, num_rows))),
+              this->exec->get_host(), num_batch_items, num_rows))),
           solver_factory(Solver::build()
                              .with_max_iterations(def_max_iters)
                              .with_tolerance(def_abs_res_tol)

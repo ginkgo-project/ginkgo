@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -37,7 +37,7 @@ array<ValueType> generate_random_array(size_type num,
                                        Engine&& engine,
                                        std::shared_ptr<const Executor> exec)
 {
-    array<ValueType> array(exec->get_master(), num);
+    array<ValueType> array(exec->get_host(), num);
     auto val = array.get_data();
     for (int i = 0; i < num; i++) {
         val[i] = detail::get_rand_value<ValueType>(value_dist, engine);

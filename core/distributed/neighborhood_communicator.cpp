@@ -31,7 +31,7 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              const std::vector<comm_index_type>& ids,
                              const std::vector<comm_index_type>& sizes)
 {
-    auto host_exec = exec->get_master();
+    auto host_exec = exec->get_host();
     vector<comm_index_type> inverse_sizes_full(comm.size(), {host_exec});
     vector<comm_index_type> send_inverse_sizes(comm.size(), {host_exec});
     for (int i = 0; i < ids.size(); ++i) {
@@ -117,7 +117,7 @@ NeighborhoodCommunicator::resize(
 
     std::vector<comm_index_type> recv_factors(this->get_recv_size());
 
-    this->i_all_to_all_v(exec->get_master(), send_factors.data(),
+    this->i_all_to_all_v(exec->get_host(), send_factors.data(),
                          recv_factors.data())
         .wait();
 
@@ -271,7 +271,7 @@ NeighborhoodCommunicator::NeighborhoodCommunicator(
     if (!exec) {
         return;
     }
-    auto host_exec = exec->get_master();
+    auto host_exec = exec->get_host();
 
     auto recv_target_ids_arr =
         make_temporary_clone(host_exec, &imap.get_remote_target_ids());

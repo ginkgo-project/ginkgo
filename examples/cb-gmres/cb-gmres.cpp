@@ -107,7 +107,7 @@ int main(int argc, char* argv[])
     // (norm2(b) == 1), followed by copying it to the actual executor
     // (to make sure it also works for GPUs)
     const auto A_size = A->get_size();
-    auto b_host = vec::create(exec->get_master(), gko::dim<2>{A_size[0], 1});
+    auto b_host = vec::create(exec->get_host(), gko::dim<2>{A_size[0], 1});
     for (gko::size_type i = 0; i < A_size[0]; ++i) {
         b_host->at(i, 0) =
             ValueType{1} / std::sqrt(static_cast<ValueType>(A_size[0]));

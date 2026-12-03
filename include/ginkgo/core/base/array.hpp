@@ -278,7 +278,7 @@ public:
           RandomAccessIterator end)
         : array(exec)
     {
-        array tmp(exec->get_master(), std::distance(begin, end));
+        array tmp(exec->get_host(), std::distance(begin, end));
         std::copy(begin, end, tmp.data_.get());
         *this = std::move(tmp);
     }
@@ -648,7 +648,7 @@ public:
     std::vector<value_type> copy_to_host() const
     {
         std::vector<value_type> result(this->get_size());
-        auto view = make_array_view(this->get_executor()->get_master(),
+        auto view = make_array_view(this->get_executor()->get_host(),
                                     this->get_size(), result.data());
         view = *this;
         return result;

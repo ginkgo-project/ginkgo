@@ -107,7 +107,7 @@ std::shared_ptr<matrix::Csr<ValueType, IndexType>> generate_coarse(
     // Unlike PGM where every row has a valid aggregate, uniform coarsening
     // skips rows (mapped to -1). Filter out entries with invalid row/col.
     {
-        auto host_exec = exec->get_master();
+        auto host_exec = exec->get_host();
         array<IndexType> h_rows{host_exec, row_idxs};
         array<IndexType> h_cols{host_exec, col_idxs};
         array<ValueType> h_vals{host_exec, vals};
@@ -238,7 +238,7 @@ UniformCoarsening<ValueType, IndexType>::generate_local(
         // with PGM). Aggregate-style: map every fine row to floor(i/skip). This
         // preserves connectivity in the Galerkin coarse matrix.
         {
-            auto host = exec->get_master();
+            auto host = exec->get_host();
             array<IndexType> h_rows(host, num_rows);
             for (size_type i = 0; i < num_rows; ++i) {
                 h_rows.get_data()[i] = static_cast<IndexType>(i / skip);
@@ -256,7 +256,7 @@ UniformCoarsening<ValueType, IndexType>::generate_local(
             const auto total_nnz = num_rows;
             gko::array<IndexType> row_ptrs(exec, coarse_dim + 1);
             {
-                auto host = exec->get_master();
+                auto host = exec->get_host();
                 gko::array<IndexType> host_row_ptrs(host, coarse_dim + 1);
                 host_row_ptrs.get_data()[0] = 0;
                 for (size_type c = 0; c < coarse_dim; ++c) {
@@ -351,14 +351,14 @@ UniformCoarsening<ValueType, IndexType>::communicate_non_local_agg(
     array<GlobalIndexType> non_local_agg(exec, total_recv_size);
 
     auto use_host_buffer = experimental::mpi::requires_host_buffer(exec, comm);
-    array<GlobalIndexType> host_recv_buffer(exec->get_master());
-    array<GlobalIndexType> host_send_buffer(exec->get_master());
+    array<GlobalIndexType> host_recv_buffer(exec->get_host());
+    array<GlobalIndexType> host_send_buffer(exec->get_host());
     if (use_host_buffer) {
         host_recv_buffer.resize_and_reset(total_recv_size);
         host_send_buffer.resize_and_reset(total_send_size);
-        exec->get_master()->copy_from(exec, total_send_size,
-                                      send_global_agg.get_data(),
-                                      host_send_buffer.get_data());
+        exec->get_host()->copy_from(exec, total_send_size,
+                                    send_global_agg.get_data(),
+                                    host_send_buffer.get_data());
     }
 
     const auto send_ptr = use_host_buffer ? host_send_buffer.get_const_data()
@@ -367,11 +367,11 @@ UniformCoarsening<ValueType, IndexType>::communicate_non_local_agg(
                                     : non_local_agg.get_data();
     exec->synchronize();
     coll_comm
-        ->i_all_to_all_v(use_host_buffer ? exec->get_master() : exec, send_ptr,
+        ->i_all_to_all_v(use_host_buffer ? exec->get_host() : exec, send_ptr,
                          recv_ptr)
         .wait();
     if (use_host_buffer) {
-        exec->copy_from(exec->get_master(), total_recv_size, recv_ptr,
+        exec->copy_from(exec->get_host(), total_recv_size, recv_ptr,
                         non_local_agg.get_data());
     }
     return non_local_agg;
@@ -465,7 +465,7 @@ void UniformCoarsening<ValueType, IndexType>::generate()
 
             array<global_index_type> filtered_non_local_agg(exec);
             {
-                auto host = exec->get_master();
+                auto host = exec->get_host();
                 array<global_index_type> h_full{host, non_local_agg};
                 const auto inv = invalid_index<global_index_type>();
                 std::vector<global_index_type> kept;

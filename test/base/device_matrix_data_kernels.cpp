@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -124,7 +124,7 @@ TYPED_TEST(DeviceMatrixData, CopyConstructsOnOtherExecutorCorrectly)
             this->exec, this->host_data);
 
     auto host_data = gko::device_matrix_data<value_type, index_type>{
-        this->exec->get_master(), device_data};
+        this->exec->get_host(), device_data};
 
     ASSERT_EQ(device_data.get_size(), host_data.get_size());
     ASSERT_EQ(device_data.get_num_stored_elements(),
@@ -137,9 +137,9 @@ TYPED_TEST(DeviceMatrixData, CopyConstructsOnOtherExecutorCorrectly)
     ASSERT_EQ(device_arrays.row_idxs.get_executor(), this->exec);
     ASSERT_EQ(device_arrays.col_idxs.get_executor(), this->exec);
     ASSERT_EQ(device_arrays.values.get_executor(), this->exec);
-    ASSERT_EQ(host_arrays.row_idxs.get_executor(), this->exec->get_master());
-    ASSERT_EQ(host_arrays.col_idxs.get_executor(), this->exec->get_master());
-    ASSERT_EQ(host_arrays.values.get_executor(), this->exec->get_master());
+    ASSERT_EQ(host_arrays.row_idxs.get_executor(), this->exec->get_host());
+    ASSERT_EQ(host_arrays.col_idxs.get_executor(), this->exec->get_host());
+    ASSERT_EQ(host_arrays.values.get_executor(), this->exec->get_host());
 }
 
 
@@ -182,7 +182,7 @@ TYPED_TEST(DeviceMatrixData, CreatesFromHost)
 
     ASSERT_EQ(data.get_size(), this->host_data.size);
     auto host_device_data = gko::device_matrix_data<value_type, index_type>(
-        this->exec->get_master(), data);
+        this->exec->get_host(), data);
     for (gko::size_type i = 0; i < data.get_num_stored_elements(); i++) {
         const auto entry = this->host_data.nonzeros[i];
         ASSERT_EQ(host_device_data.get_const_row_idxs()[i], entry.row);
@@ -213,9 +213,9 @@ TYPED_TEST(DeviceMatrixData, EmptiesOut)
     ASSERT_EQ(arrays.row_idxs.get_const_data(), original_ptr1);
     ASSERT_EQ(arrays.col_idxs.get_const_data(), original_ptr2);
     ASSERT_EQ(arrays.values.get_const_data(), original_ptr3);
-    arrays.row_idxs.set_executor(this->exec->get_master());
-    arrays.col_idxs.set_executor(this->exec->get_master());
-    arrays.values.set_executor(this->exec->get_master());
+    arrays.row_idxs.set_executor(this->exec->get_host());
+    arrays.col_idxs.set_executor(this->exec->get_host());
+    arrays.values.set_executor(this->exec->get_host());
     for (gko::size_type i = 0; i < arrays.values.get_size(); i++) {
         const auto entry = this->host_data.nonzeros[i];
         ASSERT_EQ(arrays.row_idxs.get_const_data()[i], entry.row);
@@ -326,7 +326,7 @@ TYPED_TEST(DeviceMatrixData, SumsDuplicates)
     auto device_data =
         device_matrix_data::create_from_host(this->exec, this->duplicate_data);
     auto ref_device_data = device_matrix_data::create_from_host(
-        this->exec->get_master(), this->deduplicated_data);
+        this->exec->get_host(), this->deduplicated_data);
 
     device_data.sum_duplicates();
 
@@ -335,7 +335,7 @@ TYPED_TEST(DeviceMatrixData, SumsDuplicates)
     GKO_ASSERT_ARRAY_EQ(arrays.row_idxs, ref_arrays.row_idxs);
     GKO_ASSERT_ARRAY_EQ(arrays.col_idxs, ref_arrays.col_idxs);
     double max_error{};
-    arrays.values.set_executor(this->exec->get_master());
+    arrays.values.set_executor(this->exec->get_host());
     for (int i = 0; i < arrays.values.get_size(); i++) {
         max_error = std::max<double>(
             max_error, gko::abs(arrays.values.get_const_data()[i] -

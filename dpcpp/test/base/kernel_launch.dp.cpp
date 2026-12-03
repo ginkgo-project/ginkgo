@@ -69,15 +69,15 @@ protected:
         : exec(gko::DpcppExecutor::create(
               0, gko::ReferenceExecutor::create(),
               gko::DpcppExecutor::get_num_devices("gpu") > 0 ? "gpu" : "cpu")),
-          zero_array(exec->get_master(), 16),
-          iota_array(exec->get_master(), 16),
-          iota_transp_array(exec->get_master(), 16),
+          zero_array(exec->get_host(), 16),
+          iota_array(exec->get_host(), 16),
+          iota_transp_array(exec->get_host(), 16),
           iota_dense(Mtx::create(exec, dim<2>{4, 4})),
           zero_dense(Mtx::create(exec, dim<2>{4, 4}, 6)),
           zero_dense2(Mtx::create(exec, dim<2>{4, 4}, 5)),
           vec_dense(Mtx::create(exec, dim<2>{1, 4}))
     {
-        auto ref_iota_dense = Mtx::create(exec->get_master(), dim<2>{4, 4});
+        auto ref_iota_dense = Mtx::create(exec->get_host(), dim<2>{4, 4});
         for (int i = 0; i < 16; i++) {
             zero_array.get_data()[i] = 0;
             iota_array.get_data()[i] = i;
@@ -369,7 +369,7 @@ TEST_F(KernelLaunch, ReductionRow2D)
         for (auto num_cols : {0, 1, 10, 100, 1000, 10000}) {
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(2 * num_rows)};
             std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
             gko::array<int64> output{exec, host_ref};
@@ -410,7 +410,7 @@ TEST_F(KernelLaunch, ReductionCol2D)
              {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 40, 100, 1000}) {
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(num_cols)};
             gko::array<int64> output{exec, static_cast<size_type>(num_cols)};
             for (int i = 0; i < num_cols; i++) {

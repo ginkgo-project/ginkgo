@@ -45,7 +45,7 @@ remove_complex<ValueType> compute_nullspace_residual(
         auto norms = matrix::MultiVector<real_type>::create(
             exec, dim<2>{1, vectors->get_size()[1]});
         op_vectors->compute_norm2(norms);
-        auto host_norms = gko::clone(exec->get_master(), norms);
+        auto host_norms = gko::clone(exec->get_host(), norms);
         for (size_type j = 0; j < host_norms->get_size()[1]; ++j) {
             const auto norm = host_norms->at(0, j);
             if (!(norm <= result)) {

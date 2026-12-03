@@ -216,7 +216,7 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
     std::vector<comm_index_type> recv_offsets,
     array<local_index_type> recv_gather_idxs)
 {
-    array<comm_index_type> part_ids(exec->get_master(), comm.size());
+    array<comm_index_type> part_ids(exec->get_host(), comm.size());
     std::iota(part_ids.get_data(), part_ids.get_data() + part_ids.get_size(),
               0);
     auto contiguous_partition =
@@ -541,7 +541,7 @@ init_recv_buffers(std::shared_ptr<const Executor> exec,
     auto vector = buffer.template get<ValueType>(exec, comm, global_recv_dim,
                                                  local_recv_dim);
     auto host_vector = host_buffer.template get<ValueType>(
-        exec->get_master(), comm, global_recv_dim, local_recv_dim);
+        exec->get_host(), comm, global_recv_dim, local_recv_dim);
     return std::make_pair(vector, host_vector);
 }
 
@@ -575,7 +575,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                                 ? host_recv_vector.get()
                                 : recv_vector.get();
             if (dense_b->get_executor() ==
-                dense_b->get_executor()->get_master()) {
+                dense_b->get_executor()->get_host()) {
                 // reference and omp executor does not have event, so we still
                 // submit the mpi first.
                 auto req = this->row_gatherer_->apply_async(dense_b, recv_ptr);
@@ -643,7 +643,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                                 ? host_recv_vector.get()
                                 : recv_vector.get();
             if (dense_b->get_executor() ==
-                dense_b->get_executor()->get_master()) {
+                dense_b->get_executor()->get_host()) {
                 // reference and omp executor does not have event, so we still
                 // submit the mpi first.
                 auto req = this->row_gatherer_->apply_async(dense_b, recv_ptr);
@@ -717,7 +717,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::col_scale(
         as<gko::matrix::Csr<ValueType, LocalIndexType>>(off_diag_mtx_);
 
     if (scaling_factors->get_executor() ==
-        scaling_factors->get_executor()->get_master()) {
+        scaling_factors->get_executor()->get_host()) {
         // reference and omp executor does not have event, so we still
         // submit the mpi first.
         auto req =

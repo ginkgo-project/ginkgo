@@ -386,7 +386,7 @@ void run2d_row_reduction(std::shared_ptr<gko::HipExecutor> exec)
         for (auto num_cols : {0, 10, 100, 1000, 10000}) {
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(2 * num_rows)};
             std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
             gko::array<int64> output{exec, host_ref};
@@ -438,7 +438,7 @@ void run2d_col_reduction(std::shared_ptr<gko::HipExecutor> exec)
              {0, 1, 2, 3, 4, 5, 7, 8, 9, 16, 31, 32, 63, 127, 128, 129}) {
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(num_cols)};
             gko::array<int64> output{exec, static_cast<size_type>(num_cols)};
             for (int64 i = 0; i < num_cols; i++) {

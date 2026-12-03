@@ -280,7 +280,7 @@ public:
         : data_{exec, sizeof(view_type)}
     {
         view_type lut{};
-        exec->copy_from(exec->get_master(), 1, &lut, get());
+        exec->copy_from(exec->get_host(), 1, &lut, get());
     }
 
     /** Returns a pointer to the lookup table. */

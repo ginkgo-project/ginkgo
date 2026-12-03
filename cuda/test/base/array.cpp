@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -96,7 +96,7 @@ TYPED_TEST(Array, CanBeReduced)
 
     gko::reduce_add(arr, out);
 
-    out.set_executor(this->exec->get_master());
+    out.set_executor(this->exec->get_host());
     ASSERT_EQ(out.get_data()[0], T{12});
 }
 

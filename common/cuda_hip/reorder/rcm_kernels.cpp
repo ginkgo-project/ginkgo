@@ -540,7 +540,7 @@ void sort_levels(std::shared_ptr<const DefaultExecutor> exec,
     array<IndexType> inv_permutation_array{exec,
                                            static_cast<size_type>(num_rows)};
     array<IndexType> key_array{exec, static_cast<size_type>(num_rows)};
-    levels.ptrs.set_executor(exec->get_master());
+    levels.ptrs.set_executor(exec->get_host());
     const auto num_levels = levels.num_levels;
     const auto level_ptrs = levels.ptrs.get_data();
     const auto level_nodes = levels.nodes.get_data();

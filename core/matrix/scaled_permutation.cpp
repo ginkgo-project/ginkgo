@@ -158,7 +158,7 @@ void ScaledPermutation<ValueType, IndexType>::write(
     gko::matrix_data<value_type, index_type>& data) const
 {
     const auto host_this =
-        make_temporary_clone(this->get_executor()->get_master(), this);
+        make_temporary_clone(this->get_executor()->get_host(), this);
     data.size = this->get_size();
     data.nonzeros.clear();
     data.nonzeros.reserve(data.size[0]);

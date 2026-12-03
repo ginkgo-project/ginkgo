@@ -222,7 +222,7 @@ template <typename ValueType, typename IndexType>
 void Jacobi<ValueType, IndexType>::write(mat_data& data) const
 {
     auto local_clone =
-        make_temporary_clone(this->get_executor()->get_master(), this);
+        make_temporary_clone(this->get_executor()->get_host(), this);
     data = {local_clone->get_size(), {}};
 
     if (parameters_.max_block_size == 1) {

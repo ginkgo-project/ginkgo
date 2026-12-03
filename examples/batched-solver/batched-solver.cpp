@@ -178,7 +178,7 @@ int main(int argc, char* argv[])
     auto b = vec_type::create_const(exec, batch_vec_size, std::move(b_view));
     // Create initial guess as 0 and copy to device
     auto x = vec_type::create(exec);
-    auto host_x = vec_type::create(exec->get_master(), batch_vec_size);
+    auto host_x = vec_type::create(exec->get_host(), batch_vec_size);
     for (size_type isys = 0; isys < num_systems; isys++) {
         for (int irow = 0; irow < num_rows; irow++) {
             host_x->at(isys, irow, 0) = gko::zero<value_type>();
@@ -237,7 +237,7 @@ int main(int argc, char* argv[])
     // @sect3{Check result}
     // Compute norm of RHS on the device and automatically copy to host
     auto norm_dim = gko::batch_dim<2>(num_systems, gko::dim<2>(1, 1));
-    auto host_b_norm = real_vec_type::create(exec->get_master(), norm_dim);
+    auto host_b_norm = real_vec_type::create(exec->get_host(), norm_dim);
     host_b_norm->fill(0.0);
 
     b->compute_norm2(host_b_norm);
@@ -251,13 +251,13 @@ int main(int argc, char* argv[])
     res->copy_from(b);
     A->apply(one, x, neg_one, res);
     // allocate and compute residual norm
-    auto host_res_norm = real_vec_type::create(exec->get_master(), norm_dim);
+    auto host_res_norm = real_vec_type::create(exec->get_host(), norm_dim);
     host_res_norm->fill(0.0);
     res->compute_norm2(host_res_norm);
     auto host_log_resid = gko::make_temporary_clone(
-        exec->get_master(), &logger->get_residual_norm());
+        exec->get_host(), &logger->get_residual_norm());
     auto host_log_iters = gko::make_temporary_clone(
-        exec->get_master(), &logger->get_num_iterations());
+        exec->get_host(), &logger->get_num_iterations());
 
     if (print_residuals) {
         std::cout << "Residual norm sqrt(r^T r):\n";
@@ -353,16 +353,16 @@ ApplSysData appl_generate_system(const int nrows, const size_type nsystems,
     }
 
     index_type* const row_ptrs = exec->alloc<index_type>(nrows + 1);
-    exec->copy_from(exec->get_master().get(), static_cast<size_type>(nrows + 1),
+    exec->copy_from(exec->get_host().get(), static_cast<size_type>(nrows + 1),
                     rowptrs.data(), row_ptrs);
     index_type* const col_idxs = exec->alloc<index_type>(nnz);
-    exec->copy_from(exec->get_master().get(), static_cast<size_type>(nnz),
+    exec->copy_from(exec->get_host().get(), static_cast<size_type>(nnz),
                     colidxs.data(), col_idxs);
     value_type* const all_values = exec->alloc<value_type>(nsystems * nnz);
-    exec->copy_from(exec->get_master().get(), nsystems * nnz, allvalues.data(),
+    exec->copy_from(exec->get_host().get(), nsystems * nnz, allvalues.data(),
                     all_values);
     value_type* const all_b = exec->alloc<value_type>(nsystems * nrows);
-    exec->copy_from(exec->get_master().get(), nsystems * nrows, allb.data(),
+    exec->copy_from(exec->get_host().get(), nsystems * nrows, allb.data(),
                     all_b);
     return {nsystems, nrows, nnz, row_ptrs, col_idxs, all_values, all_b};
 }

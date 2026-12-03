@@ -480,7 +480,7 @@ std::unique_ptr<Matrix> initialize(
 {
     using dense = matrix::Dense<typename Matrix::value_type>;
     size_type num_rows = vals.size();
-    auto tmp = dense::create(exec->get_master(), dim<2>{num_rows, 1}, stride);
+    auto tmp = dense::create(exec->get_host(), dim<2>{num_rows, 1}, stride);
     size_type idx = 0;
     for (const auto& elem : vals) {
         tmp->at(idx, 0) = elem;
@@ -554,7 +554,7 @@ std::unique_ptr<Matrix> initialize(
     size_type num_rows = vals.size();
     size_type num_cols = num_rows > 0 ? begin(vals)->size() : 1;
     auto tmp =
-        dense::create(exec->get_master(), dim<2>{num_rows, num_cols}, stride);
+        dense::create(exec->get_host(), dim<2>{num_rows, num_cols}, stride);
     size_type ridx = 0;
     for (const auto& row : vals) {
         size_type cidx = 0;

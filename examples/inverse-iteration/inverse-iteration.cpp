@@ -60,7 +60,7 @@ int main(int argc, char* argv[])
     // executor where Ginkgo will perform the computation
     const auto exec = exec_map.at(executor_string)();  // throws if not valid
 
-    auto this_exec = exec->get_master();
+    auto this_exec = exec->get_host();
 
     // linear system solver parameters
     auto system_max_iterations = 100u;
@@ -136,7 +136,7 @@ int main(int argc, char* argv[])
         auto v = gko::initialize<vec>({-g_val}, exec);
         tmp->add_scaled(v, x);
         tmp->compute_norm2(norm);
-        auto res_val = clone(exec->get_master(), norm)->get_values()[0];
+        auto res_val = clone(exec->get_host(), norm)->get_values()[0];
         std::cout << "\"residual\": " << res_val / g_val << " }," << std::endl;
         if (abs(res_val) < residual_goal * abs(g_val)) {
             break;
