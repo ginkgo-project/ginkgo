@@ -315,8 +315,8 @@ void Chebyshev<ValueType>::apply_with_initial_guess_impl(
     auto converted_x = x->as_precision(precision_v<ValueType>);
     auto dense_b = converted_b.get();
     auto dense_x = converted_x.get();
-    prepare_initial_guess(dense_b, dense_x, guess);
     auto x_clone = dense_x->clone();
+    prepare_initial_guess(dense_b, x_clone.get(), guess);
     this->apply_with_initial_guess_prepared_impl(dense_b, x_clone.get(), guess);
     dense_x->scale(beta);
     dense_x->add_scaled(alpha, x_clone);
