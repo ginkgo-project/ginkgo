@@ -87,10 +87,6 @@ permute_mode operator^(permute_mode a, permute_mode b);
 std::ostream& operator<<(std::ostream& stream, permute_mode mode);
 
 
-using mask_type = gko::uint64;
-
-static constexpr mask_type row_permute = mask_type{1};
-
 /**
  * Permutation is a matrix format that represents a permutation matrix,
  * i.e. a matrix where each row and column has exactly one entry.

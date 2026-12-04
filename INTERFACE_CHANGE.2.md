@@ -212,9 +212,9 @@ Base:
 - The `std::initializer_list` overloads of `create` (matrices, `matrix::MultiVector`, batch types) and of the
   `device_matrix_data` constructor: pass `gko::array<T>{exec, {...}}` instead.
 - `Executor::run(op_omp, op_cuda, op_hip, op_dpcpp)`: use the overload taking a name and a reference closure first.
-- `CudaExecutor::create` and `HipExecutor::create` with `device_reset` and `allocation_mode`, and
-  `set_device_reset`/`get_device_reset`: use the overloads taking an allocator, e.g. `CudaAllocator` or
-  `CudaUnifiedAllocator`.
+- `CudaExecutor::create` and `HipExecutor::create` with `device_reset` and `allocation_mode`, the `allocation_mode`
+  enum, `default_cuda_alloc_mode`, `default_hip_alloc_mode`, and `set_device_reset`/`get_device_reset`: use the
+  overloads taking an allocator, e.g. `CudaAllocator` or `CudaUnifiedAllocator`.
 - `get_cublas_handle()`, `get_cusparse_handle()`, `get_hipblas_handle()`, `get_hipsparse_handle()`: use
   `get_blas_handle()` and `get_sparselib_handle()`.
 - `gko::is_nan`: no replacement.
@@ -228,9 +228,9 @@ Matrices:
 - `matrix::Dense::mat_data` and `matrix::Dense::device_mat_data`: use `mat_data64`/`mat_data32` and
   `device_mat_data64`/`device_mat_data32`.
 - `matrix::Identity::create(exec, dim<2>)`: use `create(exec, size_type)`.
-- `matrix::Permutation`: the permute mask (`column_permute`, `inverse_permute`, `get_permute_mask()`,
-  `set_permute_mask()`), `get_permutation_size()`, and the `create`/`create_const` overloads taking a `dim<2>` or a
-  mask. Use `get_size()[0]`, `create(exec, size)`, `create(exec, indices)` and
+- `matrix::Permutation`: the permute mask (`mask_type`, `row_permute`, `column_permute`, `inverse_permute`,
+  `get_permute_mask()`, `set_permute_mask()`), `get_permutation_size()`, and the `create`/`create_const` overloads taking
+  a `dim<2>` or a mask. Use `get_size()[0]`, `create(exec, size)`, `create(exec, indices)` and
   `create_const(exec, indices)`.
 - `distributed::Matrix::get_local_matrix()` and `get_non_local_matrix()`: use `get_diag_matrix()` and
   `get_off_diag_matrix()`.

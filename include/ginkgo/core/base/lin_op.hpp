@@ -31,53 +31,8 @@ namespace matrix {
 template <typename ValueType>
 class Diagonal;
 
-template <typename ValueType>
-class Dense;
-
 
 }  // namespace matrix
-
-
-namespace detail {
-
-
-template <typename T>
-struct is_dense_ptr : std::false_type {};
-
-template <typename T>
-struct is_dense_ptr<const T&> : is_dense_ptr<std::decay_t<T>> {};
-
-template <typename T>
-struct is_dense_ptr<T&> : is_dense_ptr<std::decay_t<T>> {};
-
-template <typename ValueType>
-struct is_dense_ptr<matrix::Dense<ValueType>*> : std::true_type {};
-
-template <typename ValueType>
-struct is_dense_ptr<const matrix::Dense<ValueType>*> : std::true_type {};
-
-template <typename ValueType>
-struct is_dense_ptr<std::shared_ptr<matrix::Dense<ValueType>>>
-    : std::true_type {};
-
-template <typename ValueType>
-struct is_dense_ptr<std::shared_ptr<const matrix::Dense<ValueType>>>
-    : std::true_type {};
-
-template <typename ValueType>
-struct is_dense_ptr<std::unique_ptr<matrix::Dense<ValueType>>>
-    : std::true_type {};
-
-template <typename ValueType>
-struct is_dense_ptr<std::unique_ptr<const matrix::Dense<ValueType>>>
-    : std::true_type {};
-
-
-}  // namespace detail
-
-
-template <typename T>
-constexpr bool is_dense_ptr = detail::is_dense_ptr<T>::value;
 
 
 /**

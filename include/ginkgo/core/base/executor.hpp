@@ -46,50 +46,6 @@ enum class log_propagation_mode {
 };
 
 
-/**
- * Specify the mode of allocation for CUDA/HIP GPUs.
- *
- * `device` allocates memory on the device and Unified Memory model is not used.
- *
- * `unified_global` allocates memory on the device, but is accessible by the
- * host through the Unified memory model.
- *
- * `unified_host` allocates memory on the
- * host and it is not available on devices which do not have concurrent accesses
- * switched on, but this access can be explicitly switched on, when necessary.
- */
-enum class allocation_mode { device, unified_global, unified_host };
-
-
-#ifdef NDEBUG
-
-// When in release, prefer device allocations
-constexpr allocation_mode default_cuda_alloc_mode = allocation_mode::device;
-
-constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
-#else
-
-// When in debug, always UM allocations.
-constexpr allocation_mode default_cuda_alloc_mode =
-    allocation_mode::unified_global;
-
-#if (GINKGO_HIP_PLATFORM_HCC == 1)
-
-// HIP on AMD GPUs does not support UM, so always prefer device allocations.
-constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
-#else
-
-// HIP on NVIDIA GPUs supports UM, so prefer UM allocations.
-constexpr allocation_mode default_hip_alloc_mode =
-    allocation_mode::unified_global;
-
-#endif
-
-#endif
-
-
 }  // namespace gko
 
 
@@ -1108,22 +1064,6 @@ private:
               op_dpcpp_(op_dpcpp)
         {}
 
-        /**
-         * Creates an LambdaOperation object from four functors.
-         *
-         * @param op_omp  a functor object which will be called by OmpExecutor
-         *                and ReferenceExecutor
-         * @param op_cuda  a functor object which will be called by CudaExecutor
-         * @param op_hip  a functor object which will be called by HipExecutor
-         * @param op_dpcpp  a functor object which will be called by
-         *                  DpcppExecutor
-         */
-        LambdaOperation(const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-                        const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp)
-            : LambdaOperation("unnamed", op_omp, op_omp, op_cuda, op_hip,
-                              op_dpcpp)
-        {}
-
         void run(std::shared_ptr<const OmpExecutor>) const override
         {
             op_omp_();
@@ -1269,24 +1209,6 @@ private:
 };
 
 #undef GKO_DECLARE_EXECUTOR_FRIEND
-
-
-/**
- * Controls whether the DeviceReset function should be called thanks to a
- * boolean. Note that in any case, `DeviceReset` is called only after destroying
- * the last Ginkgo executor. Therefore, it is sufficient to set this flag to the
- * last living executor in Ginkgo. Setting this flag to an executor which is not
- * destroyed last has no effect.
- */
-class EnableDeviceReset {
-protected:
-    /**
-     * Instantiate an EnableDeviceReset class
-     *
-     * @param device_reset  the starting device_reset status. Defaults to false.
-     */
-    EnableDeviceReset() {}
-};
 
 
 }  // namespace detail
@@ -1468,8 +1390,7 @@ using DefaultExecutor = ReferenceExecutor;
  * @ingroup Executor
  */
 class CudaExecutor : public detail::ExecutorBase<CudaExecutor>,
-                     public std::enable_shared_from_this<CudaExecutor>,
-                     public detail::EnableDeviceReset {
+                     public std::enable_shared_from_this<CudaExecutor> {
     friend class detail::ExecutorBase<CudaExecutor>;
 
 public:
@@ -1656,8 +1577,7 @@ using DefaultExecutor = CudaExecutor;
  * @ingroup Executor
  */
 class HipExecutor : public detail::ExecutorBase<HipExecutor>,
-                    public std::enable_shared_from_this<HipExecutor>,
-                    public detail::EnableDeviceReset {
+                    public std::enable_shared_from_this<HipExecutor> {
     friend class detail::ExecutorBase<HipExecutor>;
 
 public:
