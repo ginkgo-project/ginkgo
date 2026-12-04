@@ -425,18 +425,6 @@ protected:
     [[nodiscard]] std::unique_ptr<Cloneable> create_default_impl(
         std::shared_ptr<const Executor> exec) const override;
 
-    [[nodiscard]] std::unique_ptr<Vector> create_subview_impl(
-        local_span rows, local_span columns) override;
-
-    [[nodiscard]] std::unique_ptr<const Vector> create_subview_impl(
-        local_span rows, local_span columns) const override;
-
-    [[nodiscard]] std::unique_ptr<Vector> create_subview_impl(
-        local_span rows, local_span columns, dim<2> global_size) override;
-
-    [[nodiscard]] std::unique_ptr<const Vector> create_subview_impl(
-        local_span rows, local_span columns, dim<2> global_size) const override;
-
     [[nodiscard]] std::unique_ptr<const real_type> create_real_view_impl()
         const override;
 

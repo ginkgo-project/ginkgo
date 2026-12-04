@@ -476,34 +476,6 @@ public:
     [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_real_view();
 
     /**
-     * Creates a view containing the selected local rows and columns.
-     *
-     * @note May incur a communication overhead. Use the overload
-     *       create_subview(local_span, local_span, dim<2>) to prevent this
-     */
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_subview(
-        local_span rows, local_span columns);
-
-    /**
-     * Creates a const view containing the selected local rows and columns.
-     *
-     * @note May incur a communication overhead. Use the overload
-     *       create_subview(local_span, local_span, dim<2>) to prevent this
-     */
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector> create_subview(
-        local_span rows, local_span columns) const;
-
-    /** Creates a view with the selected rows, columns, and global size. */
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_subview(
-        local_span rows, local_span columns, dim<2> global_size);
-
-    /**
-     * Creates a const view with the selected rows, columns, and global size.
-     */
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector> create_subview(
-        local_span rows, local_span columns, dim<2> global_size) const;
-
-    /**
      * Gets a local device view of this vector for the specified value type.
      *
      * @throws InvalidStateError if the vector isn't stored in the requested
@@ -640,20 +612,6 @@ protected:
 
     [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
     create_real_view_generic_impl() = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns) = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns) const = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns,
-                                dim<2> global_size) = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns,
-                                dim<2> global_size) const = 0;
 
     [[nodiscard]] virtual std::variant<
 #if GINKGO_ENABLE_HALF

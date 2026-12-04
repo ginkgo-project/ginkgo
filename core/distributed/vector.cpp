@@ -202,48 +202,6 @@ std::unique_ptr<Cloneable> Vector<ValueType>::create_default_impl(
 
 
 template <typename ValueType>
-std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns)
-{
-    auto exec = this->get_executor();
-    auto comm = this->get_communicator();
-    auto global_rows = rows.length();
-    comm.all_reduce(exec, &global_rows, 1, MPI_SUM);
-    return create_subview_impl(rows, columns, {global_rows, columns.length()});
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns) const
-{
-    auto exec = this->get_executor();
-    auto comm = this->get_communicator();
-    auto global_rows = rows.length();
-    comm.all_reduce(exec, &global_rows, 1, MPI_SUM);
-    return create_subview_impl(rows, columns, {global_rows, columns.length()});
-}
-
-
-template <typename ValueType>
-std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns, dim<2> global_size)
-{
-    return create(this->get_executor(), this->get_communicator(), global_size,
-                  local_.create_subview(rows, columns));
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns, dim<2> global_size) const
-{
-    return create_const(this->get_executor(), this->get_communicator(),
-                        global_size, local_.create_subview(rows, columns));
-}
-
-
-template <typename ValueType>
 std::unique_ptr<const typename Vector<ValueType>::real_type>
 Vector<ValueType>::create_real_view_impl() const
 {
