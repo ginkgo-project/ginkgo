@@ -1,0 +1,24 @@
+core/test/solver/workspace.cpp
+  s_cc3928a447d3aa::t_f108c3564951ec 451-453,456
+  s_cc3928a447d3aa::t_3408f13a50ffbd 11,14-15,289-450,454-455,457-474
+core/solver/solver_base.hpp
+  s_cc3928a447d3aa::t_f108c3564951ec 86-87
+  s_cc3928a447d3aa::t_218b3c1f3c8aee 83-85
+  s_cc3928a447d3aa::t_05e283000a38ac 88-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c2439b5080ae26881d3f5dc50ed2ce5db4b38a1",
+  "prompts": {},
+  "sessions": {
+    "s_cc3928a447d3aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bcca52af-b317-4118-8fc7-98937bfc1808",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
