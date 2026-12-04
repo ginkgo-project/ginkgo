@@ -30,6 +30,12 @@ GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
 
 
 namespace gko {
+
+
+template <typename ValueType>
+class VectorCollection;
+
+
 namespace solver {
 
 
@@ -404,6 +410,11 @@ protected:
     {
         workspace_.set_size(num_operators, num_arrays);
     }
+
+    template <typename ValueType>
+    VectorCollection<ValueType>* create_workspace_vector_collection(
+        int id, ptr_param<const AbstractMultiVector> vec,
+        size_type collection_size) const;
 
     template <typename VectorType,
               typename = std::enable_if_t<
