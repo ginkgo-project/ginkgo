@@ -1,0 +1,14 @@
+core/base/multivector.cpp
+  h_0aeb61ed714320 169-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0fa2bf7a514b1b2623342d986029286bf00032a7",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
