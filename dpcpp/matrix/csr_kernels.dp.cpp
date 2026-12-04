@@ -21,6 +21,7 @@
 #include "core/base/array_access.hpp"
 #include "core/base/index_range.hpp"
 #include "core/base/mixed_precision_types.hpp"
+#include "core/base/scaled_arithmetic.hpp"
 #include "core/base/utils.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
@@ -1147,6 +1148,7 @@ void inv_symm_scale_permute_kernel(size_type num_rows,
                                    const IndexType* __restrict__ out_row_ptrs,
                                    IndexType* __restrict__ out_cols,
                                    ValueType* __restrict__ out_vals,
+                                   bool inverse_scale,
                                    sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
@@ -1162,8 +1164,10 @@ void inv_symm_scale_permute_kernel(size_type num_rows,
     for (IndexType i = lane; i < in_size; i += subgroup_size) {
         const auto out_col = permutation[in_cols[in_begin + i]];
         out_cols[out_begin + i] = out_col;
-        out_vals[out_begin + i] =
-            in_vals[in_begin + i] / (scale[out_row] * scale[out_col]);
+        out_vals[out_begin + i] = gko::detail::scale_by_product(
+            in_vals[in_begin + i], scale[inverse_scale ? out_row : in_row],
+            scale[inverse_scale ? out_col : in_cols[in_begin + i]],
+            inverse_scale);
     }
 }
 
@@ -1183,7 +1187,7 @@ void inv_nonsymm_scale_permute_kernel(
     const ValueType* __restrict__ in_vals,
     const IndexType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals,
-    sycl::nd_item<3> item_ct1)
+    bool inverse_scale, sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1198,8 +1202,10 @@ void inv_nonsymm_scale_permute_kernel(
     for (IndexType i = lane; i < in_size; i += subgroup_size) {
         const auto out_col = col_permutation[in_cols[in_begin + i]];
         out_cols[out_begin + i] = out_col;
-        out_vals[out_begin + i] =
-            in_vals[in_begin + i] / (row_scale[out_row] * col_scale[out_col]);
+        out_vals[out_begin + i] = gko::detail::scale_by_product(
+            in_vals[in_begin + i], row_scale[inverse_scale ? out_row : in_row],
+            col_scale[inverse_scale ? out_col : in_cols[in_begin + i]],
+            inverse_scale);
     }
 }
 
@@ -2659,7 +2665,7 @@ void inv_symm_scale_permute(
     std::shared_ptr<const DpcppExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<ValueType, IndexType> permuted, bool inverse_scale)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -2673,7 +2679,7 @@ void inv_symm_scale_permute(
         copy_num_blocks, default_block_size, 0, exec->get_queue(), num_rows,
         as_device_type(scale), perm, orig.row_ptrs, orig.col_idxs,
         as_device_type(orig.values), permuted.row_ptrs, permuted.col_idxs,
-        as_device_type(permuted.values));
+        as_device_type(permuted.values), inverse_scale);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
@@ -2686,7 +2692,7 @@ void inv_nonsymm_scale_permute(
     const IndexType* row_perm, const ValueType* col_scale,
     const IndexType* col_perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<ValueType, IndexType> permuted, bool inverse_scale)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -2700,7 +2706,8 @@ void inv_nonsymm_scale_permute(
         copy_num_blocks, default_block_size, 0, exec->get_queue(), num_rows,
         as_device_type(row_scale), row_perm, as_device_type(col_scale),
         col_perm, orig.row_ptrs, orig.col_idxs, as_device_type(orig.values),
-        permuted.row_ptrs, permuted.col_idxs, as_device_type(permuted.values));
+        permuted.row_ptrs, permuted.col_idxs, as_device_type(permuted.values),
+        inverse_scale);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
