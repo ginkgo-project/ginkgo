@@ -241,7 +241,8 @@ Solvers, multigrid and stopping criteria:
 - `multigrid::AmgxPgm`: use `multigrid::Pgm`.
 - `solver::default_krylov_dim`: use `solver::gmres_default_krylov_dim`.
 - `solver::Idr::set_complex_subpsace`: use `set_complex_subspace`.
-- `solver::SolverBase<MatrixType>`: `EnableSolverBase` now derives from `solver::detail::SolverBaseLinOp` directly.
+- `solver::SolverBase<MatrixType>`: use `solver::SolverBase`, which is no longer a template and replaces
+  `solver::detail::SolverBaseLinOp`. Its `get_system_matrix()` returns `std::shared_ptr<const LinOp>`.
 - `stop::ResidualNormReduction`, `stop::RelativeResidualNorm` and `stop::AbsoluteResidualNorm`: use `stop::ResidualNorm`
   with `baseline` set to `mode::initial_resnorm`, `mode::rhs_norm` or `mode::absolute`.
 - The headers `stop/residual_norm_reduction.hpp`, `solver/lower_trs.hpp`, `solver/upper_trs.hpp` and

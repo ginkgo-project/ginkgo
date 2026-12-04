@@ -122,8 +122,8 @@ struct ResidualLogger : gko::log::Logger {
         // If the solver shares the current solution vector
         if (solution) {
             // Extract the matrix from the solver
-            auto matrix = gko::as<gko::solver::detail::SolverBaseLinOp>(solver)
-                              ->get_system_matrix();
+            auto matrix =
+                gko::as<gko::solver::SolverBase>(solver)->get_system_matrix();
             // Store the matrix's executor
             auto exec = matrix->get_executor();
             // Create a scalar containing the value 1.0

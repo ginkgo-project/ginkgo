@@ -365,22 +365,19 @@ private:
 };
 
 
-namespace detail {
-
-
 /**
  * A LinOp implementing this interface stores a system matrix.
  *
  * @ingroup solvers
  * @ingroup LinOp
  */
-class SolverBaseLinOp {
+class SolverBase {
 public:
-    SolverBaseLinOp(std::shared_ptr<const Executor> exec)
+    SolverBase(std::shared_ptr<const Executor> exec)
         : workspace_{std::move(exec)}
     {}
 
-    virtual ~SolverBaseLinOp() = default;
+    virtual ~SolverBase() = default;
 
     /**
      * Returns the system matrix used by the solver.
@@ -513,9 +510,6 @@ private:
 };
 
 
-}  // namespace detail
-
-
 /**
  * A LinOp deriving from this CRTP class stores a system matrix.
  *
@@ -526,7 +520,7 @@ private:
  * @ingroup LinOp
  */
 template <typename DerivedType, typename MatrixType = LinOp>
-class EnableSolverBase : public detail::SolverBaseLinOp {
+class EnableSolverBase : public SolverBase {
 public:
     /**
      * Returns the system matrix, with its concrete type, used by the
@@ -538,7 +532,7 @@ public:
     std::shared_ptr<const MatrixType> get_system_matrix() const
     {
         return std::dynamic_pointer_cast<const MatrixType>(
-            SolverBaseLinOp::get_system_matrix());
+            SolverBase::get_system_matrix());
     }
 
     /**
@@ -566,10 +560,10 @@ public:
         return *this;
     }
 
-    EnableSolverBase() : SolverBaseLinOp{self()->get_executor()} {}
+    EnableSolverBase() : SolverBase{self()->get_executor()} {}
 
     EnableSolverBase(std::shared_ptr<const MatrixType> system_matrix)
-        : SolverBaseLinOp{self()->get_executor()}
+        : SolverBase{self()->get_executor()}
     {
         set_system_matrix(std::move(system_matrix));
     }
@@ -578,7 +572,7 @@ public:
      * Creates a shallow copy of the provided system matrix.
      */
     EnableSolverBase(const EnableSolverBase& other)
-        : SolverBaseLinOp{other.self()->get_executor()}
+        : SolverBase{other.self()->get_executor()}
     {
         *this = other;
     }
@@ -588,7 +582,7 @@ public:
      * system matrix.
      */
     EnableSolverBase(EnableSolverBase&& other)
-        : SolverBaseLinOp{other.self()->get_executor()}
+        : SolverBase{other.self()->get_executor()}
     {
         *this = std::move(other);
     }
