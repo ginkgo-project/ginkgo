@@ -1050,6 +1050,47 @@ TEST_F(MultiVector, IsGenericScalePermutable)
 }
 
 
+TEST_F(MultiVector, ScaledPermuteAvoidsIntermediateRangeErrors)
+{
+    using gko::matrix::permute_mode;
+    using limits = std::numeric_limits<value_type>;
+    const auto a_exponent = limits::max_exponent - 4;
+    const auto scale_exponent = limits::max_exponent * 3 / 5;
+    constexpr index_type size = 65;
+
+    for (bool inverse : {false, true}) {
+        for (int sign : {-1, 1}) {
+            const auto a = std::ldexp(value_type{1}, sign * a_exponent);
+            const auto scale = std::ldexp(
+                value_type{1}, (inverse ? sign : -sign) * scale_exponent);
+            const auto expected = std::ldexp(
+                value_type{1}, sign * (a_exponent - 2 * scale_exponent));
+            auto matrix = Mtx::create(exec, gko::dim<2>{size, size});
+            matrix->fill(a);
+            auto permutation = ScaledPermutation::create(ref, size);
+            for (index_type i = 0; i < size; ++i) {
+                permutation->get_permutation()[i] = (i + 1) % size;
+                permutation->get_scaling_factors()[i] = scale;
+            }
+
+            auto symmetric = gko::clone(
+                ref, matrix->scale_permute(
+                         permutation, inverse ? permute_mode::inverse_symmetric
+                                              : permute_mode::symmetric));
+            auto nonsymmetric = gko::clone(
+                ref, matrix->scale_permute(permutation, permutation, inverse));
+
+            for (index_type i = 0; i < size; ++i) {
+                for (index_type j = 0; j < size; ++j) {
+                    EXPECT_EQ(symmetric->at(i, j), expected);
+                    EXPECT_EQ(nonsymmetric->at(i, j), expected);
+                }
+            }
+        }
+    }
+}
+
+
 TEST_F(MultiVector, IsGenericScalePermutableRectangular)
 {
     using gko::matrix::permute_mode;

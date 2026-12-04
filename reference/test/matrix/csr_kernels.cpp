@@ -5,6 +5,8 @@
 #include "core/matrix/csr_kernels.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <numeric>
 #include <vector>
 
@@ -1956,6 +1958,114 @@ TYPED_TEST(Csr, ScaledPermuteRoundtrip)
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, this->mtx3_sorted);
         ASSERT_TRUE(permuted->is_sorted_by_column_index());
     }
+}
+
+
+TYPED_TEST(Csr, ScaledPermuteAvoidsIntermediateRangeErrors)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    using Perm = typename TestFixture::ScaledPerm;
+    using gko::matrix::permute_mode;
+    const auto max_exponent =
+        std::ilogb(static_cast<double>(std::numeric_limits<real_type>::max())) +
+        1;
+    const auto a_exponent = max_exponent - 4;
+    const auto scale_exponent = max_exponent * 3 / 5;
+
+    for (bool inverse : {false, true}) {
+        for (int sign : {-1, 1}) {
+            const auto a = value_type{
+                static_cast<real_type>(std::ldexp(1.0, sign * a_exponent))};
+            const auto scale = value_type{static_cast<real_type>(
+                std::ldexp(1.0, (inverse ? sign : -sign) * scale_exponent))};
+            const auto expected = value_type{static_cast<real_type>(
+                std::ldexp(1.0, sign * (a_exponent - 2 * scale_exponent)))};
+            auto matrix = gko::initialize<Mtx>({a}, this->exec);
+            auto permutation = Perm::create(
+                this->exec, gko::array<value_type>{this->exec, {scale}},
+                gko::array<index_type>{this->exec, {0}});
+
+            auto symmetric = matrix->scale_permute(
+                permutation, inverse ? permute_mode::inverse_symmetric
+                                     : permute_mode::symmetric);
+            auto nonsymmetric =
+                matrix->scale_permute(permutation, permutation, inverse);
+
+            EXPECT_EQ(symmetric->get_const_values()[0], expected);
+            EXPECT_EQ(nonsymmetric->get_const_values()[0], expected);
+        }
+    }
+}
+
+
+TYPED_TEST(Csr, InverseScaledPermuteAvoidsSubnormalProductRounding)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    using Perm = typename TestFixture::ScaledPerm;
+    const auto product_exponent =
+        std::ilogb(static_cast<double>(std::numeric_limits<real_type>::min())) -
+        1;
+    const auto col_exponent = product_exponent / 2;
+    const auto row_exponent = product_exponent - col_exponent;
+    const auto row_scale = value_type{static_cast<real_type>(std::ldexp(
+        1.0 + static_cast<double>(std::numeric_limits<real_type>::epsilon()),
+        row_exponent))};
+    const auto col_scale =
+        value_type{static_cast<real_type>(std::ldexp(1.0, col_exponent))};
+    const auto expected =
+        value_type{static_cast<real_type>(std::ldexp(1.0, -col_exponent))};
+    auto matrix = gko::initialize<Mtx>({row_scale}, this->exec);
+    auto rows = Perm::create(this->exec,
+                             gko::array<value_type>{this->exec, {row_scale}},
+                             gko::array<index_type>{this->exec, {0}});
+    auto columns = Perm::create(this->exec,
+                                gko::array<value_type>{this->exec, {col_scale}},
+                                gko::array<index_type>{this->exec, {0}});
+
+    auto result = matrix->scale_permute(rows, columns, true);
+
+    EXPECT_EQ(result->get_const_values()[0], expected);
+}
+
+
+TYPED_TEST(Csr, ScaledPermuteUsesOriginalForwardFactors)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    using Perm = typename TestFixture::ScaledPerm;
+    const auto row_exponent =
+        std::ilogb(static_cast<double>(std::numeric_limits<real_type>::max()));
+    const auto col_exponent = 3 - row_exponent;
+    const auto significand =
+        1.0 + static_cast<double>(std::numeric_limits<real_type>::epsilon());
+    const auto row_scale = value_type{
+        static_cast<real_type>(std::ldexp(significand, row_exponent))};
+    const auto col_scale =
+        value_type{static_cast<real_type>(std::ldexp(1.0, col_exponent))};
+    const auto expected =
+        value_type{static_cast<real_type>(std::ldexp(significand, 3))};
+    auto matrix = gko::initialize<Mtx>({gko::one<value_type>()}, this->exec);
+    auto rows = Perm::create(this->exec,
+                             gko::array<value_type>{this->exec, {row_scale}},
+                             gko::array<index_type>{this->exec, {0}});
+    auto columns = Perm::create(this->exec,
+                                gko::array<value_type>{this->exec, {col_scale}},
+                                gko::array<index_type>{this->exec, {0}});
+
+    auto result = matrix->scale_permute(rows, columns);
+    auto column_result =
+        matrix->scale_permute(rows, gko::matrix::permute_mode::columns);
+
+    EXPECT_EQ(result->get_const_values()[0], expected);
+    EXPECT_EQ(column_result->get_const_values()[0], row_scale);
 }
 
 
