@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -127,7 +127,7 @@ __global__ void __launch_bounds__(max_cg_threads)
                  const BatchMatrixType mat,
                  const ValueType* const __restrict__ b,
                  ValueType* const __restrict__ x,
-                 ValueType* const __restrict__ workspace = nullptr)
+                 ValueType* const workspace = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
     const auto num_batch_items = mat.num_batch_items;

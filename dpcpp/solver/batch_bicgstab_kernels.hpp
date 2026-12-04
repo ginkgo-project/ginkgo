@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -207,9 +207,8 @@ void apply_kernel(const gko::kernels::batch_bicgstab::storage_config sconf,
                   const ValueType* const __restrict__ b_global_entry,
                   ValueType* const __restrict__ x_global_entry,
                   const size_type num_rows, const size_type nnz,
-                  ValueType* const __restrict__ slm_values,
-                  sycl::nd_item<3> item_ct1,
-                  ValueType* const __restrict__ workspace = nullptr)
+                  ValueType* const slm_values, sycl::nd_item<3> item_ct1,
+                  ValueType* const workspace = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
 

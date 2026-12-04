@@ -168,7 +168,7 @@ __global__ __launch_bounds__(default_block_size) void factorize(
     const IndexType* __restrict__ storage_offsets,
     const int32* __restrict__ storage, const int64* __restrict__ row_descs,
     const IndexType* __restrict__ diag_idxs,
-    const IndexType* __restrict__ transpose_idxs, ValueType* __restrict__ vals,
+    const IndexType* __restrict__ transpose_idxs, ValueType* vals,
     syncfree_storage dep_storage, size_type num_rows)
 {
     using scheduler_t =
