@@ -33,8 +33,7 @@ template <typename LocalIndexType, typename GlobalIndexType>
 partition<LocalIndexType, GlobalIndexType>::partition(
     std::shared_ptr<const Executor> exec, comm_index_type num_parts,
     size_type num_ranges)
-    : PolymorphicObject{exec},
-      num_parts_{num_parts},
+    : num_parts_{num_parts},
       num_empty_parts_{0},
       size_{0},
       offsets_{exec, num_ranges + 1},
@@ -140,6 +139,16 @@ void partition<LocalIndexType, GlobalIndexType>::finalize_construction()
 }
 
 template <typename LocalIndexType, typename GlobalIndexType>
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::clone(
+    std::shared_ptr<const Executor> exec) const
+{
+    auto result = partition::create(std::move(exec));
+    *result = *this;
+    return result;
+}
+
+template <typename LocalIndexType, typename GlobalIndexType>
 LocalIndexType partition<LocalIndexType, GlobalIndexType>::get_part_size(
     comm_index_type part) const
 {
@@ -194,39 +203,6 @@ bool partition<LocalIndexType, GlobalIndexType>::equals(
            std::equal(this_host->get_part_ids(),
                       this_host->get_part_ids() + num_ranges,
                       other_host->get_part_ids());
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
-void partition<LocalIndexType, GlobalIndexType>::convert_to(
-    partition* result) const
-{
-    if (this != result) {
-        result->num_parts_ = this->num_parts_;
-        result->num_empty_parts_ = this->num_empty_parts_;
-        result->size_ = this->size_;
-        result->offsets_ = this->offsets_;
-        result->starting_indices_ = this->starting_indices_;
-        result->part_sizes_ = this->part_sizes_;
-        result->part_ids_ = this->part_ids_;
-        result->ranges_by_part_ = this->ranges_by_part_;
-    }
-}
-
-
-template <typename LocalIndexType, typename GlobalIndexType>
-void partition<LocalIndexType, GlobalIndexType>::move_to(partition* result)
-{
-    if (this != result) {
-        result->num_parts_ = this->num_parts_;
-        result->num_empty_parts_ = this->num_empty_parts_;
-        result->size_ = this->size_;
-        result->offsets_ = std::move(this->offsets_);
-        result->starting_indices_ = std::move(this->starting_indices_);
-        result->part_sizes_ = std::move(this->part_sizes_);
-        result->part_ids_ = std::move(this->part_ids_);
-        result->ranges_by_part_ = std::move(this->ranges_by_part_);
-    }
 }
 
 

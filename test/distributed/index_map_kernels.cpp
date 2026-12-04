@@ -303,11 +303,12 @@ TEST_F(IndexMap, GetLocalWithLocalIndexSpaceSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::local, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -329,11 +330,12 @@ TEST_F(IndexMap, GetLocalWithLocalIndexSpaceWithInvalidIndexSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::local, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -356,11 +358,12 @@ TEST_F(IndexMap, GetLocalWithNonLocalIndexSpaceSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::non_local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::non_local, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::non_local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -380,11 +383,12 @@ TEST_F(IndexMap, GetLocalWithNonLocalIndexSpaceWithInvalidIndexSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::non_local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::non_local, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::non_local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -403,11 +407,12 @@ TEST_F(IndexMap, GetLocalWithCombinedIndexSpaceSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::combined, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::combined, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::combined, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -431,11 +436,12 @@ TEST_F(IndexMap, GetLocalWithCombinedIndexSpaceWithInvalidIndexSameAsRef)
     auto dresult = gko::array<local_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), target_ids, to_device_const(remote_global_idxs),
+        ref, part.get(), target_ids, gko::to_device_const(remote_global_idxs),
         this_rank, query, gko::distributed::index_space::non_local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, dquery, gko::distributed::index_space::non_local, dresult);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
+        gko::distributed::index_space::non_local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
 }
@@ -449,11 +455,12 @@ TEST_F(IndexMap, GetGlobalWithLocalIndexSpaceSameAsRef)
     auto dresult = gko::array<global_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part.get()), to_device_const(remote_global_idxs),
-        this_rank, query, gko::distributed::index_space::local, result);
+        ref, gko::to_device_const(part.get()),
+        gko::to_device_const(remote_global_idxs), this_rank, query,
+        gko::distributed::index_space::local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, dquery,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
         gko::distributed::index_space::local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
@@ -469,11 +476,12 @@ TEST_F(IndexMap, GetGlobalWithNonLocalIndexSpaceSameAsRef)
     auto dresult = gko::array<global_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part.get()), to_device_const(remote_global_idxs),
-        this_rank, query, gko::distributed::index_space::non_local, result);
+        ref, gko::to_device_const(part.get()),
+        gko::to_device_const(remote_global_idxs), this_rank, query,
+        gko::distributed::index_space::non_local, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, dquery,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
         gko::distributed::index_space::non_local, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
@@ -489,11 +497,12 @@ TEST_F(IndexMap, GetGlobalWithCombinedIndexSpaceSameAsRef)
     auto dresult = gko::array<global_index_type>(exec);
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part.get()), to_device_const(remote_global_idxs),
-        this_rank, query, gko::distributed::index_space::combined, result);
+        ref, gko::to_device_const(part.get()),
+        gko::to_device_const(remote_global_idxs), this_rank, query,
+        gko::distributed::index_space::combined, result);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, dquery,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, dquery,
         gko::distributed::index_space::combined, dresult);
 
     GKO_ASSERT_ARRAY_EQ(result, dresult);
@@ -510,11 +519,12 @@ TEST_F(IndexMap, RoundTripGlobalWithLocalIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, query, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
+        gko::distributed::index_space::combined, local);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, local,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, local,
         gko::distributed::index_space::combined, global);
 
     GKO_ASSERT_ARRAY_EQ(global, query);
@@ -528,12 +538,13 @@ TEST_F(IndexMap, RoundTripLocalWithLocalIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, query,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
         gko::distributed::index_space::combined, global);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, global, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, global,
+        gko::distributed::index_space::combined, local);
 
     GKO_ASSERT_ARRAY_EQ(local, query);
 }
@@ -546,11 +557,12 @@ TEST_F(IndexMap, RoundTripGlobalWithNonLocalIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, query, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
+        gko::distributed::index_space::combined, local);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, local,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, local,
         gko::distributed::index_space::combined, global);
 
     GKO_ASSERT_ARRAY_EQ(global, query);
@@ -565,12 +577,13 @@ TEST_F(IndexMap, RoundTripLocalWithNonLocalIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, query,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
         gko::distributed::index_space::combined, global);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, global, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, global,
+        gko::distributed::index_space::combined, local);
 
     GKO_ASSERT_ARRAY_EQ(local, query);
 }
@@ -588,11 +601,12 @@ TEST_F(IndexMap, RoundTripGlobalWithCombinedIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, query, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
+        gko::distributed::index_space::combined, local);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, local,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, local,
         gko::distributed::index_space::combined, global);
 
     GKO_ASSERT_ARRAY_EQ(global, query);
@@ -612,12 +626,13 @@ TEST_F(IndexMap, RoundTripLocalWithCombinedIndexSpace)
     auto global = gko::array<global_index_type>(exec);
 
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_global(
-        exec, to_device_const(dpart.get()),
-        to_device_const(dremote_global_idxs), this_rank, query,
+        exec, gko::to_device_const(dpart.get()),
+        gko::to_device_const(dremote_global_idxs), this_rank, query,
         gko::distributed::index_space::combined, global);
     gko::kernels::GKO_DEVICE_NAMESPACE::index_map::map_to_local(
-        exec, dpart.get(), dtarget_ids, to_device_const(dremote_global_idxs),
-        this_rank, global, gko::distributed::index_space::combined, local);
+        exec, dpart.get(), dtarget_ids,
+        gko::to_device_const(dremote_global_idxs), this_rank, global,
+        gko::distributed::index_space::combined, local);
 
     GKO_ASSERT_ARRAY_EQ(local, query);
 }

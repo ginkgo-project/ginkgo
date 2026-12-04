@@ -114,8 +114,9 @@ TEST_F(IndexMap, CanGetLocalWithNonLocalIS)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::non_local, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::non_local, local_ids);
 
     gko::array<local_index_type> expected(ref, {1, 1, 2, 0, 2});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -132,8 +133,9 @@ TEST_F(IndexMap, CanGetLocalWithNonLocalISWithInvalid)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::non_local, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::non_local, local_ids);
 
     gko::array<local_index_type> expected(ref, {1, 1, 2, -1, 0, 2});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -150,8 +152,9 @@ TEST_F(IndexMap, CanGetLocalWithLocalIS)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::local, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::local, local_ids);
 
     gko::array<local_index_type> expected(ref, {0, 1, 1, 0});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -168,8 +171,9 @@ TEST_F(IndexMap, CanGetLocalWithLocalISWithInvalid)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::local, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::local, local_ids);
 
     gko::array<local_index_type> expected(ref, {0, -1, -1, 1, 1, 0});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -186,8 +190,9 @@ TEST_F(IndexMap, CanGetLocalWithCombinedIS)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::combined, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::combined, local_ids);
 
     gko::array<local_index_type> expected(ref, {2, 3, 0, 1, 2, 4, 1});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -204,8 +209,9 @@ TEST_F(IndexMap, CanGetLocalWithCombinedISWithInvalid)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_local(
-        ref, part.get(), remote_target_ids, to_device_const(remote_global_idxs),
-        1, global_ids, gko::distributed::index_space::combined, local_ids);
+        ref, part.get(), remote_target_ids,
+        gko::to_device_const(remote_global_idxs), 1, global_ids,
+        gko::distributed::index_space::combined, local_ids);
 
     gko::array<local_index_type> expected(ref, {2, 3, 0, 1, 2, 4, -1, 1});
     GKO_ASSERT_ARRAY_EQ(local_ids, expected);
@@ -220,8 +226,8 @@ TEST_F(IndexMap, CanGetGlobalWithLocalISWithInvalid)
     auto remote_global_idxs = gko::segmented_array<global_index_type>{ref};
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part_large.get()),
-        to_device_const(remote_global_idxs), 0, local_idxs,
+        ref, gko::to_device_const(part_large.get()),
+        gko::to_device_const(remote_global_idxs), 0, local_idxs,
         gko::distributed::index_space::local, global_idxs);
 
     auto invalid = gko::invalid_index<global_index_type>();
@@ -241,8 +247,8 @@ TEST_F(IndexMap, CanGetGlobalWithNonLocalISWithInvalid)
             {ref, {0, 1, 9, 8, 7, 6}}, {ref, {2, 4}});
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part_large.get()),
-        to_device_const(remote_global_idxs), 1, local_idxs,
+        ref, gko::to_device_const(part_large.get()),
+        gko::to_device_const(remote_global_idxs), 1, local_idxs,
         gko::distributed::index_space::non_local, global_idxs);
 
     auto invalid = gko::invalid_index<global_index_type>();
@@ -261,8 +267,8 @@ TEST_F(IndexMap, CanGetGlobalWithCombinedISWithInvalid)
             {ref, {0, 1, 9, 8, 7, 6}}, {ref, {2, 4}});
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part_large.get()),
-        to_device_const(remote_global_idxs), 1, local_idxs,
+        ref, gko::to_device_const(part_large.get()),
+        gko::to_device_const(remote_global_idxs), 1, local_idxs,
         gko::distributed::index_space::combined, global_idxs);
 
     auto invalid = gko::invalid_index<global_index_type>();
@@ -285,11 +291,11 @@ TEST_F(IndexMap, RoundTripGlobalWithCombinedIS)
 
     gko::kernels::reference::index_map::map_to_local(
         ref, part_large.get(), remote_target_ids,
-        to_device_const(remote_global_idxs), 1, global_idxs,
+        gko::to_device_const(remote_global_idxs), 1, global_idxs,
         gko::distributed::index_space::combined, local_idxs);
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part_large.get()),
-        to_device_const(remote_global_idxs), 1, local_idxs,
+        ref, gko::to_device_const(part_large.get()),
+        gko::to_device_const(remote_global_idxs), 1, local_idxs,
         gko::distributed::index_space::combined, result);
 
     GKO_ASSERT_ARRAY_EQ(result, global_idxs);
@@ -307,12 +313,12 @@ TEST_F(IndexMap, RoundTripLocalWithCombinedIS)
     gko::array<comm_index_type> remote_target_ids(ref, {0, 2});
 
     gko::kernels::reference::index_map::map_to_global(
-        ref, to_device_const(part_large.get()),
-        to_device_const(remote_global_idxs), 1, local_idxs,
+        ref, gko::to_device_const(part_large.get()),
+        gko::to_device_const(remote_global_idxs), 1, local_idxs,
         gko::distributed::index_space::combined, global_idxs);
     gko::kernels::reference::index_map::map_to_local(
         ref, part_large.get(), remote_target_ids,
-        to_device_const(remote_global_idxs), 1, global_idxs,
+        gko::to_device_const(remote_global_idxs), 1, global_idxs,
         gko::distributed::index_space::combined, result);
 
     GKO_ASSERT_ARRAY_EQ(result, local_idxs);

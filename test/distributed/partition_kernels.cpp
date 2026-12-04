@@ -310,6 +310,22 @@ TYPED_TEST(Partition, BuildsFromGlobalSizeMorePartsThanSize)
 }
 
 
+TYPED_TEST(Partition, ClonesToOtherExecutor)
+{
+    using part_type = typename TestFixture::part_type;
+    comm_index_type num_parts = 7;
+    std::uniform_int_distribution<comm_index_type> part_dist{0, num_parts - 1};
+    auto mapping = gko::test::generate_random_array<comm_index_type>(
+        10000, part_dist, this->rand_engine, this->ref);
+    auto part = part_type::build_from_mapping(this->ref, mapping, num_parts);
+
+    auto dpart = part->clone(this->exec);
+
+    ASSERT_EQ(dpart->get_executor(), this->exec);
+    this->assert_equal(part, dpart);
+}
+
+
 TYPED_TEST(Partition, IsOrderedTrue)
 {
     using part_type = typename TestFixture::part_type;

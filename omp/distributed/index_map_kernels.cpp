@@ -88,7 +88,7 @@ void build_mapping(
     for (size_type i = 0; i < unique_size; ++i) {
         remote_global_idxs_ptr[i] = recv_connections_ptr[i];
         remote_local_idxs_ptr[i] =
-            map_to_local(recv_connections_ptr[i], part, range_ids[i]);
+            gko::map_to_local(recv_connections_ptr[i], part, range_ids[i]);
     }
 
     // compute number of connections per part-id
