@@ -1,0 +1,21 @@
+core/solver/gcr.cpp
+  s_8d8b340ba858ba::t_28bd6a55791357 108-109,111-112
+core/solver/pipe_cg.cpp
+  s_8d8b340ba858ba::t_28bd6a55791357 24,127-129,134-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d654e1c126f6d592af950703732d0099f3413a17",
+  "prompts": {},
+  "sessions": {
+    "s_8d8b340ba858ba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "17032be4-e07c-4b37-b262-3379d1ce838a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
