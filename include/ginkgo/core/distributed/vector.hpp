@@ -32,7 +32,7 @@ class VectorCache;
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-class Partition;
+class partition;
 
 
 /**
@@ -40,10 +40,10 @@ class Partition;
  * vectors in a dense storage format.
  *
  * The (multi-)vector is distributed by row, which is described by a
- * Partition. The local vectors are stored using the matrix::MultiVector format.
+ * partition. The local vectors are stored using the matrix::MultiVector format.
  * The vector should be filled using the read_distributed method, e.g.
  * ```
- * auto part = Partition<...>::build_from_mapping(...);
+ * auto part = partition<...>::build_from_mapping(...);
  * auto vector = Vector<...>::create(exec, comm);
  * vector->read_distributed(matrix_data, part);
  * ```
@@ -107,13 +107,13 @@ public:
      * @param partition  The global row partition
      */
     void read_distributed(const device_matrix_data<ValueType, int64>& data,
-                          ptr_param<const Partition<int64, int64>> partition);
+                          ptr_param<const partition<int64, int64>> partition);
 
     void read_distributed(const device_matrix_data<ValueType, int64>& data,
-                          ptr_param<const Partition<int32, int64>> partition);
+                          ptr_param<const partition<int32, int64>> partition);
 
     void read_distributed(const device_matrix_data<ValueType, int32>& data,
-                          ptr_param<const Partition<int32, int32>> partition);
+                          ptr_param<const partition<int32, int32>> partition);
 
     /**
      * Reads a vector from the matrix_data structure and a global row
@@ -125,13 +125,13 @@ public:
      * overload.
      */
     void read_distributed(const matrix_data<ValueType, int64>& data,
-                          ptr_param<const Partition<int64, int64>> partition);
+                          ptr_param<const partition<int64, int64>> partition);
 
     void read_distributed(const matrix_data<ValueType, int64>& data,
-                          ptr_param<const Partition<int32, int64>> partition);
+                          ptr_param<const partition<int32, int64>> partition);
 
     void read_distributed(const matrix_data<ValueType, int32>& data,
-                          ptr_param<const Partition<int32, int32>> partition);
+                          ptr_param<const partition<int32, int32>> partition);
 
     void convert_to(Vector<next_precision<ValueType>>* result) const override;
 
@@ -408,7 +408,7 @@ protected:
     template <typename LocalIndexType, typename GlobalIndexType>
     void read_distributed_impl(
         const device_matrix_data<ValueType, GlobalIndexType>& data,
-        const Partition<LocalIndexType, GlobalIndexType>* partition);
+        const partition<LocalIndexType, GlobalIndexType>* partition);
 
     void compute_absolute_inplace_impl() override;
 

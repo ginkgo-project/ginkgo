@@ -45,8 +45,8 @@ protected:
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
     using pgm = gko::multigrid::Pgm<value_type, local_index_type>;
 
@@ -64,7 +64,7 @@ protected:
                                        {5, 2, -1}, {6, 0, 3},  {6, 1, 5},
                                        {6, 2, -2}, {7, 1, 6},  {7, 3, -5}}}
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 8}));
 
@@ -75,7 +75,7 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
 
     gko::matrix_data<value_type, global_index_type> mat_input;
 
@@ -241,7 +241,7 @@ TYPED_TEST(Pgm, GenerateReuseWithChangedLocalRowsThrowsEverywhere)
     using value_type = typename TestFixture::value_type;
     using global_index_type = typename TestFixture::global_index_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     // rows 0 and 1 are empty, so moving them from rank 0 to rank 1 keeps the
     // number of nonzeros of every block on every rank
     gko::matrix_data<value_type, global_index_type> input;
@@ -255,7 +255,7 @@ TYPED_TEST(Pgm, GenerateReuseWithChangedLocalRowsThrowsEverywhere)
             input.nonzeros.emplace_back(row, row + 1, -1);
         }
     }
-    auto moved_part = gko::share(Partition::build_from_contiguous(
+    auto moved_part = gko::share(part_type::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 0, 4, 8})));
     auto mat = gko::share(dist_mtx_type::create(this->exec, this->comm));

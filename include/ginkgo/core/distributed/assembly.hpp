@@ -22,7 +22,7 @@ namespace distributed {
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-class Partition;
+class partition;
 
 
 /**
@@ -44,7 +44,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition);
+    ptr_param<const partition<LocalIndexType, GlobalIndexType>> partition);
 
 
 }  // namespace distributed

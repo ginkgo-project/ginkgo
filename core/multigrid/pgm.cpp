@@ -405,7 +405,7 @@ array<GlobalIndexType> Pgm<ValueType, IndexType>::communicate_off_diag_agg(
     std::shared_ptr<
         const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
         matrix,
-    std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
+    std::shared_ptr<distributed::partition<IndexType, GlobalIndexType>>
         coarse_partition,
     const array<IndexType>& local_agg)
 {

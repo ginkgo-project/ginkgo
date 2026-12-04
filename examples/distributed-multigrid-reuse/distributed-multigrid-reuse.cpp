@@ -35,7 +35,7 @@ int main(int argc, char* argv[])
         gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     using vec = gko::matrix::MultiVector<ValueType>;
     using part_type =
-        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
+        gko::distributed::partition<LocalIndexType, GlobalIndexType>;
     using cg = gko::solver::Cg<ValueType>;
     using schwarz =
         gko::distributed::preconditioner::Schwarz<ValueType, LocalIndexType,

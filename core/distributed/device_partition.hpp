@@ -38,7 +38,7 @@ struct device_partition {
 template <typename LocalIndexType, typename GlobalIndexType>
 constexpr device_partition<const LocalIndexType, const GlobalIndexType>
 to_device_const(
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition)
+    const distributed::partition<LocalIndexType, GlobalIndexType>* partition)
 {
     auto num_ranges = partition->get_num_ranges();
     auto num_parts = partition->get_num_parts();

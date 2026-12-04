@@ -81,8 +81,8 @@ protected:
     using global_csr = gko::matrix::Csr<value_type, global_index_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using MultiVector = gko::matrix::MultiVector<value_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
@@ -143,7 +143,7 @@ TYPED_TEST(DistSpgemm, IdentityTimesMatrixIsMatrix)
     using value_type = typename TestFixture::value_type;
     using dist_mtx = typename TestFixture::dist_mtx;
     using local_csr = typename TestFixture::local_csr;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     // Half-precision types lack the range for reliable SpGEMM
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
@@ -153,7 +153,7 @@ TYPED_TEST(DistSpgemm, IdentityTimesMatrixIsMatrix)
     const gko::size_type n = 6;
     auto nprocs = this->comm.size();
     auto partition = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
     auto identity_data = this->build_identity(n);
     auto tridiag_data =
         this->build_tridiag(n, value_type{2.0}, value_type{-1.0});
@@ -183,7 +183,7 @@ TYPED_TEST(DistSpgemm, MatrixTimesIdentityIsMatrix)
     using value_type = typename TestFixture::value_type;
     using dist_mtx = typename TestFixture::dist_mtx;
     using local_csr = typename TestFixture::local_csr;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
     using local_index_type = typename TestFixture::local_index_type;
@@ -192,7 +192,7 @@ TYPED_TEST(DistSpgemm, MatrixTimesIdentityIsMatrix)
     const gko::size_type n = 6;
     auto nprocs = this->comm.size();
     auto partition = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
     auto identity_data = this->build_identity(n);
     auto tridiag_data =
         this->build_tridiag(n, value_type{2.0}, value_type{-1.0});
@@ -223,7 +223,7 @@ TYPED_TEST(DistSpgemm, RandomSparseMatchesSequential)
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
     using MultiVector = typename TestFixture::MultiVector;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using global_csr = typename TestFixture::global_csr;
     using global_index_type = typename TestFixture::global_index_type;
     SKIP_IF_HALF(value_type);
@@ -234,7 +234,7 @@ TYPED_TEST(DistSpgemm, RandomSparseMatchesSequential)
     const gko::size_type n = 12;
     auto nprocs = this->comm.size();
     auto partition = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
 
     // All ranks generate the same matrices (same seed)
     auto a_data =
@@ -310,7 +310,7 @@ TYPED_TEST(DistSpgemm, NonSquareMismatchedPartitions)
     using value_type = typename TestFixture::value_type;
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using global_index_type = typename TestFixture::global_index_type;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
@@ -327,12 +327,12 @@ TYPED_TEST(DistSpgemm, NonSquareMismatchedPartitions)
     // Ensures A.col_partition == B.row_partition and all three partitions
     // differ in size, exercising the mismatched-partition code paths.
     auto a_row_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, m));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, m));
     auto a_col_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, k));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, k));
     auto b_row_part = a_col_part;
     auto b_col_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
 
     auto a_data =
         gko::test::generate_random_matrix_data<value_type, global_index_type>(
@@ -406,7 +406,7 @@ TYPED_TEST(DistSpgemm, NonContiguousInnerPartitionMatchesSequential)
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
     using MultiVector = typename TestFixture::MultiVector;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using global_index_type = typename TestFixture::global_index_type;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
@@ -419,9 +419,9 @@ TYPED_TEST(DistSpgemm, NonContiguousInnerPartitionMatchesSequential)
     auto nprocs = this->comm.size();
 
     auto a_row_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, m));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, m));
     auto b_col_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
 
     // Non-contiguous partition of the shared inner dimension: round-robin
     // assignment means each part's global indices are scattered across
@@ -431,7 +431,7 @@ TYPED_TEST(DistSpgemm, NonContiguousInnerPartitionMatchesSequential)
     gko::array<gko::mpi::comm_index_type> inner_mapping{
         this->exec, {0, 1, 2, 0, 1, 2, 0, 1, 2}};
     auto inner_part = gko::share(
-        Partition::build_from_mapping(this->exec, inner_mapping, nprocs));
+        part_type::build_from_mapping(this->exec, inner_mapping, nprocs));
 
     auto a_data =
         gko::test::generate_random_matrix_data<value_type, global_index_type>(
@@ -512,7 +512,7 @@ TYPED_TEST(DistSpgemm, EmptyLocalRowsMatchesSequential)
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
     using MultiVector = typename TestFixture::MultiVector;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using global_index_type = typename TestFixture::global_index_type;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
@@ -529,12 +529,12 @@ TYPED_TEST(DistSpgemm, EmptyLocalRowsMatchesSequential)
     gko::array<gko::mpi::comm_index_type> row_mapping{this->exec,
                                                       {0, 0, 0, 2, 2, 2}};
     auto a_row_part = gko::share(
-        Partition::build_from_mapping(this->exec, row_mapping, nprocs));
+        part_type::build_from_mapping(this->exec, row_mapping, nprocs));
 
     auto inner_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, k));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, k));
     auto b_col_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
 
     auto a_data =
         gko::test::generate_random_matrix_data<value_type, global_index_type>(
@@ -617,12 +617,12 @@ TYPED_TEST(DistSpgemm, EmptyLocalRowsMatchesSequential)
 TYPED_TEST(DistSpgemm, ThrowsIfLeftOperandHasNoRowPartition)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     const gko::size_type n = 6;
     auto nprocs = this->comm.size();
     auto partition = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
     // Never filled by read_distributed, so it carries no row partition.
     auto a_mat = dist_mtx::create(this->exec, this->comm);
     auto b_mat = dist_mtx::create(this->exec, this->comm);
@@ -636,12 +636,12 @@ TYPED_TEST(DistSpgemm, ThrowsIfLeftOperandHasNoRowPartition)
 TYPED_TEST(DistSpgemm, ThrowsIfRightOperandHasNoRowPartition)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     const gko::size_type n = 6;
     auto nprocs = this->comm.size();
     auto partition = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
     auto a_mat = dist_mtx::create(this->exec, this->comm);
     a_mat->read_distributed(this->build_identity(n), partition);
     // Never filled by read_distributed, so it carries no row partition.
@@ -655,7 +655,7 @@ TYPED_TEST(DistSpgemm, ThrowsIfRightOperandHasNoRowPartition)
 TYPED_TEST(DistSpgemm, ThrowsIfColumnPartitionDoesNotMatchRowPartition)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using local_index_type = typename TestFixture::local_index_type;
     // The unsupported-backend check runs before the partition comparison.
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(local_index_type);
@@ -665,11 +665,11 @@ TYPED_TEST(DistSpgemm, ThrowsIfColumnPartitionDoesNotMatchRowPartition)
     // Same global size, but different range bounds, so A's column partition
     // and B's row partition describe genuinely different distributions.
     auto uniform_part = gko::share(
-        Partition::build_from_global_size_uniform(this->exec, nprocs, n));
+        part_type::build_from_global_size_uniform(this->exec, nprocs, n));
     gko::array<gko::mpi::comm_index_type> skewed_mapping{this->exec,
                                                          {0, 0, 0, 1, 1, 2}};
     auto skewed_part = gko::share(
-        Partition::build_from_mapping(this->exec, skewed_mapping, nprocs));
+        part_type::build_from_mapping(this->exec, skewed_mapping, nprocs));
 
     auto a_mat = dist_mtx::create(this->exec, this->comm);
     a_mat->read_distributed(this->build_identity(n), uniform_part);
@@ -692,7 +692,7 @@ TYPED_TEST(DistSpgemm, NeighborhoodCommunicatorMatchesDefault)
     using value_type = typename TestFixture::value_type;
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
@@ -701,7 +701,7 @@ TYPED_TEST(DistSpgemm, NeighborhoodCommunicatorMatchesDefault)
     SKIP_IF_BFLOAT16(value_type);
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(local_index_type);
     const gko::size_type n = 12;
-    auto partition = gko::share(Partition::build_from_global_size_uniform(
+    auto partition = gko::share(part_type::build_from_global_size_uniform(
         this->exec, this->comm.size(), n));
     auto a_data =
         gko::test::generate_random_matrix_data<value_type, global_index_type>(

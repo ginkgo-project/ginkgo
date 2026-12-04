@@ -41,7 +41,7 @@ GKO_REGISTER_OPERATION(compress_ranges, partition_helpers::compress_ranges);
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_range(std::shared_ptr<const Executor> exec,
                                  mpi::communicator comm, span local_range)
 {
@@ -78,13 +78,13 @@ build_partition_from_local_range(std::shared_ptr<const Executor> exec,
     exec->run(
         partition_helpers::make_compress_ranges(ranges_start_end, ranges));
 
-    return Partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
+    return partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
         exec, ranges, part_ids);
 }
 
 #define GKO_DECLARE_BUILD_PARTITION_FROM_LOCAL_RANGE(_local_type,          \
                                                      _global_type)         \
-    std::unique_ptr<Partition<_local_type, _global_type>>                  \
+    std::unique_ptr<partition<_local_type, _global_type>>                  \
     build_partition_from_local_range(std::shared_ptr<const Executor> exec, \
                                      mpi::communicator comm, span local_range)
 GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
@@ -92,7 +92,7 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
 build_partition_from_local_size(std::shared_ptr<const Executor> exec,
                                 mpi::communicator comm, size_type local_size)
 {
@@ -105,12 +105,12 @@ build_partition_from_local_size(std::shared_ptr<const Executor> exec,
     std::partial_sum(sizes.get_data(), sizes.get_data() + comm.size(),
                      offsets.get_data() + 1);
 
-    return Partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
+    return partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
         exec, offsets);
 }
 
 #define GKO_DECLARE_BUILD_PARTITION_FROM_LOCAL_SIZE(_local_type, _global_type) \
-    std::unique_ptr<Partition<_local_type, _global_type>>                      \
+    std::unique_ptr<partition<_local_type, _global_type>>                      \
     build_partition_from_local_size(std::shared_ptr<const Executor> exec,      \
                                     mpi::communicator comm,                    \
                                     size_type local_range)

@@ -30,7 +30,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition)
+    ptr_param<const partition<LocalIndexType, GlobalIndexType>> partition)
 {
     auto exec = input.get_executor();
     size_type num_entries = input.get_num_stored_elements();
@@ -143,7 +143,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     assemble_rows_from_neighbors(                                          \
         mpi::communicator comm,                                            \
         const device_matrix_data<_value_type, _global_type>& input,        \
-        ptr_param<const Partition<_local_type, _global_type>> partition)
+        ptr_param<const partition<_local_type, _global_type>> partition)
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_ASSEMBLE_ROWS_FROM_NEIGHBORS);
 

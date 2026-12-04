@@ -21,7 +21,7 @@ public:
     using global_index_type =
         typename std::tuple_element<1, decltype(LocalGlobalIndexType())>::type;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
 

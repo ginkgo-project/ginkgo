@@ -41,8 +41,8 @@ protected:
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
     using uniform_coarsening =
         gko::multigrid::UniformCoarsening<value_type, local_index_type>;
@@ -85,7 +85,7 @@ protected:
                {2, 6, -17},
                {6, 2, -17}}}  // rank 1 <-> rank 2
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 8}));
 
@@ -97,7 +97,7 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
 
     gko::matrix_data<value_type, global_index_type> mat_input;
 
@@ -189,8 +189,8 @@ protected:
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using uniform_coarsening =
         gko::multigrid::UniformCoarsening<value_type, local_index_type>;
 
@@ -235,7 +235,7 @@ protected:
                      {3, 7, -23},
                      {7, 3, -23}}}
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 8}));
 
@@ -247,7 +247,7 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
     gko::matrix_data<value_type, global_index_type> mat_input;
     std::shared_ptr<dist_mtx_type> dist_mat;
 };
@@ -339,8 +339,8 @@ protected:
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using uniform_coarsening =
         gko::multigrid::UniformCoarsening<value_type, local_index_type>;
 
@@ -382,7 +382,7 @@ protected:
                      {0, 3, -11},
                      {3, 0, -11}}}
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 3, 7, 10}));
 
@@ -394,7 +394,7 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
     gko::matrix_data<value_type, global_index_type> mat_input;
     std::shared_ptr<dist_mtx_type> dist_mat;
 };

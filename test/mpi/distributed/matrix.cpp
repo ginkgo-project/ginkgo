@@ -42,8 +42,8 @@ protected:
                                                    global_index_type>;
     using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 
@@ -72,10 +72,10 @@ protected:
                {size, {{2, 2, 1}, {3, 3, -1}, {4, 0, 9}, {4, 4, 10}}}}},
           engine(42)
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 5}));
-        col_part = Partition::build_from_mapping(
+        col_part = part_type::build_from_mapping(
             exec,
             gko::array<gko::distributed::comm_index_type>(
                 exec, I<gko::distributed::comm_index_type>{1, 1, 2, 0, 0}),
@@ -88,8 +88,8 @@ protected:
 
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
-    std::shared_ptr<Partition> col_part;
+    std::shared_ptr<part_type> row_part;
+    std::shared_ptr<part_type> col_part;
 
     gko::matrix_data<value_type, global_index_type> mat_input;
     std::array<matrix_data, 3> dist_input;
@@ -213,7 +213,7 @@ TYPED_TEST(MatrixCreation, BuildOnlyLocal)
     using value_type = typename TestFixture::value_type;
     using csr = typename TestFixture::local_matrix_type;
     using global_index_type = typename TestFixture::global_index_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using local_index_type = typename TestFixture::local_index_type;
     using matrix_data = gko::matrix_data<value_type, local_index_type>;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
@@ -233,7 +233,7 @@ TYPED_TEST(MatrixCreation, BuildOnlyLocal)
     auto y = dist_vec_type::create(this->ref, this->comm);
     auto vec_md = gko::matrix_data<value_type, global_index_type>{
         I<I<value_type>>{{1}, {2}, {3}, {4}, {5}, {6}}};
-    auto part = Partition::build_from_mapping(
+    auto part = part_type::build_from_mapping(
         this->exec,
         gko::array<gko::distributed::comm_index_type>(
             this->exec, I<gko::distributed::comm_index_type>{1, 1, 2, 0, 0, 2}),
@@ -260,7 +260,7 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
     using value_type = typename TestFixture::value_type;
     using csr = typename TestFixture::local_matrix_type;
     using global_index_type = typename TestFixture::global_index_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using local_index_type = typename TestFixture::local_index_type;
     using matrix_data = gko::matrix_data<value_type, local_index_type>;
     using input_triple =
@@ -296,10 +296,10 @@ TYPED_TEST(MatrixCreation, BuildFromExistingDataDeprecated)
     auto vec_md = gko::matrix_data<value_type, global_index_type>{
         I<I<value_type>>{{1}, {2}, {3}, {4}, {5}}};
     I<I<value_type>> result[3] = {{{10}, {18}}, {{28}, {67}}, {{59}}};
-    auto row_part = Partition::build_from_contiguous(
+    auto row_part = part_type::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 2, 4, 5}));
-    auto col_part = Partition::build_from_mapping(
+    auto col_part = part_type::build_from_mapping(
         this->exec,
         gko::array<comm_index_type>(this->exec,
                                     I<comm_index_type>{1, 1, 2, 0, 0}),
@@ -331,7 +331,7 @@ TYPED_TEST(MatrixCreation, BuildFromExistingData)
     using csr = typename TestFixture::local_matrix_type;
     using global_index_type = typename TestFixture::global_index_type;
     using local_index_type = typename TestFixture::local_index_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using index_map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, local_index_type>;
@@ -341,10 +341,10 @@ TYPED_TEST(MatrixCreation, BuildFromExistingData)
     using dist_vec_type = gko::distributed::Vector<value_type>;
     using comm_index_type = gko::distributed::comm_index_type;
     auto rank = this->comm.rank();
-    auto row_part = gko::share(Partition::build_from_contiguous(
+    auto row_part = gko::share(part_type::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 2, 4, 5})));
-    auto col_part = gko::share(Partition::build_from_mapping(
+    auto col_part = gko::share(part_type::build_from_mapping(
         this->exec,
         gko::array<comm_index_type>(this->exec,
                                     I<comm_index_type>{1, 1, 2, 0, 0}),
@@ -402,7 +402,7 @@ public:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using csr_mtx_type = gko::matrix::Csr<value_type, global_index_type>;
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;

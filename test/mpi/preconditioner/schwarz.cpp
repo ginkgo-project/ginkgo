@@ -62,8 +62,8 @@ protected:
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
     using non_dist_matrix_type =
         gko::matrix::Csr<value_type, global_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 
@@ -77,7 +77,7 @@ protected:
                      {5, 5, 2},  {5, 6, -1}, {6, 5, -1}, {6, 6, 2},  {6, 7, -1},
                      {7, 6, -1}, {7, 7, 2}}}
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 8}));
 
@@ -124,7 +124,7 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
 
     gko::matrix_data<value_type, global_index_type> mat_input;
 
