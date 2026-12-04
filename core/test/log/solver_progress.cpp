@@ -20,7 +20,7 @@
 template <typename T>
 class SolverProgress : public ::testing::Test {
 public:
-    using MultiVector = gko::matrix::MultiVector<T>;
+    using MultiVector = gko::MultiVector<T>;
     using Dense = gko::matrix::Dense<T>;
     using Cg = gko::solver::Cg<T>;
 

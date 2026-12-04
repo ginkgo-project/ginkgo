@@ -41,7 +41,7 @@ namespace {
 // sums `values` over all ranks if `v` is a distributed vector
 template <typename ValueType>
 void sum_over_ranks(const AbstractMultiVector* v,
-                    matrix::MultiVector<ValueType>* values,
+                    MultiVector<ValueType>* values,
                     const gko::detail::DenseCache<ValueType>& host_buffer)
 {
 #if GINKGO_BUILD_MPI
@@ -179,12 +179,12 @@ void Nullspace<ValueType>::setup_basis(
     // sqrt(eps) of its original norm, which makes the decision independent of
     // its scale.
     auto orig_norms =
-        matrix::MultiVector<absolute_type>::create(exec, dim<2>{1, num_cols});
+        MultiVector<absolute_type>::create(exec, dim<2>{1, num_cols});
     block->compute_norm2(orig_norms);
     auto host_orig_norms = gko::clone(exec->get_master(), orig_norms);
     const auto drop_tolerance =
         sqrt(std::numeric_limits<absolute_type>::epsilon());
-    auto norm = matrix::MultiVector<absolute_type>::create(exec, dim<2>{1, 1});
+    auto norm = MultiVector<absolute_type>::create(exec, dim<2>{1, 1});
     size_type num_kept = 0;
     for (size_type j = 0; j < num_cols; ++j) {
         auto col_j = block->create_subview(

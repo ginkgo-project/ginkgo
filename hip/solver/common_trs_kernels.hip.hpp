@@ -19,7 +19,7 @@
 #include "common/cuda_hip/base/runtime.hpp"
 #include "common/cuda_hip/base/sparselib_bindings.hpp"
 #include "common/cuda_hip/base/types.hpp"
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
 
 

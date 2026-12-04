@@ -10,9 +10,9 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 
 
@@ -52,7 +52,7 @@ class ResidualNormBase : public Criterion {
 
 protected:
     using absolute_type = remove_complex<ValueType>;
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
     stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
                                    array<stopping_status>* stop_status,
@@ -126,7 +126,7 @@ private:
 template <typename ValueType = default_precision>
 class ResidualNorm : public ResidualNormBase<ValueType> {
 public:
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
@@ -207,7 +207,7 @@ protected:
 template <typename ValueType = default_precision>
 class ImplicitResidualNorm : public ResidualNormBase<ValueType> {
 public:
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
@@ -343,7 +343,7 @@ class GKO_DEPRECATED(
     "mode::initial_resnorm") ResidualNormReduction
     : public ResidualNormBase<ValueType> {
 public:
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
@@ -404,7 +404,7 @@ class GKO_DEPRECATED(
     "mode::rhs_norm") RelativeResidualNorm
     : public ResidualNormBase<ValueType> {
 public:
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
@@ -464,7 +464,7 @@ class GKO_DEPRECATED(
     "mode::absolute") AbsoluteResidualNorm
     : public ResidualNormBase<ValueType> {
 public:
-    using Vector = matrix::MultiVector<ValueType>;
+    using Vector = MultiVector<ValueType>;
     using NormVector = typename Vector::norm_type;
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)

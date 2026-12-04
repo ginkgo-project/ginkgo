@@ -14,10 +14,10 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/batch_csr.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -30,7 +30,7 @@ protected:
     using BMtx = gko::batch::matrix::Csr<value_type>;
     using BMVec = gko::batch::MultiVector<value_type>;
     using CsrMtx = gko::matrix::Csr<value_type>;
-    using MultiVectorMtx = gko::matrix::MultiVector<value_type>;
+    using MultiVectorMtx = gko::MultiVector<value_type>;
     Csr() : exec(gko::ReferenceExecutor::create())
     {
         mtx_0 =

@@ -25,9 +25,9 @@
 
 
 // Utility function which returns the first element (position [0, 0]) from a
-// given gko::matrix::MultiVector.
+// given gko::MultiVector.
 template <typename ValueType>
-ValueType get_first_element(const gko::matrix::MultiVector<ValueType>* mtx)
+ValueType get_first_element(const gko::MultiVector<ValueType>* mtx)
 {
     // Copy the matrix / vector to the host device before accessing the value in
     // case it is stored in a GPU.
@@ -35,17 +35,18 @@ ValueType get_first_element(const gko::matrix::MultiVector<ValueType>* mtx)
 }
 
 
-// Utility function which computes the norm of a Ginkgo gko::matrix::MultiVector
+// Utility function which computes the norm of a Ginkgo gko::MultiVector
 // vector.
 template <typename ValueType>
 gko::remove_complex<ValueType> compute_norm(
-    const gko::matrix::MultiVector<ValueType>* b)
+    const gko::MultiVector<ValueType>* b)
 {
     // Get the executor of the vector
     auto exec = b->get_executor();
     // Initialize a result scalar containing the value 0.0.
-    auto b_norm = gko::initialize<
-        gko::matrix::MultiVector<gko::remove_complex<ValueType>>>({0.0}, exec);
+    auto b_norm =
+        gko::initialize<gko::MultiVector<gko::remove_complex<ValueType>>>({0.0},
+                                                                          exec);
     // Use the dense `compute_norm2` function to compute the norm.
     b->compute_norm2(b_norm);
     // Use the other utility function to return the norm contained in `b_norm`
@@ -90,8 +91,8 @@ struct ResidualLogger : gko::log::Logger {
                   << std::setw(26) << '|' << std::setfill(' ') << std::endl;
     }
 
-    using gko_dense = gko::matrix::MultiVector<ValueType>;
-    using gko_real_dense = gko::matrix::MultiVector<RealValueType>;
+    using gko_dense = gko::MultiVector<ValueType>;
+    using gko_real_dense = gko::MultiVector<RealValueType>;
 
 
     // Customize the logging hook which is called everytime an iteration is
@@ -180,14 +181,14 @@ private:
 int main(int argc, char* argv[])
 {
     // Use some shortcuts. In Ginkgo, vectors are seen as a
-    // gko::matrix::MultiVector with one column/one row. The advantage of this
+    // gko::MultiVector with one column/one row. The advantage of this
     // concept is that using multiple vectors is a now a natural extension
     // of adding columns/rows are necessary.
     using ValueType = double;
     using RealValueType = gko::remove_complex<ValueType>;
     using IndexType = int;
-    using vec = gko::matrix::MultiVector<ValueType>;
-    using real_vec = gko::matrix::MultiVector<RealValueType>;
+    using vec = gko::MultiVector<ValueType>;
+    using real_vec = gko::MultiVector<RealValueType>;
     // The gko::matrix::Csr class is used here, but any other matrix class
     // such as gko::matrix::Coo, gko::matrix::Hybrid, gko::matrix::Ell or
     // gko::matrix::Sellp could also be used.

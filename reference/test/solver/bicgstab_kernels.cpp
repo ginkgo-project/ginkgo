@@ -8,8 +8,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -26,7 +26,7 @@ template <typename T>
 class Bicgstab : public ::testing::Test {
 protected:
     using value_type = T;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Bicgstab<value_type>;
 
@@ -426,7 +426,7 @@ TYPED_TEST(Bicgstab, SolvesMultiVectorSystem)
 TYPED_TEST(Bicgstab, SolvesMultiVectorSystemMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto solver = this->bicgstab_factory->generate(this->mtx);
     auto b = gko::initialize<Vec>({-1.0, 3.0, 1.0}, this->exec);
     auto x = gko::initialize<Vec>({0.0, 0.0, 0.0}, this->exec);
@@ -495,7 +495,7 @@ TYPED_TEST(Bicgstab, SolvesMultiVectorSystemUsingAdvancedApply)
 TYPED_TEST(Bicgstab, SolvesMultiVectorSystemUsingAdvancedApplyMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto solver = this->bicgstab_factory->generate(this->mtx);
     auto alpha = gko::initialize<Vec>({2.0}, this->exec);
     auto beta = gko::initialize<Vec>({-1.0}, this->exec);

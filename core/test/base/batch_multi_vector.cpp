@@ -6,9 +6,9 @@
 
 #include <ginkgo/core/base/batch_multi_vector.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/batch_utilities.hpp"
 #include "core/test/utils.hpp"
@@ -19,7 +19,7 @@ template <typename T>
 class MultiVector : public ::testing::Test {
 protected:
     using value_type = T;
-    using MultiVectorMtx = gko::matrix::MultiVector<value_type>;
+    using MultiVectorMtx = gko::MultiVector<value_type>;
     using size_type = gko::size_type;
     MultiVector()
         : exec(gko::ReferenceExecutor::create()),
@@ -27,7 +27,7 @@ protected:
               {{{-1.0, 2.0, 3.0}, {-1.5, 2.5, 3.5}},
                {{1.0, 2.5, 3.0}, {1.0, 2.0, 3.0}}},
               exec)),
-          dense_mtx(gko::initialize<gko::matrix::MultiVector<value_type>>(
+          dense_mtx(gko::initialize<gko::MultiVector<value_type>>(
               {{1.0, 2.5, 3.0}, {1.0, 2.0, 3.0}}, exec))
     {}
 
@@ -62,7 +62,7 @@ protected:
 
     std::shared_ptr<const gko::Executor> exec;
     std::unique_ptr<gko::batch::MultiVector<value_type>> mtx;
-    std::unique_ptr<gko::matrix::MultiVector<value_type>> dense_mtx;
+    std::unique_ptr<gko::MultiVector<value_type>> dense_mtx;
 };
 
 TYPED_TEST_SUITE(MultiVector, gko::test::ValueTypes, TypenameNameGenerator);

@@ -341,7 +341,7 @@ TEST(UmpireAllocator, CsrApplyOnPoolMemoryMatchesDefaultAllocator)
     using value_type = double;
     using index_type = gko::int32;
     using Csr = gko::matrix::Csr<value_type, index_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     auto alloc =
         gko::make_umpire_cpu_pool("gko_test_pool_csr", small_pool_config());
     auto umpire_exec = gko::ReferenceExecutor::create(alloc);

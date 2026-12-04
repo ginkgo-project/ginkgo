@@ -20,9 +20,8 @@ namespace {
 template <typename T>
 class Convergence : public ::testing::Test {
 public:
-    using MultiVector = gko::matrix::MultiVector<T>;
-    using AbsoluteMultiVector =
-        gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using MultiVector = gko::MultiVector<T>;
+    using AbsoluteMultiVector = gko::MultiVector<gko::remove_complex<T>>;
     using Dense = gko::matrix::Dense<T>;
 
     Convergence()
@@ -74,9 +73,9 @@ TYPED_TEST(Convergence, CanGetEmptyData)
 
 TYPED_TEST(Convergence, CanLogData)
 {
-    using MultiVector = gko::matrix::MultiVector<TypeParam>;
+    using MultiVector = gko::MultiVector<TypeParam>;
     using AbsoluteMultiVector =
-        gko::matrix::MultiVector<gko::remove_complex<TypeParam>>;
+        gko::MultiVector<gko::remove_complex<TypeParam>>;
     auto logger = gko::log::Convergence<TypeParam>::create();
 
     logger->template on<gko::log::Logger::iteration_complete>(
@@ -116,7 +115,7 @@ TYPED_TEST(Convergence, DoesNotLogIfNotStopped)
 TYPED_TEST(Convergence, CanComputeResidualNormFromResidual)
 {
     using AbsoluteMultiVector =
-        gko::matrix::MultiVector<gko::remove_complex<TypeParam>>;
+        gko::MultiVector<gko::remove_complex<TypeParam>>;
     auto logger = gko::log::Convergence<TypeParam>::create();
 
     logger->template on<gko::log::Logger::iteration_complete>(
@@ -132,7 +131,7 @@ TYPED_TEST(Convergence, CanComputeResidualNormFromResidual)
 TYPED_TEST(Convergence, CanComputeResidualNormFromSolution)
 {
     using AbsoluteMultiVector =
-        gko::matrix::MultiVector<gko::remove_complex<TypeParam>>;
+        gko::MultiVector<gko::remove_complex<TypeParam>>;
     auto logger = gko::log::Convergence<TypeParam>::create();
 
     logger->template on<gko::log::Logger::iteration_complete>(

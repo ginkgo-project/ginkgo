@@ -4,7 +4,7 @@
 
 #include "core/matrix/scaled_permutation_kernels.hpp"
 
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 
 namespace gko {

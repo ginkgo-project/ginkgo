@@ -14,9 +14,9 @@
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -30,9 +30,8 @@ protected:
     using value_type = ValueType;
     using Csr = gko::matrix::Csr<value_type>;
     using Diag = gko::matrix::Diagonal<value_type>;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
-    using MixedMultiVector =
-        gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using MultiVector = gko::MultiVector<value_type>;
+    using MixedMultiVector = gko::MultiVector<gko::next_precision<value_type>>;
 
     Diagonal()
         : exec(gko::ReferenceExecutor::create()),
@@ -276,8 +275,8 @@ TYPED_TEST(Diagonal, AppliesLinearCombinationToMixedMultiVector)
 TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongInnerDimensions)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{3});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{3});
 
     // 3x3 times 2x3 = 3x3 --> mismatch for inner dimensions
     ASSERT_THROW(this->diag2->apply(this->dense1, result),
@@ -288,8 +287,8 @@ TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongInnerDimensions)
 TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongNumberOfRows)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{3});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{3});
 
     // 2x2 times 2x3 = 3x3 --> mismatch for rows of diagonal and result
     ASSERT_THROW(this->diag1->apply(this->dense1, result),
@@ -300,8 +299,8 @@ TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongNumberOfRows)
 TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongNumberOfCols)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{2});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{2});
 
     // 2x2 times 2x3 = 2x2 --> mismatch for cols of dense1 and result
     ASSERT_THROW(this->diag1->apply(this->dense1, result),
@@ -312,8 +311,8 @@ TYPED_TEST(Diagonal, ApplyToMultiVectorFailsForWrongNumberOfCols)
 TYPED_TEST(Diagonal, RightApplyToMultiVectorFailsForWrongInnerDimensions)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{2});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{2});
 
     // 2x3 times 2x2 = 2x2 --> mismatch for inner DimensionMismatch
     ASSERT_THROW(this->diag1->rapply(this->dense1, result),
@@ -324,8 +323,8 @@ TYPED_TEST(Diagonal, RightApplyToMultiVectorFailsForWrongInnerDimensions)
 TYPED_TEST(Diagonal, RightApplyToMultiVectorFailsForWrongNumberOfRows)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{3});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{3});
 
     // 2x3 times 3x3 = 3x3 --> mismatch for rows of dense1 and result
     ASSERT_THROW(this->diag2->rapply(this->dense1, result),
@@ -336,8 +335,8 @@ TYPED_TEST(Diagonal, RightApplyToMultiVectorFailsForWrongNumberOfRows)
 TYPED_TEST(Diagonal, RightApplyToMultiVectorFailsForWrongNumberOfCols)
 {
     using value_type = typename TestFixture::value_type;
-    auto result = gko::matrix::MultiVector<value_type>::create(this->exec,
-                                                               gko::dim<2>{2});
+    auto result =
+        gko::MultiVector<value_type>::create(this->exec, gko::dim<2>{2});
 
     // 2x3 times 3x3 = 2x2 --> mismatch for cols of diagonal and result
     ASSERT_THROW(this->diag2->rapply(this->dense1, result),

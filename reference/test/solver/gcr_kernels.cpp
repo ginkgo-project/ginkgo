@@ -12,8 +12,8 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/gcr.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -32,8 +32,8 @@ class Gcr : public ::testing::Test {
 protected:
     using value_type = T;
     using rc_value_type = gko::remove_complex<value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using rc_Mtx = gko::matrix::MultiVector<rc_value_type>;
+    using Mtx = gko::MultiVector<value_type>;
+    using rc_Mtx = gko::MultiVector<rc_value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gcr<value_type>;
     Gcr()
@@ -231,7 +231,7 @@ TYPED_TEST(Gcr, SolvesStencilSystem)
 TYPED_TEST(Gcr, SolvesStencilSystemMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->gcr_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({13.0, 7.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -280,7 +280,7 @@ TYPED_TEST(Gcr, SolvesStencilSystemUsingAdvancedApply)
 TYPED_TEST(Gcr, SolvesStencilSystemUsingAdvancedApplyMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->gcr_factory->generate(this->mtx);
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
@@ -369,7 +369,7 @@ TYPED_TEST(Gcr, SolveWithImplicitResNormCritIsDisabled)
 
 
 template <typename T>
-gko::remove_complex<T> infNorm(gko::matrix::MultiVector<T>* mat, size_t col = 0)
+gko::remove_complex<T> infNorm(gko::MultiVector<T>* mat, size_t col = 0)
 {
     using gko::abs;
     using no_cpx_t = gko::remove_complex<T>;

@@ -157,10 +157,10 @@ void Direct<ValueType, IndexType>::apply_impl(const AbstractMultiVector* alpha,
     this->setup_workspace();
     auto converted_b = b->as_precision(precision_v<ValueType>);
     auto converted_x = x->as_precision(precision_v<ValueType>);
-    auto dense_alpha = as<matrix::MultiVector<ValueType>>(
-        alpha->as_precision(precision_v<ValueType>));
-    auto dense_beta = as<matrix::MultiVector<ValueType>>(
-        beta->as_precision(precision_v<ValueType>));
+    auto dense_alpha =
+        as<MultiVector<ValueType>>(alpha->as_precision(precision_v<ValueType>));
+    auto dense_beta =
+        as<MultiVector<ValueType>>(beta->as_precision(precision_v<ValueType>));
     auto intermediate = this->create_workspace_op_with_config_of(
         ws::intermediate, converted_b.get());
     lower_solver_->apply(converted_b.get(), intermediate);

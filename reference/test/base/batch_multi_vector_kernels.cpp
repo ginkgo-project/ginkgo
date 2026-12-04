@@ -14,8 +14,8 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/batch_utilities.hpp"
 #include "core/test/utils.hpp"
@@ -28,7 +28,7 @@ protected:
     using value_type = T;
     using size_type = gko::size_type;
     using Mtx = gko::batch::MultiVector<value_type>;
-    using MultiVectorMtx = gko::matrix::MultiVector<value_type>;
+    using MultiVectorMtx = gko::MultiVector<value_type>;
     using ComplexMtx = gko::to_complex<Mtx>;
     MultiVector() : exec(gko::ReferenceExecutor::create())
     {

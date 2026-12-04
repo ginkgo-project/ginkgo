@@ -12,7 +12,7 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/solver/cb_gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -30,7 +30,7 @@ protected:
     using Range3dHelper =
         gko::cb_gmres::Range3dHelper<value_type, storage_type>;
     using Range3d = typename Range3dHelper::Range;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
     using Mtx = MultiVector;
     static constexpr unsigned int default_krylov_dim_mixed{100};
 

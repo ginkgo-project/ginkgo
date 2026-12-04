@@ -9,9 +9,9 @@
 #include <ginkgo/core/base/composition.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/factorization/par_ilu.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -29,7 +29,7 @@ template <typename T>
 class Ilu : public ::testing::Test {
 protected:
     using value_type = T;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using l_solver_type = gko::solver::Bicgstab<value_type>;
     using u_solver_type = gko::solver::Bicgstab<value_type>;
@@ -278,8 +278,8 @@ TYPED_TEST(Ilu, SolvesSingleRhsWithMtx)
 
 TYPED_TEST(Ilu, SolvesSingleRhsWithMixedMtx)
 {
-    using Mtx = gko::matrix::MultiVector<
-        gko::next_precision<typename TestFixture::value_type>>;
+    using Mtx =
+        gko::MultiVector<gko::next_precision<typename TestFixture::value_type>>;
     const auto b = gko::initialize<Mtx>({1.0, 3.0, 6.0}, this->exec);
     auto x = Mtx::create(this->exec, gko::dim<2>{3, 1});
     x->copy_from(b);
@@ -331,7 +331,7 @@ TYPED_TEST(Ilu, SolvesAdvancedSingleRhs)
 TYPED_TEST(Ilu, SolvesAdvancedSingleRhsMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     const value_type alpha{2.0};
     const auto alpha_linop = gko::initialize<Mtx>({alpha}, this->exec);
     const value_type beta{-1};
@@ -414,7 +414,7 @@ TYPED_TEST(Ilu, SolvesDifferentNumberOfRhs)
 
 class DefaultIlu : public ::testing::Test {
 protected:
-    using Mtx = gko::matrix::MultiVector<>;
+    using Mtx = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     using default_ilu_prec_type = gko::preconditioner::Ilu<>;
 

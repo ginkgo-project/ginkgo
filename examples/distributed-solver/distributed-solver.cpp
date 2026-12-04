@@ -31,7 +31,7 @@ int main(int argc, char* argv[])
     // The underlying value type.
     using ValueType = double;
     // As vector type we use the following, which implements a subset of @ref
-    // gko::matrix::MultiVector.
+    // gko::MultiVector.
     using dist_vec = gko::distributed::Vector<ValueType>;
     // As matrix type we simply use the following type, which can read
     // distributed data and be applied to a distributed vector.
@@ -39,7 +39,7 @@ int main(int argc, char* argv[])
         gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     // We still need a localized vector type to be used as scalars in the
     // advanced apply operations.
-    using vec = gko::matrix::MultiVector<ValueType>;
+    using vec = gko::MultiVector<ValueType>;
     // The partition type describes how the rows of the matrices are
     // distributed.
     using part_type =

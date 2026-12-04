@@ -35,8 +35,8 @@ typename Mtx::value_type read(std::unique_ptr<Mtx>& mtx, gko::size_type row,
 template <typename T>
 class ResidualNorm : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
     using ValueType = T;
 
     ResidualNorm()
@@ -351,8 +351,8 @@ TYPED_TEST(ResidualNorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ResidualNormWithInitialResnorm : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithInitialResnorm()
     {
@@ -454,8 +454,8 @@ TYPED_TEST(ResidualNormWithInitialResnorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ResidualNormWithRhsNorm : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithRhsNorm()
     {
@@ -564,8 +564,8 @@ TYPED_TEST(ResidualNormWithRhsNorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ImplicitResidualNorm : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
     using ValueType = T;
 
     ImplicitResidualNorm()
@@ -717,8 +717,8 @@ TYPED_TEST(ImplicitResidualNorm, WaitsTillResidualGoalMultipleRHS)
 template <typename T>
 class ResidualNormWithAbsolute : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<T>;
-    using NormVector = gko::matrix::MultiVector<gko::remove_complex<T>>;
+    using Mtx = gko::MultiVector<T>;
+    using NormVector = gko::MultiVector<gko::remove_complex<T>>;
 
     ResidualNormWithAbsolute()
     {

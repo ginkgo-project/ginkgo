@@ -12,6 +12,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/base/utils_helper.hpp>
@@ -20,7 +21,6 @@
 #include <ginkgo/core/distributed/vector.hpp>
 #include <ginkgo/core/factorization/lu.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/direct.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
@@ -386,7 +386,7 @@ void MultigridState::generate(const LinOp* system_matrix_in,
                 {
                     using value_type =
                         typename std::decay_t<decltype(*mg_level)>::value_type;
-                    using VectorType = matrix::MultiVector<value_type>;
+                    using VectorType = MultiVector<value_type>;
                     this->allocate_memory<VectorType>(i, cycle, current_nrows,
                                                       next_nrows);
                 }
@@ -404,7 +404,7 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
                                      size_type next_nrows)
 {
     using value_type = typename VectorType::value_type;
-    using vec = matrix::MultiVector<value_type>;
+    using vec = MultiVector<value_type>;
 
     auto exec =
         as<LinOp>(multigrid->get_mg_level_list().at(level))->get_executor();
@@ -440,7 +440,7 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
 {
     using value_type = typename VectorType::value_type;
     using vec = VectorType;
-    using dense_vec = matrix::MultiVector<value_type>;
+    using dense_vec = MultiVector<value_type>;
 
     auto exec =
         as<LinOp>(multigrid->get_mg_level_list().at(level))->get_executor();
@@ -508,8 +508,8 @@ void MultigridState::run_mg_cycle(multigrid::cycle cycle, size_type level,
             {
                 using value_type =
                     typename std::decay_t<decltype(*mg_level)>::value_type;
-                this->run_cycle<typename matrix::MultiVector<value_type>>(
-                    cycle, level, matrix, b, x, mode);
+                this->run_cycle<MultiVector<value_type>>(cycle, level, matrix,
+                                                         b, x, mode);
             }
         });
 }

@@ -12,9 +12,9 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/test/utils.hpp"
@@ -91,7 +91,7 @@ TYPED_TEST(NestedDissection, ComputesSensiblePermutation)
 
     auto perm_array = gko::make_array_view(this->exec, perm->get_size()[0],
                                            perm->get_permutation());
-    auto permuted = gko::as<gko::matrix::MultiVector<>>(
+    auto permuted = gko::as<gko::MultiVector<>>(
         this->star_mtx->as_multivector_view()->permute(&perm_array)->clone());
     auto permuted_dense = permuted->as_dense_view()->clone();
     GKO_ASSERT_MTX_NEAR(permuted_dense,

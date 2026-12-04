@@ -11,8 +11,8 @@
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/test/utils.hpp"
@@ -30,7 +30,7 @@ protected:
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using Csr = gko::matrix::Csr<value_type, index_type>;
     using Mtx = gko::matrix::SparsityCsr<value_type, index_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
 
     SparsityCsr()
         : exec(gko::ReferenceExecutor::create()),
@@ -147,7 +147,7 @@ TYPED_TEST(SparsityCsr, AppliesToMultiVectorVector)
 TYPED_TEST(SparsityCsr, AppliesToMixedMultiVectorVector)
 {
     using T = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);
     auto y = Vec::create(this->exec, gko::dim<2>{2, 1});
 
@@ -211,7 +211,7 @@ TYPED_TEST(SparsityCsr,
 TYPED_TEST(SparsityCsr, AppliesLinearCombinationToMixedMultiVectorVector)
 {
     using T = gko::next_precision<typename TestFixture::value_type>;
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
     auto alpha = gko::initialize<Vec>({-1.0}, this->exec);
     auto beta = gko::initialize<Vec>({2.0}, this->exec);
     auto x = gko::initialize<Vec>({2.0, 1.0, 4.0}, this->exec);

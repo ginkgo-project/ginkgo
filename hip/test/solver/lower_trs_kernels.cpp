@@ -11,9 +11,9 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 
 #include "hip/test/utils.hip.hpp"
@@ -26,7 +26,7 @@ class LowerTrs : public HipTestFixture {
 protected:
     using CsrMtx = gko::matrix::Csr<double, gko::int32>;
     using Mtx = gko::matrix::Dense<>;
-    using Vec = gko::matrix::MultiVector<>;
+    using Vec = gko::MultiVector<>;
 
     LowerTrs() : rand_engine(30) {}
 

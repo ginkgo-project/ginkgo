@@ -9,8 +9,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 
 #include "core/test/utils.hpp"
@@ -21,7 +21,7 @@
 class LowerTrs : public CommonTestFixture {
 protected:
     using mtx_type = gko::matrix::Csr<value_type, index_type>;
-    using vec_type = gko::matrix::MultiVector<value_type>;
+    using vec_type = gko::MultiVector<value_type>;
     using solver_type = gko::solver::LowerTrs<value_type, index_type>;
 
     LowerTrs() : rand_engine(30) {}

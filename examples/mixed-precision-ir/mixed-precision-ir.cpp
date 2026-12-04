@@ -19,9 +19,9 @@ int main(int argc, char* argv[])
     using SolverType = float;
     using RealSolverType = gko::remove_complex<SolverType>;
     using IndexType = int;
-    using vec = gko::matrix::MultiVector<ValueType>;
-    using real_vec = gko::matrix::MultiVector<RealValueType>;
-    using solver_vec = gko::matrix::MultiVector<SolverType>;
+    using vec = gko::MultiVector<ValueType>;
+    using real_vec = gko::MultiVector<RealValueType>;
+    using solver_vec = gko::MultiVector<SolverType>;
     using mtx = gko::matrix::Csr<ValueType, IndexType>;
     using solver_mtx = gko::matrix::Csr<SolverType, IndexType>;
     using cg = gko::solver::Cg<SolverType>;

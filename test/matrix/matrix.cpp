@@ -11,6 +11,7 @@
 
 #include <ginkgo/core/base/device_matrix_data.hpp>
 #include <ginkgo/core/base/matrix_data.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/name_demangling.hpp>
 #include <ginkgo/core/matrix/coo.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
@@ -18,7 +19,6 @@
 #include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
 #include <ginkgo/core/matrix/hybrid.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sellp.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
@@ -569,8 +569,8 @@ protected:
     using index_type = typename Mtx::index_type;
     using value_type = typename Mtx::value_type;
     using mixed_value_type = gko::next_precision_base<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
-    using MixedVec = gko::matrix::MultiVector<mixed_value_type>;
+    using Vec = gko::MultiVector<value_type>;
+    using MixedVec = gko::MultiVector<mixed_value_type>;
 
     Matrix() : rand_engine(15) {}
 
@@ -889,7 +889,7 @@ TYPED_TEST(Matrix, AdvancedSpMVIsEquivalentToRef)
 TYPED_TEST(Matrix, AdvancedSpMVWithZerosIgnoresNaNs)
 {
     using value_type = typename TestFixture::value_type;
-    using Scalar = gko::matrix::MultiVector<value_type>;
+    using Scalar = gko::MultiVector<value_type>;
     this->forall_matrix_scenarios([&](auto mtx) {
         this->forall_vector_scenarios(mtx, [&](auto b, auto x) {
             x.dev->fill(gko::nan<value_type>());

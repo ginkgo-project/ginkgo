@@ -23,9 +23,9 @@
 #include <ginkgo/ginkgo.hpp>
 
 
-void assert_similar_matrices(
-    gko::ptr_param<const gko::matrix::MultiVector<>> m1,
-    gko::ptr_param<const gko::matrix::MultiVector<>> m2, double prec)
+void assert_similar_matrices(gko::ptr_param<const gko::MultiVector<>> m1,
+                             gko::ptr_param<const gko::MultiVector<>> m2,
+                             double prec)
 {
     assert(m1->get_size()[0] == m2->get_size()[0]);
     assert(m1->get_size()[1] == m2->get_size()[1]);
@@ -40,8 +40,8 @@ void assert_similar_matrices(
 template <typename Mtx>
 void check_spmv(std::shared_ptr<gko::Executor> exec,
                 const gko::matrix_data<double>& A_raw,
-                gko::ptr_param<const gko::matrix::MultiVector<>> b,
-                gko::ptr_param<gko::matrix::MultiVector<>> x)
+                gko::ptr_param<const gko::MultiVector<>> b,
+                gko::ptr_param<gko::MultiVector<>> x)
 {
     auto test = Mtx::create(exec);
 #if HAS_REFERENCE
@@ -70,8 +70,8 @@ void check_spmv(std::shared_ptr<gko::Executor> exec,
 template <typename Solver>
 void check_solver(std::shared_ptr<gko::Executor> exec,
                   const gko::matrix_data<double>& A_raw,
-                  gko::ptr_param<const gko::matrix::MultiVector<>> b,
-                  gko::ptr_param<gko::matrix::MultiVector<>> x)
+                  gko::ptr_param<const gko::MultiVector<>> b,
+                  gko::ptr_param<gko::MultiVector<>> x)
 {
     using Mtx = gko::matrix::Csr<>;
     auto A = gko::share(
@@ -153,7 +153,7 @@ int main()
         std::exit(0);
     }
 
-    using vec = gko::matrix::MultiVector<>;
+    using vec = gko::MultiVector<>;
 #if HAS_REFERENCE
     auto b = gko::read<vec>(std::ifstream("data/b.mtx"), exec);
     auto x = gko::read<vec>(std::ifstream("data/x0.mtx"), exec);
@@ -394,9 +394,9 @@ int main()
         auto test = Mtx::create(exec);
     }
 
-    // core/matrix/multivector.hpp
+    // core/base/multivector.hpp
     {
-        using Mtx = gko::matrix::MultiVector<>;
+        using Mtx = gko::MultiVector<>;
         auto test = Mtx::create(exec);
     }
 

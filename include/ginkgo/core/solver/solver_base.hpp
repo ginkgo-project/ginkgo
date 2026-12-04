@@ -15,10 +15,10 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/name_demangling.hpp>
 #include <ginkgo/core/log/logger.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/nullspace_projection.hpp>
 #include <ginkgo/core/solver/nullspace.hpp>
 #include <ginkgo/core/solver/workspace.hpp>
@@ -442,33 +442,31 @@ protected:
     }
 
     template <typename ValueType>
-    matrix::MultiVector<ValueType>* create_workspace_scalar(
-        int vector_id, size_type size) const
+    MultiVector<ValueType>* create_workspace_scalar(int vector_id,
+                                                    size_type size) const
     {
-        return as<matrix::MultiVector<ValueType>>(
-            workspace_.create_or_get_vector(
-                vector_id,
-                [&] {
-                    return matrix::MultiVector<ValueType>::create(
-                        workspace_.get_executor(), dim<2>{1, size});
-                },
-                typeid(matrix::MultiVector<ValueType>), gko::dim<2>{1, size}));
+        return as<MultiVector<ValueType>>(workspace_.create_or_get_vector(
+            vector_id,
+            [&] {
+                return MultiVector<ValueType>::create(workspace_.get_executor(),
+                                                      dim<2>{1, size});
+            },
+            typeid(MultiVector<ValueType>), gko::dim<2>{1, size}));
     }
 
     template <typename ValueType>
-    const matrix::MultiVector<ValueType>* create_workspace_fixed_scalar(
+    const MultiVector<ValueType>* create_workspace_fixed_scalar(
         int vector_id, size_type size, ValueType val) const
     {
-        return as<matrix::MultiVector<ValueType>>(
-            workspace_.create_or_get_vector(
-                vector_id,
-                [&] {
-                    auto mat = matrix::MultiVector<ValueType>::create(
-                        workspace_.get_executor(), dim<2>{1, size});
-                    mat->fill(val);
-                    return mat;
-                },
-                typeid(matrix::MultiVector<ValueType>), gko::dim<2>{1, size}));
+        return as<MultiVector<ValueType>>(workspace_.create_or_get_vector(
+            vector_id,
+            [&] {
+                auto mat = MultiVector<ValueType>::create(
+                    workspace_.get_executor(), dim<2>{1, size});
+                mat->fill(val);
+                return mat;
+            },
+            typeid(MultiVector<ValueType>), gko::dim<2>{1, size}));
     }
 
     template <typename ValueType>

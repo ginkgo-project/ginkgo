@@ -4,8 +4,8 @@
 
 #include "ginkgo/core/base/perturbation.hpp"
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "dispatch_helper.hpp"
 
@@ -15,7 +15,7 @@ namespace gko {
 
 template <typename ValueType>
 Perturbation<ValueType>::Perturbation(
-    std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+    std::shared_ptr<const MultiVector<ValueType>> scalar,
     std::shared_ptr<const LinOp> basis)
     : Perturbation(std::move(scalar),
                    // basis can not be std::move(basis). Otherwise, Program
@@ -27,7 +27,7 @@ Perturbation<ValueType>::Perturbation(
 
 template <typename ValueType>
 Perturbation<ValueType>::Perturbation(
-    std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+    std::shared_ptr<const MultiVector<ValueType>> scalar,
     std::shared_ptr<const LinOp> basis, std::shared_ptr<const LinOp> projector)
     : LinOp(basis->get_executor(), gko::dim<2>{basis->get_size()[0]}),
       basis_{std::move(basis)},
@@ -40,7 +40,7 @@ Perturbation<ValueType>::Perturbation(
 
 template <typename ValueType>
 std::unique_ptr<Perturbation<ValueType>> Perturbation<ValueType>::create(
-    std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+    std::shared_ptr<const MultiVector<ValueType>> scalar,
     std::shared_ptr<const LinOp> basis)
 {
     return std::unique_ptr<Perturbation>{new Perturbation{scalar, basis}};
@@ -49,7 +49,7 @@ std::unique_ptr<Perturbation<ValueType>> Perturbation<ValueType>::create(
 
 template <typename ValueType>
 std::unique_ptr<Perturbation<ValueType>> Perturbation<ValueType>::create(
-    std::shared_ptr<const matrix::MultiVector<ValueType>> scalar,
+    std::shared_ptr<const MultiVector<ValueType>> scalar,
     std::shared_ptr<const LinOp> basis, std::shared_ptr<const LinOp> projector)
 {
     return std::unique_ptr<Perturbation>{
@@ -104,7 +104,7 @@ void Perturbation<ValueType>::apply_impl(const AbstractMultiVector* alpha,
     precision_dispatch<ValueType>(
         [this, alpha, beta](auto b_, auto x_) {
             auto exec = this->get_executor();
-            auto converted_alpha = as<matrix::MultiVector<ValueType>>(
+            auto converted_alpha = as<MultiVector<ValueType>>(
                 alpha->as_precision(precision_v<ValueType>));
             auto intermediate_size =
                 gko::dim<2>(projector_->get_size()[0], b_->get_size()[1]);

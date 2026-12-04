@@ -1,569 +1,536 @@
-// SPDX-FileCopyrightText: 2026 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <set>
-
 #include <gtest/gtest.h>
 
-#include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
+#include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/test/utils.hpp"
-#include "core/test/utils/dummy_vector.hpp"
 
 
-class TrackingVector : public AbstractDummyVector<TrackingVector> {
-public:
-    enum class function {
-        create_with_same_config,
-        create_with_type_of,
-        compute_absolute,
-        compute_absolute_output,
-        compute_absolute_inplace,
-        make_complex,
-        make_complex_output,
-        get_real,
-        get_real_output,
-        get_imag,
-        get_imag_output,
-        fill,
-        scale,
-        inv_scale,
-        add_scaled,
-        sub_scaled,
-        dot_with_tmp,
-        conj_dot_with_tmp,
-        norm2_with_tmp,
-        squared_norm2_with_tmp,
-        norm1_with_tmp,
-        real_view,
-        const_real_view,
-        subview,
-        const_subview,
-        subview_with_global_size,
-        const_subview_with_global_size,
-        local_device_view,
-        const_local_device_view
-    };
+template <typename T>
+class MultiVector : public ::testing::Test {
+protected:
+    using value_type = T;
+    MultiVector()
+        : exec(gko::ReferenceExecutor::create()),
+          mtx(gko::initialize<gko::MultiVector<value_type>>(
+              4, {{1.0, 2.0, 3.0}, {1.5, 2.5, 3.5}}, exec))
+    {}
 
-    struct expected_result {
-        expected_result(function func, int count = 1) : func(func), count(count)
-        {}
 
-        function func;
-        int count;
-    };
-
-    using AbstractDummyVector::AbstractDummyVector;
-
-    bool was_called(expected_result r)
+    static void assert_equal_to_original_mtx(
+        gko::ptr_param<gko::MultiVector<value_type>> m)
     {
-        return calls.count(r.func) == r.count;
+        ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
+        ASSERT_EQ(m->get_num_stored_elements(), 2 * m->get_stride());
+        EXPECT_EQ(m->at(0, 0), value_type{1.0});
+        EXPECT_EQ(m->at(0, 1), value_type{2.0});
+        EXPECT_EQ(m->at(0, 2), value_type{3.0});
+        EXPECT_EQ(m->at(1, 0), value_type{1.5});
+        EXPECT_EQ(m->at(1, 1), value_type{2.5});
+        ASSERT_EQ(m->at(1, 2), value_type{3.5});
+    }
+
+    static void assert_empty(gko::ptr_param<gko::MultiVector<value_type>> m)
+    {
+        ASSERT_EQ(m->get_size(), gko::dim<2>(0, 0));
+        ASSERT_EQ(m->get_num_stored_elements(), 0);
+    }
+
+    std::shared_ptr<const gko::Executor> exec;
+    std::unique_ptr<gko::MultiVector<value_type>> mtx;
+};
+
+TYPED_TEST_SUITE(MultiVector, gko::test::ValueTypes, TypenameNameGenerator);
+
+
+TYPED_TEST(MultiVector, CanBeEmpty)
+{
+    auto empty = gko::MultiVector<TypeParam>::create(this->exec);
+    this->assert_empty(empty.get());
+}
+
+
+TYPED_TEST(MultiVector, ReturnsNullValuesArrayWhenEmpty)
+{
+    auto empty = gko::MultiVector<TypeParam>::create(this->exec);
+    ASSERT_EQ(empty->get_const_values(), nullptr);
+}
+
+
+TYPED_TEST(MultiVector, CanBeConstructedWithSize)
+{
+    auto m = gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3});
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
+    EXPECT_EQ(m->get_stride(), 3);
+    ASSERT_EQ(m->get_num_stored_elements(), 6);
+}
+
+
+TYPED_TEST(MultiVector, CanBeConstructedWithSizeAndStride)
+{
+    auto m =
+        gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3}, 4);
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
+    EXPECT_EQ(m->get_stride(), 4);
+    ASSERT_EQ(m->get_num_stored_elements(), 8);
+}
+
+
+TYPED_TEST(MultiVector, CanBeConstructedFromExistingData)
+{
+    using value_type = typename TestFixture::value_type;
+    // clang-format off
+    value_type data[] = {
+        1.0, 2.0, -1.0,
+        3.0, 4.0, -1.0,
+        5.0, 6.0, -1.0};
+    // clang-format on
+
+    auto m = gko::MultiVector<TypeParam>::create(
+        this->exec, gko::dim<2>{3, 2},
+        gko::make_array_view(this->exec, 9, data), 3);
+
+    ASSERT_EQ(m->get_const_values(), data);
+    ASSERT_EQ(m->at(2, 1), value_type{6.0});
+}
+
+
+TYPED_TEST(MultiVector, CanBeConstructedFromExistingConstData)
+{
+    using value_type = typename TestFixture::value_type;
+    // clang-format off
+    const value_type data[] = {
+        1.0, 2.0, -1.0,
+        3.0, 4.0, -1.0,
+        5.0, 6.0, -1.0};
+    // clang-format on
+
+    auto m = gko::MultiVector<TypeParam>::create_const(
+        this->exec, gko::dim<2>{3, 2},
+        gko::array<value_type>::const_view(this->exec, 9, data), 3);
+
+    ASSERT_EQ(m->get_const_values(), data);
+    ASSERT_EQ(m->at(2, 1), value_type{6.0});
+}
+
+
+TYPED_TEST(MultiVector, CreateWithSameConfigKeepsStride)
+{
+    auto m =
+        gko::MultiVector<TypeParam>::create(this->exec, gko::dim<2>{2, 3}, 4);
+    auto m2 = gko::MultiVector<TypeParam>::create_with_config_of(m);
+
+    ASSERT_EQ(m2->get_size(), gko::dim<2>(2, 3));
+    EXPECT_EQ(m2->get_stride(), 4);
+    ASSERT_EQ(m2->get_num_stored_elements(), 8);
+}
+
+
+TYPED_TEST(MultiVector, KnowsItsSizeAndValues)
+{
+    this->assert_equal_to_original_mtx(this->mtx);
+    ASSERT_EQ(this->mtx->get_stride(), 4);
+}
+
+
+TYPED_TEST(MultiVector, CanBeListConstructed)
+{
+    using value_type = typename TestFixture::value_type;
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>({1.0, 2.0}, this->exec);
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
+    ASSERT_EQ(m->get_num_stored_elements(), 2);
+    EXPECT_EQ(m->at(0), value_type{1});
+    EXPECT_EQ(m->at(1), value_type{2});
+}
+
+
+TYPED_TEST(MultiVector, CanBeListConstructedWithstride)
+{
+    using value_type = typename TestFixture::value_type;
+    auto m =
+        gko::initialize<gko::MultiVector<TypeParam>>(2, {1.0, 2.0}, this->exec);
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 1));
+    ASSERT_EQ(m->get_num_stored_elements(), 4);
+    EXPECT_EQ(m->at(0), value_type{1.0});
+    EXPECT_EQ(m->at(1), value_type{2.0});
+}
+
+
+TYPED_TEST(MultiVector, CanBeDoubleListConstructed)
+{
+    using value_type = typename TestFixture::value_type;
+    using T = value_type;
+    auto m = gko::initialize<gko::MultiVector<TypeParam>>(
+        {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, this->exec);
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
+    ASSERT_EQ(m->get_num_stored_elements(), 6);
+    EXPECT_EQ(m->at(0), value_type{1.0});
+    EXPECT_EQ(m->at(1), value_type{2.0});
+    EXPECT_EQ(m->at(2), value_type{3.0});
+    ASSERT_EQ(m->at(3), value_type{4.0});
+    EXPECT_EQ(m->at(4), value_type{5.0});
+}
+
+
+TYPED_TEST(MultiVector, CanBeDoubleListConstructedWithstride)
+{
+    using value_type = typename TestFixture::value_type;
+    using T = value_type;
+    auto m = gko::initialize<gko::MultiVector<TypeParam>>(
+        4, {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, this->exec);
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(3, 2));
+    ASSERT_EQ(m->get_num_stored_elements(), 12);
+    EXPECT_EQ(m->at(0), value_type{1.0});
+    EXPECT_EQ(m->at(1), value_type{2.0});
+    EXPECT_EQ(m->at(2), value_type{3.0});
+    ASSERT_EQ(m->at(3), value_type{4.0});
+    EXPECT_EQ(m->at(4), value_type{5.0});
+}
+
+
+TYPED_TEST(MultiVector, CanBeCopied)
+{
+    auto mtx_copy = gko::MultiVector<TypeParam>::create(this->exec);
+    mtx_copy->copy_from(this->mtx);
+    this->assert_equal_to_original_mtx(this->mtx);
+    this->mtx->at(0) = 7;
+    this->assert_equal_to_original_mtx(mtx_copy);
+    ASSERT_EQ(this->mtx->get_stride(), 4);
+    ASSERT_EQ(mtx_copy->get_stride(), 3);
+}
+
+
+TYPED_TEST(MultiVector, CanBeMoved)
+{
+    auto mtx_copy = gko::MultiVector<TypeParam>::create(this->exec);
+    mtx_copy->move_from(this->mtx);
+    this->assert_equal_to_original_mtx(mtx_copy);
+    ASSERT_EQ(mtx_copy->get_stride(), 4);
+}
+
+
+TYPED_TEST(MultiVector, CanBeCloned)
+{
+    auto mtx_clone = this->mtx->clone();
+    this->assert_equal_to_original_mtx(mtx_clone);
+    ASSERT_EQ(mtx_clone->get_stride(), 3);
+}
+
+
+TYPED_TEST(MultiVector, CanBeReadFromMatrixData)
+{
+    using value_type = typename TestFixture::value_type;
+    auto m = gko::MultiVector<TypeParam>::create(this->exec);
+    m->read(gko::matrix_data<TypeParam>{{2, 3},
+                                        {{0, 0, 1.0},
+                                         {0, 1, 3.0},
+                                         {0, 2, 2.0},
+                                         {1, 0, 0.0},
+                                         {1, 1, 5.0},
+                                         {1, 2, 0.0}}});
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
+    ASSERT_EQ(m->get_num_stored_elements(), 6);
+    EXPECT_EQ(m->at(0, 0), value_type{1.0});
+    EXPECT_EQ(m->at(1, 0), value_type{0.0});
+    EXPECT_EQ(m->at(0, 1), value_type{3.0});
+    EXPECT_EQ(m->at(1, 1), value_type{5.0});
+    EXPECT_EQ(m->at(0, 2), value_type{2.0});
+    ASSERT_EQ(m->at(1, 2), value_type{0.0});
+}
+
+
+TYPED_TEST(MultiVector, GeneratesCorrectMatrixData)
+{
+    using value_type = typename TestFixture::value_type;
+    using tpl = typename gko::matrix_data<TypeParam>::nonzero_type;
+    gko::matrix_data<TypeParam> data;
+
+    this->mtx->write(data);
+
+    ASSERT_EQ(data.size, gko::dim<2>(2, 3));
+    ASSERT_EQ(data.nonzeros.size(), 6);
+    EXPECT_EQ(data.nonzeros[0], tpl(0, 0, value_type{1.0}));
+    EXPECT_EQ(data.nonzeros[1], tpl(0, 1, value_type{2.0}));
+    EXPECT_EQ(data.nonzeros[2], tpl(0, 2, value_type{3.0}));
+    EXPECT_EQ(data.nonzeros[3], tpl(1, 0, value_type{1.5}));
+    EXPECT_EQ(data.nonzeros[4], tpl(1, 1, value_type{2.5}));
+    EXPECT_EQ(data.nonzeros[5], tpl(1, 2, value_type{3.5}));
+}
+
+
+TYPED_TEST(MultiVector, CanBeReadFromMatrixAssemblyData)
+{
+    using value_type = typename TestFixture::value_type;
+    auto m = gko::MultiVector<TypeParam>::create(this->exec);
+    gko::matrix_assembly_data<TypeParam> data(gko::dim<2>{2, 3});
+    data.set_value(0, 0, 1.0);
+    data.set_value(0, 1, 3.0);
+    data.set_value(0, 2, 2.0);
+    data.set_value(1, 0, 0.0);
+    data.set_value(1, 1, 5.0);
+    data.set_value(1, 2, 0.0);
+
+    m->read(data);
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(2, 3));
+    ASSERT_EQ(m->get_num_stored_elements(), 6);
+    EXPECT_EQ(m->at(0, 0), value_type{1.0});
+    EXPECT_EQ(m->at(1, 0), value_type{0.0});
+    EXPECT_EQ(m->at(0, 1), value_type{3.0});
+    EXPECT_EQ(m->at(1, 1), value_type{5.0});
+    EXPECT_EQ(m->at(0, 2), value_type{2.0});
+    ASSERT_EQ(m->at(1, 2), value_type{0.0});
+}
+
+
+TYPED_TEST(MultiVector, CanCreateDeviceView)
+{
+    auto view = this->mtx->get_device_view();
+
+    EXPECT_EQ(view.size, this->mtx->get_size());
+    EXPECT_EQ(view.stride, this->mtx->get_stride());
+    EXPECT_EQ(view.values, this->mtx->get_values());
+}
+
+
+TYPED_TEST(MultiVector, CanCreateConstDeviceView)
+{
+    auto view = this->mtx->get_const_device_view();
+
+    EXPECT_EQ(view.size, this->mtx->get_size());
+    EXPECT_EQ(view.stride, this->mtx->get_stride());
+    EXPECT_EQ(view.values, this->mtx->get_values());
+}
+
+
+TYPED_TEST(MultiVector, CanCreateSubmatrix)
+{
+    using value_type = typename TestFixture::value_type;
+    auto submtx =
+        this->mtx->create_subview(gko::local_span{0, 1}, gko::local_span{1, 3});
+
+    EXPECT_EQ(submtx->get_size(), gko::dim<2>(1, 2));
+    EXPECT_EQ(submtx->at(0, 0), value_type{2.0});
+    EXPECT_EQ(submtx->at(0, 1), value_type{3.0});
+    EXPECT_LT(std::distance(this->mtx->get_values(), submtx->get_values()),
+              this->mtx->get_num_stored_elements());
+    EXPECT_EQ(&submtx->at(0, 0), &this->mtx->at(0, 1));
+    EXPECT_EQ(&submtx->at(0, 1), &this->mtx->at(0, 2));
+}
+
+
+TYPED_TEST(MultiVector, CanCreateSubmatrixWithGlobalSize)
+{
+    using value_type = typename TestFixture::value_type;
+    auto submtx_orig =
+        this->mtx->create_subview(gko::local_span{0, 1}, gko::local_span{1, 3});
+    auto submtx = this->mtx->create_subview(
+        gko::local_span{0, 1}, gko::local_span{1, 3}, gko::dim<2>{1, 2});
+
+    GKO_ASSERT_MTX_NEAR(submtx_orig, submtx, 0.0);
+    EXPECT_EQ(submtx->get_values(), submtx_orig->get_values());
+}
+
+
+TYPED_TEST(MultiVector, CreateSubmatrixWithGlobalSizeThrowsOnIncorrectSize)
+{
+    EXPECT_THROW(
+        auto _ = this->mtx->create_subview(
+            gko::local_span{0, 1}, gko::local_span{1, 3}, gko::dim<2>{1, 20}),
+        gko::DimensionMismatch);
+}
+
+
+TYPED_TEST(MultiVector, CanCreateEmptySubmatrix)
+{
+    auto submtx =
+        this->mtx->create_subview(gko::local_span{0, 0}, gko::local_span{1, 1});
+
+    EXPECT_EQ(submtx->get_size(), gko::dim<2>{});
+}
+
+
+TYPED_TEST(MultiVector, CanCreateRealView)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    auto real_view = this->mtx->create_real_view();
+
+    if (gko::is_complex<value_type>()) {
+        EXPECT_EQ(real_view->get_size()[0], this->mtx->get_size()[0]);
+        EXPECT_EQ(real_view->get_size()[1], 2 * this->mtx->get_size()[1]);
+        EXPECT_EQ(real_view->get_stride(), 2 * this->mtx->get_stride());
+        EXPECT_EQ(real_view->at(0, 0), real_type{1.0});
+        EXPECT_EQ(real_view->at(0, 1), real_type{0.0});
+        EXPECT_EQ(real_view->at(0, 2), real_type{2.0});
+        EXPECT_EQ(real_view->at(0, 3), real_type{0.0});
+        EXPECT_EQ(real_view->at(0, 4), real_type{3.0});
+        EXPECT_EQ(real_view->at(0, 5), real_type{0.0});
+        EXPECT_EQ(real_view->at(1, 0), real_type{1.5});
+        EXPECT_EQ(real_view->at(1, 1), real_type{0.0});
+        EXPECT_EQ(real_view->at(1, 2), real_type{2.5});
+        EXPECT_EQ(real_view->at(1, 3), real_type{0.0});
+        EXPECT_EQ(real_view->at(1, 4), real_type{3.5});
+        EXPECT_EQ(real_view->at(1, 5), real_type{0.0});
+    } else {
+        EXPECT_EQ(real_view->get_size()[0], this->mtx->get_size()[0]);
+        EXPECT_EQ(real_view->get_size()[1], this->mtx->get_size()[1]);
+        EXPECT_EQ(real_view->get_stride(), this->mtx->get_stride());
+        EXPECT_EQ(real_view->at(0, 0), real_type{1.0});
+        EXPECT_EQ(real_view->at(0, 1), real_type{2.0});
+        EXPECT_EQ(real_view->at(0, 2), real_type{3.0});
+        EXPECT_EQ(real_view->at(1, 0), real_type{1.5});
+        EXPECT_EQ(real_view->at(1, 1), real_type{2.5});
+        EXPECT_EQ(real_view->at(1, 2), real_type{3.5});
+    }
+}
+
+
+TYPED_TEST(MultiVector, CanMakeMutableView)
+{
+    auto view = gko::make_dense_view(this->mtx);
+
+    ASSERT_EQ(view->get_values(), this->mtx->get_values());
+    ASSERT_EQ(view->get_executor(), this->mtx->get_executor());
+    GKO_ASSERT_MTX_NEAR(view, this->mtx, 0.0);
+}
+
+
+TYPED_TEST(MultiVector, CanMakeConstView)
+{
+    auto view = gko::make_const_dense_view(this->mtx);
+
+    ASSERT_EQ(view->get_const_values(), this->mtx->get_const_values());
+    ASSERT_EQ(view->get_executor(), this->mtx->get_executor());
+    GKO_ASSERT_MTX_NEAR(view, this->mtx, 0.0);
+}
+
+
+class CustomMultiVector : public gko::MultiVector<>,
+                          public gko::ConvertibleTo<CustomMultiVector> {
+    friend class gko::MultiVector<>;
+
+public:
+    static std::unique_ptr<CustomMultiVector> create(
+        std::shared_ptr<const gko::Executor> exec, gko::dim<2> size, int data)
+    {
+        return std::unique_ptr<CustomMultiVector>(
+            new CustomMultiVector(std::move(exec), size, data));
+    }
+
+    int get_data() const { return data_; }
+
+    void convert_to(CustomMultiVector* result) const override
+    {
+        gko::MultiVector<>::convert_to(result);
+        result->data_ = data_;
+    }
+
+    void move_to(CustomMultiVector* result) override
+    {
+        if (result != this) {
+            gko::MultiVector<>::move_to(result);
+            result->data_ = std::exchange(data_, 0);
+        }
     }
 
 protected:
-    void mark(function impl) const { calls.insert(impl); }
-
-    std::unique_ptr<AbstractMultiVector> create_generic_with_same_config_impl()
-        const override
+    [[nodiscard]] std::unique_ptr<Cloneable> clone_impl() const override
     {
-        mark(function::create_with_same_config);
-        return {};
+        return create(this->get_executor(), this->get_size(), this->data_);
     }
 
-    std::unique_ptr<AbstractMultiVector> create_generic_with_type_of_impl(
-        std::shared_ptr<const gko::Executor>, const gko::dim<2>&,
-        const gko::dim<2>&, gko::size_type) const override
+    explicit CustomMultiVector(std::shared_ptr<const gko::Executor> exec,
+                               gko::dim<2> size = {}, int data = 0)
+        : gko::MultiVector<>(std::move(exec), size), data_(data)
+    {}
+
+    [[nodiscard]] std::unique_ptr<MultiVector<>> create_subview_impl(
+        gko::local_span rows, gko::local_span columns) override
     {
-        mark(function::create_with_type_of);
-        return {};
+        auto view = create(this->get_executor(), {}, this->get_data());
+        MultiVector<>::create_subview_impl(rows, columns)->move_to(view);
+        return view;
     }
-
-    std::unique_ptr<AbstractMultiVector> compute_absolute_generic_impl()
-        const override
+    [[nodiscard]] std::unique_ptr<const MultiVector<>> create_subview_impl(
+        gko::local_span rows, gko::local_span columns) const override
     {
-        mark(function::compute_absolute);
-        return {};
-    }
-
-    void compute_absolute_generic_impl(AbstractMultiVector*) const override
-    {
-        mark(function::compute_absolute_output);
-    }
-
-    void compute_absolute_inplace_impl() override
-    {
-        mark(function::compute_absolute_inplace);
-    }
-
-    std::unique_ptr<AbstractMultiVector> make_complex_generic_impl()
-        const override
-    {
-        mark(function::make_complex);
-        return {};
-    }
-
-    void make_complex_generic_impl(AbstractMultiVector*) const override
-    {
-        mark(function::make_complex_output);
-    }
-
-    std::unique_ptr<AbstractMultiVector> get_real_generic_impl() const override
-    {
-        mark(function::get_real);
-        return {};
-    }
-
-    void get_real_generic_impl(AbstractMultiVector*) const override
-    {
-        mark(function::get_real_output);
-    }
-
-    std::unique_ptr<AbstractMultiVector> get_imag_generic_impl() const override
-    {
-        mark(function::get_imag);
-        return {};
-    }
-
-    void get_imag_generic_impl(AbstractMultiVector*) const override
-    {
-        mark(function::get_imag_output);
-    }
-
-    void fill_impl(gko::any_scalar) override { mark(function::fill); }
-
-    void scale_impl(const AbstractMultiVector*) override
-    {
-        mark(function::scale);
-    }
-
-    void inv_scale_impl(const AbstractMultiVector*) override
-    {
-        mark(function::inv_scale);
-    }
-
-    void add_scaled_impl(const AbstractMultiVector*,
-                         const AbstractMultiVector*) override
-    {
-        mark(function::add_scaled);
-    }
-
-    void sub_scaled_impl(const AbstractMultiVector*,
-                         const AbstractMultiVector*) override
-    {
-        mark(function::sub_scaled);
-    }
-
-    void compute_dot_impl(const AbstractMultiVector*, AbstractMultiVector*,
-                          gko::array<char>&) const override
-    {
-        mark(function::dot_with_tmp);
-    }
-
-    void compute_conj_dot_impl(const AbstractMultiVector*, AbstractMultiVector*,
-                               gko::array<char>&) const override
-    {
-        mark(function::conj_dot_with_tmp);
-    }
-
-    void compute_norm2_impl(AbstractMultiVector*,
-                            gko::array<char>&) const override
-    {
-        mark(function::norm2_with_tmp);
-    }
-
-    void compute_squared_norm2_impl(AbstractMultiVector*,
-                                    gko::array<char>&) const override
-    {
-        mark(function::squared_norm2_with_tmp);
-    }
-
-    void compute_norm1_impl(AbstractMultiVector*,
-                            gko::array<char>&) const override
-    {
-        mark(function::norm1_with_tmp);
-    }
-
-    std::unique_ptr<const AbstractMultiVector> create_real_view_generic_impl()
-        const override
-    {
-        mark(function::const_real_view);
-        return {};
-    }
-
-    std::unique_ptr<AbstractMultiVector> create_real_view_generic_impl()
-        override
-    {
-        mark(function::real_view);
-        return {};
-    }
-
-    std::unique_ptr<AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span) override
-    {
-        mark(function::subview);
-        return {};
-    }
-
-    std::unique_ptr<const AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span) const override
-    {
-        mark(function::const_subview);
-        return {};
-    }
-
-    std::unique_ptr<AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span, gko::dim<2>) override
-    {
-        mark(function::subview_with_global_size);
-        return {};
-    }
-
-    std::unique_ptr<const AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span, gko::dim<2>) const override
-    {
-        mark(function::const_subview_with_global_size);
-        return {};
-    }
-
-    std::variant<
-#if GINKGO_ENABLE_HALF
-        device_view<gko::half>, device_view<std::complex<gko::half>>,
-#endif
-#if GINKGO_ENABLE_BFLOAT16
-        device_view<gko::bfloat16>, device_view<std::complex<gko::bfloat16>>,
-#endif
-        device_view<float>, device_view<std::complex<float>>,
-        device_view<double>, device_view<std::complex<double>>>
-    get_local_device_view_generic_impl() override
-    {
-        mark(function::local_device_view);
-        return device_view<double>{{}, 0, nullptr};
-    }
-
-    std::variant<
-#if GINKGO_ENABLE_HALF
-        device_view<const gko::half>,
-        device_view<const std::complex<gko::half>>,
-#endif
-#if GINKGO_ENABLE_BFLOAT16
-        device_view<const gko::bfloat16>,
-        device_view<const std::complex<gko::bfloat16>>,
-#endif
-        device_view<const float>, device_view<const std::complex<float>>,
-        device_view<const double>, device_view<const std::complex<double>>>
-    get_const_local_device_view_generic_impl() const override
-    {
-        mark(function::const_local_device_view);
-        return device_view<const double>{{}, 0, nullptr};
+        auto view = create(this->get_executor(), {}, this->get_data());
+        MultiVector<>::create_subview_impl(rows, columns)->convert_to(view);
+        return view;
     }
 
 private:
-    mutable std::multiset<function> calls;
+    int data_;
 };
 
 
-class AbstractMultiVector : public ::testing::Test {
-protected:
-    using ScalarVector = gko::matrix::MultiVector<>;
-
-    AbstractMultiVector()
-        : exec(gko::ReferenceExecutor::create()),
-          vector(TrackingVector::create(exec, {2, 3}, {2, 3},
-                                        gko::precision::fp64)),
-          other(
-              DummyVector::create(exec, {2, 3}, {2, 3}, gko::precision::fp64)),
-          result(
-              DummyVector::create(exec, {1, 3}, {1, 3}, gko::precision::fp64)),
-          alpha(ScalarVector::create(exec, gko::dim<2>{1, 1})),
-          tmp(exec)
-    {}
-
-    std::shared_ptr<const gko::Executor> exec;
-    std::unique_ptr<TrackingVector> vector;
-    std::unique_ptr<DummyVector> other;
-    std::unique_ptr<DummyVector> result;
-    std::unique_ptr<ScalarVector> alpha;
-    gko::array<char> tmp;
-};
-
-
-TEST_F(AbstractMultiVector, CanConstruct)
+TEST(CustomMultiVector, Clone)
 {
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
+    auto vector = CustomMultiVector::create(gko::ReferenceExecutor::create(),
+                                            gko::dim<2>{3, 4}, 2);
 
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(3, 4));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(2, 3));
-    ASSERT_EQ(vec->get_precision(), gko::precision::fp32);
+    auto v = gko::share(vector->clone());
+
+    GKO_ASSERT_EQ(gko::as<CustomMultiVector>(v)->get_data(), 2);
 }
 
 
-TEST_F(AbstractMultiVector, DispatchToImplementations)
+TEST(CustomMultiVector, CustomViewKeepsRuntimeType)
 {
-    auto other_complex =
-        DummyVector::create(exec, other->get_size(), other->get_local_size(),
-                            gko::as_complex(other->get_precision()));
+    auto vector = CustomMultiVector::create(gko::ReferenceExecutor::create(),
+                                            gko::dim<2>{3, 4}, 2);
 
-    (void)gko::AbstractMultiVector::create_with_config_of(vector);
-    (void)gko::AbstractMultiVector::create_with_type_of(vector, exec);
-    (void)gko::AbstractMultiVector::create_with_type_of(
-        vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 3});
-    (void)gko::AbstractMultiVector::create_with_type_of(
-        vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 3}, 3);
-    (void)vector->compute_absolute();
-    vector->compute_absolute(other);
-    vector->compute_absolute_inplace();
-    (void)vector->make_complex();
-    vector->make_complex(other_complex);
-    (void)vector->get_real();
-    vector->get_real(other);
-    (void)vector->get_imag();
-    vector->get_imag(other);
-    vector->fill(1.0);
+    auto view = gko::make_dense_view(vector);
 
-    vector->scale(alpha);
-    vector->inv_scale(alpha);
-    vector->add_scaled(alpha, other);
-    vector->sub_scaled(alpha, other);
-    vector->compute_dot(other, result);
-    vector->compute_dot(other, result, tmp);
-    vector->compute_conj_dot(other, result);
-    vector->compute_conj_dot(other, result, tmp);
-    vector->compute_norm2(result);
-    vector->compute_norm2(result, tmp);
-    vector->compute_squared_norm2(result);
-    vector->compute_squared_norm2(result, tmp);
-    vector->compute_norm1(result);
-    vector->compute_norm1(result, tmp);
-    (void)vector->create_real_view();
-    (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
-    (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
-                                 gko::dim<2>{2, 3});
-    auto const_vector =
-        static_cast<const gko::AbstractMultiVector*>(vector.get());
-    (void)const_vector->create_real_view();
-    (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
-    (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
-                                       gko::dim<2>{2, 3});
-    (void)vector->get_local_device_view<double>();
-    (void)const_vector->get_const_local_device_view<double>();
-
-    using F = TrackingVector::function;
-    for (auto impl :
-         I<TrackingVector::expected_result>{F::create_with_same_config,
-                                            {F::create_with_type_of, 3},
-                                            F::compute_absolute,
-                                            F::compute_absolute_output,
-                                            F::compute_absolute_inplace,
-                                            F::make_complex,
-                                            F::make_complex_output,
-                                            F::get_real,
-                                            F::get_real_output,
-                                            F::get_imag,
-                                            F::get_imag_output,
-                                            F::fill,
-                                            F::scale,
-                                            F::inv_scale,
-                                            F::add_scaled,
-                                            F::sub_scaled,
-                                            {F::dot_with_tmp, 2},
-                                            {F::conj_dot_with_tmp, 2},
-                                            {F::norm2_with_tmp, 2},
-                                            {F::squared_norm2_with_tmp, 2},
-                                            {F::norm1_with_tmp, 2},
-                                            F::real_view,
-                                            F::const_real_view,
-                                            F::subview,
-                                            F::const_subview,
-                                            F::subview_with_global_size,
-                                            F::const_subview_with_global_size,
-                                            F::local_device_view,
-                                            F::const_local_device_view}) {
-        EXPECT_TRUE(vector->was_called(impl));
-    }
+    ASSERT_EQ(view->get_values(), vector->get_values());
+    EXPECT_TRUE(dynamic_cast<CustomMultiVector*>(view.get()));
+    ASSERT_EQ(dynamic_cast<CustomMultiVector*>(view.get())->get_data(), 2);
 }
 
 
-TEST_F(AbstractMultiVector, CreateWithTypeOfThrows)
+TYPED_TEST(MultiVector, RecognizesInfiniteValue)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
+    using value_type = typename TestFixture::value_type;
+    // clang-format off
+    value_type data[] = {
+        INFINITY, 2.0, -1.0,
+        3.0, 4.0, -1.0,
+        5.0, 6.0, -1.0};
+    // clang-format on
+    auto m = gko::MultiVector<TypeParam>::create(
+        this->exec, gko::dim<2>{3, 2},
+        gko::make_array_view(this->exec, 9, data), 3);
 
-    EXPECT_THROW(auto v = gko::AbstractMultiVector::create_with_type_of(
-                     vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 2}),
-                 gko::DimensionMismatch);
+    ASSERT_THROW(m->validate_data(), gko::InvalidData);
 }
 
 
-TEST_F(AbstractMultiVector, ComputeAbsoluteThrows)
+TYPED_TEST(MultiVector, AllowsInfinitePaddingValue)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
+    using value_type = typename TestFixture::value_type;
+    // clang-format off
+    value_type data[] = {
+        1.0, 2.0, INFINITY,
+        3.0, 4.0, -1.0,
+        5.0, 6.0, -1.0};
+    // clang-format on
+    auto m = gko::MultiVector<TypeParam>::create(
+        this->exec, gko::dim<2>{3, 2},
+        gko::make_array_view(this->exec, 9, data), 3);
 
-    EXPECT_THROW(vector->compute_absolute(wrong_vector),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, MakeComplexThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
-
-    EXPECT_THROW(vector->make_complex(wrong_vector), gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, GetRealThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
-
-    EXPECT_THROW(vector->get_real(wrong_vector), gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, GetImagThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
-
-    EXPECT_THROW(vector->get_imag(wrong_vector), gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ScaleThrows)
-{
-    auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
-    auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->scale(wrong_cols), gko::DimensionMismatch);
-    EXPECT_THROW(vector->scale(wrong_rows), gko::DimensionMismatch);
-    EXPECT_THROW(vector->scale(wrong_alpha), gko::NotSupported);
-}
-
-
-TEST_F(AbstractMultiVector, InvScaleThrows)
-{
-    auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
-    auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->inv_scale(wrong_cols), gko::DimensionMismatch);
-    EXPECT_THROW(vector->inv_scale(wrong_rows), gko::DimensionMismatch);
-    EXPECT_THROW(vector->inv_scale(wrong_alpha), gko::NotSupported);
-}
-
-
-TEST_F(AbstractMultiVector, AddScaledThrows)
-{
-    auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
-    auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-    auto wrong_other =
-        DummyVector::create(exec, {3, 2}, {3, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->add_scaled(wrong_cols, other), gko::DimensionMismatch);
-    EXPECT_THROW(vector->add_scaled(wrong_rows, other), gko::DimensionMismatch);
-    EXPECT_THROW(vector->add_scaled(wrong_alpha, other), gko::NotSupported);
-    EXPECT_THROW(vector->add_scaled(alpha, wrong_other),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, SubScaledThrows)
-{
-    auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
-    auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-    auto wrong_other =
-        DummyVector::create(exec, {3, 2}, {3, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->sub_scaled(wrong_cols, other), gko::DimensionMismatch);
-    EXPECT_THROW(vector->sub_scaled(wrong_rows, other), gko::DimensionMismatch);
-    EXPECT_THROW(vector->sub_scaled(wrong_alpha, other), gko::NotSupported);
-    EXPECT_THROW(vector->sub_scaled(alpha, wrong_other),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ComputeDotThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->compute_dot(wrong_vector, result),
-                 gko::DimensionMismatch);
-    EXPECT_THROW(vector->compute_dot(other, wrong_norm),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ComputeConjDotThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->compute_conj_dot(wrong_vector, result),
-                 gko::DimensionMismatch);
-    EXPECT_THROW(vector->compute_conj_dot(other, wrong_norm),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ComputeNorm2Throws)
-{
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->compute_norm2(wrong_norm), gko::DimensionMismatch);
-    EXPECT_THROW(vector->compute_norm2(wrong_norm, tmp),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ComputeSquaredNorm2Throws)
-{
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->compute_squared_norm2(wrong_norm),
-                 gko::DimensionMismatch);
-    EXPECT_THROW(vector->compute_squared_norm2(wrong_norm, tmp),
-                 gko::DimensionMismatch);
-}
-
-
-TEST_F(AbstractMultiVector, ComputeNorm1Throws)
-{
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
-
-    EXPECT_THROW(vector->compute_norm1(wrong_norm), gko::DimensionMismatch);
-    EXPECT_THROW(vector->compute_norm1(wrong_norm, tmp),
-                 gko::DimensionMismatch);
+    ASSERT_NO_THROW(m->validate_data());
 }

@@ -6,7 +6,7 @@
 #define GKO_CORE_MATRIX_SCALED_PERMUTATION_KERNELS_HPP_
 
 
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 #include "core/base/kernel_declaration.hpp"
 

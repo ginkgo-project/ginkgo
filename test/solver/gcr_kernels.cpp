@@ -11,7 +11,7 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/solver/gcr.hpp>
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
@@ -24,14 +24,14 @@
 
 class Gcr : public CommonTestFixture {
 protected:
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gcr<value_type>;
     using norm_type = gko::remove_complex<value_type>;
-    using NormVector = gko::matrix::MultiVector<norm_type>;
+    using NormVector = gko::MultiVector<norm_type>;
     using mtx_data = gko::matrix_data<value_type, int>;
     template <typename T>
-    using MultiVector = typename gko::matrix::MultiVector<T>;
+    using MultiVector = typename gko::MultiVector<T>;
 
     Gcr() : rand_engine(30)
     {

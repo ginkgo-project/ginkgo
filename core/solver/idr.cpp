@@ -336,18 +336,18 @@ void Idr<ValueType>::apply_impl(const AbstractMultiVector* b,
     if (!this->get_system_matrix()) {
         return;
     }
-    auto converted_b = as<matrix::MultiVector<ValueType>>(
-        b->as_precision(precision_v<ValueType>));
+    auto converted_b =
+        as<MultiVector<ValueType>>(b->as_precision(precision_v<ValueType>));
     if (!is_complex<ValueType>() && this->get_complex_subspace()) {
-        auto converted_x = as<matrix::MultiVector<remove_complex<ValueType>>>(
+        auto converted_x = as<MultiVector<remove_complex<ValueType>>>(
             x->as_precision(precision_v<ValueType>));
         auto complex_b = converted_b->make_complex();
         auto complex_x = converted_x->make_complex();
         this->iterate(complex_b.get(), complex_x.get());
         complex_x->get_real(converted_x.get());
     } else {
-        auto converted_x = as<matrix::MultiVector<ValueType>>(
-            x->as_precision(precision_v<ValueType>));
+        auto converted_x =
+            as<MultiVector<ValueType>>(x->as_precision(precision_v<ValueType>));
         this->iterate(converted_b.get(), converted_x.get());
     }
 }

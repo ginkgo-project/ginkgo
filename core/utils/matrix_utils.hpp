@@ -7,8 +7,8 @@
 
 
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/temporary_clone.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {

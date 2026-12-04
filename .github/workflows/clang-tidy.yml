@@ -32,17 +32,31 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DGINKGO_BUILD_CUDA=OFF -DGINKGO_BUILD_HIP=OFF -DGINKGO_BUILD_SYCL=OFF -DGINKGO_BUILD_TESTS=OFF -DGINKGO_ENABLE_HALF=OFF -DGINKGO_ENABLE_BFLOAT16=OFF
 
-      # skipped: CUDA, HIP, SYCL and Kokkos code, which this configuration can't compile,
-      # dev_tools, and omp/base/kernel_launch*.hpp, which only compile inside
-      # common/unified/base/kernel_launch*.hpp. The Umpire glue and example need an
-      # Umpire installation that this job does not have, and core/device_hooks holds
-      # stubs whose signatures have to match the headers they implement.
+      # Skips any code that requires external dependencies, e.g. CUDA/HIP/SYCL/Kokkos/Umpire/...
       - name: clang-tidy
         run: |
           status=0
+          REGEX="^"
+          REGEX+='(?!accessor/(cuda|hip|cuda_hip|sycl)_helper)'
+          REGEX+='(?!benchmark/utils/(cuda|dpcpp|hip)_.+\.cpp)'
+          REGEX+='(?!core/base/umpire_allocator\.cpp)'
+          REGEX+='(?!core/device_hooks)'
+          REGEX+='(?!core/log/papi\.cpp)'
+          REGEX+='(?!examples/external-lib-interfacing)'
+          REGEX+='(?!examples/heat-equation)'
+          REGEX+='(?!examples/kokkos-assembly)'
+          REGEX+='(?!examples/papi-logging)'
+          REGEX+='(?!examples/schroedinger-splitting)'
+          REGEX+='(?!examples/umpire-shared-pool)'
+          REGEX+='(?!extensions/cuda)'
+          REGEX+='(?!include/ginkgo/core/base/precision_dispatch\.hpp)'
+          REGEX+='(?!include/ginkgo/extensions/(kokkos|cuda))'
+          REGEX+='(?!omp/base/kernel_launch)'
+          REGEX+='(?!third_party|dev_tools|cuda|hip|dpcpp|common/cuda_hip)'
+          REGEX+='(?!(.*/)?test/).*\.(cpp|hpp|hpp\.inc)'
           git diff -U0 HEAD^1 HEAD | clang-tidy-diff-18.py -p1 -path build -j 4 -quiet \
             -clang-tidy-binary clang-tidy-18 \
-            -regex '^(?!third_party|dev_tools|cuda|hip|dpcpp|common/cuda_hip)(?!accessor/(cuda|hip|cuda_hip|sycl)_helper)(?!benchmark/utils/(cuda|dpcpp|hip)_.+\.cpp)(?!include/ginkgo/extensions/(kokkos|cuda))(?!extensions/cuda)(?!omp/base/kernel_launch)(?!core/device_hooks)(?!core/base/umpire_allocator\.cpp)(?!examples/umpire-shared-pool)(?!core/log/papi\.cpp)(?!include/ginkgo/core/base/precision_dispatch\.hpp)(?!(.*/)?test/).*\.(cpp|hpp|hpp\.inc)' \
+            -regex "$REGEX" \
             > clang-tidy.log 2>&1 || status=$?
           cat clang-tidy.log
           python3 - <<'EOF'

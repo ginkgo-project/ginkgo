@@ -27,7 +27,7 @@
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "common/cuda_hip/components/uninitialized_array.hpp"
 #include "core/base/array_access.hpp"
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
 
 
@@ -318,7 +318,7 @@ void solve_kernel(std::shared_ptr<const CudaExecutor> exec,
     if (matrix.size[0] == 0 || b.size[1] == 0) {
         return;
     }
-    using vec = matrix::MultiVector<ValueType>;
+    using vec = MultiVector<ValueType>;
 
     if (sparselib::is_supported<ValueType, IndexType>::value) {
         if (auto cuda_solve_struct =

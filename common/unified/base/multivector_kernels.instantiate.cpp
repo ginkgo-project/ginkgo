@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include "common/unified/matrix/multivector_kernels.template.cpp"
+#include "common/unified/base/multivector_kernels.template.cpp"
 
 
 namespace gko {
