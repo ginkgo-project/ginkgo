@@ -247,3 +247,8 @@ Please update to `gko::distributed` and `gko::mpi` instead.
 Since a namespace alias cannot be reopened, code that declares or specializes entities inside
 `namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
 `namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
+
+## `lt_strategy` is now called `lh_strategy` 
+The ParICT parameter `lt_strategy` and its respective setter `with_lt_strategy` were changed
+to `lh_strategy` and `with_lh_strategy`.
+The parameter gives the strategy which will be used by the L^H matrix in ParICT
