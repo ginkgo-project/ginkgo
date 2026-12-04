@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -38,10 +38,9 @@ __dpct_inline__ void initialize(
     const int num_rows, const BatchMatrixType& mat_global_entry,
     const ValueType* const __restrict__ b_global_entry,
     const ValueType* const __restrict__ x_global_entry,
-    ValueType* const __restrict__ x_shared_entry,
-    ValueType* const __restrict__ r_shared_entry, const PrecType& prec_shared,
-    ValueType* const __restrict__ z_shared_entry, ValueType& rho_old,
-    ValueType* const __restrict__ p_shared_entry,
+    ValueType* const x_shared_entry, ValueType* const r_shared_entry,
+    const PrecType& prec_shared, ValueType* const z_shared_entry,
+    ValueType& rho_old, ValueType* const __restrict__ p_shared_entry,
     gko::remove_complex<ValueType>& rhs_norms, sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
@@ -138,9 +137,8 @@ __dpct_inline__ void apply_kernel(
     PrecType prec_shared, const BatchMatrixType& mat_global_entry,
     const ValueType* const __restrict__ b_global_entry,
     ValueType* const __restrict__ x_global_entry, const size_type num_rows,
-    const size_type nnz, ValueType* const __restrict__ slm_values,
-    sycl::nd_item<3> item_ct1,
-    ValueType* const __restrict__ workspace = nullptr)
+    const size_type nnz, ValueType* const slm_values, sycl::nd_item<3> item_ct1,
+    ValueType* const workspace = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
 

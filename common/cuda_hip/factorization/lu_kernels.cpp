@@ -51,9 +51,8 @@ __global__ __launch_bounds__(default_block_size) void initialize(
     const IndexType* __restrict__ factor_cols,
     const IndexType* __restrict__ factor_storage_offsets,
     const int32* __restrict__ factor_storage,
-    const int64* __restrict__ factor_row_descs,
-    ValueType* __restrict__ factor_vals, IndexType* __restrict__ diag_idxs,
-    size_type num_rows)
+    const int64* __restrict__ factor_row_descs, ValueType* factor_vals,
+    IndexType* __restrict__ diag_idxs, size_type num_rows)
 {
     const auto row = thread::get_subwarp_id_flat<config::warp_size>();
     if (row >= num_rows) {
@@ -92,7 +91,7 @@ __global__ __launch_bounds__(default_block_size) void factorize(
     const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ cols,
     const IndexType* __restrict__ storage_offsets,
     const int32* __restrict__ storage, const int64* __restrict__ row_descs,
-    const IndexType* __restrict__ diag_idxs, ValueType* __restrict__ vals,
+    const IndexType* __restrict__ diag_idxs, ValueType* vals,
     syncfree_storage dep_storage, size_type num_rows)
 {
     using scheduler_t =
@@ -160,7 +159,7 @@ __global__ __launch_bounds__(default_block_size) void symbolic_factorize_simple(
     const IndexType* __restrict__ factor_cols,
     const IndexType* __restrict__ storage_offsets,
     const int32* __restrict__ storage, const int64* __restrict__ row_descs,
-    IndexType* __restrict__ diag_idxs, ValueType* __restrict__ factor_vals,
+    IndexType* __restrict__ diag_idxs, ValueType* factor_vals,
     IndexType* __restrict__ out_row_nnz, syncfree_storage dep_storage,
     size_type num_rows)
 {
