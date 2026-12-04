@@ -82,12 +82,10 @@ void Convergence<ValueType>::on_iteration_complete(
             this->residual_norm_ = NormVector::create(
                 residual->get_executor(), dim<2>{1, residual->get_size()[1]});
             residual->compute_norm2(this->residual_norm_);
-        } else if (dynamic_cast<const solver::detail::SolverBaseLinOp*>(
-                       solver) &&
+        } else if (dynamic_cast<const solver::SolverBase*>(solver) &&
                    b != nullptr && x != nullptr) {
-            auto system_mtx =
-                dynamic_cast<const solver::detail::SolverBaseLinOp*>(solver)
-                    ->get_system_matrix();
+            auto system_mtx = dynamic_cast<const solver::SolverBase*>(solver)
+                                  ->get_system_matrix();
             using Vector = matrix::MultiVector<ValueType>;
             using NormVector = matrix::MultiVector<remove_complex<ValueType>>;
             auto converted_b = b->as_precision(precision_v<ValueType>);
