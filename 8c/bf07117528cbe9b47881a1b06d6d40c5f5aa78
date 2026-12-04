@@ -1,0 +1,24 @@
+core/test/utils/dummy_vector.hpp
+  s_89adf143f6b9aa::t_4e69a0e21adaf2 15-16,21,23,88-92
+  s_89adf143f6b9aa::t_dcad04405f9f52 93
+core/test/base/multivector.cpp
+  s_89adf143f6b9aa::t_eb8dbb65e89fd0 281-283,299-300,309-310,392,394,403,405,413,415,423,425,435,447,459-460,474-475,487-488,499-500,511,521,532,545-546,560-561
+  s_89adf143f6b9aa::t_1944a123df3b97 42-43,196-208,339,346,377-378,538-544,547-559,562-585
+  s_89adf143f6b9aa::t_9b87b62cbbec6f 209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8cbf07117528cbe9b47881a1b06d6d40c5f5aa78",
+  "prompts": {},
+  "sessions": {
+    "s_89adf143f6b9aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3b2ea32-0635-4a23-a23d-7dd111a1d4b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
