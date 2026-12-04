@@ -437,30 +437,16 @@ public:
 
     void convert_to(CustomMultiVector* result) const override
     {
-        *result = *this;
+        gko::matrix::MultiVector<>::convert_to(result);
+        result->data_ = data_;
     }
 
     void move_to(CustomMultiVector* result) override
     {
-        *result = std::move(*this);
-    }
-
-    CustomMultiVector& operator=(const CustomMultiVector& other)
-    {
-        if (&other != this) {
-            gko::matrix::MultiVector<>::operator=(other);
-            data_ = other.data_;
+        if (result != this) {
+            gko::matrix::MultiVector<>::move_to(result);
+            result->data_ = std::exchange(data_, 0);
         }
-        return *this;
-    }
-
-    CustomMultiVector& operator=(CustomMultiVector&& other)
-    {
-        if (&other != this) {
-            gko::matrix::MultiVector<>::operator=(std::move(other));
-            data_ = std::exchange(other.data_, 0);
-        }
-        return *this;
     }
 
 protected:
