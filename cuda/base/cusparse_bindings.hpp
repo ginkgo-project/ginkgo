@@ -217,9 +217,6 @@ void spgemm_work_estimation(cusparseHandle_t handle, const ValueType* alpha,
 }
 
 
-#if defined(CUDA_VERSION) && (CUDA_VERSION >= 12000)
-
-
 template <typename ValueType>
 void spgemm_estimate_memory(cusparseHandle_t handle, const ValueType* alpha,
                             cusparseSpMatDescr_t a_descr,
@@ -236,9 +233,6 @@ void spgemm_estimate_memory(cusparseHandle_t handle, const ValueType* alpha,
         c_descr, cuda_data_type<ValueType>(), spgemm_alg, spgemm_descr,
         chunk_fraction, &buffer3_size, buffer3, buffer2_size));
 }
-
-
-#endif  // defined(CUDA_VERSION) && (CUDA_VERSION >= 12000)
 
 
 template <typename ValueType>

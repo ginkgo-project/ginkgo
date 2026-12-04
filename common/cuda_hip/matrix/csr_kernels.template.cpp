@@ -2439,6 +2439,32 @@ void advanced_spmv(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
+#ifdef GKO_COMPILING_CUDA
+
+
+namespace {
+
+
+// Algorithm used if the default cuSPARSE SpGEMM algorithm fails with
+// CUSPARSE_STATUS_INSUFFICIENT_RESOURCES.
+// ALG2 is the faster choice, but before CUDA 13 it fails on the same inputs as
+// the default algorithm, so ALG3 is used there.
+// For more information, see https://github.com/ginkgo-project/ginkgo/pull/2190
+#if CUDA_VERSION >= 13000
+constexpr auto spgemm_fallback_alg = CUSPARSE_SPGEMM_ALG2;
+constexpr float spgemm_fallback_chunk_fraction = 1.0f;
+#else  // CUDA_VERSION < 13000
+constexpr auto spgemm_fallback_alg = CUSPARSE_SPGEMM_ALG3;
+constexpr float spgemm_fallback_chunk_fraction = 0.25f;
+#endif
+
+
+}  // namespace
+
+
+#endif  // GKO_COMPILING_CUDA
+
+
 template <typename ValueType, typename IndexType>
 void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             matrix::view::csr<const ValueType, const IndexType> a,
@@ -2510,7 +2536,7 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
     } else {
         GKO_NOT_IMPLEMENTED;
     }
-#else  // GKO_COMPILING_CUDA
+#else   // GKO_COMPILING_CUDA
     auto a_vals = a.values;
     auto a_row_ptrs = a.row_ptrs;
     auto a_col_idxs = a.col_idxs;
@@ -2571,12 +2597,8 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
             spgemm_alg, buffer1.get_data(), buffer2_size, buffer2.get_data());
     } catch (const CusparseError& cse) {
-        // If estimated buffer size is too large and CUDA >= 12.0, fall back to
-        // ALG2
-#if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
-            spgemm_alg = CUSPARSE_SPGEMM_ALG2;
-            // Memory estimate for Alg2/Alg3
+            spgemm_alg = spgemm_fallback_alg;
             sparselib::spgemm_work_estimation(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
                 spgemm_alg, buffer1_size, nullptr);
@@ -2587,12 +2609,13 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             size_type buffer3_size{};
             sparselib::spgemm_estimate_memory(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
-                spgemm_alg, 1.0f, buffer3_size, nullptr, nullptr);
+                spgemm_alg, spgemm_fallback_chunk_fraction, buffer3_size,
+                nullptr, nullptr);
             array<char> buffer3{exec, buffer3_size};
             sparselib::spgemm_estimate_memory(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
-                spgemm_alg, 1.0f, buffer3_size, buffer3.get_data(),
-                &buffer2_size);
+                spgemm_alg, spgemm_fallback_chunk_fraction, buffer3_size,
+                buffer3.get_data(), &buffer2_size);
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
             sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta,
@@ -2602,9 +2625,6 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
         } else {
             throw;
         }
-#else  // CUDA_VERSION < 12000
-        throw;
-#endif
     }
 
     // copy data to result
@@ -2715,7 +2735,7 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
     } else {
         GKO_NOT_IMPLEMENTED;
     }
-#else  // GKO_COMPILING_CUDA
+#else   // GKO_COMPILING_CUDA
     auto handle = exec->get_sparselib_handle();
     sparselib::pointer_mode_guard pm_guard(handle);
 
@@ -2778,12 +2798,8 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                   buffer1.get_data(), buffer2_size,
                                   buffer2.get_data());
     } catch (const CusparseError& cse) {
-        // If estimated buffer size is too large and CUDA >= 12.0, fall back to
-        // ALG2
-#if CUDA_VERSION >= 12000
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
-            spgemm_alg = CUSPARSE_SPGEMM_ALG2;
-            // Memory estimate for Alg2/Alg3
+            spgemm_alg = spgemm_fallback_alg;
             sparselib::spgemm_work_estimation(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
                 spgemm_descr, spgemm_alg, buffer1_size, nullptr);
@@ -2794,12 +2810,13 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
             size_type buffer3_size{};
             sparselib::spgemm_estimate_memory(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
-                spgemm_descr, spgemm_alg, 1.0f, buffer3_size, nullptr, nullptr);
+                spgemm_descr, spgemm_alg, spgemm_fallback_chunk_fraction,
+                buffer3_size, nullptr, nullptr);
             array<char> buffer3{exec, buffer3_size};
             sparselib::spgemm_estimate_memory(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
-                spgemm_descr, spgemm_alg, 1.0f, buffer3_size,
-                buffer3.get_data(), &buffer2_size);
+                spgemm_descr, spgemm_alg, spgemm_fallback_chunk_fraction,
+                buffer3_size, buffer3.get_data(), &buffer2_size);
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
             sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr,
@@ -2809,9 +2826,6 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
         } else {
             throw;
         }
-#else  // CUDA_VERSION < 12000
-        throw;
-#endif
     }
 
     // write result to temporary storage
