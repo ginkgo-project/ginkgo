@@ -363,3 +363,8 @@ deriving directly from `Executor`. This has the following consequences:
 
 ## Sellp slice sets use `int64` [#2233](https://github.com/ginkgo-project/ginkgo/pull/2233)
 `Sellp::get_slice_sets()` and `Sellp::get_const_slice_sets()` return pointers to `int64` instead of `size_type`.
+
+## `lt_strategy` is now called `lh_strategy`
+The ParICT parameter `lt_strategy` and its respective setter `with_lt_strategy` were changed
+to `lh_strategy` and `with_lh_strategy`.
+The parameter gives the strategy which will be used by the L^H matrix in ParICT
