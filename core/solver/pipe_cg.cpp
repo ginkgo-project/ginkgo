@@ -21,6 +21,7 @@
 #include "core/distributed/helpers.hpp"
 #include "core/solver/gmres_kernels.hpp"
 #include "core/solver/pipe_cg_kernels.hpp"
+#include "core/solver/solver_base.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 
 
@@ -123,14 +124,16 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
             const auto num_rhs = converted_b->get_size()[1];
 
             // rw holds the two vectors r and w
-            auto rw = VectorCollection<ValueType>::create_with_config_of(
-                converted_b, 2);
+            auto rw =
+                this->template create_workspace_vector_collection<ValueType>(
+                    GKO_SOLVER_TRAITS::rw, converted_b, 2);
             auto r = rw->at(0);
             auto w = rw->at(1);
 
             // z consists of two identical vectors z1 and z2
-            auto z = VectorCollection<ValueType>::create_with_config_of(
-                converted_b, 2);
+            auto z =
+                this->template create_workspace_vector_collection<ValueType>(
+                    GKO_SOLVER_TRAITS::z, converted_b, 2);
             auto z1 = z->at(0);
             auto z2 = z->at(1);
 

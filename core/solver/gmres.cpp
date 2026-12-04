@@ -336,14 +336,14 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
             GKO_SOLVER_VECTOR(preconditioned_vector, converted_b);
             // TODO: check whether it can be empty when it is flexible GMRES
             auto krylov_bases =
-                VectorCollection<ValueType>::create_with_config_of(
-                    converted_b, krylov_dim + 1);
-            std::unique_ptr<VectorCollection<ValueType>>
-                preconditioned_krylov_bases;
+                this->template create_workspace_vector_collection<ValueType>(
+                    ws::krylov_bases, converted_b, krylov_dim + 1);
+            VectorCollection<ValueType>* preconditioned_krylov_bases;
             if (is_flexible) {
                 preconditioned_krylov_bases =
-                    VectorCollection<ValueType>::create_with_config_of(
-                        converted_b, krylov_dim + 1);
+                    this->template create_workspace_vector_collection<
+                        ValueType>(ws::preconditioned_krylov_bases, converted_b,
+                                   krylov_dim + 1);
             }
             // The Hessenberg matrix formed by the Arnoldi process is of shape
             // (krylov_dim + 1) x (krylov_dim) for a single RHS. The (i,j)th
@@ -592,18 +592,18 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                                                  next_krylov);
                 if (this->parameters_.ortho_method ==
                     gmres::ortho_method::mgs) {
-                    orthogonalize_mgs(hessenberg_iter.get(), krylov_bases.get(),
+                    orthogonalize_mgs(hessenberg_iter.get(), krylov_bases,
                                       next_krylov, reduction_tmp, restart_iter,
                                       num_rhs);
                 } else if (this->parameters_.ortho_method ==
                            gmres::ortho_method::cgs) {
-                    orthogonalize_cgs(hessenberg_iter.get(), krylov_bases.get(),
+                    orthogonalize_cgs(hessenberg_iter.get(), krylov_bases,
                                       next_krylov, restart_iter, num_rhs);
                 } else if (this->parameters_.ortho_method ==
                            gmres::ortho_method::cgs2) {
-                    orthogonalize_cgs2(
-                        hessenberg_iter.get(), krylov_bases.get(), next_krylov,
-                        hessenberg_aux, one_op, restart_iter, num_rhs);
+                    orthogonalize_cgs2(hessenberg_iter.get(), krylov_bases,
+                                       next_krylov, hessenberg_aux, one_op,
+                                       restart_iter, num_rhs);
                 }
                 // normalize next_krylov:
                 // hessenberg(restart_iter+1, restart_iter) = norm(next_krylov)

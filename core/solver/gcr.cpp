@@ -99,21 +99,17 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
             auto exec = this->get_executor();
             this->setup_workspace();
 
-            const auto num_rows = this->get_size()[0];
             const auto num_rhs = converted_b->get_size()[1];
-            const auto local_num_rows =
-                converted_b->template get_const_local_device_view<ValueType>()
-                    .size[0];
             const auto krylov_dim = this->get_krylov_dim();
             GKO_SOLVER_VECTOR(residual, converted_b);
             GKO_SOLVER_VECTOR(precon_residual, converted_b);
             GKO_SOLVER_VECTOR(A_precon_residual, converted_b);
             auto krylov_bases_p =
-                VectorCollection<ValueType>::create_with_config_of(
-                    converted_b, krylov_dim + 1);
+                this->template create_workspace_vector_collection<ValueType>(
+                    ws::krylov_bases_p, converted_b, krylov_dim + 1);
             auto mapped_krylov_bases_Ap =
-                VectorCollection<ValueType>::create_with_config_of(
-                    converted_b, krylov_dim + 1);
+                this->template create_workspace_vector_collection<ValueType>(
+                    ws::mapped_krylov_bases_Ap, converted_b, krylov_dim + 1);
             auto tmp_rAp = this->template create_workspace_scalar<ValueType>(
                 ws::tmp_rAp, num_rhs);
             auto tmp_minus_beta =
