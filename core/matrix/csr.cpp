@@ -1525,18 +1525,21 @@ Csr<ValueType, IndexType>::scale_permute(
     }
     auto result = Csr::create(exec, size, nnz, this->get_strategy());
     auto local_permutation = make_temporary_clone(exec, permutation);
-    std::unique_ptr<const ScaledPermutation<ValueType, IndexType>>
-        inv_permutation;
+    std::unique_ptr<const Permutation<IndexType>> inv_permutation;
     const auto perm_idxs = local_permutation->get_const_permutation();
     const auto scale_factors = local_permutation->get_const_scaling_factors();
-    const ValueType* inv_scale_factors{};
     const IndexType* inv_perm_idxs{};
     // to permute columns, we need to know the inverse permutation
     bool needs_inverse =
         (mode & permute_mode::inverse_columns) == permute_mode::columns;
     if (needs_inverse) {
-        inv_permutation = local_permutation->compute_inverse();
-        inv_scale_factors = inv_permutation->get_const_scaling_factors();
+        // Invert only the indices. Materializing reciprocal scaling factors
+        // can lose precision before the forward scaling kernel sees them.
+        inv_permutation =
+            Permutation<IndexType>::create_const(
+                exec, make_const_array_view(
+                          exec, local_permutation->get_size()[0], perm_idxs))
+                ->compute_inverse();
         inv_perm_idxs = inv_permutation->get_const_permutation();
     }
     switch (mode) {
@@ -1547,8 +1550,8 @@ Csr<ValueType, IndexType>::scale_permute(
         break;
     case permute_mode::columns:
         exec->run(csr::make_inv_col_scale_permute(
-            inv_scale_factors, inv_perm_idxs, this->get_const_device_view(),
-            result->get_device_view()));
+            scale_factors, inv_perm_idxs, this->get_const_device_view(),
+            result->get_device_view(), false));
         break;
     case permute_mode::inverse_rows:
         exec->run(csr::make_inv_row_scale_permute(scale_factors, perm_idxs,
@@ -1556,19 +1559,19 @@ Csr<ValueType, IndexType>::scale_permute(
                                                   result->get_device_view()));
         break;
     case permute_mode::inverse_columns:
-        exec->run(csr::make_inv_col_scale_permute(scale_factors, perm_idxs,
-                                                  this->get_const_device_view(),
-                                                  result->get_device_view()));
+        exec->run(csr::make_inv_col_scale_permute(
+            scale_factors, perm_idxs, this->get_const_device_view(),
+            result->get_device_view(), true));
         break;
     case permute_mode::symmetric:
         exec->run(csr::make_inv_symm_scale_permute(
-            inv_scale_factors, inv_perm_idxs, this->get_const_device_view(),
-            result->get_device_view()));
+            scale_factors, inv_perm_idxs, this->get_const_device_view(),
+            result->get_device_view(), false));
         break;
     case permute_mode::inverse_symmetric:
         exec->run(csr::make_inv_symm_scale_permute(
             scale_factors, perm_idxs, this->get_const_device_view(),
-            result->get_device_view()));
+            result->get_device_view(), true));
         break;
     default:
         GKO_INVALID_STATE("Invalid permute mode");
@@ -1602,16 +1605,26 @@ Csr<ValueType, IndexType>::scale_permute(
             local_row_permutation->get_const_permutation(),
             local_col_permutation->get_const_scaling_factors(),
             local_col_permutation->get_const_permutation(),
-            this->get_const_device_view(), result->get_device_view()));
+            this->get_const_device_view(), result->get_device_view(), true));
     } else {
-        const auto inv_row_perm = local_row_permutation->compute_inverse();
-        const auto inv_col_perm = local_col_permutation->compute_inverse();
+        const auto inv_row_perm =
+            Permutation<IndexType>::create_const(
+                exec, make_const_array_view(
+                          exec, size[0],
+                          local_row_permutation->get_const_permutation()))
+                ->compute_inverse();
+        const auto inv_col_perm =
+            Permutation<IndexType>::create_const(
+                exec, make_const_array_view(
+                          exec, size[1],
+                          local_col_permutation->get_const_permutation()))
+                ->compute_inverse();
         exec->run(csr::make_inv_nonsymm_scale_permute(
-            inv_row_perm->get_const_scaling_factors(),
+            local_row_permutation->get_const_scaling_factors(),
             inv_row_perm->get_const_permutation(),
-            inv_col_perm->get_const_scaling_factors(),
+            local_col_permutation->get_const_scaling_factors(),
             inv_col_perm->get_const_permutation(),
-            this->get_const_device_view(), result->get_device_view()));
+            this->get_const_device_view(), result->get_device_view(), false));
     }
     result->make_srow(max_nnz_per_row_);
     result->sort_by_column_index();

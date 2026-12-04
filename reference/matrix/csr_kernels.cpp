@@ -20,6 +20,7 @@
 #include "core/base/index_set_kernels.hpp"
 #include "core/base/iterator_factory.hpp"
 #include "core/base/mixed_precision_types.hpp"
+#include "core/base/scaled_arithmetic.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
@@ -1103,9 +1104,10 @@ void inv_symm_scale_permute(
     std::shared_ptr<const ReferenceExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<ValueType, IndexType> permuted, bool inverse_scale)
 {
-    inv_nonsymm_scale_permute(exec, scale, perm, scale, perm, orig, permuted);
+    inv_nonsymm_scale_permute(exec, scale, perm, scale, perm, orig, permuted,
+                              inverse_scale);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
@@ -1118,7 +1120,7 @@ void inv_nonsymm_scale_permute(
     const IndexType* row_perm, const ValueType* col_scale,
     const IndexType* col_perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<ValueType, IndexType> permuted, bool inverse_scale)
 {
     auto in_row_ptrs = orig.row_ptrs;
     auto in_col_idxs = orig.col_idxs;
@@ -1143,8 +1145,11 @@ void inv_nonsymm_scale_permute(
         for (IndexType i = 0; i < row_size; ++i) {
             const auto dst_col = col_perm[in_col_idxs[src_begin + i]];
             p_col_idxs[dst_begin + i] = dst_col;
-            p_vals[dst_begin + i] = in_vals[src_begin + i] /
-                                    (row_scale[dst_row] * col_scale[dst_col]);
+            const auto src_col = in_col_idxs[src_begin + i];
+            p_vals[dst_begin + i] = gko::detail::scale_by_product(
+                in_vals[src_begin + i],
+                row_scale[inverse_scale ? dst_row : src_row],
+                col_scale[inverse_scale ? dst_col : src_col], inverse_scale);
         }
     }
 }
@@ -1233,7 +1238,7 @@ void inv_col_scale_permute(
     std::shared_ptr<const ReferenceExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> col_permuted)
+    matrix::view::csr<ValueType, IndexType> col_permuted, bool inverse_scale)
 {
     auto in_row_ptrs = orig.row_ptrs;
     auto in_col_idxs = orig.col_idxs;
@@ -1250,7 +1255,8 @@ void inv_col_scale_permute(
         for (auto k = row_begin; k < row_end; ++k) {
             const auto out_col = perm[in_col_idxs[k]];
             cp_col_idxs[k] = out_col;
-            cp_vals[k] = in_vals[k] / scale[out_col];
+            cp_vals[k] = inverse_scale ? in_vals[k] / scale[out_col]
+                                       : in_vals[k] * scale[in_col_idxs[k]];
         }
     }
     cp_row_ptrs[num_rows] = in_row_ptrs[num_rows];
