@@ -286,22 +286,6 @@ namespace gko {
 #if GINKGO_ENABLE_HALF
 
 
-__device__ __forceinline__ bool is_nan(const __half& val)
-{
-    // from the cuda_fp16.hpp
-#if GINKGO_HIP_PLATFORM_HCC || (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
-    return __hisnan(val);
-#else
-    return isnan(static_cast<float>(val));
-#endif
-}
-
-__device__ __forceinline__ bool is_nan(const thrust::complex<__half>& val)
-{
-    return is_nan(val.real()) || is_nan(val.imag());
-}
-
-
 __device__ __forceinline__ __half abs(const __half& val)
 {
 #if GINKGO_HIP_PLATFORM_HCC || (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
@@ -338,22 +322,6 @@ __device__ __forceinline__ bool is_finite(const thrust::complex<__half>& value)
 
 
 #if GINKGO_ENABLE_BFLOAT16
-
-
-__device__ __forceinline__ bool is_nan(const vendor_bf16& val)
-{
-    // from the cuda_bf16.hpp, amd_hip_bf16.h
-#if (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800)
-    return __hisnan(val);
-#else
-    return isnan(static_cast<float>(val));
-#endif
-}
-
-__device__ __forceinline__ bool is_nan(const thrust::complex<vendor_bf16>& val)
-{
-    return is_nan(val.real()) || is_nan(val.imag());
-}
 
 
 __device__ __forceinline__ vendor_bf16 abs(const vendor_bf16& val)

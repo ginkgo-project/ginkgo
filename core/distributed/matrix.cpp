@@ -209,45 +209,6 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
-    std::shared_ptr<const Executor> exec, mpi::communicator comm, dim<2> size,
-    std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop,
-    std::vector<comm_index_type> recv_sizes,
-    std::vector<comm_index_type> recv_offsets,
-    array<local_index_type> recv_gather_idxs)
-{
-    array<comm_index_type> part_ids(exec->get_host(), comm.size());
-    std::iota(part_ids.get_data(), part_ids.get_data() + part_ids.get_size(),
-              0);
-    auto contiguous_partition =
-        share(build_partition_from_local_size<LocalIndexType, GlobalIndexType>(
-            exec, comm, diag_linop->get_size()[0]));
-    array<global_index_type> global_recv_gather_idxs(
-        exec, recv_gather_idxs.get_size());
-    for (int rank = 0; rank < comm.size(); ++rank) {
-        if (recv_sizes[rank] > 0) {
-            auto map = index_map<LocalIndexType, GlobalIndexType>(
-                exec, contiguous_partition, rank, array<GlobalIndexType>{exec});
-            auto local_view = make_array_view(
-                exec, recv_sizes[rank],
-                recv_gather_idxs.get_data() + recv_offsets[rank]);
-            auto global_idxs =
-                map.map_to_global(local_view, index_space::local);
-            exec->copy(recv_sizes[rank], global_idxs.get_const_data(),
-                       global_recv_gather_idxs.get_data() + recv_offsets[rank]);
-        }
-    }
-
-    return Matrix::create(
-        exec, comm,
-        index_map<LocalIndexType, GlobalIndexType>(
-            exec, contiguous_partition, comm.rank(), global_recv_gather_idxs),
-        std::move(diag_linop), std::move(off_diag_linop));
-}
-
-
-template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Matrix<ValueType, LocalIndexType, GlobalIndexType>>
-Matrix<ValueType, LocalIndexType, GlobalIndexType>::create(
     std::shared_ptr<const Executor> exec, mpi::communicator comm,
     index_map<LocalIndexType, GlobalIndexType> imap,
     std::shared_ptr<LinOp> diag_linop, std::shared_ptr<LinOp> off_diag_linop)

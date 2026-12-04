@@ -1631,7 +1631,7 @@ TYPED_TEST(Isai, ReturnsConjTransposedCorrectInverseSpd)
 TYPED_TEST(Isai, TransposesComplexSpdInverse)
 {
     using Csr = typename TestFixture::Csr;
-    using Dense = typename TestFixture::Dense;
+    using MultiVector = typename TestFixture::MultiVector;
     using value_type = typename TestFixture::value_type;
     if constexpr (gko::is_complex<value_type>()) {
         using real = gko::remove_complex<value_type>;
@@ -1641,20 +1641,20 @@ TYPED_TEST(Isai, TransposesComplexSpdInverse)
         const auto i = value_type{real{0}, real{1}};
         auto spd =
             gko::share(gko::initialize<Csr>({{two, i}, {-i, two}}, this->exec));
-        auto identity = gko::initialize<Dense>({{o, z}, {z, o}}, this->exec);
-        auto inverse = Dense::create(this->exec, gko::dim<2>{2});
-        auto transposed = Dense::create(this->exec, gko::dim<2>{2});
-        auto conj_transposed = Dense::create(this->exec, gko::dim<2>{2});
+        auto identity =
+            gko::initialize<MultiVector>({{o, z}, {z, o}}, this->exec);
+        auto inverse = MultiVector::create(this->exec, gko::dim<2>{2});
+        auto transposed = MultiVector::create(this->exec, gko::dim<2>{2});
+        auto conj_transposed = MultiVector::create(this->exec, gko::dim<2>{2});
         auto isai = this->spd_isai_factory->generate(spd);
         isai->apply(identity, inverse);
 
         isai->transpose()->apply(identity, transposed);
         isai->conj_transpose()->apply(identity, conj_transposed);
 
-        GKO_ASSERT_MTX_NEAR(transposed, gko::as<Dense>(inverse->transpose()),
+        GKO_ASSERT_MTX_NEAR(transposed, inverse->transpose(),
                             r<value_type>::value);
-        GKO_ASSERT_MTX_NEAR(conj_transposed,
-                            gko::as<Dense>(inverse->conj_transpose()),
+        GKO_ASSERT_MTX_NEAR(conj_transposed, inverse->conj_transpose(),
                             r<value_type>::value);
     }
 }

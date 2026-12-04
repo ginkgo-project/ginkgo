@@ -388,28 +388,6 @@ public:
                                          array<index_type> row_ptrs);
 
     /**
-     * @copydoc std::unique_ptr<Fbcsr> create(std::shared_ptr<const Executor>,
-     * const dim<2>&, int, array<value_type>, array<index_type>,
-     * array<index_type>)
-     */
-    template <typename InputValueType, typename InputColumnIndexType,
-              typename InputRowPtrType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Fbcsr> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        int block_size, std::initializer_list<InputValueType> values,
-        std::initializer_list<InputColumnIndexType> col_idxs,
-        std::initializer_list<InputRowPtrType> row_ptrs)
-    {
-        return create(exec, size, block_size,
-                      array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)},
-                      array<index_type>{exec, std::move(row_ptrs)});
-    }
-
-    /**
      * Creates a constant (immutable) Fbcsr matrix from a constant array.
      *
      * @param exec  the executor to create the matrix on

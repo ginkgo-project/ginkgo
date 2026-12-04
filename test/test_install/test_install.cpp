@@ -535,7 +535,7 @@ int main()
                 .on(exec);
     }
 
-    // core/solver/lower_trs.hpp
+    // core/solver/triangular.hpp
     {
         using Solver = gko::solver::LowerTrs<>;
         auto test = Solver::build().on(exec);

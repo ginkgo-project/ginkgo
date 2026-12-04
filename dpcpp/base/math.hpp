@@ -175,17 +175,6 @@ struct device_numeric_limits<vendor_bf16> {
 };
 
 
-bool __dpct_inline__ is_nan(const sycl::half& val)
-{
-    return std::isnan(static_cast<float>(val));
-}
-
-bool __dpct_inline__ is_nan(const gko::complex<sycl::half>& val)
-{
-    return is_nan(val.real()) || is_nan(val.imag());
-}
-
-
 sycl::half __dpct_inline__ abs(const sycl::half& val)
 {
     return abs(static_cast<float>(val));
@@ -216,17 +205,6 @@ bool __dpct_inline__ is_finite(const sycl::half& value)
 bool __dpct_inline__ is_finite(const gko::complex<sycl::half>& value)
 {
     return is_finite(value.real()) && is_finite(value.imag());
-}
-
-
-bool __dpct_inline__ is_nan(const vendor_bf16& val)
-{
-    return std::isnan(static_cast<float>(val));
-}
-
-bool __dpct_inline__ is_nan(const gko::complex<vendor_bf16>& val)
-{
-    return is_nan(val.real()) || is_nan(val.imag());
 }
 
 

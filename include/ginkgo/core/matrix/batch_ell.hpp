@@ -292,26 +292,6 @@ public:
                                        array<index_type> col_idxs);
 
     /**
-     * @copydoc std::unique_ptr<Ell> create(std::shared_ptr<const Executor>,
-     * const batch_dim<2>&, const IndexType, array<value_type>,
-     * array<index_type>)
-     */
-    template <typename InputValueType, typename ColIndexType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array arguments instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Ell> create(
-        std::shared_ptr<const Executor> exec, const batch_dim<2>& size,
-        const IndexType num_elems_per_row,
-        std::initializer_list<InputValueType> values,
-        std::initializer_list<ColIndexType> col_idxs)
-    {
-        return create(exec, size, num_elems_per_row,
-                      array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)});
-    }
-
-    /**
      * Creates a constant (immutable) batch ell matrix from a constant
      * array. The column indices array needs to be the same for all batch items.
      *

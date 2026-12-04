@@ -224,25 +224,6 @@ public:
         value_type value = one<ValueType>());
 
     /**
-     * @copydoc std::unique_ptr<SparsityCsr> create(std::shared_ptr<const
-     * Executor>, const dim<2>&, array<index_type>, array<index_type>,
-     * value_type)
-     */
-    template <typename ColIndexType, typename RowPtrType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing "
-        "initializer lists")
-    static std::unique_ptr<SparsityCsr> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        std::initializer_list<ColIndexType> col_idxs,
-        std::initializer_list<RowPtrType> row_ptrs,
-        value_type value = one<ValueType>())
-    {
-        return create(exec, size, array<index_type>{exec, std::move(col_idxs)},
-                      array<index_type>{exec, std::move(row_ptrs)}, value);
-    }
-
-    /**
      * Creates a Sparsity matrix from an existing matrix. Uses the
      * `copy_and_convert_to` functionality.
      *

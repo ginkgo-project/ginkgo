@@ -79,25 +79,6 @@ public:
                        array<value_type> values);
 
     /**
-     * @copydoc device_matrix_data(std::shared_ptr<const Executor>, dim<2>,
-     * array<index_type>, array<index_type>, array<value_type>)
-     */
-    template <typename InputValueType, typename RowIndexType,
-              typename ColIndexType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array arguments instead of passing "
-        "initializer lists")
-    device_matrix_data(std::shared_ptr<const Executor> exec, dim<2> size,
-                       std::initializer_list<RowIndexType> row_idxs,
-                       std::initializer_list<ColIndexType> col_idxs,
-                       std::initializer_list<InputValueType> values)
-        : device_matrix_data{exec, size,
-                             array<index_type>{exec, std::move(row_idxs)},
-                             array<index_type>{exec, std::move(col_idxs)},
-                             array<value_type>{exec, std::move(values)}}
-    {}
-
-    /**
      * Copies the device_matrix_data entries to the host to return a regular
      * matrix_data object with the same dimensions and entries.
      *
@@ -159,14 +140,6 @@ public:
      * @return the dimensions of the matrix.
      */
     dim<2> get_size() const { return size_; }
-
-    /**
-     * Returns the number of stored elements of the matrix.
-     *
-     * @return the number of stored elements of the matrix.
-     */
-    GKO_DEPRECATED("use get_num_stored_elements()")
-    size_type get_num_elems() const { return get_num_stored_elements(); }
 
     /**
      * Returns the number of stored elements of the matrix.
