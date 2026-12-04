@@ -18,7 +18,6 @@ class TrackingVector : public AbstractDummyVector<TrackingVector> {
 public:
     enum class function {
         create_with_same_config,
-        create_with_type_of,
         compute_absolute,
         compute_absolute_output,
         compute_absolute_inplace,
@@ -72,14 +71,6 @@ protected:
         const override
     {
         mark(function::create_with_same_config);
-        return {};
-    }
-
-    std::unique_ptr<AbstractMultiVector> create_generic_with_type_of_impl(
-        std::shared_ptr<const gko::Executor>, const gko::dim<2>&,
-        const gko::dim<2>&, gko::size_type) const override
-    {
-        mark(function::create_with_type_of);
         return {};
     }
 
@@ -287,12 +278,9 @@ protected:
 
     AbstractMultiVector()
         : exec(gko::ReferenceExecutor::create()),
-          vector(TrackingVector::create(exec, {2, 3}, {2, 3},
-                                        gko::precision::fp64)),
-          other(
-              DummyVector::create(exec, {2, 3}, {2, 3}, gko::precision::fp64)),
-          result(
-              DummyVector::create(exec, {1, 3}, {1, 3}, gko::precision::fp64)),
+          vector(TrackingVector::create(exec, {2, 3}, gko::precision::fp64)),
+          other(DummyVector::create(exec, {2, 3}, gko::precision::fp64)),
+          result(DummyVector::create(exec, {1, 3}, gko::precision::fp64)),
           alpha(ScalarVector::create(exec, gko::dim<2>{1, 1})),
           tmp(exec)
     {}
@@ -308,27 +296,20 @@ protected:
 
 TEST_F(AbstractMultiVector, CanConstruct)
 {
-    auto vec = DummyVector::create(exec, gko::dim<2>{3, 4}, gko::dim<2>{2, 3},
-                                   gko::precision::fp32);
+    auto vec =
+        DummyVector::create(exec, gko::dim<2>{3, 4}, gko::precision::fp32);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(3, 4));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(2, 3));
     ASSERT_EQ(vec->get_precision(), gko::precision::fp32);
 }
 
 
 TEST_F(AbstractMultiVector, DispatchToImplementations)
 {
-    auto other_complex =
-        DummyVector::create(exec, other->get_size(), other->get_local_size(),
-                            gko::as_complex(other->get_precision()));
+    auto other_complex = DummyVector::create(
+        exec, other->get_size(), gko::as_complex(other->get_precision()));
 
     (void)gko::AbstractMultiVector::create_with_config_of(vector);
-    (void)gko::AbstractMultiVector::create_with_type_of(vector, exec);
-    (void)gko::AbstractMultiVector::create_with_type_of(
-        vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 3});
-    (void)gko::AbstractMultiVector::create_with_type_of(
-        vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 3}, 3);
     (void)vector->compute_absolute();
     vector->compute_absolute(other);
     vector->compute_absolute_inplace();
@@ -372,7 +353,6 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
     using F = TrackingVector::function;
     for (auto impl :
          I<TrackingVector::expected_result>{F::create_with_same_config,
-                                            {F::create_with_type_of, 3},
                                             F::compute_absolute,
                                             F::compute_absolute_output,
                                             F::compute_absolute_inplace,
@@ -407,24 +387,11 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
 }
 
 
-TEST_F(AbstractMultiVector, CreateWithTypeOfThrows)
-{
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-
-    EXPECT_THROW(auto v = gko::AbstractMultiVector::create_with_type_of(
-                     vector, exec, gko::dim<2>{2, 3}, gko::dim<2>{2, 2}),
-                 gko::DimensionMismatch);
-}
-
-
 TEST_F(AbstractMultiVector, ComputeAbsoluteThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
     auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
+        DummyVector::create(exec, vector->get_size(), gko::precision::fp32);
 
     EXPECT_THROW(vector->compute_absolute(wrong_vector),
                  gko::DimensionMismatch);
@@ -433,11 +400,9 @@ TEST_F(AbstractMultiVector, ComputeAbsoluteThrows)
 
 TEST_F(AbstractMultiVector, MakeComplexThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
     auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
+        DummyVector::create(exec, vector->get_size(), gko::precision::fp32);
 
     EXPECT_THROW(vector->make_complex(wrong_vector), gko::DimensionMismatch);
 }
@@ -445,11 +410,9 @@ TEST_F(AbstractMultiVector, MakeComplexThrows)
 
 TEST_F(AbstractMultiVector, GetRealThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
     auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
+        DummyVector::create(exec, vector->get_size(), gko::precision::fp32);
 
     EXPECT_THROW(vector->get_real(wrong_vector), gko::DimensionMismatch);
 }
@@ -457,11 +420,9 @@ TEST_F(AbstractMultiVector, GetRealThrows)
 
 TEST_F(AbstractMultiVector, GetImagThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
     auto wrong_precision =
-        DummyVector::create(exec, vector->get_size(), vector->get_local_size(),
-                            gko::precision::fp32);
+        DummyVector::create(exec, vector->get_size(), gko::precision::fp32);
 
     EXPECT_THROW(vector->get_imag(wrong_vector), gko::DimensionMismatch);
 }
@@ -471,8 +432,7 @@ TEST_F(AbstractMultiVector, ScaleThrows)
 {
     auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
     auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
+    auto wrong_alpha = DummyVector::create(exec, {2, 1}, gko::precision::fp64);
 
     EXPECT_THROW(vector->scale(wrong_cols), gko::DimensionMismatch);
     EXPECT_THROW(vector->scale(wrong_rows), gko::DimensionMismatch);
@@ -484,8 +444,7 @@ TEST_F(AbstractMultiVector, InvScaleThrows)
 {
     auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
     auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
+    auto wrong_alpha = DummyVector::create(exec, {2, 1}, gko::precision::fp64);
 
     EXPECT_THROW(vector->inv_scale(wrong_cols), gko::DimensionMismatch);
     EXPECT_THROW(vector->inv_scale(wrong_rows), gko::DimensionMismatch);
@@ -497,10 +456,8 @@ TEST_F(AbstractMultiVector, AddScaledThrows)
 {
     auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
     auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-    auto wrong_other =
-        DummyVector::create(exec, {3, 2}, {3, 2}, gko::precision::fp64);
+    auto wrong_alpha = DummyVector::create(exec, {2, 1}, gko::precision::fp64);
+    auto wrong_other = DummyVector::create(exec, {3, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->add_scaled(wrong_cols, other), gko::DimensionMismatch);
     EXPECT_THROW(vector->add_scaled(wrong_rows, other), gko::DimensionMismatch);
@@ -514,10 +471,8 @@ TEST_F(AbstractMultiVector, SubScaledThrows)
 {
     auto wrong_cols = ScalarVector::create(exec, gko::dim<2>{1, 4});
     auto wrong_rows = ScalarVector::create(exec, gko::dim<2>{2, 1});
-    auto wrong_alpha =
-        DummyVector::create(exec, {2, 1}, {2, 1}, gko::precision::fp64);
-    auto wrong_other =
-        DummyVector::create(exec, {3, 2}, {3, 2}, gko::precision::fp64);
+    auto wrong_alpha = DummyVector::create(exec, {2, 1}, gko::precision::fp64);
+    auto wrong_other = DummyVector::create(exec, {3, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->sub_scaled(wrong_cols, other), gko::DimensionMismatch);
     EXPECT_THROW(vector->sub_scaled(wrong_rows, other), gko::DimensionMismatch);
@@ -529,10 +484,8 @@ TEST_F(AbstractMultiVector, SubScaledThrows)
 
 TEST_F(AbstractMultiVector, ComputeDotThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
+    auto wrong_norm = DummyVector::create(exec, {1, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->compute_dot(wrong_vector, result),
                  gko::DimensionMismatch);
@@ -543,10 +496,8 @@ TEST_F(AbstractMultiVector, ComputeDotThrows)
 
 TEST_F(AbstractMultiVector, ComputeConjDotThrows)
 {
-    auto wrong_vector =
-        DummyVector::create(exec, {4, 3}, {4, 3}, gko::precision::fp64);
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
+    auto wrong_vector = DummyVector::create(exec, {4, 3}, gko::precision::fp64);
+    auto wrong_norm = DummyVector::create(exec, {1, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->compute_conj_dot(wrong_vector, result),
                  gko::DimensionMismatch);
@@ -557,8 +508,7 @@ TEST_F(AbstractMultiVector, ComputeConjDotThrows)
 
 TEST_F(AbstractMultiVector, ComputeNorm2Throws)
 {
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
+    auto wrong_norm = DummyVector::create(exec, {1, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->compute_norm2(wrong_norm), gko::DimensionMismatch);
     EXPECT_THROW(vector->compute_norm2(wrong_norm, tmp),
@@ -568,8 +518,7 @@ TEST_F(AbstractMultiVector, ComputeNorm2Throws)
 
 TEST_F(AbstractMultiVector, ComputeSquaredNorm2Throws)
 {
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
+    auto wrong_norm = DummyVector::create(exec, {1, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->compute_squared_norm2(wrong_norm),
                  gko::DimensionMismatch);
@@ -580,8 +529,7 @@ TEST_F(AbstractMultiVector, ComputeSquaredNorm2Throws)
 
 TEST_F(AbstractMultiVector, ComputeNorm1Throws)
 {
-    auto wrong_norm =
-        DummyVector::create(exec, {1, 2}, {1, 2}, gko::precision::fp64);
+    auto wrong_norm = DummyVector::create(exec, {1, 2}, gko::precision::fp64);
 
     EXPECT_THROW(vector->compute_norm1(wrong_norm), gko::DimensionMismatch);
     EXPECT_THROW(vector->compute_norm1(wrong_norm, tmp),
