@@ -398,7 +398,7 @@ function(ginkgo_create_common_test test_name)
     if(GINKGO_BUILD_SYCL)
         ginkgo_create_common_test_internal(
             ${test_name}
-            DpcppExecutor
+            SyclExecutor
             dpcpp
             ${ARGN}
         )
@@ -493,7 +493,7 @@ function(ginkgo_create_common_device_test test_name)
     )
         ginkgo_create_common_test_internal(
             ${test_name}
-            DpcppExecutor
+            SyclExecutor
             dpcpp
             ${ARGN}
         )

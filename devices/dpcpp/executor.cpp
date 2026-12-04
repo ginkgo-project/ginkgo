@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -14,13 +14,13 @@
 namespace gko {
 
 
-std::shared_ptr<Executor> DpcppExecutor::get_master() noexcept
+std::shared_ptr<Executor> SyclExecutor::get_master() noexcept
 {
     return master_;
 }
 
 
-std::shared_ptr<const Executor> DpcppExecutor::get_master() const noexcept
+std::shared_ptr<const Executor> SyclExecutor::get_master() const noexcept
 {
     return master_;
 }

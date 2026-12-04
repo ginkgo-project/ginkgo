@@ -66,9 +66,9 @@ protected:
     using Mtx = gko::matrix::MultiVector<value_type>;
 
     KernelLaunch()
-        : exec(gko::DpcppExecutor::create(
+        : exec(gko::SyclExecutor::create(
               0, gko::ReferenceExecutor::create(),
-              gko::DpcppExecutor::get_num_devices("gpu") > 0 ? "gpu" : "cpu")),
+              gko::SyclExecutor::get_num_devices("gpu") > 0 ? "gpu" : "cpu")),
           zero_array(exec->get_master(), 16),
           iota_array(exec->get_master(), 16),
           iota_transp_array(exec->get_master(), 16),
@@ -92,7 +92,7 @@ protected:
         iota_transp_array.set_executor(exec);
     }
 
-    std::shared_ptr<gko::DpcppExecutor> exec;
+    std::shared_ptr<gko::SyclExecutor> exec;
     gko::array<int> zero_array;
     gko::array<int> iota_array;
     gko::array<int> iota_transp_array;

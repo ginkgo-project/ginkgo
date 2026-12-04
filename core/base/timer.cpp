@@ -107,7 +107,7 @@ std::unique_ptr<Timer> Timer::create_for_executor(
                    std::dynamic_pointer_cast<const HipExecutor>(exec)) {
         return std::make_unique<HipTimer>(hip_exec);
     } else if (auto dpcpp_exec =
-                   std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+                   std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
         return std::make_unique<DpcppTimer>(dpcpp_exec);
     } else {
         return std::make_unique<CpuTimer>();

@@ -109,8 +109,8 @@ protected:
     using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
                                                    global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using pmis = gko::multigrid::Pmis<value_type, local_index_type>;
     using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_vec_type = gko::matrix::MultiVector<value_type>;
@@ -172,7 +172,7 @@ protected:
 
         // contiguous and rank-ordered, which is what makes the distributed
         // coarse numbering match the serial one
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 4, 8, 12}));
         dist_mat = dist_mtx_type::create(exec, comm);
@@ -195,7 +195,7 @@ protected:
             rhs.nonzeros.emplace_back(i, 0, value_type{1});
             zero.nonzeros.emplace_back(i, 0, value_type{0});
         }
-        big_part = Partition::build_from_contiguous(
+        big_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 32, 64, 96}));
         laplace_mat = dist_mtx_type::create(exec, comm);
@@ -308,12 +308,12 @@ protected:
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
     std::shared_ptr<dist_mtx_type> dist_mat;
     std::shared_ptr<local_matrix_type> serial_mat;
 
     gko::dim<2> big_size{96, 96};
-    std::shared_ptr<Partition> big_part;
+    std::shared_ptr<part_type> big_part;
     std::shared_ptr<dist_mtx_type> laplace_mat;
     std::shared_ptr<local_matrix_type> serial_laplace;
     std::shared_ptr<dist_vec_type> b;
@@ -426,13 +426,13 @@ TYPED_TEST(Pmis, WorksWithAnEmptyLocalRange)
     using local_index_type = typename TestFixture::local_index_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using pmis = typename TestFixture::pmis;
     const int n = static_cast<int>(this->size[0]);
     // rank 0 owns no rows: zero-length prefix sums, an empty halo and an
     // empty share of the coarse partition, while still participating in every
     // collective
-    auto skewed = gko::share(Partition::build_from_contiguous(
+    auto skewed = gko::share(part_type::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 0, 6, 12})));
     auto skewed_dist =
@@ -461,11 +461,11 @@ TYPED_TEST(Pmis, ThrowsOnDifferentRowAndColumnPartitions)
 {
     using global_index_type = typename TestFixture::global_index_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     using pmis = typename TestFixture::pmis;
     const int n = static_cast<int>(this->size[0]);
     // rank 0 gets a 4 x 6 diagonal block
-    auto col_part = gko::share(Partition::build_from_contiguous(
+    auto col_part = gko::share(part_type::build_from_contiguous(
         this->exec, gko::array<global_index_type>(
                         this->exec, I<global_index_type>{0, 6, 8, 12})));
     auto mat = gko::share(dist_mtx_type::create(this->exec, this->comm));

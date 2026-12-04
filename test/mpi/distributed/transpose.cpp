@@ -35,8 +35,8 @@ protected:
                                               global_index_type>;
     using dist_vec = gko::distributed::Vector<value_type>;
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     // 9x6 on 3 ranks: 3 rows and 2 columns each.
@@ -135,12 +135,12 @@ TYPED_TEST_SUITE(DistTranspose, gko::test::ValueLocalGlobalIndexTypes,
 TYPED_TEST(DistTranspose, RectangularTransposeMatchesSerial)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     auto nprocs = this->comm.size();
-    auto row_part = gko::share(Partition::build_from_global_size_uniform(
+    auto row_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_rows));
-    auto col_part = gko::share(Partition::build_from_global_size_uniform(
+    auto col_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_cols));
     auto a_data = this->build_rectangular();
     auto a = dist_mtx::create(this->exec, this->comm);
@@ -160,12 +160,12 @@ TYPED_TEST(DistTranspose, TransposeWithOnlyRemoteContributionsMatchesSerial)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
     using local_csr = typename TestFixture::local_csr;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     auto nprocs = this->comm.size();
-    auto row_part = gko::share(Partition::build_from_global_size_uniform(
+    auto row_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_rows));
-    auto col_part = gko::share(Partition::build_from_global_size_uniform(
+    auto col_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_cols));
     auto a_data = this->build_remote_only();
     auto a = dist_mtx::create(this->exec, this->comm);
@@ -195,14 +195,14 @@ TYPED_TEST(DistTranspose, TransposedMatrixAppliesLikeSerialTranspose)
     using value_type = typename TestFixture::value_type;
     using dist_mtx = typename TestFixture::dist_mtx;
     using dist_vec = typename TestFixture::dist_vec;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
 
     auto nprocs = this->comm.size();
-    auto row_part = gko::share(Partition::build_from_global_size_uniform(
+    auto row_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_rows));
-    auto col_part = gko::share(Partition::build_from_global_size_uniform(
+    auto col_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_cols));
     auto a_data = this->build_rectangular();
     auto a = dist_mtx::create(this->exec, this->comm);
@@ -247,12 +247,12 @@ TYPED_TEST(DistTranspose, ThrowsIfMatrixHasNoRowPartition)
 TYPED_TEST(DistTranspose, ThrowsIfResultIsOnAnotherExecutor)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     auto nprocs = this->comm.size();
-    auto row_part = gko::share(Partition::build_from_global_size_uniform(
+    auto row_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_rows));
-    auto col_part = gko::share(Partition::build_from_global_size_uniform(
+    auto col_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_cols));
     auto a = dist_mtx::create(this->exec, this->comm);
     a->read_distributed(this->build_rectangular(), row_part, col_part);
@@ -265,12 +265,12 @@ TYPED_TEST(DistTranspose, ThrowsIfResultIsOnAnotherExecutor)
 TYPED_TEST(DistTranspose, ThrowsIfResultUsesAnotherCommunicator)
 {
     using dist_mtx = typename TestFixture::dist_mtx;
-    using Partition = typename TestFixture::Partition;
+    using part_type = typename TestFixture::part_type;
 
     auto nprocs = this->comm.size();
-    auto row_part = gko::share(Partition::build_from_global_size_uniform(
+    auto row_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_rows));
-    auto col_part = gko::share(Partition::build_from_global_size_uniform(
+    auto col_part = gko::share(part_type::build_from_global_size_uniform(
         this->exec, nprocs, TestFixture::num_cols));
     auto a = dist_mtx::create(this->exec, this->comm);
     a->read_distributed(this->build_rectangular(), row_part, col_part);

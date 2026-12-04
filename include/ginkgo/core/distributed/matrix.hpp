@@ -153,7 +153,7 @@ enum class assembly_mode { communicate, local_only };
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-class Partition;
+class partition;
 template <typename ValueType>
 class Vector;
 
@@ -163,7 +163,7 @@ class Vector;
  *
  * The matrix is stored in a row-wise distributed format.
  * Each process owns a specific set of rows, where the assignment of rows is
- * defined by a row Partition. The following depicts the distribution of
+ * defined by a row partition. The following depicts the distribution of
  * global rows according to their assigned part-id (which will usually be the
  * owning process id):
  * ```
@@ -214,14 +214,14 @@ class Vector;
  *
  * The Matrix should be filled using the read_distributed method, e.g.
  * ```
- * auto part = Partition<...>::build_from_mapping(...);
+ * auto part = partition<...>::build_from_mapping(...);
  * auto mat = Matrix<...>::create(exec, comm);
  * mat->read_distributed(matrix_data, part);
  * ```
  * or if different partitions for the rows and columns are used:
  * ```
- * auto row_part = Partition<...>::build_from_mapping(...);
- * auto col_part = Partition<...>::build_from_mapping(...);
+ * auto row_part = partition<...>::build_from_mapping(...);
+ * auto col_part = partition<...>::build_from_mapping(...);
  * auto mat = Matrix<...>::create(exec, comm);
  * mat->read_distributed(matrix_data, row_part, col_part);
  * ```
@@ -358,7 +358,7 @@ public:
      */
     void read_distributed(
         const device_matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             partition,
         assembly_mode assembly_type = assembly_mode::local_only);
 
@@ -373,7 +373,7 @@ public:
      */
     void read_distributed(
         const matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             partition,
         assembly_mode assembly_type = assembly_mode::local_only);
 
@@ -397,9 +397,9 @@ public:
      */
     void read_distributed(
         const device_matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             row_partition,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             col_partition,
         assembly_mode assembly_type = assembly_mode::local_only);
 
@@ -414,9 +414,9 @@ public:
      */
     void read_distributed(
         const matrix_data<value_type, global_index_type>& data,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             row_partition,
-        std::shared_ptr<const Partition<local_index_type, global_index_type>>
+        std::shared_ptr<const partition<local_index_type, global_index_type>>
             col_partition,
         assembly_mode assembly_type = assembly_mode::local_only);
 
@@ -495,7 +495,7 @@ public:
      * and by the index_map constructor to the partition of the index_map.
      * May be null otherwise.
      */
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
     get_row_partition() const;
 
     /**
@@ -831,7 +831,7 @@ protected:
 private:
     std::shared_ptr<RowGatherer<LocalIndexType>> row_gatherer_;
     index_map<local_index_type, global_index_type> imap_;
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         row_partition_;
     gko::detail::ScalarCache one_scalar_;
     detail::GenericVectorCache recv_buffer_;

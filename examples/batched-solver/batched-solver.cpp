@@ -111,7 +111,7 @@ int main(int argc, char* argv[])
     // multi-threading in most of its kernels,
     // a gko::ReferenceExecutor, a single threaded specialization of
     // the OpenMP executor, gko::CudaExecutor, gko::HipExecutor,
-    // gko::DpcppExecutor which runs the code on a NVIDIA, AMD and Intel GPUs,
+    // gko::SyclExecutor which runs the code on a NVIDIA, AMD and Intel GPUs,
     // respectively.
     // @note With the help of C++, you see that you only ever need to change the
     // executor and all the other functions/ routines within Ginkgo should
@@ -131,8 +131,8 @@ int main(int argc, char* argv[])
              }},
             {"dpcpp",
              [] {
-                 return gko::DpcppExecutor::create(0,
-                                                   gko::OmpExecutor::create());
+                 return gko::SyclExecutor::create(0,
+                                                  gko::OmpExecutor::create());
              }},
             {"reference", [] { return gko::ReferenceExecutor::create(); }}};
 

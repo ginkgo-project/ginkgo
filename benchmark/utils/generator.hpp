@@ -251,7 +251,7 @@ struct DistributedDefaultSystemGenerator {
         auto part = gko::share(
             local_size ? gko::distributed::build_partition_from_local_size<
                              itype, global_itype>(exec, comm, local_size[0])
-                       : gko::distributed::Partition<itype, global_itype>::
+                       : gko::distributed::partition<itype, global_itype>::
                              build_from_global_size_uniform(exec, comm.size(),
                                                             data.size[0]));
         auto formats = split(format_name, '-');
@@ -302,7 +302,7 @@ struct DistributedDefaultSystemGenerator {
 
     gko::dim<2> create_default_local_size(gko::dim<2> global_size) const
     {
-        // This computes Partition::build_from_global_size_uniform manually,
+        // This computes partition::build_from_global_size_uniform manually,
         // since otherwise an executor would be necessary
         const auto num_parts = comm.size();
         const auto size_per_part = global_size[0] / num_parts;

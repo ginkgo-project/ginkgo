@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -11,7 +11,7 @@
 namespace gko {
 
 
-scoped_device_id_guard::scoped_device_id_guard(const DpcppExecutor* exec,
+scoped_device_id_guard::scoped_device_id_guard(const SyclExecutor* exec,
                                                int device_id)
     : scope_(std::make_unique<detail::noop_scoped_device_id_guard>())
 {}

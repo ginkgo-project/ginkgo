@@ -342,7 +342,7 @@ const std::map<std::string, std::function<std::shared_ptr<gko::Executor>(bool)>>
                  property = dpcpp_queue_property::in_order |
                             dpcpp_queue_property::enable_profiling;
              }
-             return gko::DpcppExecutor::create(
+             return gko::SyclExecutor::create(
                  FLAGS_device_id, gko::OmpExecutor::create(), "all", property);
          }}};
 
@@ -373,17 +373,17 @@ const std::map<std::string,
                                              create_hip_allocator());
          }},
         {"dpcpp", [](MPI_Comm comm) {
-             if (gko::DpcppExecutor::get_num_devices("gpu")) {
+             if (gko::SyclExecutor::get_num_devices("gpu")) {
                  FLAGS_device_id = gko::mpi::map_rank_to_device_id(
-                     comm, gko::DpcppExecutor::get_num_devices("gpu"));
-             } else if (gko::DpcppExecutor::get_num_devices("cpu")) {
+                     comm, gko::SyclExecutor::get_num_devices("gpu"));
+             } else if (gko::SyclExecutor::get_num_devices("cpu")) {
                  FLAGS_device_id = gko::mpi::map_rank_to_device_id(
-                     comm, gko::DpcppExecutor::get_num_devices("cpu"));
+                     comm, gko::SyclExecutor::get_num_devices("cpu"));
              } else {
                  GKO_NOT_IMPLEMENTED;
              }
-             return gko::DpcppExecutor::create(
-                 FLAGS_device_id, gko::ReferenceExecutor::create());
+             return gko::SyclExecutor::create(FLAGS_device_id,
+                                              gko::ReferenceExecutor::create());
          }}};
 
 

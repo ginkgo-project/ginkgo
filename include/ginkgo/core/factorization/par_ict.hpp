@@ -210,11 +210,11 @@ public:
             matrix::csr::spmv_strategy::classical};
 
         /**
-         * Strategy which will be used by the L^T matrix. The default value
-         * `nullptr` will result in the strategy `classical`.
+         * Strategy which will be used by the L^H matrix. The default value is
+         * `classical`.
          */
         matrix::csr::spmv_strategy GKO_FACTORY_PARAMETER_SCALAR(
-            lt_strategy, matrix::csr::spmv_strategy::classical);
+            lh_strategy, matrix::csr::spmv_strategy::classical);
     };
     GKO_ENABLE_LIN_OP_FACTORY(ParIct, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);

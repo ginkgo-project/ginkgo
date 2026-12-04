@@ -188,7 +188,7 @@ TEST_F(Csr, SrowIsCorrectFromLoadBalance)
                    std::dynamic_pointer_cast<const gko::HipExecutor>(exec)) {
         warp_size = dexec->get_warp_size();
     } else if (auto dexec =
-                   std::dynamic_pointer_cast<const gko::DpcppExecutor>(exec)) {
+                   std::dynamic_pointer_cast<const gko::SyclExecutor>(exec)) {
         warp_size = 32;
     }
     const auto srow_size = dmtx->get_num_srow_elements();

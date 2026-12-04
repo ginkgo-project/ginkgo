@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -44,7 +44,7 @@ public:
         value = -3;
     }
 
-    void run(std::shared_ptr<const gko::DpcppExecutor>) const override
+    void run(std::shared_ptr<const gko::SyclExecutor>) const override
     {
         value = -4;
     }

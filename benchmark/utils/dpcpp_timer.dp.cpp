@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -17,18 +17,18 @@ public:
     /**
      * Create a DpcppTimer.
      *
-     * @param exec  Executor which should be a DpcppExecutor
+     * @param exec  Executor which should be a SyclExecutor
      */
     DpcppTimer(std::shared_ptr<const gko::Executor> exec)
-        : DpcppTimer(std::dynamic_pointer_cast<const gko::DpcppExecutor>(exec))
+        : DpcppTimer(std::dynamic_pointer_cast<const gko::SyclExecutor>(exec))
     {}
 
     /**
      * Create a DpcppTimer.
      *
-     * @param exec  DpcppExecutor associated to the timer
+     * @param exec  SyclExecutor associated to the timer
      */
-    DpcppTimer(std::shared_ptr<const gko::DpcppExecutor> exec) : Timer()
+    DpcppTimer(std::shared_ptr<const gko::SyclExecutor> exec) : Timer()
     {
         assert(exec != nullptr);
         if (!exec->get_queue()
@@ -43,7 +43,7 @@ protected:
     void tic_impl() override
     {
         exec_->synchronize();
-        // Currently, gko::DpcppExecutor always use default stream.
+        // Currently, gko::SyclExecutor always use default stream.
         start_ = exec_->get_queue()->submit([&](sycl::handler& cgh) {
             cgh.parallel_for(1, [=](sycl::id<1> id) {});
         });
@@ -66,14 +66,14 @@ protected:
     }
 
 private:
-    std::shared_ptr<const gko::DpcppExecutor> exec_;
+    std::shared_ptr<const gko::SyclExecutor> exec_;
     sycl::event start_;
     int id_;
 };
 
 
 std::shared_ptr<Timer> get_dpcpp_timer(
-    std::shared_ptr<const gko::DpcppExecutor> exec)
+    std::shared_ptr<const gko::SyclExecutor> exec)
 {
     return std::make_shared<DpcppTimer>(exec);
 }

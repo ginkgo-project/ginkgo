@@ -35,7 +35,7 @@ int main(int argc, char* argv[])
         gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     using vec = gko::matrix::MultiVector<ValueType>;
     using part_type =
-        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
+        gko::distributed::partition<LocalIndexType, GlobalIndexType>;
     using cg = gko::solver::Cg<ValueType>;
     using schwarz =
         gko::distributed::preconditioner::Schwarz<ValueType, LocalIndexType,
@@ -94,16 +94,16 @@ int main(int argc, char* argv[])
              }},
             {"dpcpp", [](MPI_Comm comm) {
                  int device_id = 0;
-                 if (gko::DpcppExecutor::get_num_devices("gpu")) {
+                 if (gko::SyclExecutor::get_num_devices("gpu")) {
                      device_id = gko::mpi::map_rank_to_device_id(
-                         comm, gko::DpcppExecutor::get_num_devices("gpu"));
-                 } else if (gko::DpcppExecutor::get_num_devices("cpu")) {
+                         comm, gko::SyclExecutor::get_num_devices("gpu"));
+                 } else if (gko::SyclExecutor::get_num_devices("cpu")) {
                      device_id = gko::mpi::map_rank_to_device_id(
-                         comm, gko::DpcppExecutor::get_num_devices("cpu"));
+                         comm, gko::SyclExecutor::get_num_devices("cpu"));
                  } else {
                      throw std::runtime_error("No suitable DPC++ devices");
                  }
-                 return gko::DpcppExecutor::create(
+                 return gko::SyclExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
              }}};
 

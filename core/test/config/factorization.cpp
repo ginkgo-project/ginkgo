@@ -279,8 +279,8 @@ struct ParIct
         param.with_deterministic_sample(true);
         config_map["fill_in_limit"] = pnode{2.5};
         param.with_fill_in_limit(2.5);
-        config_map["lt_strategy"] = pnode{"sparselib"};
-        param.with_lt_strategy(gko::matrix::csr::spmv_strategy::sparselib);
+        config_map["lh_strategy"] = pnode{"sparselib"};
+        param.with_lh_strategy(gko::matrix::csr::spmv_strategy::sparselib);
     }
 
     template <typename AnswerType>
@@ -296,7 +296,7 @@ struct ParIct
         ASSERT_EQ(res_param.deterministic_sample,
                   ans_param.deterministic_sample);
         ASSERT_EQ(res_param.fill_in_limit, ans_param.fill_in_limit);
-        ASSERT_EQ(res_param.lt_strategy, ans_param.lt_strategy);
+        ASSERT_EQ(res_param.lh_strategy, ans_param.lh_strategy);
     }
 };
 

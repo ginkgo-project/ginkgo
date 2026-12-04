@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -60,13 +60,13 @@ inline void init_executor(std::shared_ptr<gko::ReferenceExecutor> ref,
 
 
 inline void init_executor(std::shared_ptr<gko::ReferenceExecutor> ref,
-                          std::shared_ptr<gko::DpcppExecutor>& exec)
+                          std::shared_ptr<gko::SyclExecutor>& exec)
 {
-    if (gko::DpcppExecutor::get_num_devices("gpu") > 0) {
-        exec = gko::DpcppExecutor::create(ResourceEnvironment::sycl_device_id,
-                                          ref, "gpu");
-    } else if (gko::DpcppExecutor::get_num_devices("cpu") > 0) {
-        exec = gko::DpcppExecutor::create(0, ref, "cpu");
+    if (gko::SyclExecutor::get_num_devices("gpu") > 0) {
+        exec = gko::SyclExecutor::create(ResourceEnvironment::sycl_device_id,
+                                         ref, "gpu");
+    } else if (gko::SyclExecutor::get_num_devices("cpu") > 0) {
+        exec = gko::SyclExecutor::create(0, ref, "cpu");
     } else {
         throw std::runtime_error{"No suitable DPC++ devices"};
     }

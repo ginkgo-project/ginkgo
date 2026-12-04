@@ -43,7 +43,7 @@ int main(int argc, char* argv[])
     // The partition type describes how the rows of the matrices are
     // distributed.
     using part_type =
-        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
+        gko::distributed::partition<LocalIndexType, GlobalIndexType>;
     // We can use here the same solver type as you would use in a
     // non-distributed program. Please note that not all solvers support
     // distributed systems at the moment.
@@ -114,16 +114,16 @@ int main(int argc, char* argv[])
              }},
             {"dpcpp", [](MPI_Comm comm) {
                  int device_id = 0;
-                 if (gko::DpcppExecutor::get_num_devices("gpu")) {
+                 if (gko::SyclExecutor::get_num_devices("gpu")) {
                      device_id = gko::mpi::map_rank_to_device_id(
-                         comm, gko::DpcppExecutor::get_num_devices("gpu"));
-                 } else if (gko::DpcppExecutor::get_num_devices("cpu")) {
+                         comm, gko::SyclExecutor::get_num_devices("gpu"));
+                 } else if (gko::SyclExecutor::get_num_devices("cpu")) {
                      device_id = gko::mpi::map_rank_to_device_id(
-                         comm, gko::DpcppExecutor::get_num_devices("cpu"));
+                         comm, gko::SyclExecutor::get_num_devices("cpu"));
                  } else {
                      throw std::runtime_error("No suitable DPC++ devices");
                  }
-                 return gko::DpcppExecutor::create(
+                 return gko::SyclExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
              }}};
 
@@ -135,7 +135,7 @@ int main(int argc, char* argv[])
     // These part-ids will be used for the distributed data structures to
     // determine which rows will be stored locally. In this example each rank
     // has (nearly) the same number of rows, so we can use the following
-    // specialized constructor. See @ref gko::distributed::Partition for other
+    // specialized constructor. See @ref gko::distributed::partition for other
     // modes of creating a partition.
     const bool is_2d = (stencil == "2d");
     const auto num_rows = is_2d ? grid_dim * grid_dim : grid_dim;

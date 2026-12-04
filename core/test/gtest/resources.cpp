@@ -74,7 +74,7 @@ ResourceEnvironment::ResourceEnvironment(int rank, int size)
             MPI_COMM_WORLD, std::max(gko::HipExecutor::get_num_devices(), 1));
         sycl_device_id = gko::mpi::map_rank_to_device_id(
             MPI_COMM_WORLD,
-            std::max(gko::DpcppExecutor::get_num_devices("gpu"), 1));
+            std::max(gko::SyclExecutor::get_num_devices("gpu"), 1));
     }
 #endif
 

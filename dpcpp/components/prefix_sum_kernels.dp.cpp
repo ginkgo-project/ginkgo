@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -35,7 +35,7 @@ GKO_ENABLE_DEFAULT_CONFIG_CALL(finalize_prefix_sum_call, finalize_prefix_sum,
 
 
 template <typename IndexType>
-void prefix_sum_nonnegative(std::shared_ptr<const DpcppExecutor> exec,
+void prefix_sum_nonnegative(std::shared_ptr<const SyclExecutor> exec,
                             IndexType* counts, size_type num_entries)
 {
     // prefix_sum should only be performed on a valid array

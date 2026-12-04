@@ -32,7 +32,7 @@ template <typename IndexType>
 class RowScatterer : public CommonMpiTestFixture {
 protected:
     using index_type = IndexType;
-    using part_type = gko::distributed::Partition<index_type, gko::int64>;
+    using part_type = gko::distributed::partition<index_type, gko::int64>;
     using map_type = gko::distributed::index_map<index_type, gko::int64>;
     using row_gatherer_type = gko::distributed::RowGatherer<index_type>;
     using row_scatterer_type = gko::distributed::RowScatterer<index_type>;

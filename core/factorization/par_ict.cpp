@@ -170,8 +170,8 @@ ParIct<ValueType, IndexType>::parse(const config::pnode& config,
     if (auto& obj = config_check.get("l_strategy")) {
         params.with_l_strategy(config::get_strategy<matrix_type>(obj));
     }
-    if (auto& obj = config_check.get("lt_strategy")) {
-        params.with_lt_strategy(config::get_strategy<matrix_type>(obj));
+    if (auto& obj = config_check.get("lh_strategy")) {
+        params.with_lh_strategy(config::get_strategy<matrix_type>(obj));
     }
     return params;
 }
@@ -223,7 +223,7 @@ ParIct<ValueType, IndexType>::generate_l_lt(
                                             l_nnz_limit,
                                             parameters_.approximate_select,
                                             parameters_.l_strategy,
-                                            parameters_.lt_strategy};
+                                            parameters_.lh_strategy};
 
     for (size_type it = 0; it < parameters_.iterations; ++it) {
         state.iterate();

@@ -834,7 +834,7 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
                 }
 #endif
                 // TODO: unify when dpcpp supports direct solver
-                if (dynamic_cast<const DpcppExecutor*>(exec.get())) {
+                if (dynamic_cast<const SyclExecutor*>(exec.get())) {
                     using absolute_value_type = remove_complex<value_type>;
                     return generate_component(
                         solver::Gmres<value_type>::build()

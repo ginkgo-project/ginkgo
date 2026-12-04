@@ -32,16 +32,16 @@ protected:
     Matrix() : engine(42) {}
 
     void validate(
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             row_partition,
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             col_partition,
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             d_row_partition,
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             d_col_partition,
         gko::device_matrix_data<value_type, global_index_type> input)
@@ -98,11 +98,11 @@ TYPED_TEST(Matrix, BuildsDiagOffdiagEmptyIsSameAsRef)
     gko::array<comm_index_type> mapping{this->ref, {1, 0, 2, 2, 0, 1, 1, 2}};
     comm_index_type num_parts = 3;
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -133,11 +133,11 @@ TYPED_TEST(Matrix, BuildsLocalSmallIsEquivalentToRef)
         std::uniform_int_distribution<int>(0, static_cast<int>(num_cols - 1)),
         std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -168,11 +168,11 @@ TYPED_TEST(Matrix, BuildsLocalIsEquivalentToRef)
                                                static_cast<int>(num_cols - 1)),
             std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -192,19 +192,19 @@ TYPED_TEST(Matrix, BuildsDiagOffdiagEmptyWithColPartitionIsSameAsRef)
                                             {0, 0, 2, 2, 2, 1, 1, 1}};
     comm_index_type num_parts = 3;
 
-    auto row_partition = gko::distributed::Partition<
+    auto row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  row_mapping,
                                                                  num_parts);
-    auto d_row_partition = gko::distributed::Partition<
+    auto d_row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  row_mapping,
                                                                  num_parts);
-    auto col_partition = gko::distributed::Partition<
+    auto col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  col_mapping,
                                                                  num_parts);
-    auto d_col_partition = gko::distributed::Partition<
+    auto d_col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  col_mapping,
                                                                  num_parts);
@@ -241,19 +241,19 @@ TYPED_TEST(Matrix, BuildsLocalSmallWithColPartitionIsEquivalentToRef)
         std::uniform_int_distribution<int>(0, static_cast<int>(num_cols - 1)),
         std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto row_partition = gko::distributed::Partition<
+    auto row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  row_mapping,
                                                                  num_parts);
-    auto d_row_partition = gko::distributed::Partition<
+    auto d_row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  row_mapping,
                                                                  num_parts);
-    auto col_partition = gko::distributed::Partition<
+    auto col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  col_mapping,
                                                                  num_parts);
-    auto d_col_partition = gko::distributed::Partition<
+    auto d_col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  col_mapping,
                                                                  num_parts);
@@ -291,19 +291,19 @@ TYPED_TEST(Matrix, BuildsLocalWithColPartitionIsEquivalentToRef)
                                                static_cast<int>(num_cols)),
             std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto row_partition = gko::distributed::Partition<
+    auto row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  row_mapping,
                                                                  num_parts);
-    auto d_row_partition = gko::distributed::Partition<
+    auto d_row_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  row_mapping,
                                                                  num_parts);
-    auto col_partition = gko::distributed::Partition<
+    auto col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  col_mapping,
                                                                  num_parts);
-    auto d_col_partition = gko::distributed::Partition<
+    auto d_col_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  col_mapping,
                                                                  num_parts);

@@ -21,7 +21,7 @@ namespace gko {
 template <typename LocalIndexType, typename GlobalIndexType>
 size_type find_range(
     GlobalIndexType idx,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* partition,
     const size_type range_id_hint = 0)
 {
     auto range_bounds = partition->get_range_bounds();
@@ -39,7 +39,7 @@ size_type find_range(
 template <typename LocalIndexType, typename GlobalIndexType>
 LocalIndexType map_to_local(
     GlobalIndexType idx,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* partition,
     size_type range_id)
 {
     auto range_bounds = partition->get_range_bounds();

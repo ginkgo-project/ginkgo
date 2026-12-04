@@ -247,3 +247,19 @@ Please update to `gko::distributed` and `gko::mpi` instead.
 Since a namespace alias cannot be reopened, code that declares or specializes entities inside
 `namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
 `namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
+
+## ParICT parameter `lt_strategy` is now called `lh_strategy`
+The ParICT parameter `lt_strategy` and its respective setter `with_lt_strategy` were changed
+to `lh_strategy` and `with_lh_strategy`.
+The parameter gives the strategy which will be used by the L^H matrix in ParICT.
+Be aware that this may also require changes in your configuration!
+
+## DpcppExecutor is now called SyclExecutor
+The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.
+
+## The distributed `Partition` is now called `partition`
+The class `distributed::Partition` is now called `distributed::partition`.
+It no longer derives from `PolymorphicObject` and `EnableCloneable`.
+Thus, a partition can no longer be cast to `PolymorphicObject` or have loggers attached.
+`partition` still implements the member functions `get_executor()`, `clone()` and `clone(exec)`.
+However, `copy_from`, `move_from`, `convert_to`, `move_to` and `create_default` are removed.

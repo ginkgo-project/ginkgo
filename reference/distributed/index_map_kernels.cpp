@@ -20,7 +20,7 @@ namespace index_map {
 template <typename LocalIndexType, typename GlobalIndexType>
 void build_mapping(
     std::shared_ptr<const DefaultExecutor> exec,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* part,
     distributed::comm_index_type rank,
     const array<GlobalIndexType>& recv_connections,
     array<distributed::comm_index_type>& remote_part_ids,
@@ -72,7 +72,7 @@ void build_mapping(
     std::transform(unique_indices.begin(), unique_indices_end,
                    remote_local_idxs.get_data(), [&](const auto idx) {
                        auto range = find_range(idx, part, 0);
-                       return map_to_local(idx, part, range);
+                       return gko::map_to_local(idx, part, range);
                    });
 
     // get part-ids
@@ -108,7 +108,7 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 template <typename LocalIndexType, typename GlobalIndexType>
 void map_to_local(
     std::shared_ptr<const DefaultExecutor> exec,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* partition,
     const array<distributed::comm_index_type>& remote_target_ids,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
     distributed::comm_index_type rank, const array<GlobalIndexType>& global_ids,

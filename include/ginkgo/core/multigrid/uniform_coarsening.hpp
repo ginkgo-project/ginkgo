@@ -27,7 +27,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 class Matrix;
 
 template <typename LocalIndexType, typename GlobalIndexType>
-class Partition;
+class partition;
 
 
 }  // namespace distributed
@@ -201,7 +201,7 @@ protected:
         std::shared_ptr<
             const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
             matrix,
-        std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
+        std::shared_ptr<distributed::partition<IndexType, GlobalIndexType>>
             coarse_partition,
         const array<IndexType>& local_agg);
 #endif

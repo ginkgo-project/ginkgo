@@ -12,7 +12,7 @@
 
 namespace gko {
 namespace distributed {
-namespace partition {
+namespace partition_kernels {
 
 
 GKO_REGISTER_OPERATION(count_ranges, partition::count_ranges);
@@ -26,15 +26,14 @@ GKO_REGISTER_OPERATION(build_ranges_by_part, partition::build_ranges_by_part);
 GKO_REGISTER_OPERATION(has_ordered_parts, partition::has_ordered_parts);
 
 
-}  // namespace partition
+}  // namespace partition_kernels
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-Partition<LocalIndexType, GlobalIndexType>::Partition(
+partition<LocalIndexType, GlobalIndexType>::partition(
     std::shared_ptr<const Executor> exec, comm_index_type num_parts,
     size_type num_ranges)
-    : PolymorphicObject{exec},
-      num_parts_{num_parts},
+    : num_parts_{num_parts},
       num_empty_parts_{0},
       size_{0},
       offsets_{exec, num_ranges + 1},
@@ -51,37 +50,38 @@ Partition<LocalIndexType, GlobalIndexType>::Partition(
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
-Partition<LocalIndexType, GlobalIndexType>::create(
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::create(
     std::shared_ptr<const Executor> exec, comm_index_type num_parts,
     size_type num_ranges)
 {
-    return std::unique_ptr<Partition>{
-        new Partition{exec, num_parts, num_ranges}};
+    return std::unique_ptr<partition>{
+        new partition{exec, num_parts, num_ranges}};
 }
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
-Partition<LocalIndexType, GlobalIndexType>::build_from_mapping(
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::build_from_mapping(
     std::shared_ptr<const Executor> exec, const array<comm_index_type>& mapping,
     comm_index_type num_parts)
 {
     auto local_mapping = make_temporary_clone(exec, &mapping);
     size_type num_ranges{};
-    exec->run(partition::make_count_ranges(*local_mapping.get(), num_ranges));
-    auto result = Partition::create(exec, num_parts, num_ranges);
-    exec->run(partition::make_build_from_mapping(*local_mapping.get(),
-                                                 result->offsets_.get_data(),
-                                                 result->part_ids_.get_data()));
+    exec->run(
+        partition_kernels::make_count_ranges(*local_mapping.get(), num_ranges));
+    auto result = partition::create(exec, num_parts, num_ranges);
+    exec->run(partition_kernels::make_build_from_mapping(
+        *local_mapping.get(), result->offsets_.get_data(),
+        result->part_ids_.get_data()));
     result->finalize_construction();
     return result;
 }
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
-Partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
     std::shared_ptr<const Executor> exec, const array<GlobalIndexType>& ranges,
     const array<comm_index_type>& part_ids)
 {
@@ -92,10 +92,10 @@ Partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
     auto local_ranges = make_temporary_clone(exec, &ranges);
     auto local_part_ids = make_temporary_clone(
         exec, part_ids.get_size() > 0 ? &part_ids : &empty);
-    auto result = Partition::create(
+    auto result = partition::create(
         exec, static_cast<comm_index_type>(ranges.get_size() - 1),
         ranges.get_size() - 1);
-    exec->run(partition::make_build_from_contiguous(
+    exec->run(partition_kernels::make_build_from_contiguous(
         *local_ranges, *local_part_ids, result->offsets_.get_data(),
         result->part_ids_.get_data()));
     result->finalize_construction();
@@ -104,8 +104,8 @@ Partition<LocalIndexType, GlobalIndexType>::build_from_contiguous(
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-std::unique_ptr<Partition<LocalIndexType, GlobalIndexType>>
-Partition<LocalIndexType, GlobalIndexType>::build_from_global_size_uniform(
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::build_from_global_size_uniform(
     std::shared_ptr<const Executor> exec, comm_index_type num_parts,
     GlobalIndexType global_size)
 {
@@ -113,25 +113,25 @@ Partition<LocalIndexType, GlobalIndexType>::build_from_global_size_uniform(
     if (num_parts == 0) {
         ranges.fill(0);
     } else {
-        exec->run(partition::make_build_ranges_from_global_size(
+        exec->run(partition_kernels::make_build_ranges_from_global_size(
             num_parts, global_size, ranges));
     }
-    return Partition::build_from_contiguous(exec, ranges);
+    return partition::build_from_contiguous(exec, ranges);
 }
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-void Partition<LocalIndexType, GlobalIndexType>::finalize_construction()
+void partition<LocalIndexType, GlobalIndexType>::finalize_construction()
 {
     auto exec = offsets_.get_executor();
-    exec->run(partition::make_build_starting_indices(
+    exec->run(partition_kernels::make_build_starting_indices(
         offsets_.get_const_data(), part_ids_.get_const_data(), get_num_ranges(),
         get_num_parts(), num_empty_parts_, starting_indices_.get_data(),
         part_sizes_.get_data()));
     size_ = get_element(offsets_, get_num_ranges());
     array<size_type> range_ids(exec);
     array<int64> num_ranges_per_part(exec);
-    exec->run(partition::make_build_ranges_by_part(
+    exec->run(partition_kernels::make_build_ranges_by_part(
         part_ids_.get_const_data(), get_num_ranges(), get_num_parts(),
         range_ids, num_ranges_per_part));
     ranges_by_part_ = segmented_array<size_type>::create_from_sizes(
@@ -139,7 +139,17 @@ void Partition<LocalIndexType, GlobalIndexType>::finalize_construction()
 }
 
 template <typename LocalIndexType, typename GlobalIndexType>
-LocalIndexType Partition<LocalIndexType, GlobalIndexType>::get_part_size(
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::clone(
+    std::shared_ptr<const Executor> exec) const
+{
+    auto result = partition::create(std::move(exec));
+    *result = *this;
+    return result;
+}
+
+template <typename LocalIndexType, typename GlobalIndexType>
+LocalIndexType partition<LocalIndexType, GlobalIndexType>::get_part_size(
     comm_index_type part) const
 {
     return get_element(this->part_sizes_, part);
@@ -147,7 +157,7 @@ LocalIndexType Partition<LocalIndexType, GlobalIndexType>::get_part_size(
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-bool Partition<LocalIndexType, GlobalIndexType>::has_connected_parts() const
+bool partition<LocalIndexType, GlobalIndexType>::has_connected_parts() const
 {
     return this->get_num_parts() - this->get_num_empty_parts() ==
            this->get_num_ranges();
@@ -155,12 +165,13 @@ bool Partition<LocalIndexType, GlobalIndexType>::has_connected_parts() const
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-bool Partition<LocalIndexType, GlobalIndexType>::has_ordered_parts() const
+bool partition<LocalIndexType, GlobalIndexType>::has_ordered_parts() const
 {
     if (this->has_connected_parts()) {
         auto exec = this->get_executor();
         bool has_ordered_parts;
-        exec->run(partition::make_has_ordered_parts(this, has_ordered_parts));
+        exec->run(
+            partition_kernels::make_has_ordered_parts(this, has_ordered_parts));
         return has_ordered_parts;
     } else {
         return false;
@@ -169,8 +180,8 @@ bool Partition<LocalIndexType, GlobalIndexType>::has_ordered_parts() const
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-bool Partition<LocalIndexType, GlobalIndexType>::equals(
-    const Partition& other) const
+bool partition<LocalIndexType, GlobalIndexType>::equals(
+    const partition& other) const
 {
     // The common case is comparing a partition against itself, which needs no
     // data access at all.
@@ -195,7 +206,7 @@ bool Partition<LocalIndexType, GlobalIndexType>::equals(
 }
 
 
-#define GKO_DECLARE_PARTITION(_local, _global) class Partition<_local, _global>
+#define GKO_DECLARE_PARTITION(_local, _global) class partition<_local, _global>
 GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(GKO_DECLARE_PARTITION);
 
 
