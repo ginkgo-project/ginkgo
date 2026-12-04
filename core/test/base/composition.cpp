@@ -30,6 +30,13 @@ struct DummyOperator : public gko::LinOp,
                     const gko::AbstractMultiVector* beta,
                     gko::AbstractMultiVector* x) const override
     {}
+
+    void convert_to(result_type* result) const override
+    {
+        result->set_size(this->get_size());
+    }
+
+    void move_to(result_type* result) override { this->convert_to(result); }
 };
 
 
@@ -47,15 +54,6 @@ protected:
 };
 
 TYPED_TEST_SUITE(Composition, gko::test::ValueTypes, TypenameNameGenerator);
-
-
-TYPED_TEST(Composition, CanBeEmpty)
-{
-    auto cmp = gko::Composition<TypeParam>::create(this->exec);
-
-    ASSERT_EQ(cmp->get_size(), gko::dim<2>(0, 0));
-    ASSERT_EQ(cmp->get_operators().size(), 0);
-}
 
 
 TYPED_TEST(Composition, CanCreateFromIterators)

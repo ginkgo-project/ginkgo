@@ -84,8 +84,8 @@ class MultiVector
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
-    using EnableMultiVector<MultiVector>::convert_to;
-    using EnableMultiVector<MultiVector>::move_to;
+    using ConvertibleTo<MultiVector>::convert_to;
+    using ConvertibleTo<MultiVector>::move_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::convert_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType>>>::move_to;
     using ConvertibleTo<Dense<ValueType>>::convert_to;
@@ -115,6 +115,10 @@ public:
         ptr_param<const MultiVector> other,
         std::shared_ptr<const Executor> exec, const dim<2>& size,
         size_type stride);
+
+    void convert_to(MultiVector* result) const override;
+
+    void move_to(MultiVector* result) override;
 
     friend class MultiVector<previous_precision<ValueType>>;
 
@@ -834,32 +838,6 @@ public:
                                           is_complex<OtherValueType>()>>
     [[nodiscard]] temporary_conversion<const MultiVector<OtherValueType>>
     as_precision() const;
-
-    /**
-     * Copy-assigns a MultiVector. Preserves the executor, reallocates
-     * the multivector with minimal stride if the dimensions don't match, then
-     * copies the data over, ignoring padding.
-     */
-    MultiVector& operator=(const MultiVector&);
-
-    /**
-     * Move-assigns a MultiVector. Preserves the executor, moves the data
-     * over preserving size and stride. Leaves the moved-from object in an empty
-     * state (0x0 with empty Array).
-     */
-    MultiVector& operator=(MultiVector&&);
-
-    /**
-     * Copy-constructs a MultiVector. Inherits executor and dimensions,
-     * but copies data without padding.
-     */
-    MultiVector(const MultiVector&);
-
-    /**
-     * Move-constructs a MultiVector. Inherits executor, dimensions and
-     * data with padding. The moved-from object is empty (0x0 with empty Array).
-     */
-    MultiVector(MultiVector&&);
 
 protected:
     MultiVector(std::shared_ptr<const Executor> exec, const dim<2>& size = {},

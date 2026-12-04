@@ -642,24 +642,6 @@ public:
      */
     [[nodiscard]] dim<2> get_local_size() const noexcept;
 
-    AbstractMultiVector(const AbstractMultiVector& other);
-
-    AbstractMultiVector(AbstractMultiVector&& other) noexcept;
-
-    /**
-     * Copies the contents of another multi-vector.
-     *
-     * Preserves the executor and precision on both objects.
-     */
-    AbstractMultiVector& operator=(const AbstractMultiVector& other);
-
-    /**
-     * Moves the contents of another multi-vector.
-     *
-     * Preserves the executor and precision on both objects.
-     */
-    AbstractMultiVector& operator=(AbstractMultiVector&& other) noexcept;
-
 protected:
     explicit AbstractMultiVector(std::shared_ptr<const Executor> exec,
                                  const dim<2>& size, const dim<2>& local_size,

@@ -72,13 +72,6 @@ NullspaceProjection<ValueType>::parse(
 
 template <typename ValueType>
 NullspaceProjection<ValueType>::NullspaceProjection(
-    std::shared_ptr<const Executor> exec)
-    : LinOp(std::move(exec))
-{}
-
-
-template <typename ValueType>
-NullspaceProjection<ValueType>::NullspaceProjection(
     const Factory* factory, std::shared_ptr<const LinOp> system_matrix)
     : LinOp(factory->get_executor(), gko::transpose(system_matrix->get_size())),
       parameters_{factory->get_parameters()}
@@ -179,7 +172,7 @@ void NullspaceProjection<ValueType>::apply_impl(const AbstractMultiVector* b,
     precision_dispatch<ValueType>(
         [this](auto converted_b, auto converted_x) {
             if (left_nullspace_) {
-                auto projected = get_like(projected_input_.vec, converted_b);
+                auto projected = get_like(projected_input_, converted_b);
                 left_nullspace_->apply(converted_b, projected);
                 preconditioner_->apply(projected, converted_x);
             } else {
@@ -198,68 +191,10 @@ void NullspaceProjection<ValueType>::apply_impl(
     const AbstractMultiVector* alpha, const AbstractMultiVector* b,
     const AbstractMultiVector* beta, AbstractMultiVector* x) const
 {
-    auto result = get_like(result_.vec, x);
+    auto result = get_like(result_, x);
     this->apply_impl(b, result);
     x->scale(beta);
     x->add_scaled(alpha, result);
-}
-
-
-template <typename ValueType>
-NullspaceProjection<ValueType>& NullspaceProjection<ValueType>::operator=(
-    const NullspaceProjection& other)
-{
-    if (&other != this) {
-        LinOp::operator=(other);
-        auto exec = this->get_executor();
-        parameters_ = other.parameters_;
-        preconditioner_ = other.preconditioner_;
-        nullspace_ = other.nullspace_;
-        left_nullspace_ = other.left_nullspace_;
-        if (other.get_executor() != exec) {
-            if (preconditioner_) {
-                preconditioner_ = gko::clone(exec, preconditioner_);
-            }
-            if (nullspace_) {
-                nullspace_ = gko::clone(exec, nullspace_);
-            }
-            if (left_nullspace_) {
-                left_nullspace_ = gko::clone(exec, left_nullspace_);
-            }
-        }
-    }
-    return *this;
-}
-
-
-template <typename ValueType>
-NullspaceProjection<ValueType>& NullspaceProjection<ValueType>::operator=(
-    NullspaceProjection&& other)
-{
-    if (&other != this) {
-        *this = static_cast<const NullspaceProjection&>(other);
-        other.preconditioner_ = nullptr;
-        other.nullspace_ = nullptr;
-        other.left_nullspace_ = nullptr;
-    }
-    return *this;
-}
-
-
-template <typename ValueType>
-NullspaceProjection<ValueType>::NullspaceProjection(
-    const NullspaceProjection& other)
-    : NullspaceProjection(other.get_executor())
-{
-    *this = other;
-}
-
-
-template <typename ValueType>
-NullspaceProjection<ValueType>::NullspaceProjection(NullspaceProjection&& other)
-    : NullspaceProjection(other.get_executor())
-{
-    *this = std::move(other);
 }
 
 

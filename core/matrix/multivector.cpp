@@ -147,72 +147,41 @@ void MultiVector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
 
 
 template <typename ValueType>
-MultiVector<ValueType>& MultiVector<ValueType>::operator=(
-    const MultiVector& other)
-{
-    if (&other != this) {
-        auto old_size = this->get_size();
-        AbstractMultiVector::operator=(other);
-        // NOTE: keep this consistent with resize(...)
-        if (old_size != other.get_size()) {
-            this->stride_ = this->get_size()[1];
-            this->values_.resize_and_reset(this->get_size()[0] * this->stride_);
-        }
-        // we need to create a executor-local clone of the target data, that
-        // will be copied back later. Need temporary_clone, not
-        // temporary_output_clone to avoid overwriting padding
-        auto exec = other.get_executor();
-        auto exec_values_array = make_temporary_clone(exec, &this->values_);
-        // create a (value, not pointer to avoid allocation overhead) view
-        // matrix on the array to avoid special-casing cross-executor copies
-        auto exec_this_view =
-            MultiVector{exec, this->get_size(),
-                        make_array_view(exec, exec_values_array->get_size(),
-                                        exec_values_array->get_data()),
-                        this->get_stride()};
-        exec->run(multivector::make_copy(other.get_const_device_view(),
-                                         exec_this_view.get_device_view()));
-    }
-    return *this;
-}
-
-
-template <typename ValueType>
-MultiVector<ValueType>& MultiVector<ValueType>::operator=(
-    MultiVector<ValueType>&& other)
-{
-    if (&other != this) {
-        AbstractMultiVector::operator=(std::move(other));
-        values_ = std::move(other.values_);
-        stride_ = std::exchange(other.stride_, 0);
-    }
-    return *this;
-}
-
-
-template <typename ValueType>
-MultiVector<ValueType>::MultiVector(const MultiVector<ValueType>& other)
-    : MultiVector(other.get_executor())
-{
-    *this = other;
-}
-
-
-template <typename ValueType>
-MultiVector<ValueType>::MultiVector(MultiVector<ValueType>&& other)
-    : MultiVector(other.get_executor())
-{
-    *this = std::move(other);
-}
-
-
-template <typename ValueType>
 std::unique_ptr<MultiVector<ValueType>>
 MultiVector<ValueType>::create_with_type_of(
     ptr_param<const MultiVector> other, std::shared_ptr<const Executor> exec,
     const dim<2>& size, size_type stride)
 {
     return other->create_with_type_of_impl(exec, size, stride);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(MultiVector* result) const
+{
+    if (this != result) {
+        result->resize(this->get_size());
+        // Need temporary_clone, not temporary_output_clone to avoid overwriting
+        // padding
+        auto exec = this->get_executor();
+        auto exec_values_array = make_temporary_clone(exec, &result->values_);
+        exec->run(multivector::make_copy(
+            this->get_const_device_view(),
+            view::dense<ValueType>{this->get_size(), result->get_stride(),
+                                   exec_values_array->get_data()}));
+    }
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(MultiVector* result)
+{
+    if (this != result) {
+        result->set_size(this->get_size(), this->get_size());
+        this->set_size({}, {});
+        result->values_ = std::move(values_);
+        result->stride_ = std::exchange(stride_, 0);
+    }
 }
 
 

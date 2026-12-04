@@ -380,20 +380,6 @@ public:
     void get_imag(ptr_param<real_type> output) const;
 
     /**
-     * @copydoc ConvertibleTo::convert_to(result_type*)
-     *
-     * @note This uses the copy assignment of ConcreteType.
-     */
-    void convert_to(result_type* result) const override;
-
-    /**
-     * @copydoc ConvertibleTo::move_to(result_type*)
-     *
-     * @note This uses the move assignment of ConcreteType.
-     */
-    void move_to(result_type* result) override;
-
-    /**
      * Gets a local device view of this vector.
      *
      * @note In contrast to AbstractMultiVector::get_local_device_view, the
@@ -878,20 +864,6 @@ void EnableMultiVector<ConcreteType>::get_imag(
     GKO_ASSERT_EQUAL_DIMENSIONS(this, output);
     auto exec = this->get_executor();
     this->get_imag_impl(make_temporary_output_clone(exec, output.get()).get());
-}
-
-
-template <typename ConcreteType>
-void EnableMultiVector<ConcreteType>::convert_to(result_type* result) const
-{
-    *result = *self();
-}
-
-
-template <typename ConcreteType>
-void EnableMultiVector<ConcreteType>::move_to(result_type* result)
-{
-    *result = std::move(*self());
 }
 
 

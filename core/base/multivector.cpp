@@ -482,44 +482,6 @@ dim<2> AbstractMultiVector::get_local_size() const noexcept
 }
 
 
-AbstractMultiVector::AbstractMultiVector(const AbstractMultiVector& other)
-    : PolymorphicObject(other.get_executor()), precision_(other.precision_)
-{
-    *this = other;
-}
-
-
-AbstractMultiVector::AbstractMultiVector(AbstractMultiVector&& other) noexcept
-    : PolymorphicObject(other.get_executor()), precision_(other.precision_)
-{
-    *this = std::move(other);
-}
-
-
-AbstractMultiVector& AbstractMultiVector::operator=(
-    const AbstractMultiVector& other)
-{
-    if (this != &other) {
-        PolymorphicObject::operator=(other);
-        size_ = other.size_;
-        local_size_ = other.local_size_;
-    }
-    return *this;
-}
-
-
-AbstractMultiVector& AbstractMultiVector::operator=(
-    AbstractMultiVector&& other) noexcept
-{
-    if (this != &other) {
-        PolymorphicObject::operator=(other);  // PolymorphicObject has no move
-        size_ = std::exchange(other.size_, {});
-        local_size_ = std::exchange(other.local_size_, {});
-    }
-    return *this;
-}
-
-
 template <typename ValueType>
 AbstractMultiVector::device_view<ValueType>
 AbstractMultiVector::get_local_device_view()

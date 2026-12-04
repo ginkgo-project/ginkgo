@@ -77,8 +77,8 @@ class Vector : public EnableMultiVector<Vector<ValueType>>,
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
-    using EnableMultiVector<Vector>::convert_to;
-    using EnableMultiVector<Vector>::move_to;
+    using ConvertibleTo<Vector>::convert_to;
+    using ConvertibleTo<Vector>::move_to;
     using ConvertibleTo<Vector<next_precision<ValueType>>>::convert_to;
     using ConvertibleTo<Vector<next_precision<ValueType>>>::move_to;
 
@@ -91,6 +91,10 @@ public:
     using const_device_view =
         typename EnableMultiVector<Vector>::const_device_view;
     using local_vector_type = gko::matrix::MultiVector<value_type>;
+
+    void convert_to(Vector* result) const override;
+
+    void move_to(Vector* result) override;
 
     /**
      * Reads a vector from the device_matrix_data structure and a global row
