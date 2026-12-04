@@ -33,8 +33,7 @@ template <typename LocalIndexType, typename GlobalIndexType>
 partition<LocalIndexType, GlobalIndexType>::partition(
     std::shared_ptr<const Executor> exec, comm_index_type num_parts,
     size_type num_ranges)
-    : PolymorphicObject{exec},
-      num_parts_{num_parts},
+    : num_parts_{num_parts},
       num_empty_parts_{0},
       size_{0},
       offsets_{exec, num_ranges + 1},
@@ -137,6 +136,16 @@ void partition<LocalIndexType, GlobalIndexType>::finalize_construction()
         range_ids, num_ranges_per_part));
     ranges_by_part_ = segmented_array<size_type>::create_from_sizes(
         std::move(range_ids), num_ranges_per_part);
+}
+
+template <typename LocalIndexType, typename GlobalIndexType>
+std::unique_ptr<partition<LocalIndexType, GlobalIndexType>>
+partition<LocalIndexType, GlobalIndexType>::clone(
+    std::shared_ptr<const Executor> exec) const
+{
+    auto result = partition::create(std::move(exec));
+    *result = *this;
+    return result;
 }
 
 template <typename LocalIndexType, typename GlobalIndexType>

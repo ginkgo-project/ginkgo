@@ -82,11 +82,36 @@ class partition {
                   "LocalIndexType");
 
 public:
-    using EnableCloneable<partition>::convert_to;
-    using EnableCloneable<partition>::move_to;
-
     using local_index_type = LocalIndexType;
     using global_index_type = GlobalIndexType;
+
+    /**
+     * Returns the Executor of the partition.
+     *
+     * @return Executor of the partition
+     */
+    std::shared_ptr<const Executor> get_executor() const noexcept
+    {
+        return offsets_.get_executor();
+    }
+
+    /**
+     * Creates a copy of this partition on the given executor.
+     *
+     * @param exec  the executor to store the copy on
+     *
+     * @return  a copy of this partition, stored on `exec`
+     */
+    std::unique_ptr<partition> clone(
+        std::shared_ptr<const Executor> exec) const;
+
+    /**
+     * Creates a copy of this partition on its own executor.
+     */
+    std::unique_ptr<partition> clone() const
+    {
+        return this->clone(this->get_executor());
+    }
 
     /**
      * Returns the total number of elements represented by this partition.

@@ -72,7 +72,7 @@ void build_mapping(
     std::transform(unique_indices.begin(), unique_indices_end,
                    remote_local_idxs.get_data(), [&](const auto idx) {
                        auto range = find_range(idx, part, 0);
-                       return map_to_local(idx, part, range);
+                       return gko::map_to_local(idx, part, range);
                    });
 
     // get part-ids

@@ -256,3 +256,10 @@ Be aware that this may also require changes in your configuration!
 
 ## DpcppExecutor is now called SyclExecutor
 The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.
+
+## The distributed `Partition` is now called `partition`
+The class `distributed::Partition` is now called `distributed::partition`.
+It no longer derives from `PolymorphicObject` and `EnableCloneable`.
+Thus, a partition can no longer be cast to `PolymorphicObject` or have loggers attached.
+`partition` still implements the member functions `get_executor()`, `clone()` and `clone(exec)`.
+However, `copy_from`, `move_from`, `convert_to`, `move_to` and `create_default` are removed.
