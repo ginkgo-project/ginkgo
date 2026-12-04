@@ -1147,6 +1147,38 @@ TYPED_TEST(ClassicalInterpolation, ReproducesConstantsWithPositiveOffDiagonal)
 }
 
 
+TYPED_TEST(ClassicalInterpolation,
+           DistributesWithTheSignOfTheNeighboursDiagonal)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto mixed_diag = Mtx::create(this->exec);
+    mixed_diag->read({{3, 3},
+                      {{0, 0, value_type{4}},
+                       {1, 0, value_type{-1}},
+                       {1, 1, value_type{4}},
+                       {1, 2, value_type{-2}},
+                       {2, 0, value_type{3}},
+                       {2, 1, value_type{1}},
+                       {2, 2, value_type{-5}}}});
+    this->status = gko::array<int>(this->exec, {c, f, f});
+    this->coarse_map = gko::array<index_type>(this->exec, {0, -1, -1});
+    this->row_maxabs = gko::array<real_type>(this->exec, {0, 2, 3});
+    this->num_coarse = 1;
+
+    auto prolong = this->interpolate(mixed_diag.get(), real_type{0.25});
+
+    auto expected = Mtx::create(this->exec);
+    expected->read({{3, 1},
+                    {{0, 0, value_type{1}},
+                     {1, 0, value_type{0.75}},
+                     {2, 0, value_type{0.8}}}});
+    GKO_ASSERT_MTX_NEAR(prolong, expected, r<value_type>::value);
+}
+
+
 TYPED_TEST(ClassicalInterpolation, BoundedWeightsWithCancellingSK)
 {
     using value_type = typename TestFixture::value_type;

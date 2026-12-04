@@ -581,13 +581,13 @@ void classical_interpolation_fill(
         for (size_type kk = 0; kk < strong_f_cols.size(); kk++) {
             const auto k = strong_f_cols[kk];
             const auto a_ik = strong_f_vals[kk];
-            // s_k over the a_km opposing the diagonal, so sum_m a_km / s_k == 1
+            // s_k over the a_km opposing a_kk, so sum_m a_km / s_k == 1
             std::fill(a_km_distributable.begin(), a_km_distributable.end(),
                       false);
             ValueType s_k = zero<ValueType>();
             for (size_type jj = 0; jj < strong_c_cols.size(); jj++) {
                 const auto val = lookup(k, strong_c_cols[jj]);
-                if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[k])) {
                     continue;
                 }
                 a_km[jj] = val;
