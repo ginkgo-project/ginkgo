@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -57,7 +57,7 @@ public:
         size_type,
         const gko::batch::matrix::ell::batch_item<const value_type,
                                                   const index_type>& mat,
-        value_type* const __restrict__ work)
+        value_type* const work)
     {
         const auto col = mat.col_idxs;
         const auto val = mat.values;
@@ -93,7 +93,7 @@ public:
         size_type,
         const gko::batch::matrix::csr::batch_item<const value_type,
                                                   const index_type>& mat,
-        value_type* const __restrict__ work)
+        value_type* const work)
     {
         work_ = work;
         constexpr auto warp_size = config::warp_size;
@@ -126,7 +126,7 @@ public:
     __device__ __forceinline__ void generate(
         size_type,
         const gko::batch::matrix::dense::batch_item<const value_type>& mat,
-        value_type* const __restrict__ work)
+        value_type* const work)
     {
         work_ = work;
         constexpr auto warp_size = config::warp_size;
@@ -153,7 +153,7 @@ public:
     }
 
 private:
-    value_type* __restrict__ work_;
+    value_type* work_;
 };
 
 
