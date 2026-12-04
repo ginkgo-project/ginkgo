@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 
 #include "core/test/utils.hpp"
@@ -51,6 +52,36 @@ TYPED_TEST(LowerTrs, ThrowsOnRectangularMatrixInFactory)
 
     ASSERT_THROW(this->lower_trs_factory->generate(rectangular_matrix),
                  gko::DimensionMismatch);
+}
+
+
+TYPED_TEST(LowerTrs, TransposePreservesUnitDiagonal)
+{
+    using value_type = typename TestFixture::value_type;
+    using Mtx = gko::matrix::Dense<value_type>;
+    using Solver = typename TestFixture::Solver;
+    using TransposedSolver = typename Solver::transposed_type;
+    std::shared_ptr<Mtx> mtx = gko::initialize<Mtx>({2.0}, this->exec);
+    auto b = gko::initialize<Mtx>({8.0}, this->exec);
+    auto x = Mtx::create(this->exec, gko::dim<2>{1, 1});
+    auto lower =
+        Solver::build().with_unit_diagonal(true).on(this->exec)->generate(mtx);
+    auto upper = TransposedSolver::build()
+                     .with_unit_diagonal(true)
+                     .on(this->exec)
+                     ->generate(mtx);
+    auto check_transpose = [&](const auto& solver) {
+        solver->transpose()->apply(b, x);
+
+        EXPECT_EQ(x->at(0, 0), value_type{8.0});
+
+        solver->conj_transpose()->apply(b, x);
+
+        EXPECT_EQ(x->at(0, 0), value_type{8.0});
+    };
+
+    check_transpose(lower);
+    check_transpose(upper);
 }
 
 
