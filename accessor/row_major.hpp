@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -25,9 +25,6 @@ namespace acc {
  * Instead, supply it as a template parameter to a range, and pass the
  * constructor parameters for this class to the range (it will forward it to
  * this class).
- *
- * @warning For backward compatibility reasons, a specialization is provided
- *          for dimensionality == 2.
  *
  * @tparam ValueType  type of values this accessor returns
  * @tparam Dimensionality  number of dimensions of this accessor
