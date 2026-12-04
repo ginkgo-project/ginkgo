@@ -12,16 +12,15 @@ template <typename Concrete>
 class AbstractDummyVector : public gko::AbstractMultiVector {
 public:
     AbstractDummyVector(std::shared_ptr<const gko::Executor> exec,
-                        gko::dim<2> size, gko::dim<2> local_size,
-                        gko::precision prec)
-        : AbstractMultiVector(exec, size, local_size, prec)
+                        gko::dim<2> size, gko::precision prec)
+        : AbstractMultiVector(exec, size, prec)
     {}
 
     static std::unique_ptr<Concrete> create(
         std::shared_ptr<const gko::Executor> exec, gko::dim<2> size,
-        gko::dim<2> local_size, gko::precision prec)
+        gko::precision prec)
     {
-        return std::make_unique<Concrete>(exec, size, local_size, prec);
+        return std::make_unique<Concrete>(exec, size, prec);
     }
 
 protected:
@@ -40,11 +39,6 @@ protected:
         GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     create_generic_with_same_config_impl() const override GKO_NOT_IMPLEMENTED;
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_generic_with_type_of_impl(
-        std::shared_ptr<const gko::Executor> exec,
-        const gko::dim<2>& global_size, const gko::dim<2>& local_size,
-        gko::size_type stride) const override GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     compute_absolute_generic_impl() const override GKO_NOT_IMPLEMENTED;
     void compute_absolute_generic_impl(
