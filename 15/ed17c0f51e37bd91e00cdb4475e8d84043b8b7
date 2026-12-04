@@ -1,0 +1,23 @@
+include/ginkgo/core/matrix/multivector.hpp
+  s_28bf698a104609::t_e557a4b899d860 799-815
+core/matrix/multivector.cpp
+  s_28bf698a104609::t_f514bb593442ad 1301
+  s_28bf698a104609::t_143bc27419d1c3 170-171
+  s_28bf698a104609::t_b47e98219b6e86 1282-1283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "15ed17c0f51e37bd91e00cdb4475e8d84043b8b7",
+  "prompts": {},
+  "sessions": {
+    "s_28bf698a104609": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14a2169f-f1c5-471c-8c1d-b419f9c04db3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
