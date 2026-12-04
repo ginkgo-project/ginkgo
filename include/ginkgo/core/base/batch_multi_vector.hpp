@@ -6,7 +6,6 @@
 #define GKO_PUBLIC_CORE_BASE_BATCH_MULTI_VECTOR_HPP_
 
 
-#include <initializer_list>
 #include <vector>
 
 #include <ginkgo/core/base/array.hpp>
