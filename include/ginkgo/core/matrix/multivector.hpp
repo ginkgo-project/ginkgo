@@ -6,7 +6,6 @@
 #define GKO_PUBLIC_CORE_MATRIX_MULTIVECTOR_HPP_
 
 
-#include <initializer_list>
 #include <type_traits>
 
 #include <ginkgo/core/base/array.hpp>
