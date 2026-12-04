@@ -1,0 +1,19 @@
+core/base/multivector.cpp
+  s_cea4b173f0ede4::t_5c6423d3385dae 376,387
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7308ff10144ade2de02aa697ff2c786845593570",
+  "prompts": {},
+  "sessions": {
+    "s_cea4b173f0ede4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d1ac7a7-81e3-470a-bff3-c05a2fb03425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
