@@ -204,45 +204,6 @@ inline typename std::remove_reference<OwningPointer>::type&& give(
 
 
 /**
- * Returns a non-owning (plain) pointer to the object pointed to by `p`.
- *
- * @tparam Pointer  type of pointer to the object (plain or smart pointer)
- *
- * @param p  a pointer to the object
- *
- * @note This is the overload for owning (smart) pointers, that behaves the
- *       same as calling .get() on the smart pointer.
- */
-template <typename Pointer>
-GKO_DEPRECATED("no longer necessary, just pass the object without lend")
-inline typename std::enable_if<detail::have_ownership_s<Pointer>::value,
-                               detail::pointee<Pointer>*>::type
-    lend(const Pointer& p)
-{
-    return p.get();
-}
-
-/**
- * Returns a non-owning (plain) pointer to the object pointed to by `p`.
- *
- * @tparam Pointer  type of pointer to the object (plain or smart pointer)
- *
- * @param p  a pointer to the object
- *
- * @note This is the overload for non-owning (plain) pointers, that just
- *       returns `p`.
- */
-template <typename Pointer>
-GKO_DEPRECATED("no longer necessary, just pass the object without lend")
-inline typename std::enable_if<!detail::have_ownership_s<Pointer>::value,
-                               detail::pointee<Pointer>*>::type
-    lend(const Pointer& p)
-{
-    return p;
-}
-
-
-/**
  * Performs polymorphic type conversion.
  *
  * @tparam T  requested result type

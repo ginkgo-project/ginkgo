@@ -294,26 +294,6 @@ public:
                                        array<index_type> row_idxs);
 
     /**
-     * @copydoc std::unique_ptr<Coo> create(std::shared_ptr<const Executor>,
-     * const dim<2>&, array<value_type>, array<index_type>, array<index_type>)
-     */
-    template <typename InputValueType, typename InputColumnIndexType,
-              typename InputRowIndexType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Coo> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        std::initializer_list<InputValueType> values,
-        std::initializer_list<InputColumnIndexType> col_idxs,
-        std::initializer_list<InputRowIndexType> row_idxs)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)},
-                      array<index_type>{exec, std::move(row_idxs)});
-    }
-
-    /**
      * Creates a constant (immutable) Coo matrix from a set of constant arrays.
      *
      * @param exec  the executor to create the matrix on

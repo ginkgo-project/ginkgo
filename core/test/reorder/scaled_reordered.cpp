@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,9 +12,6 @@
 #include <ginkgo/core/reorder/rcm.hpp>
 #include <ginkgo/core/reorder/scaled_reordered.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
-
-
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
 
 
 namespace {
@@ -103,6 +100,3 @@ TEST_F(ScaledReorderedFactory, CanSetColScaling)
 
 
 }  // namespace
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS

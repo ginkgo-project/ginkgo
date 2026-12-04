@@ -28,33 +28,6 @@
 namespace gko {
 
 
-std::unique_ptr<CudaAllocatorBase> cuda_allocator_from_mode(
-    int device_id, allocation_mode mode)
-{
-    switch (mode) {
-    case allocation_mode::device:
-        return std::make_unique<CudaAllocator>();
-    case allocation_mode::unified_global:
-        return std::make_unique<CudaUnifiedAllocator>(device_id,
-                                                      cudaMemAttachGlobal);
-    case allocation_mode::unified_host:
-        return std::make_unique<CudaUnifiedAllocator>(device_id,
-                                                      cudaMemAttachHost);
-    default:
-        GKO_NOT_SUPPORTED(mode);
-    }
-}
-
-
-std::shared_ptr<CudaExecutor> CudaExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, bool device_reset,
-    allocation_mode alloc_mode, cudaStream_t stream)
-{
-    return create(device_id, master,
-                  cuda_allocator_from_mode(device_id, alloc_mode), stream);
-}
-
-
 std::shared_ptr<CudaExecutor> CudaExecutor::create(
     int device_id, std::shared_ptr<Executor> master,
     std::shared_ptr<CudaAllocatorBase> alloc, cudaStream_t stream)

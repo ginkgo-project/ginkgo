@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -104,29 +104,3 @@ TEST_F(Executor, RunsCorrectLambdaOperationWithReferenceExecutor)
 
     ASSERT_EQ(GKO_DEVICE_NAMESPACE::value, value);
 }
-
-
-#ifndef GKO_COMPILING_REFERENCE
-
-
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TEST_F(Executor, RunsCorrectLambdaOperation)
-{
-    int value = 0;
-    auto omp_lambda = [&value]() { value = omp::value; };
-    auto cuda_lambda = [&value]() { value = cuda::value; };
-    auto hip_lambda = [&value]() { value = hip::value; };
-    auto dpcpp_lambda = [&value]() { value = dpcpp::value; };
-
-    exec->run(omp_lambda, cuda_lambda, hip_lambda, dpcpp_lambda);
-
-    ASSERT_EQ(GKO_DEVICE_NAMESPACE::value, value);
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
-#endif  // GKO_COMPILING_REFERENCE

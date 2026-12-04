@@ -465,14 +465,6 @@ struct matrix_data {
     }
 
     /**
-     * Sorts the nonzero vector so the values follow row-major order.
-     */
-    GKO_DEPRECATED("Use sort_row_major() instead") void ensure_row_major_order()
-    {
-        this->sort_row_major();
-    }
-
-    /**
      * Remove entries with value zero from the matrix data.
      */
     void remove_zeros()

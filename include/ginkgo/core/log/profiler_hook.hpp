@@ -164,25 +164,6 @@ public:
         const AbstractMultiVector* implicit_sq_residual_norm,
         const array<stopping_status>* status, bool stopped) const override;
 
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override;
-
     bool needs_propagation() const override;
 
     /**

@@ -308,26 +308,6 @@ public:
                                        size_type stride);
 
     /**
-     * @copydoc std::unique_ptr<Ell> create(std::shared_ptr<const Executor>,
-     * const dim<2>&, array<value_type>, array<index_type>, size_type,
-     * size_type)
-     */
-    template <typename InputValueType, typename InputColumnIndexType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Ell> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        std::initializer_list<InputValueType> values,
-        std::initializer_list<InputColumnIndexType> col_idxs,
-        size_type num_stored_elements_per_row, size_type stride)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)},
-                      num_stored_elements_per_row, stride);
-    }
-
-    /**
      * Creates a constant (immutable) Ell matrix from a set of constant arrays.
      *
      * @param exec  the executor to create the matrix on

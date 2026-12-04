@@ -510,22 +510,4 @@ TEST(LambdaOperation, CanSetName)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TEST(LambdaOperation, HasDefaultName)
-{
-    auto name_logger = std::make_shared<NameLogger>();
-    auto exec = gko::ReferenceExecutor::create();
-    exec->add_logger(name_logger);
-
-    exec->run([] {}, [] {}, [] {}, [] {});
-
-    ASSERT_NE(nullptr, name_logger->op_name.c_str());
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
 }  // namespace

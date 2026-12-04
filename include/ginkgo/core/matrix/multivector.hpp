@@ -767,22 +767,6 @@ public:
         array<value_type> values, size_type stride);
 
     /**
-     * @copydoc std::unique_ptr<MultiVector> create(std::shared_ptr<const
-     * Executor>, const dim<2>&, array<value_type>, size_type)
-     */
-    template <typename InputValueType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing an"
-        "initializer list")
-    static std::unique_ptr<MultiVector> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        std::initializer_list<InputValueType> values, size_type stride)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)},
-                      stride);
-    }
-
-    /**
      * Creates a constant (immutable) MultiVector from a constant array.
      *
      * @param exec  the executor to create the multivector on

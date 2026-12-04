@@ -473,24 +473,6 @@ public:
     }
 
     /**
-     * @deprecated Use get_diag_matrix() instead.
-     */
-    GKO_DEPRECATED("use get_diag_matrix() instead")
-    std::shared_ptr<const LinOp> get_local_matrix() const
-    {
-        return get_diag_matrix();
-    }
-
-    /**
-     * @deprecated Use get_off_diag_matrix() instead.
-     */
-    GKO_DEPRECATED("use get_off_diag_matrix() instead")
-    std::shared_ptr<const LinOp> get_non_local_matrix() const
-    {
-        return get_off_diag_matrix();
-    }
-
-    /**
      * Get the row partition of this matrix. It is set by read_distributed,
      * and by the index_map constructor to the partition of the index_map.
      * May be null otherwise.
@@ -730,34 +712,6 @@ public:
     static std::unique_ptr<Matrix> create(std::shared_ptr<const Executor> exec,
                                           mpi::communicator comm, dim<2> size,
                                           std::shared_ptr<LinOp> diag_linop);
-
-    /**
-     * Creates distributed matrix with existent diagonal and off-diagonal LinOp
-     * and the corresponding mapping to collect the off-diagonal data from the
-     * other ranks.
-     *
-     * @note It use the input to build up the distributed matrix
-     *
-     * @param exec  Executor associated with this matrix.
-     * @param comm  Communicator associated with this matrix.
-     * @param size  the global size
-     * @param diag_linop  the diagonal block linop
-     * @param off_diag_linop  the off-diagonal block linop
-     * @param recv_sizes  the size of off-diagonal receiver
-     * @param recv_offsets  the offset of off-diagonal receiver
-     * @param recv_gather_idxs  the gathering index of off-diagonal receiver
-     *
-     * @return A smart pointer to the newly created matrix.
-     */
-    [[deprecated(
-        "Please use the overload with an index_map instead.")]] static std::
-        unique_ptr<Matrix>
-        create(std::shared_ptr<const Executor> exec, mpi::communicator comm,
-               dim<2> size, std::shared_ptr<LinOp> diag_linop,
-               std::shared_ptr<LinOp> off_diag_linop,
-               std::vector<comm_index_type> recv_sizes,
-               std::vector<comm_index_type> recv_offsets,
-               array<local_index_type> recv_gather_idxs);
 
     /**
      * Creates distributed matrix with existent diagonal and off-diagonal LinOp

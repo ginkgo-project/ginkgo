@@ -95,14 +95,6 @@ public:
     size_type get_size() const noexcept { return size_; }
 
     /**
-     * Returns the number of elements in the array view.
-     *
-     * @return the number of elements in the array view
-     */
-    GKO_DEPRECATED("use get_size() instead")
-    size_type get_num_elems() const noexcept { return get_size(); }
-
-    /**
      * Returns a constant pointer to the first element of this array view.
      *
      * @return a constant pointer to the first element of this array view.
@@ -136,11 +128,6 @@ private:
     size_type size_;
     const ValueType* data_;
 };
-
-
-template <typename ValueType>
-using ConstArrayView GKO_DEPRECATED("please use const_array_view") =
-    const_array_view<ValueType>;
 
 
 template <typename ValueType>
@@ -669,14 +656,6 @@ public:
     size_type get_size() const noexcept { return size_; }
 
     /**
-     * Returns the number of elements in the array.
-     *
-     * @return the number of elements in the array
-     */
-    GKO_DEPRECATED("use get_size() instead")
-    size_type get_num_elems() const noexcept { return get_size(); }
-
-    /**
      * Returns a pointer to the block of memory used to store the elements of
      * the array.
      *
@@ -751,10 +730,6 @@ private:
     data_manager data_;
     std::shared_ptr<const Executor> exec_;
 };
-
-
-template <typename ValueType>
-using Array GKO_DEPRECATED("please use array") = array<ValueType>;
 
 
 /**

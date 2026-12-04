@@ -321,34 +321,6 @@ TEST_F(LinOp, AdvancedApplyIsLogged)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TEST_F(LinOp, SimpleApplyToDense)
-{
-    auto op = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{3, 5});
-    auto b = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{5, 1});
-    auto x = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{3, 1});
-
-    EXPECT_NO_THROW(op->apply(b, x));
-}
-
-
-TEST_F(LinOp, AdvancedApplyToDense)
-{
-    auto op = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{3, 5});
-    auto alpha = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{1, 1});
-    auto beta = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{1, 1});
-    auto b = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{5, 1});
-    auto x = gko::matrix::Dense<>::create(this->ref, gko::dim<2>{3, 1});
-
-    EXPECT_NO_THROW(op->apply(alpha, b, beta, x));
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
 template <typename T = int>
 class DummyLinOpWithFactory : public gko::LinOp {
 public:

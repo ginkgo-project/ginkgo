@@ -162,38 +162,6 @@ public:
                                const array<stopping_status>* status,
                                bool stopped) const override;
 
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override;
-
-    /**
-     * Creates a Papi Logger.
-     *
-     * @param enabled_events  the events enabled for this Logger
-     */
-    GKO_DEPRECATED("use single-parameter create")
-    static std::shared_ptr<Papi> create(
-        std::shared_ptr<const gko::Executor>,
-        const Logger::mask_type& enabled_events = Logger::all_events_mask)
-    {
-        return Papi::create(enabled_events);
-    }
-
     /**
      * Creates a Papi Logger.
      *
@@ -225,13 +193,6 @@ public:
     const papi_handle_t get_handle() const { return papi_handle; }
 
 protected:
-    GKO_DEPRECATED("use single-parameter constructor")
-    explicit Papi(
-        std::shared_ptr<const gko::Executor> exec,
-        const Logger::mask_type& enabled_events = Logger::all_events_mask)
-        : Papi(enabled_events)
-    {}
-
     explicit Papi(
         const Logger::mask_type& enabled_events = Logger::all_events_mask)
         : Logger(enabled_events)

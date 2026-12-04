@@ -230,21 +230,6 @@ public:
         array<value_type> values);
 
     /**
-     * @copydoc std::unique_ptr<Diagonal> create(std::shared_ptr<const
-     * Executor>, const size_type, array<value_type>)
-     */
-    template <typename InputValueType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing an"
-        "initializer list")
-    static std::unique_ptr<Diagonal> create(
-        std::shared_ptr<const Executor> exec, const size_type size,
-        std::initializer_list<InputValueType> values)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)});
-    }
-
-    /**
      * Creates a constant (immutable) Diagonal matrix from a constant array.
      *
      * @param exec  the executor to create the matrix on

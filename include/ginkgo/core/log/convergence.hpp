@@ -69,25 +69,6 @@ public:
      * Creates a convergence logger. This dynamically allocates the memory,
      * constructs the object and returns an std::unique_ptr to this object.
      *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     *
-     * @return an std::unique_ptr to the the constructed object
-     */
-    GKO_DEPRECATED("use single-parameter create")
-    static std::unique_ptr<Convergence> create(
-        std::shared_ptr<const Executor>,
-        const mask_type& enabled_events = Logger::criterion_events_mask |
-                                          Logger::iteration_complete_mask)
-    {
-        return std::unique_ptr<Convergence>(new Convergence(enabled_events));
-    }
-
-    /**
-     * Creates a convergence logger. This dynamically allocates the memory,
-     * constructs the object and returns an std::unique_ptr to this object.
-     *
      * @param enabled_events  the events enabled for this logger. By default all
      *                        events.
      *
@@ -153,21 +134,6 @@ public:
     }
 
 protected:
-    /**
-     * Creates a Convergence logger.
-     *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     */
-    GKO_DEPRECATED("use single-parameter constructor")
-    explicit Convergence(
-        std::shared_ptr<const gko::Executor>,
-        const mask_type& enabled_events = Logger::criterion_events_mask |
-                                          Logger::iteration_complete_mask)
-        : Logger(enabled_events)
-    {}
-
     /**
      * Creates a Convergence logger.
      *

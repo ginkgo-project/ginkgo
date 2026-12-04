@@ -254,83 +254,37 @@ TYPED_TEST(Dense, AppliesLinearCombinationToMixedDense)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TYPED_TEST(Dense, AppliesToDenseDeprecated)
-{
-    using Mtx = typename TestFixture::Mtx;
-    using T = typename TestFixture::value_type;
-    auto mtx2 = Mtx::create(this->exec, this->vec2->get_size(),
-                            this->vec2->get_stride());
-    this->vec2->as_const_dense_view()->convert_to(mtx2);
-    T in_stride{-1};
-    mtx2->get_values()[3] = in_stride;
-
-    this->mtx2->apply(this->mtx1, mtx2);
-
-    EXPECT_EQ(mtx2->at(0, 0), T{-0.5});
-    EXPECT_EQ(mtx2->at(0, 1), T{-0.5});
-    EXPECT_EQ(mtx2->at(0, 2), T{-0.5});
-    EXPECT_EQ(mtx2->at(1, 0), T{1.0});
-    EXPECT_EQ(mtx2->at(1, 1), T{1.0});
-    EXPECT_EQ(mtx2->at(1, 2), T{1.0});
-    ASSERT_EQ(mtx2->get_values()[3], in_stride);
-}
-
-
-TYPED_TEST(Dense, AppliesLinearCombinationToDenseDeprecated)
-{
-    using Mtx = typename TestFixture::Mtx;
-    using T = typename TestFixture::value_type;
-    auto mtx2 = Mtx::create(this->exec, this->vec2->get_size(),
-                            this->vec2->get_stride());
-    this->vec2->as_const_dense_view()->convert_to(mtx2);
-    auto alpha = gko::initialize<Mtx>({-1.0}, this->exec);
-    auto beta = gko::initialize<Mtx>({2.0}, this->exec);
-    T in_stride{-1};
-    mtx2->get_values()[3] = in_stride;
-
-    this->mtx2->apply(alpha, this->mtx1, beta, mtx2);
-
-    EXPECT_EQ(mtx2->at(0, 0), T{2.5});
-    EXPECT_EQ(mtx2->at(0, 1), T{4.5});
-    EXPECT_EQ(mtx2->at(0, 2), T{6.5});
-    EXPECT_EQ(mtx2->at(1, 0), T{0.0});
-    EXPECT_EQ(mtx2->at(1, 1), T{2.0});
-    EXPECT_EQ(mtx2->at(1, 2), T{4.0});
-    ASSERT_EQ(mtx2->get_values()[3], in_stride);
-}
-
-
 TYPED_TEST(Dense, ApplyFailsOnWrongInnerDimension)
 {
-    using Mtx = typename TestFixture::Mtx;
-    auto res = Mtx::create(this->exec, gko::dim<2>{2});
+    using Vec = typename TestFixture::Vec;
+    auto res = Vec::create(this->exec, gko::dim<2>{2});
 
-    ASSERT_THROW(this->mtx2->apply(this->mtx1, res), gko::DimensionMismatch);
+    ASSERT_THROW(
+        this->mtx2->apply(this->mtx1->as_const_multivector_view(), res),
+        gko::DimensionMismatch);
 }
 
 
 TYPED_TEST(Dense, ApplyFailsOnWrongNumberOfRows)
 {
-    using Mtx = typename TestFixture::Mtx;
-    auto res = Mtx::create(this->exec, gko::dim<2>{3});
+    using Vec = typename TestFixture::Vec;
+    auto res = Vec::create(this->exec, gko::dim<2>{3});
 
-    ASSERT_THROW(this->mtx1->apply(this->mtx2, res), gko::DimensionMismatch);
+    ASSERT_THROW(
+        this->mtx1->apply(this->mtx2->as_const_multivector_view(), res),
+        gko::DimensionMismatch);
 }
 
 
 TYPED_TEST(Dense, ApplyFailsOnWrongNumberOfCols)
 {
-    using Mtx = typename TestFixture::Mtx;
-    auto res = Mtx::create(this->exec, gko::dim<2>{2}, 3);
+    using Vec = typename TestFixture::Vec;
+    auto res = Vec::create(this->exec, gko::dim<2>{2}, 3);
 
-    ASSERT_THROW(this->mtx1->apply(this->mtx2, res), gko::DimensionMismatch);
+    ASSERT_THROW(
+        this->mtx1->apply(this->mtx2->as_const_multivector_view(), res),
+        gko::DimensionMismatch);
 }
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
 
 
 TYPED_TEST(Dense, SquareMatrixIsTransposable)

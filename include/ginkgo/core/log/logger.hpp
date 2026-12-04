@@ -437,55 +437,6 @@ protected:
      * iterations.
      *
      * @param solver  the solver executing the iteration
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param x  the solution vector (optional)
-     * @param tau  the residual norm (optional)
-     *
-     * @warning This on_iteration_complete function that this macro declares is
-     * deprecated. Please use the version with the stopping information.
-     */
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    virtual void on_iteration_complete(
-        const LinOp* solver, const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* x = nullptr,
-        const AbstractMultiVector* tau = nullptr) const
-    {}
-
-    /**
-     * Register the `iteration_complete` event which logs every completed
-     * iterations.
-     *
-     * @param solver  the solver executing the iteration
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param x  the solution vector (optional)
-     * @param tau  the residual norm (optional)
-     * @param implicit_tau_sq  the implicit residual norm squared (optional)
-     *
-     * @warning This on_iteration_complete function that this macro declares is
-     * deprecated. Please use the version with the stopping information.
-     */
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    virtual void on_iteration_complete(
-        const LinOp* solver, const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* x, const AbstractMultiVector* tau,
-        const AbstractMultiVector* implicit_tau_sq) const
-    {
-        GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-        this->on_iteration_complete(solver, it, r, x, tau);
-        GKO_END_DISABLE_DEPRECATION_WARNINGS
-    }
-
-    /**
-     * Register the `iteration_complete` event which logs every completed
-     * iterations.
-     *
-     * @param solver  the solver executing the iteration
      * @param b  the right-hand-side vector
      * @param x  the solution vector
      * @param it  the current iteration count
@@ -502,11 +453,7 @@ protected:
         const AbstractMultiVector* r, const AbstractMultiVector* tau,
         const AbstractMultiVector* implicit_tau_sq,
         const array<stopping_status>* status, bool stopped) const
-    {
-        GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-        this->on_iteration_complete(solver, it, r, x, tau, implicit_tau_sq);
-        GKO_END_DISABLE_DEPRECATION_WARNINGS
-    }
+    {}
 
 public:
     /**
@@ -697,26 +644,6 @@ public:
     virtual ~Logger() = default;
 
 protected:
-    /**
-     * Constructor for a Logger object.
-     *
-     * @param enabled_events  the events enabled for this Logger. These can be
-     *                        of the following form:
-     *                        1. `all_event_mask` which logs every event;
-     *                        2. an OR combination of masks, e.g.
-     *                           `iteration_complete_mask|linop_apply_started_mask`
-     *                           which activates both of these events;
-     *                        3. all events with exclusion through XOR, e.g.
-     *                           `all_event_mask^linop_apply_started_mask` which
-     *                           logs every event except linop's apply started
-     *                           event.
-     */
-    GKO_DEPRECATED("use single-parameter constructor")
-    explicit Logger(std::shared_ptr<const gko::Executor> exec,
-                    const mask_type& enabled_events = all_events_mask)
-        : Logger{enabled_events}
-    {}
-
     /**
      * Constructor for a Logger object.
      *

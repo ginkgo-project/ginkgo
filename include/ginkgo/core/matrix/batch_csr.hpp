@@ -273,27 +273,6 @@ public:
                                        array<index_type> row_ptrs);
 
     /**
-     * @copydoc std::unique_ptr<Csr> create(std::shared_ptr<const Executor>,
-     * const batch_dim<2>&, array<value_type>, array<index_type>,
-     * array<index_type>)
-     */
-    template <typename InputValueType, typename ColIndexType,
-              typename RowPtrType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array arguments instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Csr> create(
-        std::shared_ptr<const Executor> exec, const batch_dim<2>& size,
-        std::initializer_list<InputValueType> values,
-        std::initializer_list<ColIndexType> col_idxs,
-        std::initializer_list<RowPtrType> row_ptrs)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)},
-                      array<index_type>{exec, std::move(row_ptrs)});
-    }
-
-    /**
      * Creates a constant (immutable) batch csr matrix from a constant
      * array. Only a single sparsity pattern (column indices and row pointers)
      * is stored and hence the user needs to ensure that each batch item has the
