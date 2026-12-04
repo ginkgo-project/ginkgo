@@ -32,10 +32,10 @@ protected:
     AssemblyHelpers() : engine(42) {}
 
     void validate(
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             row_partition,
-        gko::ptr_param<const gko::distributed::Partition<local_index_type,
+        gko::ptr_param<const gko::distributed::partition<local_index_type,
                                                          global_index_type>>
             d_row_partition,
         gko::device_matrix_data<value_type, global_index_type> input)
@@ -112,11 +112,11 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesEmptyIsSameAsRef)
     gko::array<comm_index_type> mapping{this->ref, {1, 0, 2, 2, 0, 1, 1, 2}};
     comm_index_type num_parts = 3;
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -147,11 +147,11 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesLocalSmallIsEquivalentToRef)
         std::uniform_int_distribution<int>(0, static_cast<int>(num_cols - 1)),
         std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);
@@ -182,11 +182,11 @@ TYPED_TEST(AssemblyHelpers, AddNonLocalEntriesLocalIsEquivalentToRef)
                                                static_cast<int>(num_cols - 1)),
             std::uniform_real_distribution<>(0, 1), this->engine, this->ref);
 
-    auto partition = gko::distributed::Partition<
+    auto partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->ref,
                                                                  mapping,
                                                                  num_parts);
-    auto d_partition = gko::distributed::Partition<
+    auto d_partition = gko::distributed::partition<
         local_index_type, global_index_type>::build_from_mapping(this->exec,
                                                                  mapping,
                                                                  num_parts);

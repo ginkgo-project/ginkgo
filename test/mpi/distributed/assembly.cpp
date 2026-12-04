@@ -34,8 +34,8 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using Partition =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+    using part_type =
+        gko::distributed::partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
 
@@ -62,7 +62,7 @@ protected:
                       {exec, {1, -1, 9, 10}}}},
           engine(42)
     {
-        row_part = Partition::build_from_contiguous(
+        row_part = part_type::build_from_contiguous(
             exec, gko::array<global_index_type>(
                       exec, I<global_index_type>{0, 2, 4, 5}));
     }
@@ -71,7 +71,7 @@ protected:
 
 
     gko::dim<2> size;
-    std::shared_ptr<Partition> row_part;
+    std::shared_ptr<part_type> row_part;
 
     gko::matrix_data<value_type, global_index_type> mat_input;
     std::array<matrix_data, 3> dist_input;

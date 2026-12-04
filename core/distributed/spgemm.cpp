@@ -182,7 +182,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::multiply(
                            "spgemm, cuSPARSE requires CUDA 13)");
     }
 
-    // A's column partition must equal B's row partition. Partition::equals
+    // A's column partition must equal B's row partition. partition::equals
     // short-circuits when both operands share the same partition object, which
     // is the common case.
     auto a_col_partition = this->imap_.get_partition();

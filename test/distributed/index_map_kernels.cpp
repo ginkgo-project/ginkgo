@@ -28,7 +28,7 @@ template <typename LocalIndexType, typename GlobalIndexType>
 gko::array<GlobalIndexType> generate_connection_idxs(
     const std::shared_ptr<const gko::Executor>& exec, comm_index_type rank,
     std::shared_ptr<
-        gko::distributed::Partition<LocalIndexType, GlobalIndexType>>
+        gko::distributed::partition<LocalIndexType, GlobalIndexType>>
         partition,
     std::default_random_engine engine, gko::size_type num_connections)
 {
@@ -70,7 +70,7 @@ TEST_F(IndexMapBuildMapping, BuildMappingSameAsRef)
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     std::default_random_engine engine;
     comm_index_type num_parts = 13;
     global_index_type local_size = 41;
@@ -110,7 +110,7 @@ TEST_F(IndexMapBuildMapping, BuildMappingWithLocalIndicesSameAsRef)
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     std::default_random_engine engine;
     comm_index_type num_parts = 13;
     global_index_type local_size = 41;
@@ -159,7 +159,7 @@ protected:
     using local_index_type = gko::int32;
     using global_index_type = gko::int64;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
 

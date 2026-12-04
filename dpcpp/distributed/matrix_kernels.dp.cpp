@@ -17,9 +17,9 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void separate_diag_off_diag(
     std::shared_ptr<const DefaultExecutor> exec,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>*
+    const distributed::partition<LocalIndexType, GlobalIndexType>*
         row_partition,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>*
+    const distributed::partition<LocalIndexType, GlobalIndexType>*
         col_partition,
     comm_index_type local_part, array<LocalIndexType>& diag_row_idxs,
     array<LocalIndexType>& diag_col_idxs, array<ValueType>& diag_values,

@@ -338,9 +338,9 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::move_to(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const device_matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         row_partition,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         col_partition,
     assembly_mode assembly_type)
 {
@@ -422,9 +422,9 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         row_partition,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         col_partition,
     assembly_mode assembly_type)
 {
@@ -438,7 +438,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const matrix_data<ValueType, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         partition,
     assembly_mode assembly_type)
 {
@@ -452,7 +452,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const device_matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const Partition<local_index_type, global_index_type>>
+    std::shared_ptr<const partition<local_index_type, global_index_type>>
         partition,
     assembly_mode assembly_type)
 {
@@ -780,7 +780,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::move_to(Matrix* result)
 
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
-std::shared_ptr<const Partition<LocalIndexType, GlobalIndexType>>
+std::shared_ptr<const partition<LocalIndexType, GlobalIndexType>>
 Matrix<ValueType, LocalIndexType, GlobalIndexType>::get_row_partition() const
 {
     return row_partition_;

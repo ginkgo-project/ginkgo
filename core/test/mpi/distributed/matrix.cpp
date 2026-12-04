@@ -364,7 +364,7 @@ TYPED_TEST(MatrixBuilder, WritesMatrixDataWithGlobalIndices)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using mtx_type = gko::matrix::Csr<value_type, local_index_type>;
     using partition_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
     using writable_type =
@@ -421,7 +421,7 @@ TYPED_TEST(MatrixBuilder, IndexMapConstructorSetsRowPartition)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using mtx_type = gko::matrix::Csr<value_type, local_index_type>;
     using partition_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
     auto partition = gko::share(partition_type::build_from_global_size_uniform(
@@ -447,7 +447,7 @@ TYPED_TEST(MatrixBuilder, WritesMatrixDataWithNonUniformPartition)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using mtx_type = gko::matrix::Csr<value_type, local_index_type>;
     using partition_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
     using writable_type =
@@ -521,7 +521,7 @@ TYPED_TEST(MatrixBuilder, WritesEmptyMatrixDataWithGlobalSize)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using mtx_type = gko::matrix::Csr<value_type, local_index_type>;
     using partition_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     using map_type =
         gko::distributed::index_map<local_index_type, global_index_type>;
     using writable_type =
@@ -695,7 +695,7 @@ TYPED_TEST(MatrixBuilder, ReadDistributedKeepsCommunicatorType)
     using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
     using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
     auto row_gatherer = gko::share(row_gatherer_type::create(
         this->ref, std::make_shared<neighborhood_type>(this->comm)));
     auto mtx = dist_mtx_type::create(this->ref, row_gatherer);

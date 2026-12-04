@@ -61,7 +61,7 @@ struct SimpleSolverTest {
     using mixed_non_dist_vector_type =
         gko::matrix::MultiVector<mixed_value_type>;
     using partition_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
 
     static constexpr double tolerance() { return 10 * reduction_factor(); }
 

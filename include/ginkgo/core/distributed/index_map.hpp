@@ -68,7 +68,7 @@ enum class index_space {
 template <typename LocalIndexType, typename GlobalIndexType = int64>
 class index_map {
 public:
-    using partition_type = Partition<LocalIndexType, GlobalIndexType>;
+    using partition_type = partition<LocalIndexType, GlobalIndexType>;
 
     /**
      * @brief Maps global indices to local indices
