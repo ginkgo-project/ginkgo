@@ -700,8 +700,7 @@ void classical_interpolation_fill(
                 for (auto o = out_begin; o < out_end; o++) {
                     const auto a_km = lookup_value(row_ptrs, col_idxs, values,
                                                    k, prolong_col_idxs[o]);
-                    if (!kernels::pmis::opposes_diagonal(a_km,
-                                                         diag_real[row])) {
+                    if (!kernels::pmis::opposes_diagonal(a_km, diag_real[k])) {
                         continue;  // wrong-signed a_km, excluded from s_k
                     }
                     s_k += a_km;
@@ -714,8 +713,7 @@ void classical_interpolation_fill(
                 for (auto o = out_begin; o < out_end; o++) {
                     const auto a_km = lookup_value(row_ptrs, col_idxs, values,
                                                    k, prolong_col_idxs[o]);
-                    if (!kernels::pmis::opposes_diagonal(a_km,
-                                                         diag_real[row])) {
+                    if (!kernels::pmis::opposes_diagonal(a_km, diag_real[k])) {
                         continue;
                     }
                     prolong_values[o] += a_ik * a_km / s_k;
