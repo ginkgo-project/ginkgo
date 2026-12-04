@@ -62,7 +62,7 @@ Rcm<ValueType, IndexType>::Rcm(const Factory* factory,
 {
     // The reordering is not supported on DPC++, use the host instead
     const auto is_dpcpp_executor = bool(
-        std::dynamic_pointer_cast<const DpcppExecutor>(this->get_executor()));
+        std::dynamic_pointer_cast<const SyclExecutor>(this->get_executor()));
     auto work_exec = is_dpcpp_executor ? this->get_executor()->get_master()
                                        : this->get_executor();
 
@@ -151,7 +151,7 @@ std::unique_ptr<LinOp> Rcm<IndexType>::generate_impl(
     const auto exec = this->get_executor();
     // The reordering is not supported on DPC++, use the host instead
     const auto is_dpcpp_executor = bool(
-        std::dynamic_pointer_cast<const DpcppExecutor>(this->get_executor()));
+        std::dynamic_pointer_cast<const SyclExecutor>(this->get_executor()));
     auto work_exec = is_dpcpp_executor ? this->get_executor()->get_master()
                                        : this->get_executor();
     const auto num_rows = system_matrix->get_size()[0];

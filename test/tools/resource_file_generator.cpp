@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -48,7 +48,7 @@ int main()
     auto num_cpu_threads = gko::OmpExecutor::get_num_omp_threads();
     auto num_cuda_gpus = gko::CudaExecutor::get_num_devices();
     auto num_hip_gpus = gko::HipExecutor::get_num_devices();
-    auto num_sycl_gpus = gko::DpcppExecutor::get_num_devices("gpu");
+    auto num_sycl_gpus = gko::SyclExecutor::get_num_devices("gpu");
 
     std::string cpus = R"("cpu": [{"id": "0", "slots": )" +
                        std::to_string(num_cpu_threads) + "}]";

@@ -413,7 +413,7 @@ void initialize_l(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 
 template <typename ValueType, typename IndexType>
 void add_diagonal_elements(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::CsrBuilder<ValueType, IndexType>* mtx_builder, bool is_sorted)
 {
     // TODO: Runtime can be optimized by choosing a appropriate size for the
@@ -490,7 +490,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void initialize_row_ptrs_l_u(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> system_matrix,
     IndexType* l_row_ptrs, IndexType* u_row_ptrs)
 {
@@ -516,7 +516,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void initialize_l_u(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> system_matrix,
     matrix::view::csr<ValueType, IndexType> csr_l,
     matrix::view::csr<ValueType, IndexType> csr_u)
@@ -540,7 +540,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void initialize_row_ptrs_l(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> system_matrix,
     IndexType* l_row_ptrs)
 {
@@ -565,7 +565,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void initialize_l(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> system_matrix,
     matrix::view::csr<ValueType, IndexType> csr_l, bool diag_sqrt)
 {

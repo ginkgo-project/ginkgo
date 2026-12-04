@@ -33,14 +33,14 @@ namespace {
 
 template <typename ValueType, typename IndexType>
 struct OneMklSolveStruct : gko::solver::SolveStruct {
-    std::shared_ptr<const gko::DpcppExecutor> exec;
+    std::shared_ptr<const gko::SyclExecutor> exec;
     oneapi::mkl::sparse::matrix_handle_t mat_handle;
     size_type num_rhs;
     oneapi::mkl::uplo uplo;
     oneapi::mkl::diag diag;
 
     OneMklSolveStruct(
-        std::shared_ptr<const gko::DpcppExecutor> exec,
+        std::shared_ptr<const gko::SyclExecutor> exec,
         matrix::view::csr<const ValueType, const IndexType> matrix,
         size_type num_rhs, bool is_upper, bool unit_diag)
         : exec{exec}, mat_handle{nullptr}, num_rhs{num_rhs}
@@ -110,7 +110,7 @@ struct OneMklSolveStruct : gko::solver::SolveStruct {
 
 
 template <typename ValueType, typename IndexType>
-void generate_kernel(std::shared_ptr<const DpcppExecutor> exec,
+void generate_kernel(std::shared_ptr<const SyclExecutor> exec,
                      matrix::view::csr<const ValueType, const IndexType> matrix,
                      std::shared_ptr<solver::SolveStruct>& solve_struct,
                      const gko::size_type num_rhs, bool is_upper,
@@ -130,7 +130,7 @@ void generate_kernel(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType, typename IndexType>
-void solve_kernel(std::shared_ptr<const DpcppExecutor> exec,
+void solve_kernel(std::shared_ptr<const SyclExecutor> exec,
                   matrix::view::csr<const ValueType, const IndexType> matrix,
                   const solver::SolveStruct* solve_struct,
                   matrix::view::dense<const ValueType> b,

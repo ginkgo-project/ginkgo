@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,7 +16,7 @@ namespace kernels {
 namespace dpcpp {
 
 
-inline auto onedpl_policy(std::shared_ptr<const DpcppExecutor> exec)
+inline auto onedpl_policy(std::shared_ptr<const SyclExecutor> exec)
 {
     return oneapi::dpl::execution::make_device_policy(*exec->get_queue());
 }

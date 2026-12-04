@@ -149,7 +149,7 @@ spmv_strategy get_actual_strategy(std::shared_ptr<const Executor> exec,
     const int64_t intel_nnz_limit{static_cast<int64_t>(3e8)};
     auto nnz_limit = nvidia_nnz_limit;
     auto row_len_limit = nvidia_row_len_limit;
-    if (std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+    if (std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
         nnz_limit = intel_nnz_limit;
         row_len_limit = intel_row_len_limit;
     } else if (std::dynamic_pointer_cast<const HipExecutor>(exec)) {
@@ -439,7 +439,7 @@ void Csr<ValueType, IndexType>::make_srow(index_type max_nnz_per_row)
         nwarps = dexec->get_num_warps();
         warp_size = dexec->get_warp_size();
     } else if (auto dexec =
-                   std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+                   std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
         nwarps = dexec->get_num_subgroups();
         warp_size = 32;
     }
@@ -462,7 +462,7 @@ void Csr<ValueType, IndexType>::make_srow(index_type max_nnz_per_row)
             } else if (nnz >= static_cast<int64_t>(1e6)) {
                 multiple = 16;
             }
-        } else if (std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+        } else if (std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
             if (nnz >= static_cast<int64_t>(2e8)) {
                 multiple = 256;
             } else if (nnz >= static_cast<int64_t>(2e7)) {

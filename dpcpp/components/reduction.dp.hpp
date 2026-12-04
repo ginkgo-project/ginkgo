@@ -224,7 +224,7 @@ GKO_ENABLE_DEFAULT_CONFIG_CALL(reduce_add_array_call, reduce_add_array_config,
  * @return the reduction result
  */
 template <typename ValueType>
-ValueType reduce_add_array(std::shared_ptr<const DpcppExecutor> exec,
+ValueType reduce_add_array(std::shared_ptr<const SyclExecutor> exec,
                            size_type size, const ValueType* source)
 {
     auto block_results_val = source;

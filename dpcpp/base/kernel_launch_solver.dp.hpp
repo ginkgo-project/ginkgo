@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -30,7 +30,7 @@ void generic_kernel_2d_solver(sycl::handler& cgh, int64 rows, int64 cols,
 
 
 template <typename KernelFunction, typename... KernelArgs>
-void run_kernel_solver(std::shared_ptr<const DpcppExecutor> exec,
+void run_kernel_solver(std::shared_ptr<const SyclExecutor> exec,
                        KernelFunction fn, dim<2> size, size_type default_stride,
                        KernelArgs&&... args)
 {

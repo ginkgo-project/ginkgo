@@ -248,7 +248,11 @@ Since a namespace alias cannot be reopened, code that declares or specializes en
 `namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
 `namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
 
-## `lt_strategy` is now called `lh_strategy` 
+## ParICT parameter `lt_strategy` is now called `lh_strategy`
 The ParICT parameter `lt_strategy` and its respective setter `with_lt_strategy` were changed
 to `lh_strategy` and `with_lh_strategy`.
-The parameter gives the strategy which will be used by the L^H matrix in ParICT
+The parameter gives the strategy which will be used by the L^H matrix in ParICT.
+Be aware that this may also require changes in your configuration!
+
+## DpcppExecutor is now called SyclExecutor
+The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.

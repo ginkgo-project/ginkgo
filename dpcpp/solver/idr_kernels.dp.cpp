@@ -570,7 +570,7 @@ namespace {
 
 
 template <typename ValueType>
-void initialize_m(std::shared_ptr<const DpcppExecutor> exec,
+void initialize_m(std::shared_ptr<const SyclExecutor> exec,
                   const size_type nrhs, matrix::view::dense<ValueType> m,
                   array<stopping_status>& stop_status)
 {
@@ -586,7 +586,7 @@ void initialize_m(std::shared_ptr<const DpcppExecutor> exec,
 
 template <typename ValueType>
 void initialize_subspace_vectors(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<ValueType> subspace_vectors, bool deterministic)
 {
     if (!deterministic) {
@@ -615,7 +615,7 @@ void initialize_subspace_vectors(
 
 template <typename ValueType>
 void orthonormalize_subspace_vectors(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<ValueType> subspace_vectors)
 {
     orthonormalize_subspace_vectors_kernel<default_block_size>(
@@ -626,7 +626,7 @@ void orthonormalize_subspace_vectors(
 
 
 template <typename ValueType>
-void solve_lower_triangular(std::shared_ptr<const DpcppExecutor> exec,
+void solve_lower_triangular(std::shared_ptr<const SyclExecutor> exec,
                             const size_type nrhs,
                             matrix::view::dense<const ValueType> m,
                             matrix::view::dense<const ValueType> f,
@@ -644,7 +644,7 @@ void solve_lower_triangular(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType>
-void update_g_and_u(std::shared_ptr<const DpcppExecutor> exec,
+void update_g_and_u(std::shared_ptr<const SyclExecutor> exec,
                     const size_type nrhs, const size_type k,
                     matrix::view::dense<const ValueType> p,
                     matrix::view::dense<const ValueType> m,
@@ -696,7 +696,7 @@ void update_g_and_u(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType>
-void update_m(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+void update_m(std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
               const size_type k, matrix::view::dense<const ValueType> p,
               matrix::view::dense<const ValueType> g_k,
               matrix::view::dense<ValueType> m,
@@ -733,7 +733,7 @@ void update_m(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
 
 
 template <typename ValueType>
-void update_x_r_and_f(std::shared_ptr<const DpcppExecutor> exec,
+void update_x_r_and_f(std::shared_ptr<const SyclExecutor> exec,
                       const size_type nrhs, const size_type k,
                       matrix::view::dense<const ValueType> m,
                       matrix::view::dense<const ValueType> g,
@@ -762,7 +762,7 @@ void update_x_r_and_f(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType>
-void initialize(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+void initialize(std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
                 matrix::view::dense<ValueType> m,
                 matrix::view::dense<ValueType> subspace_vectors,
                 bool deterministic, array<stopping_status>& stop_status)
@@ -776,7 +776,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_INITIALIZE_KERNEL);
 
 
 template <typename ValueType>
-void step_1(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+void step_1(std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
             const size_type k, matrix::view::dense<const ValueType> m,
             matrix::view::dense<const ValueType> f,
             matrix::view::dense<const ValueType> residual,
@@ -801,7 +801,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_1_KERNEL);
 
 
 template <typename ValueType>
-void step_2(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+void step_2(std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
             const size_type k, matrix::view::dense<const ValueType> omega,
             matrix::view::dense<const ValueType> preconditioned_vector,
             matrix::view::dense<const ValueType> c,
@@ -827,7 +827,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_2_KERNEL);
 
 
 template <typename ValueType>
-void step_3(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+void step_3(std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
             const size_type k, matrix::view::dense<const ValueType> p,
             matrix::view::dense<ValueType> g,
             matrix::view::dense<ValueType> g_k,
@@ -850,7 +850,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_STEP_3_KERNEL);
 
 template <typename ValueType>
 void compute_omega(
-    std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
+    std::shared_ptr<const SyclExecutor> exec, const size_type nrhs,
     const remove_complex<ValueType> kappa,
     matrix::view::dense<const ValueType> tht,
     matrix::view::dense<const remove_complex<ValueType>> residual_norm,

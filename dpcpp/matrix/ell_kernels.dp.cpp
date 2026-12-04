@@ -286,7 +286,7 @@ template <int info, typename DeviceConfig, typename InputValueType,
           typename MatrixValueType, typename OutputValueType,
           typename IndexType>
 void abstract_spmv(
-    syn::value_list<int, info>, std::shared_ptr<const DpcppExecutor> exec,
+    syn::value_list<int, info>, std::shared_ptr<const SyclExecutor> exec,
     int num_worker_per_row,
     matrix::view::ell<const MatrixValueType, const IndexType> a,
     matrix::view::dense<const InputValueType> b,
@@ -368,7 +368,7 @@ GKO_ENABLE_IMPLEMENTATION_TWO_SELECTION(select_abstract_spmv, abstract_spmv);
 
 template <typename ValueType, typename IndexType>
 std::array<int, 3> compute_thread_worker_and_atomicity(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::ell<ValueType, IndexType> a)
 {
     int num_thread_per_worker = 16;
@@ -411,7 +411,7 @@ std::array<int, 3> compute_thread_worker_and_atomicity(
 
 template <typename InputValueType, typename MatrixValueType,
           typename OutputValueType, typename IndexType>
-void spmv(std::shared_ptr<const DpcppExecutor> exec,
+void spmv(std::shared_ptr<const SyclExecutor> exec,
           matrix::view::ell<const MatrixValueType, const IndexType> a,
           matrix::view::dense<const InputValueType> b,
           matrix::view::dense<OutputValueType> c)
@@ -445,7 +445,7 @@ GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
 
 template <typename InputValueType, typename MatrixValueType,
           typename OutputValueType, typename IndexType>
-void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
+void advanced_spmv(std::shared_ptr<const SyclExecutor> exec,
                    matrix::view::dense<const MatrixValueType> alpha,
                    matrix::view::ell<const MatrixValueType, const IndexType> a,
                    matrix::view::dense<const InputValueType> b,

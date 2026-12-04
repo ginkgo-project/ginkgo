@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -37,7 +37,7 @@ namespace host_kernel {
  * architecture and the number of stored elements.
  */
 template <size_type subgroup_size = config::warp_size>
-size_type calculate_nwarps(std::shared_ptr<const DpcppExecutor> exec,
+size_type calculate_nwarps(std::shared_ptr<const SyclExecutor> exec,
                            const size_type nnz)
 {
     size_type nsgs_in_dpcpp = exec->get_num_subgroups();

@@ -25,7 +25,7 @@ const std::map<std::string, std::function<std::shared_ptr<gko::Executor>()>>
              return gko::HipExecutor::create(0, gko::OmpExecutor::create());
          }},
         {"dpcpp", [] {
-             return gko::DpcppExecutor::create(0, gko::OmpExecutor::create());
+             return gko::SyclExecutor::create(0, gko::OmpExecutor::create());
          }}};
 
 

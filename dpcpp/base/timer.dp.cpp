@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,7 +12,7 @@
 namespace gko {
 
 
-DpcppTimer::DpcppTimer(std::shared_ptr<const DpcppExecutor> exec)
+DpcppTimer::DpcppTimer(std::shared_ptr<const SyclExecutor> exec)
     : queue_{exec->get_queue()}
 {
     if (!queue_->template has_property<

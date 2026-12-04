@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -19,23 +19,23 @@
 namespace {
 
 
-class DpcppExecutor : public ::testing::Test {
+class SyclExecutor : public ::testing::Test {
 protected:
-    DpcppExecutor()
+    SyclExecutor()
         : ref(gko::ReferenceExecutor::create()), dpcpp(nullptr), dpcpp2(nullptr)
     {}
 
     void SetUp()
     {
-        if (gko::DpcppExecutor::get_num_devices("gpu") > 0) {
-            dpcpp = gko::DpcppExecutor::create(0, ref, "gpu");
-            if (gko::DpcppExecutor::get_num_devices("gpu") > 1) {
-                dpcpp2 = gko::DpcppExecutor::create(1, ref, "gpu");
+        if (gko::SyclExecutor::get_num_devices("gpu") > 0) {
+            dpcpp = gko::SyclExecutor::create(0, ref, "gpu");
+            if (gko::SyclExecutor::get_num_devices("gpu") > 1) {
+                dpcpp2 = gko::SyclExecutor::create(1, ref, "gpu");
             }
-        } else if (gko::DpcppExecutor::get_num_devices("cpu") > 0) {
-            dpcpp = gko::DpcppExecutor::create(0, ref, "cpu");
-            if (gko::DpcppExecutor::get_num_devices("cpu") > 1) {
-                dpcpp2 = gko::DpcppExecutor::create(1, ref, "cpu");
+        } else if (gko::SyclExecutor::get_num_devices("cpu") > 0) {
+            dpcpp = gko::SyclExecutor::create(0, ref, "cpu");
+            if (gko::SyclExecutor::get_num_devices("cpu") > 1) {
+                dpcpp2 = gko::SyclExecutor::create(1, ref, "cpu");
             }
         } else {
             GKO_NOT_IMPLEMENTED;
@@ -52,25 +52,25 @@ protected:
     }
 
     std::shared_ptr<gko::Executor> ref{};
-    std::shared_ptr<const gko::DpcppExecutor> dpcpp{};
-    std::shared_ptr<const gko::DpcppExecutor> dpcpp2{};
+    std::shared_ptr<const gko::SyclExecutor> dpcpp{};
+    std::shared_ptr<const gko::SyclExecutor> dpcpp2{};
 };
 
 
-TEST_F(DpcppExecutor, CanInstantiateTwoExecutorsOnOneDevice)
+TEST_F(SyclExecutor, CanInstantiateTwoExecutorsOnOneDevice)
 {
-    auto dpcpp = gko::DpcppExecutor::create(0, ref);
+    auto dpcpp = gko::SyclExecutor::create(0, ref);
     if (dpcpp2 != nullptr) {
-        auto dpcpp2 = gko::DpcppExecutor::create(0, ref);
+        auto dpcpp2 = gko::SyclExecutor::create(0, ref);
     }
 
     // We want automatic deinitialization to not create any error
 }
 
 
-TEST_F(DpcppExecutor, CanGetExecInfo)
+TEST_F(SyclExecutor, CanGetExecInfo)
 {
-    dpcpp = gko::DpcppExecutor::create(0, ref);
+    dpcpp = gko::SyclExecutor::create(0, ref);
 
     ASSERT_TRUE(dpcpp->get_num_computing_units() > 0);
     ASSERT_TRUE(dpcpp->get_subgroup_sizes().size() > 0);
@@ -80,48 +80,48 @@ TEST_F(DpcppExecutor, CanGetExecInfo)
 }
 
 
-TEST_F(DpcppExecutor, KnowsNumberOfDevicesOfTypeAll)
+TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeAll)
 {
     auto count = sycl::device::get_devices(sycl::info::device_type::all).size();
 
-    auto num_devices = gko::DpcppExecutor::get_num_devices("all");
+    auto num_devices = gko::SyclExecutor::get_num_devices("all");
 
     ASSERT_EQ(count, num_devices);
 }
 
 
-TEST_F(DpcppExecutor, KnowsNumberOfDevicesOfTypeCPU)
+TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeCPU)
 {
     auto count = sycl::device::get_devices(sycl::info::device_type::cpu).size();
 
-    auto num_devices = gko::DpcppExecutor::get_num_devices("cpu");
+    auto num_devices = gko::SyclExecutor::get_num_devices("cpu");
 
     ASSERT_EQ(count, num_devices);
 }
 
 
-TEST_F(DpcppExecutor, KnowsNumberOfDevicesOfTypeGPU)
+TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeGPU)
 {
     auto count = sycl::device::get_devices(sycl::info::device_type::gpu).size();
 
-    auto num_devices = gko::DpcppExecutor::get_num_devices("gpu");
+    auto num_devices = gko::SyclExecutor::get_num_devices("gpu");
 
     ASSERT_EQ(count, num_devices);
 }
 
 
-TEST_F(DpcppExecutor, KnowsNumberOfDevicesOfTypeAccelerator)
+TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeAccelerator)
 {
     auto count =
         sycl::device::get_devices(sycl::info::device_type::accelerator).size();
 
-    auto num_devices = gko::DpcppExecutor::get_num_devices("accelerator");
+    auto num_devices = gko::SyclExecutor::get_num_devices("accelerator");
 
     ASSERT_EQ(count, num_devices);
 }
 
 
-TEST_F(DpcppExecutor, AllocatesAndFreesMemory)
+TEST_F(SyclExecutor, AllocatesAndFreesMemory)
 {
     int* ptr = nullptr;
 
@@ -130,7 +130,7 @@ TEST_F(DpcppExecutor, AllocatesAndFreesMemory)
 }
 
 
-TEST_F(DpcppExecutor, FailsWhenOverallocating)
+TEST_F(SyclExecutor, FailsWhenOverallocating)
 {
     const gko::size_type num_elems = 1ll << 50;  // 4PB of integers
     int* ptr = nullptr;
@@ -154,7 +154,7 @@ void check_data(int* data, bool* result)
     }
 }
 
-TEST_F(DpcppExecutor, CopiesDataToCPU)
+TEST_F(SyclExecutor, CopiesDataToCPU)
 {
     int orig[] = {3, 8};
     auto* copy = dpcpp->alloc<int>(2);
@@ -180,7 +180,7 @@ void init_data(int* data)
     data[1] = 8;
 }
 
-TEST_F(DpcppExecutor, CopiesDataFromCPU)
+TEST_F(SyclExecutor, CopiesDataFromCPU)
 {
     int copy[2];
     auto orig = dpcpp->alloc<int>(2);
@@ -196,7 +196,7 @@ TEST_F(DpcppExecutor, CopiesDataFromCPU)
 }
 
 
-TEST_F(DpcppExecutor, CopiesDataFromDpcppToDpcpp)
+TEST_F(SyclExecutor, CopiesDataFromDpcppToDpcpp)
 {
     if (dpcpp2 == nullptr) {
         GTEST_SKIP();
@@ -229,18 +229,17 @@ TEST_F(DpcppExecutor, CopiesDataFromDpcppToDpcpp)
 }
 
 
-TEST_F(DpcppExecutor, Synchronizes)
+TEST_F(SyclExecutor, Synchronizes)
 {
     // Todo design a proper unit test once we support streams
     ASSERT_NO_THROW(dpcpp->synchronize());
 }
 
 
-TEST_F(DpcppExecutor, FreeAfterKernel)
+TEST_F(SyclExecutor, FreeAfterKernel)
 {
     size_t length = 10000;
-    auto dpcpp =
-        gko::DpcppExecutor::create(0, gko::ReferenceExecutor::create());
+    auto dpcpp = gko::SyclExecutor::create(0, gko::ReferenceExecutor::create());
     {
         gko::array<float> x(dpcpp, length);
         gko::array<float> y(dpcpp, length);

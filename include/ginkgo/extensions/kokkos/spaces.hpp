@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -76,7 +76,7 @@ struct compatible_space<MemorySpace, HipExecutor> {
 
 #ifdef KOKKOS_ENABLE_SYCL
 template <typename MemorySpace>
-struct compatible_space<MemorySpace, DpcppExecutor> {
+struct compatible_space<MemorySpace, SyclExecutor> {
     static constexpr bool value =
         Kokkos::SpaceAccessibility<KokkosSYCLExecSpace,
                                    MemorySpace>::accessible;
@@ -123,7 +123,7 @@ inline bool check_compatibility(std::shared_ptr<const Executor> exec)
     if (auto p = std::dynamic_pointer_cast<const HipExecutor>(exec)) {
         return check_compatibility<MemorySpace>(p);
     }
-    if (auto p = std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+    if (auto p = std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
         return check_compatibility<MemorySpace>(p);
     }
     GKO_NOT_IMPLEMENTED;
@@ -272,8 +272,8 @@ inline std::shared_ptr<Executor> create_executor(ExecSpace ex, MemorySpace = {})
         static_assert(
             std::is_same_v<MemorySpace, detail::KokkosSYCLMemorySpace>,
             "Ginkgo doesn't support shared memory space allocation for SYCL");
-        return DpcppExecutor::create(Kokkos::device_id(),
-                                     create_default_host_executor());
+        return SyclExecutor::create(Kokkos::device_id(),
+                                    create_default_host_executor());
     }
 #endif
     GKO_NOT_IMPLEMENTED;

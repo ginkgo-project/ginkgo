@@ -425,7 +425,7 @@ using supported_value_types =
 #define GKO_ENABLE_FOR_ALL_EXECUTORS(_enable_macro) \
     _enable_macro(OmpExecutor, omp);                \
     _enable_macro(HipExecutor, hip);                \
-    _enable_macro(DpcppExecutor, dpcpp);            \
+    _enable_macro(SyclExecutor, dpcpp);             \
     _enable_macro(CudaExecutor, cuda)
 
 

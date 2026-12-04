@@ -251,7 +251,7 @@ GKO_ENABLE_DEFAULT_HOST(abstract_spmm, abstract_spmm);
 
 
 template <typename ValueType, typename IndexType>
-void spmv(std::shared_ptr<const DpcppExecutor> exec,
+void spmv(std::shared_ptr<const SyclExecutor> exec,
           matrix::view::coo<const ValueType, const IndexType> a,
           matrix::view::dense<const ValueType> b,
           matrix::view::dense<ValueType> c)
@@ -264,7 +264,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_COO_SPMV_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
-void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
+void advanced_spmv(std::shared_ptr<const SyclExecutor> exec,
                    matrix::view::dense<const ValueType> alpha,
                    matrix::view::coo<const ValueType, const IndexType> a,
                    matrix::view::dense<const ValueType> b,
@@ -280,7 +280,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void spmv2(std::shared_ptr<const DpcppExecutor> exec,
+void spmv2(std::shared_ptr<const SyclExecutor> exec,
            matrix::view::coo<const ValueType, const IndexType> a,
            matrix::view::dense<const ValueType> b,
            matrix::view::dense<ValueType> c)
@@ -321,7 +321,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_COO_SPMV2_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
-void advanced_spmv2(std::shared_ptr<const DpcppExecutor> exec,
+void advanced_spmv2(std::shared_ptr<const SyclExecutor> exec,
                     matrix::view::dense<const ValueType> alpha,
                     matrix::view::coo<const ValueType, const IndexType> a,
                     matrix::view::dense<const ValueType> b,

@@ -118,7 +118,7 @@ void compute_block_jacobi_helper(
     const size_type num_blocks, const IndexType* const cumulative_block_storage,
     const IndexType* const block_pointers,
     const IndexType* const blocks_pattern, ValueType* const blocks,
-    std::shared_ptr<const DpcppExecutor> exec)
+    std::shared_ptr<const SyclExecutor> exec)
 {
     //    constexpr int subwarp_size =
     //        gko::kernels::dpcpp::jacobi::get_larger_power(compiled_max_block_size);

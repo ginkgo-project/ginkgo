@@ -246,7 +246,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void scatter_add(std::shared_ptr<const DpcppExecutor> exec,
+void scatter_add(std::shared_ptr<const SyclExecutor> exec,
                  const IndexType* scatter_indices,
                  matrix::view::dense<const ValueType> source,
                  matrix::view::dense<ValueType> target)

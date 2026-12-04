@@ -102,7 +102,7 @@ void compute_l_u_factors(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 
 template <typename ValueType, typename IndexType>
 void compute_l_u_factors(
-    std::shared_ptr<const DpcppExecutor> exec, size_type iterations,
+    std::shared_ptr<const SyclExecutor> exec, size_type iterations,
     matrix::view::coo<const ValueType, const IndexType> system_matrix,
     matrix::view::csr<ValueType, IndexType> l_factor,
     matrix::view::csr<ValueType, IndexType> u_factor)

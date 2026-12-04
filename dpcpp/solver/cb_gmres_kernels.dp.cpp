@@ -875,7 +875,7 @@ void calculate_Qy_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 
 
 template <typename ValueType>
-void zero_matrix(std::shared_ptr<const DpcppExecutor> exec, size_type m,
+void zero_matrix(std::shared_ptr<const SyclExecutor> exec, size_type m,
                  size_type n, size_type stride, ValueType* array)
 {
     const dim3 block_size(default_block_size, 1, 1);
@@ -886,7 +886,7 @@ void zero_matrix(std::shared_ptr<const DpcppExecutor> exec, size_type m,
 
 
 template <typename ValueType>
-void initialize(std::shared_ptr<const DpcppExecutor> exec,
+void initialize(std::shared_ptr<const SyclExecutor> exec,
                 matrix::view::dense<const ValueType> b,
                 matrix::view::dense<ValueType> residual,
                 matrix::view::dense<ValueType> givens_sin,
@@ -912,7 +912,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_BASE(
 
 
 template <typename ValueType, typename Accessor3d>
-void restart(std::shared_ptr<const DpcppExecutor> exec,
+void restart(std::shared_ptr<const SyclExecutor> exec,
              matrix::view::dense<const ValueType> residual,
              matrix::view::dense<remove_complex<ValueType>> residual_norm,
              matrix::view::dense<ValueType> residual_norm_collection,
@@ -980,7 +980,7 @@ GKO_INSTANTIATE_FOR_EACH_CB_GMRES_TYPE(GKO_DECLARE_CB_GMRES_RESTART_KERNEL);
 
 template <typename ValueType, typename Accessor3dim>
 void finish_arnoldi_CGS(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<ValueType> next_krylov_basis, Accessor3dim krylov_bases,
     matrix::view::dense<ValueType> hessenberg_iter,
     matrix::view::dense<ValueType> buffer_iter,
@@ -1130,7 +1130,7 @@ void finish_arnoldi_CGS(
 
 template <typename ValueType>
 void givens_rotation(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<ValueType> givens_sin,
     matrix::view::dense<ValueType> givens_cos,
     matrix::view::dense<ValueType> hessenberg_iter,
@@ -1156,7 +1156,7 @@ void givens_rotation(
 
 
 template <typename ValueType, typename Accessor3d>
-void arnoldi(std::shared_ptr<const DpcppExecutor> exec,
+void arnoldi(std::shared_ptr<const SyclExecutor> exec,
              matrix::view::dense<ValueType> next_krylov_basis,
              matrix::view::dense<ValueType> givens_sin,
              matrix::view::dense<ValueType> givens_cos,
@@ -1189,7 +1189,7 @@ GKO_INSTANTIATE_FOR_EACH_CB_GMRES_TYPE(GKO_DECLARE_CB_GMRES_ARNOLDI_KERNEL);
 
 template <typename ValueType>
 void solve_upper_triangular(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<const ValueType> residual_norm_collection,
     matrix::view::dense<const ValueType> hessenberg,
     matrix::view::dense<ValueType> y, const array<size_type>& final_iter_nums)
@@ -1210,7 +1210,7 @@ void solve_upper_triangular(
 
 
 template <typename ValueType, typename ConstAccessor3d>
-void calculate_qy(std::shared_ptr<const DpcppExecutor> exec,
+void calculate_qy(std::shared_ptr<const SyclExecutor> exec,
                   ConstAccessor3d krylov_bases, size_type num_krylov_bases,
                   matrix::view::dense<const ValueType> y,
                   matrix::view::dense<ValueType> before_preconditioner,
@@ -1239,7 +1239,7 @@ void calculate_qy(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType, typename ConstAccessor3d>
-void solve_krylov(std::shared_ptr<const DpcppExecutor> exec,
+void solve_krylov(std::shared_ptr<const SyclExecutor> exec,
                   matrix::view::dense<const ValueType> residual_norm_collection,
                   ConstAccessor3d krylov_bases,
                   matrix::view::dense<const ValueType> hessenberg,

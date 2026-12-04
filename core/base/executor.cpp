@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -24,7 +24,7 @@ void Operation::run(std::shared_ptr<const HipExecutor> executor) const
     GKO_NOT_IMPLEMENTED;
 
 
-void Operation::run(std::shared_ptr<const DpcppExecutor> executor) const
+void Operation::run(std::shared_ptr<const SyclExecutor> executor) const
     GKO_NOT_IMPLEMENTED;
 
 

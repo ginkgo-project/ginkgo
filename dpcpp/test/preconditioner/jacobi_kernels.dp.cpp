@@ -41,9 +41,9 @@ protected:
 
     void SetUp()
     {
-        ASSERT_GT(gko::DpcppExecutor::get_num_devices("all"), 0);
+        ASSERT_GT(gko::SyclExecutor::get_num_devices("all"), 0);
         ref = gko::ReferenceExecutor::create();
-        dpcpp = gko::DpcppExecutor::create(0, ref);
+        dpcpp = gko::SyclExecutor::create(0, ref);
     }
 
     void TearDown()
@@ -127,7 +127,7 @@ protected:
     const gko::precision_reduction ap{gko::precision_reduction::autodetect()};
 
     std::shared_ptr<gko::ReferenceExecutor> ref;
-    std::shared_ptr<gko::DpcppExecutor> dpcpp;
+    std::shared_ptr<gko::SyclExecutor> dpcpp;
     std::shared_ptr<Mtx> mtx;
     std::unique_ptr<Vec> x;
     std::unique_ptr<Vec> b;

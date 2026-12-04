@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -26,7 +26,7 @@ namespace rcm {
 
 template <typename IndexType>
 void compute_permutation(
-    std::shared_ptr<const DpcppExecutor> exec, const IndexType num_vertices,
+    std::shared_ptr<const SyclExecutor> exec, const IndexType num_vertices,
     const IndexType* row_ptrs, const IndexType* col_idxs,
     IndexType* permutation, IndexType* inv_permutation,
     const gko::reorder::starting_strategy strategy) GKO_NOT_IMPLEMENTED;

@@ -412,7 +412,7 @@ public:
      *
      * @param other  the matrix with which the product will be computed.
      *               It needs to be sorted by column indices when using
-     *               OmpExecutor or DpcppExecutor for `this`.
+     *               OmpExecutor or SyclExecutor for `this`.
      * @return  the product of the two matrices, stored on the same executor as
      *          this matrix.
      */
@@ -429,7 +429,7 @@ public:
      *
      * @param other  the matrix with which the product will be computed.
      *               It needs to be sorted by column indices when using
-     *               OmpExecutor or DpcppExecutor for `this`.
+     *               OmpExecutor or SyclExecutor for `this`.
      * @return  std::pair containing the product of the two matrices, stored on
      *          the same executor as this matrix, and a multiply_reuse_info
      *          object allowing value updates to the output matrix.
@@ -489,7 +489,7 @@ public:
      * @param scale_mult  the scalar by which the matrix product will be scaled.
      * @param mtx_mult    the matrix with which the product will be computed. It
      *                    needs to be sorted by column indices when using
-     *                    OmpExecutor or DpcppExecutor for `this`.
+     *                    OmpExecutor or SyclExecutor for `this`.
      * @param scale_add   the scalar by which the matrix mtx_add will be scaled.
      * @param mtx_add     the matrix which will be added to the product, scaled
      *                    by scale_add.
@@ -515,7 +515,7 @@ public:
      * @param scale_mult  the scalar by which the matrix product will be scaled.
      * @param mtx_mult    the matrix with which the product will be computed. It
      *                    needs to be sorted by column indices when using
-     *                    OmpExecutor or DpcppExecutor for `this`.
+     *                    OmpExecutor or SyclExecutor for `this`.
      * @param scale_add   the scalar by which the matrix mtx_add will be scaled.
      * @param mtx_add     the matrix which will be added to the product, scaled
      *                    by scale_add.

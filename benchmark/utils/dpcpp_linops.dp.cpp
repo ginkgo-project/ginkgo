@@ -34,9 +34,9 @@ public:
         return this->mat_handle_.get();
     }
 
-    std::shared_ptr<const gko::DpcppExecutor> get_device_exec() const
+    std::shared_ptr<const gko::SyclExecutor> get_device_exec() const
     {
-        return std::dynamic_pointer_cast<const gko::DpcppExecutor>(
+        return std::dynamic_pointer_cast<const gko::SyclExecutor>(
             this->get_executor());
     }
 
@@ -49,7 +49,7 @@ protected:
         GKO_NOT_IMPLEMENTED;
     }
 
-    void initialize_mat_handle(std::shared_ptr<const gko::DpcppExecutor> exec)
+    void initialize_mat_handle(std::shared_ptr<const gko::SyclExecutor> exec)
     {
         mat_handle_ = handle_manager<oneapi::mkl::sparse::matrix_handle>(
             create_mat_handle(),

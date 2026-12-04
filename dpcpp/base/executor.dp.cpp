@@ -37,7 +37,7 @@ const std::vector<sycl::device> get_devices(std::string device_type)
 }  // namespace detail
 
 
-void OmpExecutor::raw_copy_to(const DpcppExecutor* dest, size_type num_bytes,
+void OmpExecutor::raw_copy_to(const SyclExecutor* dest, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
 {
     if (num_bytes > 0) {
@@ -46,7 +46,7 @@ void OmpExecutor::raw_copy_to(const DpcppExecutor* dest, size_type num_bytes,
 }
 
 
-bool OmpExecutor::verify_memory_to(const DpcppExecutor* dest_exec) const
+bool OmpExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
 {
     auto device = detail::get_devices(
         dest_exec->get_device_type())[dest_exec->get_device_id()];
@@ -54,19 +54,19 @@ bool OmpExecutor::verify_memory_to(const DpcppExecutor* dest_exec) const
 }
 
 
-std::shared_ptr<DpcppExecutor> DpcppExecutor::create(
+std::shared_ptr<SyclExecutor> SyclExecutor::create(
     int device_id, std::shared_ptr<Executor> master, std::string device_type,
     dpcpp_queue_property property)
 {
-    return std::shared_ptr<DpcppExecutor>(
-        new DpcppExecutor(device_id, std::move(master), device_type, property));
+    return std::shared_ptr<SyclExecutor>(
+        new SyclExecutor(device_id, std::move(master), device_type, property));
 }
 
 
-void DpcppExecutor::populate_exec_info() {}
+void SyclExecutor::populate_exec_info() {}
 
 
-void DpcppExecutor::raw_free(void* ptr) const noexcept
+void SyclExecutor::raw_free(void* ptr) const noexcept
 {
     // the free function may synchronize execution or not, which depends on
     // implementation or backend, so it is not guaranteed.
@@ -94,7 +94,7 @@ void DpcppExecutor::raw_free(void* ptr) const noexcept
 }
 
 
-void* DpcppExecutor::raw_alloc(size_type num_bytes) const
+void* SyclExecutor::raw_alloc(size_type num_bytes) const
 {
     void* dev_ptr = sycl::malloc_device(num_bytes, *queue_.get());
     GKO_ENSURE_ALLOCATED(dev_ptr, "DPC++", num_bytes);
@@ -102,8 +102,8 @@ void* DpcppExecutor::raw_alloc(size_type num_bytes) const
 }
 
 
-void DpcppExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
-                                const void* src_ptr, void* dest_ptr) const
+void SyclExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
 {
     if (num_bytes > 0) {
         queue_->memcpy(dest_ptr, src_ptr, num_bytes).wait();
@@ -111,8 +111,8 @@ void DpcppExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
 }
 
 
-void DpcppExecutor::raw_copy_to(const CudaExecutor* dest, size_type num_bytes,
-                                const void* src_ptr, void* dest_ptr) const
+void SyclExecutor::raw_copy_to(const CudaExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
 {
     // TODO: later when possible, if we have DPC++ with a CUDA backend
     // support/compiler, we could maybe support native copies?
@@ -120,15 +120,15 @@ void DpcppExecutor::raw_copy_to(const CudaExecutor* dest, size_type num_bytes,
 }
 
 
-void DpcppExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
-                                const void* src_ptr, void* dest_ptr) const
+void SyclExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
 {
     GKO_NOT_SUPPORTED(dest);
 }
 
 
-void DpcppExecutor::raw_copy_to(const DpcppExecutor* dest, size_type num_bytes,
-                                const void* src_ptr, void* dest_ptr) const
+void SyclExecutor::raw_copy_to(const SyclExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
 {
     if (num_bytes > 0) {
         // If the queue is different and is not cpu/host, the queue can not
@@ -149,17 +149,17 @@ void DpcppExecutor::raw_copy_to(const DpcppExecutor* dest, size_type num_bytes,
 }
 
 
-void DpcppExecutor::synchronize() const { queue_->wait_and_throw(); }
+void SyclExecutor::synchronize() const { queue_->wait_and_throw(); }
 
-scoped_device_id_guard DpcppExecutor::get_scoped_device_id_guard() const
+scoped_device_id_guard SyclExecutor::get_scoped_device_id_guard() const
 {
     return {this, this->get_device_id()};
 }
 
 
-std::string DpcppExecutor::get_description() const
+std::string SyclExecutor::get_description() const
 {
-    return "DpcppExecutor on device " + std::to_string(this->get_device_id()) +
+    return "SyclExecutor on device " + std::to_string(this->get_device_id()) +
            " (" +
            this->get_queue()
                ->get_device()
@@ -168,20 +168,20 @@ std::string DpcppExecutor::get_description() const
 }
 
 
-int DpcppExecutor::get_num_devices(std::string device_type)
+int SyclExecutor::get_num_devices(std::string device_type)
 {
     return detail::get_devices(device_type).size();
 }
 
 
-bool DpcppExecutor::verify_memory_to(const OmpExecutor* dest_exec) const
+bool SyclExecutor::verify_memory_to(const OmpExecutor* dest_exec) const
 {
     auto device = detail::get_devices(
         get_exec_info().device_type)[get_exec_info().device_id];
     return device.is_cpu();
 }
 
-bool DpcppExecutor::verify_memory_to(const DpcppExecutor* dest_exec) const
+bool SyclExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
 {
     // If the queue is different and is not cpu/host, the queue can not access
     // the data from another queue (on the same device)
@@ -221,10 +221,10 @@ sycl::property_list get_property_list(dpcpp_queue_property property)
 }  // namespace detail
 
 
-void DpcppExecutor::set_device_property(dpcpp_queue_property property)
+void SyclExecutor::set_device_property(dpcpp_queue_property property)
 {
     assert(this->get_exec_info().device_id <
-           DpcppExecutor::get_num_devices(this->get_exec_info().device_type));
+           SyclExecutor::get_num_devices(this->get_exec_info().device_type));
     auto device = detail::get_devices(
         this->get_exec_info().device_type)[this->get_exec_info().device_id];
     try {

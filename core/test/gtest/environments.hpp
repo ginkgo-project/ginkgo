@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -57,7 +57,7 @@ public:
 #elif defined(GKO_COMPILING_HIP)
         std::shared_ptr<gko::HipExecutor> exec;
 #elif defined(GKO_COMPILING_DPCPP)
-        std::shared_ptr<gko::DpcppExecutor> exec;
+        std::shared_ptr<gko::SyclExecutor> exec;
 #else
         std::shared_ptr<gko::ReferenceExecutor> exec;
 #endif
