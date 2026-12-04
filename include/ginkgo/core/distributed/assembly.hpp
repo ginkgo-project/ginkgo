@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -18,7 +18,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -49,7 +48,6 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

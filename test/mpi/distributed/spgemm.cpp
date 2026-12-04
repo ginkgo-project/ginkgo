@@ -74,17 +74,15 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                              global_index_type>;
+    using dist_vec = gko::distributed::Vector<value_type>;
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
     using global_csr = gko::matrix::Csr<value_type, global_index_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using MultiVector = gko::matrix::MultiVector<value_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 3); }
@@ -430,7 +428,7 @@ TYPED_TEST(DistSpgemm, NonContiguousInnerPartitionMatchesSequential)
     // several disjoint ranges rather than a single contiguous block. This
     // is used for both A's column partition and B's row partition, since
     // matmul compatibility requires them to match.
-    gko::array<gko::experimental::mpi::comm_index_type> inner_mapping{
+    gko::array<gko::mpi::comm_index_type> inner_mapping{
         this->exec, {0, 1, 2, 0, 1, 2, 0, 1, 2}};
     auto inner_part = gko::share(
         Partition::build_from_mapping(this->exec, inner_mapping, nprocs));
@@ -528,8 +526,8 @@ TYPED_TEST(DistSpgemm, EmptyLocalRowsMatchesSequential)
 
     // A's row partition deliberately leaves rank 1 with zero local rows:
     // all of A/C's rows are split only between ranks 0 and 2.
-    gko::array<gko::experimental::mpi::comm_index_type> row_mapping{
-        this->exec, {0, 0, 0, 2, 2, 2}};
+    gko::array<gko::mpi::comm_index_type> row_mapping{this->exec,
+                                                      {0, 0, 0, 2, 2, 2}};
     auto a_row_part = gko::share(
         Partition::build_from_mapping(this->exec, row_mapping, nprocs));
 
@@ -668,8 +666,8 @@ TYPED_TEST(DistSpgemm, ThrowsIfColumnPartitionDoesNotMatchRowPartition)
     // and B's row partition describe genuinely different distributions.
     auto uniform_part = gko::share(
         Partition::build_from_global_size_uniform(this->exec, nprocs, n));
-    gko::array<gko::experimental::mpi::comm_index_type> skewed_mapping{
-        this->exec, {0, 0, 0, 1, 1, 2}};
+    gko::array<gko::mpi::comm_index_type> skewed_mapping{this->exec,
+                                                         {0, 0, 0, 1, 1, 2}};
     auto skewed_part = gko::share(
         Partition::build_from_mapping(this->exec, skewed_mapping, nprocs));
 
@@ -697,9 +695,8 @@ TYPED_TEST(DistSpgemm, NeighborhoodCommunicatorMatchesDefault)
     using Partition = typename TestFixture::Partition;
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
-    using row_gatherer_type =
-        gko::experimental::distributed::RowGatherer<local_index_type>;
-    using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
+    using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
+    using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     SKIP_IF_HALF(value_type);
     SKIP_IF_BFLOAT16(value_type);
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(local_index_type);

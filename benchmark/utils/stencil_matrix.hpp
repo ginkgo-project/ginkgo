@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -498,7 +498,7 @@ std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>> generate_stencil(
  */
 template <typename ValueType, typename IndexType>
 std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>>
-generate_2d_stencil(gko::experimental::mpi::communicator comm,
+generate_2d_stencil(gko::mpi::communicator comm,
                     const gko::size_type target_local_size, bool restricted,
                     bool optimal_comm)
 {
@@ -527,7 +527,7 @@ generate_2d_stencil(gko::experimental::mpi::communicator comm,
  */
 template <typename ValueType, typename IndexType>
 std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>>
-generate_3d_stencil(gko::experimental::mpi::communicator comm,
+generate_3d_stencil(gko::mpi::communicator comm,
                     const gko::size_type target_local_size, bool restricted,
                     bool optimal_comm)
 {
@@ -565,7 +565,7 @@ generate_3d_stencil(gko::experimental::mpi::communicator comm,
  */
 template <typename ValueType, typename IndexType>
 std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>> generate_stencil(
-    std::string stencil_name, gko::experimental::mpi::communicator comm,
+    const std::string& stencil_name, gko::mpi::communicator comm,
     const gko::size_type target_local_size, bool optimal_comm)
 {
     if (stencil_name == "5pt") {

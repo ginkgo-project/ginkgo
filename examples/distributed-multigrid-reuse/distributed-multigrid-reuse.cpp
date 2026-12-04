@@ -24,28 +24,27 @@ int main(int argc, char* argv[])
     // @sect3{Initialize the MPI environment}
     // As in the other distributed examples, this RAII helper initializes and
     // finalizes MPI.
-    const gko::experimental::mpi::environment env(argc, argv);
+    const gko::mpi::environment env(argc, argv);
     // @sect3{Type Definitions}
     // A distributed program needs both global and local indices.
     using GlobalIndexType = gko::int64;
     using LocalIndexType = gko::int32;
     using ValueType = double;
-    using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+    using dist_vec = gko::distributed::Vector<ValueType>;
     using dist_mtx =
-        gko::experimental::distributed::Matrix<ValueType, LocalIndexType,
-                                               GlobalIndexType>;
+        gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
     using vec = gko::matrix::MultiVector<ValueType>;
     using part_type =
-        gko::experimental::distributed::Partition<LocalIndexType,
-                                                  GlobalIndexType>;
+        gko::distributed::Partition<LocalIndexType, GlobalIndexType>;
     using cg = gko::solver::Cg<ValueType>;
-    using schwarz = gko::experimental::distributed::preconditioner::Schwarz<
-        ValueType, LocalIndexType, GlobalIndexType>;
+    using schwarz =
+        gko::distributed::preconditioner::Schwarz<ValueType, LocalIndexType,
+                                                  GlobalIndexType>;
     using bj = gko::preconditioner::Jacobi<ValueType, LocalIndexType>;
     using mg = gko::solver::Multigrid;
     using pgm = gko::multigrid::Pgm<ValueType, LocalIndexType>;
 
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto rank = comm.rank();
 
     // @sect3{User Input Handling}
@@ -81,14 +80,14 @@ int main(int argc, char* argv[])
             {"omp", [](MPI_Comm) { return gko::OmpExecutor::create(); }},
             {"cuda",
              [](MPI_Comm comm) {
-                 int device_id = gko::experimental::mpi::map_rank_to_device_id(
+                 int device_id = gko::mpi::map_rank_to_device_id(
                      comm, gko::CudaExecutor::get_num_devices());
                  return gko::CudaExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
              }},
             {"hip",
              [](MPI_Comm comm) {
-                 int device_id = gko::experimental::mpi::map_rank_to_device_id(
+                 int device_id = gko::mpi::map_rank_to_device_id(
                      comm, gko::HipExecutor::get_num_devices());
                  return gko::HipExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
@@ -96,10 +95,10 @@ int main(int argc, char* argv[])
             {"dpcpp", [](MPI_Comm comm) {
                  int device_id = 0;
                  if (gko::DpcppExecutor::get_num_devices("gpu")) {
-                     device_id = gko::experimental::mpi::map_rank_to_device_id(
+                     device_id = gko::mpi::map_rank_to_device_id(
                          comm, gko::DpcppExecutor::get_num_devices("gpu"));
                  } else if (gko::DpcppExecutor::get_num_devices("cpu")) {
-                     device_id = gko::experimental::mpi::map_rank_to_device_id(
+                     device_id = gko::mpi::map_rank_to_device_id(
                          comm, gko::DpcppExecutor::get_num_devices("cpu"));
                  } else {
                      throw std::runtime_error("No suitable DPC++ devices");
@@ -114,7 +113,7 @@ int main(int argc, char* argv[])
     auto now = [&] {
         exec->synchronize();
         comm.synchronize();
-        return gko::experimental::mpi::get_walltime();
+        return gko::mpi::get_walltime();
     };
 
     // @sect3{The Nonlinear Problem}
@@ -172,9 +171,8 @@ int main(int argc, char* argv[])
             data.nonzeros.emplace_back(i, i, diag);
         }
         auto A = gko::share(dist_mtx::create(exec, comm));
-        A->read_distributed(
-            data, partition,
-            gko::experimental::distributed::assembly_mode::communicate);
+        A->read_distributed(data, partition,
+                            gko::distributed::assembly_mode::communicate);
         return A;
     };
 

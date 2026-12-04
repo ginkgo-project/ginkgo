@@ -7,7 +7,6 @@
 #include <numeric>
 
 namespace gko {
-namespace experimental {
 namespace mpi {
 
 
@@ -206,5 +205,4 @@ bool operator!=(const DenseCommunicator& a, const DenseCommunicator& b)
 
 
 }  // namespace mpi
-}  // namespace experimental
 }  // namespace gko

@@ -12,14 +12,13 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
 
 template <typename ValueType>
 void VectorCache<ValueType>::init(std::shared_ptr<const Executor> exec,
-                                  gko::experimental::mpi::communicator comm,
+                                  gko::mpi::communicator comm,
                                   dim<2> global_size, dim<2> local_size) const
 {
     if (!vec || vec->get_size() != global_size || vec->get_executor() != exec) {
@@ -70,9 +69,8 @@ GenericVectorCache& GenericVectorCache::operator=(GenericVectorCache&&) noexcept
 
 template <typename ValueType>
 std::shared_ptr<Vector<ValueType>> GenericVectorCache::get(
-    std::shared_ptr<const Executor> exec,
-    gko::experimental::mpi::communicator comm, dim<2> global_size,
-    dim<2> local_size) const
+    std::shared_ptr<const Executor> exec, gko::mpi::communicator comm,
+    dim<2> global_size, dim<2> local_size) const
 {
     auto required_size = local_size[0] * local_size[1] * sizeof(ValueType);
     if (exec != workspace.get_executor() ||
@@ -104,16 +102,14 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_VECTOR_CACHE);
 
 class GenericVectorCache;
 
-#define GKO_DECLARE_GENERIC_VECTOR_CACHE_GET(ValueType)                \
-    std::shared_ptr<Vector<ValueType>> GenericVectorCache::get(        \
-        std::shared_ptr<const Executor> exec,                          \
-        gko::experimental::mpi::communicator comm, dim<2> global_size, \
-        dim<2> local_size) const
+#define GKO_DECLARE_GENERIC_VECTOR_CACHE_GET(ValueType)                    \
+    std::shared_ptr<Vector<ValueType>> GenericVectorCache::get(            \
+        std::shared_ptr<const Executor> exec, gko::mpi::communicator comm, \
+        dim<2> global_size, dim<2> local_size) const
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_GENERIC_VECTOR_CACHE_GET);
 
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

@@ -19,7 +19,7 @@
 
 
 struct Generator : public DistributedDefaultSystemGenerator<SolverGenerator> {
-    Generator(gko::experimental::mpi::communicator comm)
+    Generator(gko::mpi::communicator comm)
         : DistributedDefaultSystemGenerator<SolverGenerator>{std::move(comm),
                                                              {}}
     {}
@@ -31,7 +31,7 @@ struct Generator : public DistributedDefaultSystemGenerator<SolverGenerator> {
         if (FLAGS_rhs_generation == "sinus") {
             gko::dim<2> vec_size{system_matrix->get_size()[0], FLAGS_nrhs};
             gko::dim<2> local_vec_size{
-                gko::experimental::distributed::detail::get_local(system_matrix)
+                gko::distributed::detail::get_local(system_matrix)
                     ->get_size()[1],
                 FLAGS_nrhs};
             return create_normalized_manufactured_rhs(
@@ -62,13 +62,13 @@ struct Generator : public DistributedDefaultSystemGenerator<SolverGenerator> {
 
 int main(int argc, char* argv[])
 {
-    gko::experimental::mpi::environment mpi_env{argc, argv};
+    gko::mpi::environment mpi_env{argc, argv};
 
     // Set the default repetitions = 1.
     FLAGS_repetitions = "1";
     FLAGS_min_repetitions = 1;
 
-    const auto comm = gko::experimental::mpi::communicator(MPI_COMM_WORLD);
+    const auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
     const auto rank = comm.rank();
     const auto do_print = rank == 0;
 

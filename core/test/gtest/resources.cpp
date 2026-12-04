@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -68,11 +68,11 @@ ResourceEnvironment::ResourceEnvironment(int rank, int size)
 {
 #if GINKGO_BUILD_MPI
     if (size > 1) {
-        cuda_device_id = gko::experimental::mpi::map_rank_to_device_id(
+        cuda_device_id = gko::mpi::map_rank_to_device_id(
             MPI_COMM_WORLD, std::max(gko::CudaExecutor::get_num_devices(), 1));
-        hip_device_id = gko::experimental::mpi::map_rank_to_device_id(
+        hip_device_id = gko::mpi::map_rank_to_device_id(
             MPI_COMM_WORLD, std::max(gko::HipExecutor::get_num_devices(), 1));
-        sycl_device_id = gko::experimental::mpi::map_rank_to_device_id(
+        sycl_device_id = gko::mpi::map_rank_to_device_id(
             MPI_COMM_WORLD,
             std::max(gko::DpcppExecutor::get_num_devices("gpu"), 1));
     }

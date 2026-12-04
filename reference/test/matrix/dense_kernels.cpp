@@ -457,7 +457,7 @@ TYPED_TEST(Dense, MultipliesSubmatrixWithDense)
                    ->multiply(this->mtx7->create_subview({0, 2}, {1, 2}));
 
     GKO_ASSERT_EQUAL_DIMENSIONS(res, gko::dim<2>(2, 1));
-    GKO_ASSERT_MTX_NEAR(res, l<T>({{0.0}, {7.0}}), 0.0);
+    GKO_ASSERT_MTX_NEAR(res, l({0.0, 7.0}), 0.0);
 }
 
 

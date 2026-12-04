@@ -140,8 +140,7 @@ void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
 template <typename LocalIndexType, typename GlobalIndexType>
 void has_ordered_parts(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
     bool& result)
 {
     result = true;

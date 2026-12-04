@@ -17,7 +17,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -65,7 +64,6 @@ build_partition_from_local_size(std::shared_ptr<const Executor> exec,
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

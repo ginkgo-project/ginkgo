@@ -18,7 +18,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace mpi {
 
 
@@ -132,7 +131,6 @@ private:
 
 
 }  // namespace mpi
-}  // namespace experimental
 }  // namespace gko
 
 

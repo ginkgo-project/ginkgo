@@ -13,7 +13,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace vector {
 namespace {
@@ -739,5 +738,4 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DISTRIBUTED_VECTOR);
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

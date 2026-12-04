@@ -121,8 +121,8 @@ void handle_list(
     auto gen_default_smoother = [&]() -> std::shared_ptr<const LinOp> {
         auto exec = matrix->get_executor();
 #if GINKGO_BUILD_MPI
-        if (experimental::distributed::detail::is_distributed(matrix.get())) {
-            using experimental::distributed::Matrix;
+        if (distributed::detail::is_distributed(matrix.get())) {
+            using distributed::Matrix;
             return run<Matrix<ValueType, int32, int32>,
                        Matrix<ValueType, int32, int64>,
                        Matrix<ValueType, int64, int64>>(
@@ -130,7 +130,7 @@ void handle_list(
                     using Mtx = typename decltype(typed_matrix)::element_type;
                     return generate_component(
                         build_smoother(
-                            experimental::distributed::preconditioner::Schwarz<
+                            distributed::preconditioner::Schwarz<
                                 ValueType, typename Mtx::local_index_type,
                                 typename Mtx::global_index_type>::build()
                                 .with_local_solver(
@@ -271,8 +271,8 @@ public:
      */
     template <typename VectorType>
     void allocate_memory(int level, multigrid::cycle cycle,
-                         const experimental::mpi::communicator& current_comm,
-                         const experimental::mpi::communicator& next_comm,
+                         const mpi::communicator& current_comm,
+                         const mpi::communicator& next_comm,
                          size_type current_nrows, size_type next_nrows,
                          size_type current_local_nrows,
                          size_type next_local_nrows);
@@ -355,34 +355,28 @@ void MultigridState::generate(const LinOp* system_matrix_in,
             [&, this](auto mg_level, auto i, auto cycle, auto current_nrows,
                       auto next_nrows) {
 #if GINKGO_BUILD_MPI
-                if (experimental::distributed::detail::is_distributed(
-                        system_matrix_in)) {
+                if (distributed::detail::is_distributed(system_matrix_in)) {
                     using value_type =
                         typename std::decay_t<decltype(*mg_level)>::value_type;
-                    using VectorType =
-                        experimental::distributed::Vector<value_type>;
+                    using VectorType = distributed::Vector<value_type>;
                     auto fine = mg_level->get_fine_op().get();
                     auto coarse = mg_level->get_coarse_op().get();
-                    auto distributed_fine = dynamic_cast<
-                        const experimental::distributed::DistributedBase*>(
-                        fine);
-                    auto distributed_coarse = dynamic_cast<
-                        const experimental::distributed::DistributedBase*>(
-                        coarse);
+                    auto distributed_fine =
+                        dynamic_cast<const distributed::DistributedBase*>(fine);
+                    auto distributed_coarse =
+                        dynamic_cast<const distributed::DistributedBase*>(
+                            coarse);
                     auto current_comm = distributed_fine->get_communicator();
                     auto next_comm = distributed_coarse->get_communicator();
-                    auto current_local_nrows =
-                        experimental::distributed::detail::run_matrix(
-                            fine, [](auto* fine_mat) {
-                                return fine_mat->get_diag_matrix()
-                                    ->get_size()[0];
-                            });
-                    auto next_local_nrows =
-                        experimental::distributed::detail::run_matrix(
-                            coarse, [](auto* coarse_mat) {
-                                return coarse_mat->get_off_diag_matrix()
-                                    ->get_size()[0];
-                            });
+                    auto current_local_nrows = distributed::detail::run_matrix(
+                        fine, [](auto* fine_mat) {
+                            return fine_mat->get_diag_matrix()->get_size()[0];
+                        });
+                    auto next_local_nrows = distributed::detail::run_matrix(
+                        coarse, [](auto* coarse_mat) {
+                            return coarse_mat->get_off_diag_matrix()
+                                ->get_size()[0];
+                        });
                     this->allocate_memory<VectorType>(
                         i, cycle, current_comm, next_comm, current_nrows,
                         next_nrows, current_local_nrows, next_local_nrows);
@@ -436,12 +430,13 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
 
 
 template <typename VectorType>
-void MultigridState::allocate_memory(
-    int level, multigrid::cycle cycle,
-    const experimental::mpi::communicator& current_comm,
-    const experimental::mpi::communicator& next_comm, size_type current_nrows,
-    size_type next_nrows, size_type current_local_nrows,
-    size_type next_local_nrows)
+void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
+                                     const mpi::communicator& current_comm,
+                                     const mpi::communicator& next_comm,
+                                     size_type current_nrows,
+                                     size_type next_nrows,
+                                     size_type current_local_nrows,
+                                     size_type next_local_nrows)
 {
     using value_type = typename VectorType::value_type;
     using vec = VectorType;
@@ -503,12 +498,10 @@ void MultigridState::run_mg_cycle(multigrid::cycle cycle, size_type level,
         std::complex<float>, std::complex<double>>(
         mg_level, [&, this](auto mg_level) {
 #if GINKGO_BUILD_MPI
-            if (experimental::distributed::detail::is_distributed(
-                    matrix.get())) {
+            if (distributed::detail::is_distributed(matrix.get())) {
                 using value_type =
                     typename std::decay_t<decltype(*mg_level)>::value_type;
-                this->run_cycle<
-                    typename experimental::distributed::Vector<value_type>>(
+                this->run_cycle<typename distributed::Vector<value_type>>(
                     cycle, level, matrix, b, x, mode);
             } else
 #endif
@@ -800,44 +793,44 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
             // TODO: maybe remove fixed index type
             auto gen_default_solver = [&]() -> std::unique_ptr<LinOp> {
 #if GINKGO_BUILD_MPI
-                if (gko::experimental::distributed::detail::is_distributed(
-                        matrix.get())) {
+                if (gko::distributed::detail::is_distributed(matrix.get())) {
                     using absolute_value_type = remove_complex<value_type>;
-                    using experimental::distributed::Matrix;
+                    using distributed::Matrix;
                     return run<Matrix<value_type, int32, int32>,
                                Matrix<value_type, int32, int64>,
-                               Matrix<value_type, int64,
-                                      int64>>(matrix, [&](auto typed_matrix) {
-                        using Mtx =
-                            typename decltype(typed_matrix)::element_type;
-                        return generate_component(
-                            solver::Gmres<value_type>::build()
-                                .with_criteria(
-                                    stop::Iteration::build().with_max_iters(
-                                        typed_matrix->get_size()[0]),
-                                    stop::ResidualNorm<value_type>::build()
-                                        .with_reduction_factor(
-                                            std::numeric_limits<
-                                                absolute_value_type>::
-                                                epsilon() *
-                                            absolute_value_type{10}))
-                                .with_krylov_dim(
-                                    std::min(size_type(100),
-                                             typed_matrix->get_size()[0]))
-                                .with_preconditioner(
-                                    experimental::distributed::preconditioner::
-                                        Schwarz<value_type,
-                                                typename Mtx::local_index_type,
-                                                typename Mtx::
-                                                    global_index_type>::build()
-                                            .with_local_solver(
-                                                preconditioner::Jacobi<
-                                                    value_type>::build()
-                                                    .with_max_block_size(1u)))
-                                .on(exec)
-                                .get(),
-                            matrix, reuse_data);
-                    });
+                               Matrix<value_type, int64, int64>>(
+                        matrix, [&](auto typed_matrix) {
+                            using Mtx =
+                                typename decltype(typed_matrix)::element_type;
+                            return generate_component(
+                                solver::Gmres<value_type>::build()
+                                    .with_criteria(
+                                        stop::Iteration::build().with_max_iters(
+                                            typed_matrix->get_size()[0]),
+                                        stop::ResidualNorm<value_type>::build()
+                                            .with_reduction_factor(
+                                                std::numeric_limits<
+                                                    absolute_value_type>::
+                                                    epsilon() *
+                                                absolute_value_type{10}))
+                                    .with_krylov_dim(
+                                        std::min(size_type(100),
+                                                 typed_matrix->get_size()[0]))
+                                    .with_preconditioner(
+                                        distributed::preconditioner::Schwarz<
+                                            value_type,
+                                            typename Mtx::local_index_type,
+                                            typename Mtx::global_index_type>::
+                                            build()
+                                                .with_local_solver(
+                                                    preconditioner::Jacobi<
+                                                        value_type>::build()
+                                                        .with_max_block_size(
+                                                            1u)))
+                                    .on(exec)
+                                    .get(),
+                                matrix, reuse_data);
+                        });
                 }
 #endif
                 // TODO: unify when dpcpp supports direct solver

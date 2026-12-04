@@ -228,7 +228,7 @@ std::shared_ptr<Timer> get_dpcpp_timer(
  * @param use_gpu_timer  whether to use the gpu timer
  */
 std::shared_ptr<Timer> get_mpi_timer(std::shared_ptr<const gko::Executor> exec,
-                                     gko::experimental::mpi::communicator comm,
+                                     gko::mpi::communicator comm,
                                      bool use_gpu_timer);
 #endif  // HAS_MPI_TIMER
 

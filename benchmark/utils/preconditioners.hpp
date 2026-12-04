@@ -110,7 +110,7 @@ std::unique_ptr<gko::LinOpFactory> make_amg(
 {
 #ifdef GKO_BENCHMARK_DISTRIBUTED
     auto coarse_preconditioner =
-        gko::experimental::distributed::preconditioner::Schwarz<etype>::build()
+        gko::distributed::preconditioner::Schwarz<etype>::build()
             .with_local_solver(gko::preconditioner::Jacobi<etype>::build());
 #else
     auto coarse_preconditioner =
@@ -424,8 +424,7 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
         ,
         {"schwarz-jacobi",
          [](std::shared_ptr<const gko::Executor> exec) {
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype>::build()
                  .with_local_solver(
                      gko::preconditioner::Jacobi<etype>::build()
                          .with_max_block_size(FLAGS_jacobi_max_block_size)
@@ -439,8 +438,8 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
          }},
         {"schwarz-general-isai",
          [](std::shared_ptr<const gko::Executor> exec) {
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype, itype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype,
+                                                              itype>::build()
                  .with_local_solver(
                      gko::preconditioner::GeneralIsai<etype, itype>::build()
                          .with_sparsity_power(FLAGS_isai_power)
@@ -449,8 +448,8 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
          }},
         {"schwarz-spd-isai",
          [](std::shared_ptr<const gko::Executor> exec) {
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype, itype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype,
+                                                              itype>::build()
                  .with_local_solver(
                      gko::preconditioner::SpdIsai<etype, itype>::build()
                          .with_sparsity_power(FLAGS_isai_power)
@@ -463,8 +462,8 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
                  gko::share(gko::factorization::Ilu<etype, itype>::build()
                                 .with_skip_sorting(true)
                                 .on(exec));
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype, itype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype,
+                                                              itype>::build()
                  .with_local_solver(
                      gko::preconditioner::Ilu<etype, false, itype>::build()
                          .with_factorization(fact)
@@ -477,8 +476,8 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
                  gko::share(gko::factorization::Ic<etype, itype>::build()
                                 .with_skip_sorting(true)
                                 .on(exec));
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype, itype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype,
+                                                              itype>::build()
                  .with_local_solver(
                      gko::preconditioner::Ic<etype, itype>::build()
                          .with_factorization(fact)
@@ -490,8 +489,8 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
              auto fact = gko::share(
                  gko::experimental::factorization::Lu<etype, itype>::build().on(
                      exec));
-             return gko::experimental::distributed::preconditioner::Schwarz<
-                        etype, itype>::build()
+             return gko::distributed::preconditioner::Schwarz<etype,
+                                                              itype>::build()
                  .with_local_solver(
                      gko::experimental::solver::Direct<etype, itype>::build()
                          .with_factorization(fact)

@@ -22,7 +22,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -198,7 +197,6 @@ private:
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 #endif

@@ -14,9 +14,9 @@
 
 using CollCommType =
 #if GINKGO_HAVE_OPENMPI_PRE_4_1_X
-    gko::experimental::mpi::DenseCommunicator;
+    gko::mpi::DenseCommunicator;
 #else
-    gko::experimental::mpi::NeighborhoodCommunicator;
+    gko::mpi::NeighborhoodCommunicator;
 #endif
 
 
@@ -24,12 +24,9 @@ template <typename IndexType>
 class RowScatterer : public ::testing::Test {
 protected:
     using index_type = IndexType;
-    using part_type =
-        gko::experimental::distributed::Partition<index_type, gko::int64>;
-    using map_type =
-        gko::experimental::distributed::index_map<index_type, gko::int64>;
-    using row_scatterer_type =
-        gko::experimental::distributed::RowScatterer<IndexType>;
+    using part_type = gko::distributed::Partition<index_type, gko::int64>;
+    using map_type = gko::distributed::index_map<index_type, gko::int64>;
+    using row_scatterer_type = gko::distributed::RowScatterer<IndexType>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 6); }
 
@@ -53,7 +50,7 @@ protected:
     }
 
     std::shared_ptr<gko::Executor> ref = gko::ReferenceExecutor::create();
-    gko::experimental::mpi::communicator comm = MPI_COMM_WORLD;
+    gko::mpi::communicator comm = MPI_COMM_WORLD;
     std::shared_ptr<part_type> part = part_type::build_from_global_size_uniform(
         this->ref, this->comm.size(), this->comm.size() * 3);
     map_type imap = map_type{ref, part, comm.rank(),
@@ -73,8 +70,7 @@ TYPED_TEST(RowScatterer, CanDefaultConstructFromMpiCommunicator)
 
     GKO_ASSERT_EQUAL_DIMENSIONS(rs, gko::dim<2>());
     auto coll_comm = rs->get_collective_communicator();
-    ASSERT_NO_THROW(
-        gko::as<gko::experimental::mpi::DenseCommunicator>(coll_comm));
+    ASSERT_NO_THROW(gko::as<gko::mpi::DenseCommunicator>(coll_comm));
 }
 
 
@@ -93,8 +89,8 @@ TYPED_TEST(RowScatterer, CanConstructFromCollectiveCommAndIndexMap)
 TYPED_TEST(RowScatterer, RecvIdxsMatchSendIdxsOfGatherer)
 {
     using RowScatterer = typename TestFixture::row_scatterer_type;
-    using RowGatherer = gko::experimental::distributed::RowGatherer<
-        typename TestFixture::index_type>;
+    using RowGatherer =
+        gko::distributed::RowGatherer<typename TestFixture::index_type>;
     auto rs = RowScatterer::create(this->ref, this->coll_comm, this->imap);
     auto rg = RowGatherer::create(this->ref, this->coll_comm, this->imap);
     auto send_idxs = gko::make_const_array_view(

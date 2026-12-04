@@ -24,7 +24,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 /**
  * @brief The Preconditioner namespace.
@@ -226,7 +225,6 @@ private:
 
 }  // namespace preconditioner
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

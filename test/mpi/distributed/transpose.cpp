@@ -31,14 +31,12 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
-    using dist_vec = gko::experimental::distributed::Vector<value_type>;
+    using dist_mtx = gko::distributed::Matrix<value_type, local_index_type,
+                                              global_index_type>;
+    using dist_vec = gko::distributed::Vector<value_type>;
     using local_csr = gko::matrix::Csr<value_type, local_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using matrix_data = gko::matrix_data<value_type, global_index_type>;
 
     // 9x6 on 3 ranks: 3 rows and 2 columns each.
@@ -277,8 +275,8 @@ TYPED_TEST(DistTranspose, ThrowsIfResultUsesAnotherCommunicator)
     auto a = dist_mtx::create(this->exec, this->comm);
     a->read_distributed(this->build_rectangular(), row_part, col_part);
     // the same ranks in reverse order: neither identical nor congruent
-    gko::experimental::mpi::communicator reversed{
-        this->comm, 0, nprocs - 1 - this->comm.rank()};
+    gko::mpi::communicator reversed{this->comm, 0,
+                                    nprocs - 1 - this->comm.rank()};
     auto transposed = dist_mtx::create(this->exec, reversed);
 
     ASSERT_THROW(a->transpose(transposed), gko::InvalidStateError);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -20,7 +20,7 @@
 namespace {
 
 
-using comm_index_type = gko::experimental::distributed::comm_index_type;
+using comm_index_type = gko::distributed::comm_index_type;
 
 
 template <typename GlobalIndexType>

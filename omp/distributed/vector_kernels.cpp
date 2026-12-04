@@ -18,8 +18,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void build_local(
     std::shared_ptr<const DefaultExecutor> exec,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
     comm_index_type local_part, matrix::view::dense<ValueType> local_mtx)
 {
     auto row_idxs = input.get_const_row_idxs();

@@ -14,7 +14,6 @@
 #include "core/distributed/helpers.hpp"
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -302,5 +301,4 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 
 #undef GKO_DECLARE_ROW_SCATTERER_CONSTRUCTOR
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

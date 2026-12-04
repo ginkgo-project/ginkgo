@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -18,7 +18,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
@@ -72,9 +71,8 @@ public:
      * @param local_size  Processor-local size of the buffered vector, uses
      *                    local_size[1] as the stride
      */
-    void init(std::shared_ptr<const Executor> exec,
-              gko::experimental::mpi::communicator comm, dim<2> global_size,
-              dim<2> local_size) const;
+    void init(std::shared_ptr<const Executor> exec, gko::mpi::communicator comm,
+              dim<2> global_size, dim<2> local_size) const;
 
     /**
      * Reference access to the underlying vector.
@@ -138,10 +136,10 @@ public:
      * @return  Pointer to the vector view.
      */
     template <typename ValueType>
-    std::shared_ptr<Vector<ValueType>> get(
-        std::shared_ptr<const Executor> exec,
-        gko::experimental::mpi::communicator comm, dim<2> global_size,
-        dim<2> local_size) const;
+    std::shared_ptr<Vector<ValueType>> get(std::shared_ptr<const Executor> exec,
+                                           gko::mpi::communicator comm,
+                                           dim<2> global_size,
+                                           dim<2> local_size) const;
 
 private:
     mutable array<char> workspace;
@@ -150,7 +148,6 @@ private:
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

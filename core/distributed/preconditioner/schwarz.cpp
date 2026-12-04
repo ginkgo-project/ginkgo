@@ -27,7 +27,6 @@
 #include "core/matrix/csr_kernels.hpp"
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace preconditioner {
 namespace {
@@ -106,9 +105,10 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                     as<gko::multigrid::MultigridLevel>(this->coarse_level_);
                 auto restrict_op = coarse_level->get_restrict_op();
                 auto prolong_op = coarse_level->get_prolong_op();
-                auto coarse_op = as<experimental::distributed::Matrix<
-                    ValueType, LocalIndexType, GlobalIndexType>>(
-                    coarse_level->get_coarse_op());
+                auto coarse_op =
+                    as<distributed::Matrix<ValueType, LocalIndexType,
+                                           GlobalIndexType>>(
+                        coarse_level->get_coarse_op());
 
                 // Coarse solve vector cache init
                 // Should allocate only in the first apply call if the number of
@@ -276,5 +276,4 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(GKO_DECLARE_SCHWARZ);
 
 }  // namespace preconditioner
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

@@ -1158,7 +1158,6 @@ inline constexpr GKO_ATTRIBUTES IndexType invalid_index()
 }
 
 
-namespace experimental {
 namespace mpi {
 
 
@@ -1198,6 +1197,29 @@ using mpi::comm_index_type;
 
 
 }  // namespace distributed
+
+
+namespace experimental {
+
+
+/**
+ * Alias for backward compatibility, the namespace was moved from
+ * gko::experimental::mpi to gko::mpi.
+ *
+ * @deprecated Please use gko::mpi instead.
+ */
+namespace mpi = gko::mpi;  // NOLINT(misc-unused-alias-decls)
+
+
+/**
+ * Alias for backward compatibility, the namespace was moved from
+ * gko::experimental::distributed to gko::distributed.
+ *
+ * @deprecated Please use gko::distributed instead.
+ */
+namespace distributed = gko::distributed;  // NOLINT(misc-unused-alias-decls)
+
+
 }  // namespace experimental
 }  // namespace gko
 

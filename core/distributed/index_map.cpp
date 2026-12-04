@@ -19,7 +19,6 @@ GKO_REGISTER_OPERATION(map_to_global, index_map::map_to_global);
 }  // namespace index_map_kernels
 
 
-namespace experimental {
 namespace distributed {
 
 
@@ -207,5 +206,4 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(GKO_DECLARE_INDEX_MAP);
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko

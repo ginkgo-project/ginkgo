@@ -297,11 +297,10 @@ protected:
      */
     template <typename GlobalIndexType>
     array<GlobalIndexType> communicate_off_diag_agg(
-        std::shared_ptr<const experimental::distributed::Matrix<
-            ValueType, IndexType, GlobalIndexType>>
-            matrix,
         std::shared_ptr<
-            experimental::distributed::Partition<IndexType, GlobalIndexType>>
+            const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
+            matrix,
+        std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
             coarse_partition,
         const array<IndexType>& local_agg);
 #endif

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,15 +16,13 @@ using global_itype = gko::int64;
 
 
 template <typename ValueType>
-using dist_vec = gko::experimental::distributed::Vector<ValueType>;
+using dist_vec = gko::distributed::Vector<ValueType>;
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 using dist_mtx =
-    gko::experimental::distributed::Matrix<ValueType, LocalIndexType,
-                                           GlobalIndexType>;
+    gko::distributed::Matrix<ValueType, LocalIndexType, GlobalIndexType>;
 
 
-std::string broadcast_json_input(std::istream& is,
-                                 gko::experimental::mpi::communicator comm)
+std::string broadcast_json_input(std::istream& is, gko::mpi::communicator comm)
 {
     auto exec = gko::ReferenceExecutor::create();
 

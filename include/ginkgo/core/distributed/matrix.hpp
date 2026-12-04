@@ -118,7 +118,7 @@ struct MatrixTypeBuilderFromValueAndIndex {
  * ```
  *
  * @note This is mainly a helper function to specify the local matrix type for a
- *       gko::experimental::distributed::Matrix more easily.
+ *       gko::distributed::Matrix more easily.
  *
  * @tparam MatrixType  A template type that accepts two types, the first one
  *                     will be set to the value type, the second one to the
@@ -137,7 +137,6 @@ auto with_matrix_type(Args&&... create_args)
 }
 
 
-namespace experimental {
 namespace distributed {
 
 
@@ -250,8 +249,8 @@ class Vector;
  *
  * The Matrix LinOp supports the following operations:
  * ```cpp
- * experimental::distributed::Matrix *A;       // distributed matrix
- * experimental::distributed::Vector *b, *x;   // distributed multi-vectors
+ * distributed::Matrix *A;       // distributed matrix
+ * distributed::Vector *b, *x;   // distributed multi-vectors
  * matrix::MultiVector *alpha, *beta;  // scalars of dimension 1x1
  *
  * // Applying to distributed multi-vectors computes an SpMV/SpMM product
@@ -295,8 +294,7 @@ public:
     using index_type = GlobalIndexType;
     using local_index_type = LocalIndexType;
     using global_index_type = GlobalIndexType;
-    using global_vector_type =
-        gko::experimental::distributed::Vector<ValueType>;
+    using global_vector_type = gko::distributed::Vector<ValueType>;
     using local_vector_type = typename global_vector_type::local_vector_type;
 
     using EnableCloneable<Matrix>::convert_to;
@@ -844,7 +842,6 @@ private:
 
 
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

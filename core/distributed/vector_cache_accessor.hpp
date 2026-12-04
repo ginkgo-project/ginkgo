@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2025 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -15,7 +15,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
@@ -25,14 +24,12 @@ class GenericVectorCacheAccessor {
 public:
     // access to the workspace
     static const array<char>& get_workspace(
-        const gko::experimental::distributed::detail::GenericVectorCache&
-            cache);
+        const gko::distributed::detail::GenericVectorCache& cache);
 };
 
 
 }  // namespace detail
 }  // namespace distributed
-}  // namespace experimental
 }  // namespace gko
 
 

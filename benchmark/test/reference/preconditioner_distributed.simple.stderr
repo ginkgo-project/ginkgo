@@ -5,4 +5,4 @@ Running with preconditioners: schwarz-jacobi
 Running test case stencil(1000, 7pt, stencil)
 Matrix is of size (1000, 1000), 6400
 	Running preconditioner: schwarz-jacobi
-No config writer for gko::experimental::distributed::preconditioner::Schwarz<double, int, long>::Factory
+No config writer for gko::distributed::preconditioner::Schwarz<double, int, long>::Factory

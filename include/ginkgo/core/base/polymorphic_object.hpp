@@ -15,7 +15,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -23,7 +22,6 @@ class DistributedBase;
 
 
 }  // namespace distributed
-}  // namespace experimental
 
 
 /**
@@ -470,9 +468,8 @@ protected:
     [[nodiscard]] std::unique_ptr<Cloneable> create_default_impl(
         std::shared_ptr<const Executor> exec) const override
     {
-        if constexpr (std::is_base_of_v<
-                          experimental::distributed::DistributedBase,
-                          ConcreteType>) {
+        if constexpr (std::is_base_of_v<distributed::DistributedBase,
+                                        ConcreteType>) {
             return std::unique_ptr<ConcreteType>(
                 new ConcreteType(std::move(exec), self()->get_communicator()));
         } else {

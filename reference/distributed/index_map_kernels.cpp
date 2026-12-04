@@ -20,15 +20,14 @@ namespace index_map {
 template <typename LocalIndexType, typename GlobalIndexType>
 void build_mapping(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        part,
-    experimental::distributed::comm_index_type rank,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
+    distributed::comm_index_type rank,
     const array<GlobalIndexType>& recv_connections,
-    array<experimental::distributed::comm_index_type>& remote_part_ids,
+    array<distributed::comm_index_type>& remote_part_ids,
     array<LocalIndexType>& remote_local_idxs,
     array<GlobalIndexType>& remote_global_idxs, array<int64>& remote_sizes)
 {
-    using experimental::distributed::comm_index_type;
+    using distributed::comm_index_type;
     auto part_ids = part->get_part_ids();
 
     auto find_part = [&](GlobalIndexType idx) {
@@ -109,13 +108,11 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 template <typename LocalIndexType, typename GlobalIndexType>
 void map_to_local(
     std::shared_ptr<const DefaultExecutor> exec,
-    const experimental::distributed::Partition<LocalIndexType, GlobalIndexType>*
-        partition,
-    const array<experimental::distributed::comm_index_type>& remote_target_ids,
+    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const array<distributed::comm_index_type>& remote_target_ids,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
-    experimental::distributed::comm_index_type rank,
-    const array<GlobalIndexType>& global_ids,
-    experimental::distributed::index_space is, array<LocalIndexType>& local_ids)
+    distributed::comm_index_type rank, const array<GlobalIndexType>& global_ids,
+    distributed::index_space is, array<LocalIndexType>& local_ids)
 {
     auto part_ids = partition->get_part_ids();
     auto range_bounds = partition->get_range_bounds();
@@ -178,20 +175,20 @@ void map_to_local(
             }
         };
 
-    if (is == experimental::distributed::index_space::local) {
+    if (is == distributed::index_space::local) {
         for (size_type i = 0; i < global_ids.get_size(); ++i) {
             auto gid = global_ids.get_const_data()[i];
 
             local_ids.get_data()[i] = map_local(gid);
         }
     }
-    if (is == experimental::distributed::index_space::non_local) {
+    if (is == distributed::index_space::non_local) {
         for (size_type i = 0; i < global_ids.get_size(); ++i) {
             auto gid = global_ids.get_const_data()[i];
             local_ids.get_data()[i] = map_non_local(gid);
         }
     }
-    if (is == experimental::distributed::index_space::combined) {
+    if (is == distributed::index_space::combined) {
         for (size_type i = 0; i < global_ids.get_size(); ++i) {
             auto gid = global_ids.get_const_data()[i];
             local_ids.get_data()[i] = map_combined(gid);
@@ -208,10 +205,8 @@ void map_to_global(
     std::shared_ptr<const DefaultExecutor> exec,
     device_partition<const LocalIndexType, const GlobalIndexType> partition,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
-    experimental::distributed::comm_index_type rank,
-    const array<LocalIndexType>& local_idxs,
-    experimental::distributed::index_space is,
-    array<GlobalIndexType>& global_idxs)
+    distributed::comm_index_type rank, const array<LocalIndexType>& local_idxs,
+    distributed::index_space is, array<GlobalIndexType>& global_idxs)
 {
     const auto& ranges_by_part = partition.ranges_by_part;
     auto local_ranges = ranges_by_part.get_segment(rank);
@@ -252,11 +247,11 @@ void map_to_global(
 
     for (size_type i = 0; i < local_idxs.get_size(); ++i) {
         auto lid = local_idxs.get_const_data()[i];
-        if (is == experimental::distributed::index_space::local) {
+        if (is == distributed::index_space::local) {
             global_idxs.get_data()[i] = map_local(lid);
-        } else if (is == experimental::distributed::index_space::non_local) {
+        } else if (is == distributed::index_space::non_local) {
             global_idxs.get_data()[i] = map_non_local(lid);
-        } else if (is == experimental::distributed::index_space::combined) {
+        } else if (is == distributed::index_space::combined) {
             global_idxs.get_data()[i] = map_combined(lid);
         }
     }

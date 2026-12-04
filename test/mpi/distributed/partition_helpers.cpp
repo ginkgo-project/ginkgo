@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -9,7 +9,7 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-using comm_index_type = gko::experimental::distributed::comm_index_type;
+using comm_index_type = gko::distributed::comm_index_type;
 
 
 template <typename IndexType>
@@ -30,9 +30,8 @@ TYPED_TEST(PartitionHelpers, CanBuildFromLocalRanges)
     gko::array<comm_index_type> expects_pid{this->exec, {0, 1, 2}};
 
     auto part =
-        gko::experimental::distributed::build_partition_from_local_range<
-            gko::int32, itype>(this->exec, this->comm,
-                               local_range[this->comm.rank()]);
+        gko::distributed::build_partition_from_local_range<gko::int32, itype>(
+            this->exec, this->comm, local_range[this->comm.rank()]);
 
     GKO_ASSERT_ARRAY_EQ(
         expects_ranges,
@@ -52,9 +51,8 @@ TYPED_TEST(PartitionHelpers, CanBuildFromLocalRangesUnsorted)
     gko::array<comm_index_type> expects_pid{this->exec, {2, 0, 1}};
 
     auto part =
-        gko::experimental::distributed::build_partition_from_local_range<
-            gko::int32, itype>(this->exec, this->comm,
-                               local_range[this->comm.rank()]);
+        gko::distributed::build_partition_from_local_range<gko::int32, itype>(
+            this->exec, this->comm, local_range[this->comm.rank()]);
 
     GKO_ASSERT_ARRAY_EQ(
         expects_ranges,
@@ -72,8 +70,9 @@ TYPED_TEST(PartitionHelpers, CanBuildFromLocalRangesThrowsOnGap)
     gko::span local_range[] = {{4u, 6u}, {9u, 11u}, {0u, 4u}};
     // Hack because of multiple template arguments in macro
     auto build_from_local_ranges = [](auto... args) {
-        return gko::experimental::distributed::build_partition_from_local_range<
-            gko::int32, itype>(args...);
+        return gko::distributed::build_partition_from_local_range<gko::int32,
+                                                                  itype>(
+            args...);
     };
 
     ASSERT_THROW(build_from_local_ranges(this->exec, this->comm,
@@ -89,9 +88,9 @@ TYPED_TEST(PartitionHelpers, CanBuildFromLocalSize)
     gko::array<itype> expects_ranges{this->exec, {0, 4, 9, 12}};
     gko::array<comm_index_type> expects_pid{this->exec, {0, 1, 2}};
 
-    auto part = gko::experimental::distributed::build_partition_from_local_size<
-        gko::int32, itype>(this->exec, this->comm,
-                           local_range[this->comm.rank()]);
+    auto part =
+        gko::distributed::build_partition_from_local_size<gko::int32, itype>(
+            this->exec, this->comm, local_range[this->comm.rank()]);
 
     GKO_ASSERT_ARRAY_EQ(
         expects_ranges,

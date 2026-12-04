@@ -106,15 +106,13 @@ protected:
         1, decltype(ValueLocalGlobalIndexType())>::type;
     using global_index_type = typename std::tuple_element<
         2, decltype(ValueLocalGlobalIndexType())>::type;
-    using dist_mtx_type =
-        gko::experimental::distributed::Matrix<value_type, local_index_type,
-                                               global_index_type>;
+    using dist_mtx_type = gko::distributed::Matrix<value_type, local_index_type,
+                                                   global_index_type>;
     using local_matrix_type = gko::matrix::Csr<value_type, local_index_type>;
     using Partition =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using pmis = gko::multigrid::Pmis<value_type, local_index_type>;
-    using dist_vec_type = gko::experimental::distributed::Vector<value_type>;
+    using dist_vec_type = gko::distributed::Vector<value_type>;
     using local_vec_type = gko::matrix::MultiVector<value_type>;
     using real_type = gko::remove_complex<value_type>;
 
@@ -488,8 +486,9 @@ TYPED_TEST(Pmis, CanGenerateFromOtherPrecision)
     using local_index_type = typename TestFixture::local_index_type;
     using global_index_type = typename TestFixture::global_index_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
-    using other_dist_mtx_type = gko::experimental::distributed::Matrix<
-        gko::next_precision<value_type>, local_index_type, global_index_type>;
+    using other_dist_mtx_type =
+        gko::distributed::Matrix<gko::next_precision<value_type>,
+                                 local_index_type, global_index_type>;
     using pmis = typename TestFixture::pmis;
     // the stencil entries are exact in every precision
     auto other =
@@ -543,8 +542,7 @@ TYPED_TEST(Pmis, CanGenerateFromIndexMapConstructedMatrix)
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using pmis = typename TestFixture::pmis;
     using map_type =
-        gko::experimental::distributed::index_map<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::index_map<local_index_type, global_index_type>;
     const auto rank = this->comm.rank();
     const auto data = TestFixture::template laplace_data<global_index_type>(
         static_cast<int>(this->size[0]));
@@ -616,9 +614,8 @@ TYPED_TEST(Pmis, KeepsCollectiveCommunicatorType)
     using global_index_type = typename TestFixture::global_index_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using pmis = typename TestFixture::pmis;
-    using row_gatherer_type =
-        gko::experimental::distributed::RowGatherer<local_index_type>;
-    using neighborhood_type = gko::experimental::mpi::NeighborhoodCommunicator;
+    using row_gatherer_type = gko::distributed::RowGatherer<local_index_type>;
+    using neighborhood_type = gko::mpi::NeighborhoodCommunicator;
     const int n = static_cast<int>(this->size[0]);
     auto mat = gko::share(dist_mtx_type::create(
         this->exec,

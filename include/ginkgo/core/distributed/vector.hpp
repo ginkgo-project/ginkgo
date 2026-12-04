@@ -20,7 +20,6 @@
 
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 namespace detail {
 
@@ -494,7 +493,6 @@ private:
 
 
 }  // namespace distributed
-}  // namespace experimental
 
 
 namespace detail {
@@ -509,15 +507,14 @@ namespace detail {
  * @tparam ValueType ValueType of the target distributed::Vector.
  */
 template <typename ValueType>
-struct conversion_target_helper<experimental::distributed::Vector<ValueType>> {
+struct conversion_target_helper<distributed::Vector<ValueType>> {
     template <typename SourceValueType,
               typename = std::enable_if_t<is_complex<ValueType>() ==
                                           is_complex<SourceValueType>()>>
-    static std::unique_ptr<experimental::distributed::Vector<ValueType>>
-    create_empty(
-        const experimental::distributed::Vector<SourceValueType>* source)
+    static std::unique_ptr<distributed::Vector<ValueType>> create_empty(
+        const distributed::Vector<SourceValueType>* source)
     {
-        return experimental::distributed::Vector<ValueType>::create(
+        return distributed::Vector<ValueType>::create(
             source->get_executor(), source->get_communicator());
     }
 };

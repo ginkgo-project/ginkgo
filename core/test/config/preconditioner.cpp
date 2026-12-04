@@ -464,10 +464,9 @@ struct GaussSeidel
 
 struct Schwarz
     : PreconditionerConfigTest<
-          ::gko::experimental::distributed::preconditioner::Schwarz<float, int,
-                                                                    gko::int64>,
-          ::gko::experimental::distributed::preconditioner::Schwarz<
-              double, int, gko::int64>> {
+          ::gko::distributed::preconditioner::Schwarz<float, int, gko::int64>,
+          ::gko::distributed::preconditioner::Schwarz<double, int,
+                                                      gko::int64>> {
     static pnode::map_type setup_base()
     {
         return {{"type", pnode{"preconditioner::Schwarz"}}};

@@ -26,7 +26,6 @@
 
 
 namespace gko {
-namespace experimental {
 /**
  * @brief The mpi namespace, contains wrapper for many MPI functions.
  *
@@ -2048,7 +2047,6 @@ private:
 
 
 }  // namespace mpi
-}  // namespace experimental
 }  // namespace gko
 
 

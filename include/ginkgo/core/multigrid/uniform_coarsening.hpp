@@ -20,7 +20,6 @@
 #include <ginkgo/core/multigrid/multigrid_level.hpp>
 
 namespace gko {
-namespace experimental {
 namespace distributed {
 
 
@@ -32,7 +31,6 @@ class Partition;
 
 
 }  // namespace distributed
-}  // namespace experimental
 
 
 namespace multigrid {
@@ -200,11 +198,10 @@ protected:
      */
     template <typename GlobalIndexType>
     array<GlobalIndexType> communicate_non_local_agg(
-        std::shared_ptr<const experimental::distributed::Matrix<
-            ValueType, IndexType, GlobalIndexType>>
-            matrix,
         std::shared_ptr<
-            experimental::distributed::Partition<IndexType, GlobalIndexType>>
+            const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
+            matrix,
+        std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
             coarse_partition,
         const array<IndexType>& local_agg);
 #endif

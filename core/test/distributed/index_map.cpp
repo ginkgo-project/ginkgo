@@ -10,7 +10,7 @@
 #include "core/test/utils.hpp"
 
 
-using gko::experimental::distributed::comm_index_type;
+using gko::distributed::comm_index_type;
 
 
 template <typename LocalGlobalIndexType>
@@ -21,11 +21,9 @@ public:
     using global_index_type =
         typename std::tuple_element<1, decltype(LocalGlobalIndexType())>::type;
     using part_type =
-        gko::experimental::distributed::Partition<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::Partition<local_index_type, global_index_type>;
     using map_type =
-        gko::experimental::distributed::index_map<local_index_type,
-                                                  global_index_type>;
+        gko::distributed::index_map<local_index_type, global_index_type>;
 
     std::shared_ptr<const gko::Executor> exec =
         gko::ReferenceExecutor::create();

@@ -273,11 +273,9 @@ bool mapping_matches(const matrix::SparsityCsr<ValueType, IndexType>* mapping,
 
 /** The distributed matrix types the fine operator can take. */
 template <typename ValueType, typename IndexType>
-using fst_mtx_type =
-    experimental::distributed::Matrix<ValueType, IndexType, IndexType>;
+using fst_mtx_type = distributed::Matrix<ValueType, IndexType, IndexType>;
 template <typename ValueType, typename IndexType>
-using snd_mtx_type =
-    experimental::distributed::Matrix<ValueType, IndexType, int64>;
+using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
 
 
 #endif  // GINKGO_BUILD_MPI
@@ -404,11 +402,10 @@ Pgm<ValueType, IndexType>::generate_local(
 template <typename ValueType, typename IndexType>
 template <typename GlobalIndexType>
 array<GlobalIndexType> Pgm<ValueType, IndexType>::communicate_off_diag_agg(
-    std::shared_ptr<const experimental::distributed::Matrix<
-        ValueType, IndexType, GlobalIndexType>>
-        matrix,
     std::shared_ptr<
-        experimental::distributed::Partition<IndexType, GlobalIndexType>>
+        const distributed::Matrix<ValueType, IndexType, GlobalIndexType>>
+        matrix,
+    std::shared_ptr<distributed::Partition<IndexType, GlobalIndexType>>
         coarse_partition,
     const array<IndexType>& local_agg)
 {
@@ -428,9 +425,9 @@ array<GlobalIndexType> Pgm<ValueType, IndexType>::communicate_off_diag_agg(
     exec->run(index_map::make_map_to_global(
         to_device_const(coarse_partition.get()),
         device_segmented_array<const GlobalIndexType>{}, comm.rank(), send_agg,
-        experimental::distributed::index_space::local, send_global_agg));
+        distributed::index_space::local, send_global_agg));
 
-    return experimental::distributed::detail::exchange_with_neighbors(
+    return distributed::detail::exchange_with_neighbors(
         exec, comm, coll_comm.get(), send_global_agg);
 }
 
@@ -454,13 +451,12 @@ Pgm<ValueType, IndexType>::convert_distributed_fine_op(
         using global_index_type = typename std::decay_t<
             decltype(*matrix)>::result_type::global_index_type;
         auto exec = this->get_executor();
-        auto comm = as<experimental::distributed::DistributedBase>(matrix)
-                        ->get_communicator();
+        auto comm =
+            as<distributed::DistributedBase>(matrix)->get_communicator();
         auto fine =
-            share(experimental::distributed::
-                      Matrix<ValueType, IndexType, global_index_type>::create(
-                          exec, comm, csr_type::create(exec),
-                          csr_type::create(exec)));
+            share(distributed::Matrix<ValueType, IndexType, global_index_type>::
+                      create(exec, comm, csr_type::create(exec),
+                             csr_type::create(exec)));
         matrix->convert_to(fine);
         fine_op = fine;
     };
@@ -477,8 +473,9 @@ Pgm<ValueType, IndexType>::convert_distributed_fine_op(
             using global_index_type =
                 typename std::decay_t<decltype(*matrix)>::global_index_type;
             convert_fine_op(
-                as<ConvertibleTo<experimental::distributed::Matrix<
-                    ValueType, IndexType, global_index_type>>>(matrix));
+                as<ConvertibleTo<distributed::Matrix<ValueType, IndexType,
+                                                     global_index_type>>>(
+                    matrix));
         } else {
             // No conversion is required, so the system matrix is directly
             // usable as the fine op.
@@ -537,8 +534,8 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
         mapping_off_diag;
     bool distributed = false;
 #if GINKGO_BUILD_MPI
-    if (std::dynamic_pointer_cast<
-            const experimental::distributed::DistributedBase>(system_matrix_)) {
+    if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
+            system_matrix_)) {
         distributed = true;
         this->set_fine_op(this->convert_distributed_fine_op(system_matrix_));
 
@@ -547,9 +544,8 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
                 typename std::decay_t<decltype(*matrix)>::global_index_type;
 
             auto exec = gko::as<LinOp>(matrix)->get_executor();
-            auto comm =
-                gko::as<experimental::distributed::DistributedBase>(matrix)
-                    ->get_communicator();
+            auto comm = gko::as<distributed::DistributedBase>(matrix)
+                            ->get_communicator();
             auto pgm_local_op =
                 gko::as<const csr_type>(matrix->get_diag_matrix());
             auto result = this->generate_local(
@@ -563,9 +559,9 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
             auto coarse_local_size =
                 static_cast<int64>(std::get<1>(result)->get_size()[0]);
             auto coarse_partition = gko::share(
-                experimental::distributed::build_partition_from_local_size<
-                    IndexType, global_index_type>(exec, comm,
-                                                  coarse_local_size));
+                distributed::build_partition_from_local_size<IndexType,
+                                                             global_index_type>(
+                    exec, comm, coarse_local_size));
 
             // get the off-diag aggregates as coarse global indices
             auto off_diag_agg =
@@ -574,8 +570,7 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
             // create a coarse index map based on the connection given by
             // the off-diag aggregates
             auto coarse_imap =
-                experimental::distributed::index_map<IndexType,
-                                                     global_index_type>(
+                distributed::index_map<IndexType, global_index_type>(
                     exec, coarse_partition, comm.rank(), off_diag_agg);
 
             // a mapping from the fine off-diag indices to the coarse
@@ -586,8 +581,7 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
             auto off_diag_num_agg =
                 static_cast<IndexType>(coarse_imap.get_non_local_size());
             auto off_diag_map = coarse_imap.map_to_local(
-                off_diag_agg,
-                experimental::distributed::index_space::non_local);
+                off_diag_agg, distributed::index_space::non_local);
 
             // build csr from row and col map
             // unlike non-distributed version, generate_coarse uses
@@ -602,24 +596,21 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
 
             // setup the generated linop.
             auto coarse = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm, std::move(coarse_imap), std::get<1>(result),
-                        result_off_diag_csr));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm, std::move(coarse_imap),
+                           std::get<1>(result), result_off_diag_csr));
             auto restrict_op = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm,
-                        dim<2>(coarse->get_size()[0],
-                               gko::as<LinOp>(matrix)->get_size()[0]),
-                        std::get<2>(result)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm,
+                           dim<2>(coarse->get_size()[0],
+                                  gko::as<LinOp>(matrix)->get_size()[0]),
+                           std::get<2>(result)));
             auto prolong_op = share(
-                experimental::distributed::
-                    Matrix<ValueType, IndexType, global_index_type>::create(
-                        exec, comm,
-                        dim<2>(gko::as<LinOp>(matrix)->get_size()[0],
-                               coarse->get_size()[0]),
-                        std::get<0>(result)));
+                distributed::Matrix<ValueType, IndexType, global_index_type>::
+                    create(exec, comm,
+                           dim<2>(gko::as<LinOp>(matrix)->get_size()[0],
+                                  coarse->get_size()[0]),
+                           std::get<0>(result)));
             this->set_multigrid_level(prolong_op, coarse, restrict_op);
         };
 
@@ -668,8 +659,7 @@ void Pgm<ValueType, IndexType>::generate_from(const reuse_data_type& reuse_data)
             using global_index_type =
                 typename std::decay_t<decltype(*fine)>::global_index_type;
             using dist_mtx_type =
-                experimental::distributed::Matrix<ValueType, IndexType,
-                                                  global_index_type>;
+                distributed::Matrix<ValueType, IndexType, global_index_type>;
             auto diag_csr = gko::as<const csr_type>(fine->get_diag_matrix());
             auto off_diag_csr =
                 gko::as<const csr_type>(fine->get_off_diag_matrix());
@@ -766,8 +756,7 @@ void Pgm<ValueType, IndexType>::check_reuse_consistent(
     GKO_ASSERT_EQUAL_DIMENSIONS(input, reuse_data.size_);
 #if GINKGO_BUILD_MPI
     const bool distributed =
-        dynamic_cast<const experimental::distributed::DistributedBase*>(
-            input) != nullptr;
+        dynamic_cast<const distributed::DistributedBase*>(input) != nullptr;
 #else
     const bool distributed = false;
 #endif
