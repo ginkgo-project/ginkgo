@@ -40,6 +40,8 @@ public:
         norm1_with_tmp,
         real_view,
         const_real_view,
+        column_view,
+        const_column_view,
         subview,
         const_subview,
         subview_with_global_size,
@@ -200,6 +202,20 @@ protected:
         return {};
     }
 
+    std::unique_ptr<AbstractMultiVector> create_column_view_generic_impl(
+        gko::span) override
+    {
+        mark(function::column_view);
+        return {};
+    }
+
+    std::unique_ptr<const AbstractMultiVector> create_column_view_generic_impl(
+        gko::span) const override
+    {
+        mark(function::const_column_view);
+        return {};
+    }
+
     std::unique_ptr<AbstractMultiVector> create_subview_generic_impl(
         gko::local_span, gko::local_span) override
     {
@@ -339,12 +355,14 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
     vector->compute_norm1(result);
     vector->compute_norm1(result, tmp);
     (void)vector->create_real_view();
+    (void)vector->create_column_view(gko::span{0, 1});
     (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
     (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
                                  gko::dim<2>{2, 3});
     auto const_vector =
         static_cast<const gko::AbstractMultiVector*>(vector.get());
     (void)const_vector->create_real_view();
+    (void)const_vector->create_column_view(gko::span{0, 1});
     (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
     (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
                                        gko::dim<2>{2, 3});
@@ -376,6 +394,8 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
                                             {F::norm1_with_tmp, 2},
                                             F::real_view,
                                             F::const_real_view,
+                                            F::column_view,
+                                            F::const_column_view,
                                             F::subview,
                                             F::const_subview,
                                             F::subview_with_global_size,
@@ -566,4 +586,52 @@ TEST_F(AbstractMultiVector, ComputeNorm1Throws)
     EXPECT_THROW(vector->compute_norm1(wrong_norm), gko::DimensionMismatch);
     EXPECT_THROW(vector->compute_norm1(wrong_norm, tmp),
                  gko::DimensionMismatch);
+}
+
+
+TEST_F(AbstractMultiVector, CreateColumnViewAcceptsValidSpans)
+{
+    auto const_vector =
+        static_cast<const gko::AbstractMultiVector*>(vector.get());
+
+    for (auto columns :
+         {gko::span{0, 1}, gko::span{1, 3}, gko::span{2, 3}, gko::span{0, 3}}) {
+        SCOPED_TRACE(::testing::Message() << "columns: [" << columns.begin
+                                          << ", " << columns.end << ")");
+        EXPECT_NO_THROW((void)vector->create_column_view(columns));
+        EXPECT_NO_THROW((void)const_vector->create_column_view(columns));
+    }
+}
+
+
+TEST_F(AbstractMultiVector, CreateColumnViewThrowsOnOutOfBoundsSpan)
+{
+    auto const_vector =
+        static_cast<const gko::AbstractMultiVector*>(vector.get());
+
+    for (auto columns : {gko::span{0, 4}, gko::span{2, 4}, gko::span{3, 4},
+                         gko::span{4, 5}, gko::span{2, 1}}) {
+        SCOPED_TRACE(::testing::Message() << "columns: [" << columns.begin
+                                          << ", " << columns.end << ")");
+        EXPECT_THROW((void)vector->create_column_view(columns),
+                     gko::InvalidStateError);
+        EXPECT_THROW((void)const_vector->create_column_view(columns),
+                     gko::InvalidStateError);
+    }
+}
+
+
+TEST_F(AbstractMultiVector, CreateColumnViewDoesNotDispatchOnInvalidSpan)
+{
+    auto const_vector =
+        static_cast<const gko::AbstractMultiVector*>(vector.get());
+
+    EXPECT_THROW((void)vector->create_column_view(gko::span{0, 4}),
+                 gko::InvalidStateError);
+    EXPECT_THROW((void)const_vector->create_column_view(gko::span{0, 4}),
+                 gko::InvalidStateError);
+
+    using F = TrackingVector::function;
+    EXPECT_TRUE(vector->was_called({F::column_view, 0}));
+    EXPECT_TRUE(vector->was_called({F::const_column_view, 0}));
 }
