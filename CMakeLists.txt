@@ -9,18 +9,6 @@ project(
 )
 set(Ginkgo_VERSION_TAG "develop")
 set(PROJECT_VERSION_TAG ${Ginkgo_VERSION_TAG})
-if(Ginkgo_VERSION_TAG STREQUAL "master")
-    set(GINKGO_VERSION_TAG_DEPRECATED ON)
-else()
-    set(GINKGO_VERSION_TAG_DEPRECATED OFF)
-endif()
-if(GINKGO_VERSION_TAG_DEPRECATED)
-    message(
-        WARNING
-        "The branch ${Ginkgo_VERSION_TAG} is deprecated and will stop receiving updates after 2025. "
-        "Please use the main branch for the latest release, or the develop branch for the latest development updates."
-    )
-endif()
 # Cuda and Hip also look for Threads. Set it before any find_package to ensure the Threads setting is not changed.
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
@@ -190,18 +178,6 @@ option(
     GINKGO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT
     "Enables mapping to Kokkos types to check the alignment of the source and target type."
     ON
-)
-gko_rename_cache(
-    GINKGO_COMPILER_FLAGS
-    CMAKE_CXX_FLAGS
-    BOOL
-    "Flags used by the CXX compiler during all build types."
-)
-gko_rename_cache(
-    GINKGO_CUDA_COMPILER_FLAGS
-    CMAKE_CUDA_FLAGS
-    BOOL
-    "Flags used by the CUDA compiler during all build types."
 )
 
 # load executor-specific configuration
