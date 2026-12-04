@@ -50,7 +50,7 @@ public:
     {
         value = hip::value;
     }
-    void run(std::shared_ptr<const gko::DpcppExecutor>) const override
+    void run(std::shared_ptr<const gko::SyclExecutor>) const override
     {
         value = dpcpp::value;
     }

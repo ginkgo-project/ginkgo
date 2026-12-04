@@ -424,7 +424,7 @@ using supported_value_types =
     _enable_macro(ReferenceExecutor, reference);    \
     _enable_macro(OmpExecutor, omp);                \
     _enable_macro(HipExecutor, hip);                \
-    _enable_macro(DpcppExecutor, dpcpp);            \
+    _enable_macro(SyclExecutor, dpcpp);             \
     _enable_macro(CudaExecutor, cuda)
 
 

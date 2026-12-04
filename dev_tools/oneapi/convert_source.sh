@@ -301,6 +301,7 @@ replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::inf(,|;)|std::num
 replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::(.*)(,|;)|std::numeric_limits\1::\2()\3|g"
 replace_regex="${replace_regex};s/#define GET_QUEUE 0//g"
 replace_regex="${replace_regex};s/GET_QUEUE/exec->get_queue()/g"
+replace_regex="${replace_regex};s/CudaExecutor/SyclExecutor/g"
 replace_regex="${replace_regex};s/cuda/dpcpp/g"
 replace_regex="${replace_regex};s/Cuda/Dpcpp/g"
 replace_regex="${replace_regex};s/CUDA/DPCPP/g"

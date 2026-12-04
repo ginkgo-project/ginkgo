@@ -1216,7 +1216,7 @@ template <int items_per_thread, typename MatrixValueType,
           typename InputValueType, typename OutputValueType, typename IndexType>
 void merge_path_spmv(
     syn::value_list<int, items_per_thread>,
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const MatrixValueType, const IndexType> a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
@@ -1289,7 +1289,7 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_merge_path_spmv, merge_path_spmv);
 
 
 template <typename ValueType, typename IndexType>
-int compute_items_per_thread(std::shared_ptr<const DpcppExecutor> exec)
+int compute_items_per_thread(std::shared_ptr<const SyclExecutor> exec)
 {
     int num_item = 6;
     // Ensure that the following is satisfied:
@@ -1306,7 +1306,7 @@ template <int subgroup_size, typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType>
 void classical_spmv(
     syn::value_list<int, subgroup_size>,
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const MatrixValueType, const IndexType> a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
@@ -1360,7 +1360,7 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_classical_spmv, classical_spmv);
 template <typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType>
 bool load_balance_spmv(
-    std::shared_ptr<const DpcppExecutor> exec, size_type num_srow_elements,
+    std::shared_ptr<const SyclExecutor> exec, size_type num_srow_elements,
     const IndexType* srow,
     matrix::view::csr<const MatrixValueType, const IndexType> a,
     matrix::view::dense<const InputValueType> b,
@@ -1421,7 +1421,7 @@ bool load_balance_spmv(
 
 template <typename ValueType, typename IndexType>
 bool try_general_sparselib_spmv(
-    std::shared_ptr<const DpcppExecutor> exec, const ValueType host_alpha,
+    std::shared_ptr<const SyclExecutor> exec, const ValueType host_alpha,
     matrix::view::csr<const ValueType, const IndexType> a,
     matrix::view::dense<const ValueType> b, const ValueType host_beta,
     matrix::view::dense<ValueType> c)
@@ -1468,7 +1468,7 @@ template <typename MatrixValueType, typename InputValueType,
               !std::is_same<MatrixValueType, InputValueType>::value ||
               !std::is_same<MatrixValueType, OutputValueType>::value>>
 bool try_sparselib_spmv(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const MatrixValueType, const IndexType> a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
@@ -1485,7 +1485,7 @@ bool try_sparselib_spmv(
 
 template <typename ValueType, typename IndexType>
 bool try_sparselib_spmv(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> a,
     matrix::view::dense<const ValueType> b, matrix::view::dense<ValueType> c,
     xstd::type_identity_t<std::optional<matrix::view::dense<const ValueType>>>
@@ -1510,7 +1510,7 @@ bool try_sparselib_spmv(
 
 template <typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType>
-void spmv(std::shared_ptr<const DpcppExecutor> exec,
+void spmv(std::shared_ptr<const SyclExecutor> exec,
           const matrix::csr::spmv_strategy strategy,
           const IndexType max_nnz_per_row, size_type num_srow_elements,
           const IndexType* srow,
@@ -1564,7 +1564,7 @@ GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
 
 template <typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType>
-void advanced_spmv(std::shared_ptr<const DpcppExecutor> exec,
+void advanced_spmv(std::shared_ptr<const SyclExecutor> exec,
                    const matrix::csr::spmv_strategy strategy,
                    const IndexType max_nnz_per_row, size_type num_srow_elements,
                    const IndexType* srow,
@@ -1940,7 +1940,7 @@ auto spgemm_multiway_merge(size_type row,
 
 
 template <typename ValueType, typename IndexType>
-void spgemm(std::shared_ptr<const DpcppExecutor> exec,
+void spgemm(std::shared_ptr<const SyclExecutor> exec,
             matrix::view::csr<const ValueType, const IndexType> a,
             matrix::view::csr<const ValueType, const IndexType> b,
             matrix::CsrBuilder<ValueType, IndexType>* c_builder)
@@ -2017,7 +2017,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEMM_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
-void advanced_spgemm(std::shared_ptr<const DpcppExecutor> exec,
+void advanced_spgemm(std::shared_ptr<const SyclExecutor> exec,
                      matrix::view::dense<const ValueType> alpha,
                      matrix::view::csr<const ValueType, const IndexType> a,
                      matrix::view::csr<const ValueType, const IndexType> b,
@@ -2304,7 +2304,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void spgeam(std::shared_ptr<const DpcppExecutor> exec,
+void spgeam(std::shared_ptr<const SyclExecutor> exec,
             matrix::view::dense<const ValueType> alpha,
             matrix::view::csr<const ValueType, const IndexType> a,
             matrix::view::dense<const ValueType> beta,
@@ -2392,7 +2392,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEAM_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
-void spgeam_numeric(std::shared_ptr<const DpcppExecutor> exec,
+void spgeam_numeric(std::shared_ptr<const SyclExecutor> exec,
                     matrix::view::dense<const ValueType> alpha,
                     matrix::view::csr<const ValueType, const IndexType> a,
                     matrix::view::dense<const ValueType> beta,
@@ -2448,7 +2448,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void fill_in_dense(std::shared_ptr<const DpcppExecutor> exec,
+void fill_in_dense(std::shared_ptr<const SyclExecutor> exec,
                    matrix::view::csr<const ValueType, const IndexType> source,
                    matrix::view::dense<ValueType> result)
 {
@@ -2481,7 +2481,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <bool conjugate, typename ValueType, typename IndexType>
-void generic_transpose(std::shared_ptr<const DpcppExecutor> exec,
+void generic_transpose(std::shared_ptr<const SyclExecutor> exec,
                        matrix::view::csr<const ValueType, const IndexType> orig,
                        matrix::view::csr<ValueType, IndexType> trans)
 {
@@ -2532,7 +2532,7 @@ void generic_transpose(std::shared_ptr<const DpcppExecutor> exec,
 
 
 template <typename ValueType, typename IndexType>
-void transpose(std::shared_ptr<const DpcppExecutor> exec,
+void transpose(std::shared_ptr<const SyclExecutor> exec,
                matrix::view::csr<const ValueType, const IndexType> orig,
                matrix::view::csr<ValueType, IndexType> trans)
 {
@@ -2543,7 +2543,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_TRANSPOSE_KERNEL);
 
 
 template <typename ValueType, typename IndexType>
-void conj_transpose(std::shared_ptr<const DpcppExecutor> exec,
+void conj_transpose(std::shared_ptr<const SyclExecutor> exec,
                     matrix::view::csr<const ValueType, const IndexType> orig,
                     matrix::view::csr<ValueType, IndexType> trans)
 {
@@ -2555,7 +2555,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void inv_symm_permute(std::shared_ptr<const DpcppExecutor> exec,
+void inv_symm_permute(std::shared_ptr<const SyclExecutor> exec,
                       const IndexType* perm,
                       matrix::view::csr<const ValueType, const IndexType> orig,
                       matrix::view::csr<ValueType, IndexType> permuted)
@@ -2580,7 +2580,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void inv_nonsymm_permute(
-    std::shared_ptr<const DpcppExecutor> exec, const IndexType* row_perm,
+    std::shared_ptr<const SyclExecutor> exec, const IndexType* row_perm,
     const IndexType* col_perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
     matrix::view::csr<ValueType, IndexType> permuted)
@@ -2605,7 +2605,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void row_permute(std::shared_ptr<const DpcppExecutor> exec,
+void row_permute(std::shared_ptr<const SyclExecutor> exec,
                  const IndexType* perm,
                  matrix::view::csr<const ValueType, const IndexType> orig,
                  matrix::view::csr<ValueType, IndexType> row_permuted)
@@ -2631,7 +2631,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void inv_row_permute(std::shared_ptr<const DpcppExecutor> exec,
+void inv_row_permute(std::shared_ptr<const SyclExecutor> exec,
                      const IndexType* perm,
                      matrix::view::csr<const ValueType, const IndexType> orig,
                      matrix::view::csr<ValueType, IndexType> row_permuted)
@@ -2658,7 +2658,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void inv_symm_scale_permute(
-    std::shared_ptr<const DpcppExecutor> exec, const ValueType* scale,
+    std::shared_ptr<const SyclExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
     matrix::view::csr<ValueType, IndexType> permuted)
@@ -2684,7 +2684,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void inv_nonsymm_scale_permute(
-    std::shared_ptr<const DpcppExecutor> exec, const ValueType* row_scale,
+    std::shared_ptr<const SyclExecutor> exec, const ValueType* row_scale,
     const IndexType* row_perm, const ValueType* col_scale,
     const IndexType* col_perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
@@ -2710,7 +2710,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void row_scale_permute(std::shared_ptr<const DpcppExecutor> exec,
+void row_scale_permute(std::shared_ptr<const SyclExecutor> exec,
                        const ValueType* scale, const IndexType* perm,
                        matrix::view::csr<const ValueType, const IndexType> orig,
                        matrix::view::csr<ValueType, IndexType> row_permuted)
@@ -2737,7 +2737,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void inv_row_scale_permute(
-    std::shared_ptr<const DpcppExecutor> exec, const ValueType* scale,
+    std::shared_ptr<const SyclExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
     matrix::view::csr<ValueType, IndexType> row_permuted)
@@ -2763,7 +2763,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void sort_by_column_index(std::shared_ptr<const DpcppExecutor> exec,
+void sort_by_column_index(std::shared_ptr<const SyclExecutor> exec,
                           matrix::view::csr<ValueType, IndexType> to_sort)
 {
     const auto num_rows = to_sort.size[0];
@@ -2822,7 +2822,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 template <typename ValueType, typename IndexType>
 void is_sorted_by_column_index(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> to_check,
     bool& is_sorted)
 {
@@ -2854,7 +2854,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void extract_diagonal(std::shared_ptr<const DpcppExecutor> exec,
+void extract_diagonal(std::shared_ptr<const SyclExecutor> exec,
                       matrix::view::csr<const ValueType, const IndexType> orig,
                       matrix::Diagonal<ValueType>* diag)
 {
@@ -2878,7 +2878,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_EXTRACT_DIAGONAL);
 
 template <typename ValueType, typename IndexType>
 void check_diagonal_entries_exist(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> mtx,
     bool& has_all_diags)
 {
@@ -2902,7 +2902,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void add_scaled_identity(std::shared_ptr<const DpcppExecutor> exec,
+void add_scaled_identity(std::shared_ptr<const SyclExecutor> exec,
                          matrix::view::dense<const ValueType> alpha,
                          matrix::view::dense<const ValueType> beta,
                          matrix::view::csr<ValueType, IndexType> mtx)
@@ -3009,7 +3009,7 @@ void csr_lookup_build_hash(IndexType row_len, IndexType available_storage,
 
 
 template <typename IndexType>
-void build_lookup(std::shared_ptr<const DpcppExecutor> exec,
+void build_lookup(std::shared_ptr<const SyclExecutor> exec,
                   const IndexType* row_ptrs, const IndexType* col_idxs,
                   size_type num_rows, matrix::csr::sparsity_type allowed,
                   const IndexType* storage_offsets, int64* row_desc,

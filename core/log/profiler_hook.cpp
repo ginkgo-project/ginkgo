@@ -375,7 +375,7 @@ std::shared_ptr<ProfilerHook> ProfilerHook::create_for_executor(
     if (std::dynamic_pointer_cast<const HipExecutor>(exec)) {
         return create_roctx();
     }
-    if (std::dynamic_pointer_cast<const DpcppExecutor>(exec)) {
+    if (std::dynamic_pointer_cast<const SyclExecutor>(exec)) {
         return create_vtune();
     }
     return create_tau();

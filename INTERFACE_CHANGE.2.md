@@ -216,7 +216,7 @@ It removes the HWLOC usage in Ginkgo, `struct machine_topology`, `get_closest_pu
 
 ## Rename master executor to host executor [#2215](https://github.com/ginkgo-project/ginkgo/pull/2215)
 The function `Executor::get_master()` is renamed to `Executor::get_host()`. Additionally, the `master` parameter in
-`CudaExecutor::create`, `HipExecutor::create`, and `DpcppExecutor::create` is renamed to `host`.
+`CudaExecutor::create`, `HipExecutor::create`, and `SyclExecutor::create` is renamed to `host`.
 
 ## Sellp slice lengths are removed [#2233](https://github.com/ginkgo-project/ginkgo/pull/2233)
 `Sellp::get_slice_lengths()` and `Sellp::get_const_slice_lengths()` are removed.
@@ -351,7 +351,7 @@ They are now found under `gko::distributed` and `gko::mpi`. Code that uses quali
 `gko::distributed` instead (or `gko::mpi`).
 
 ## `ReferenceExecutor` no longer derives from `OmpExecutor`
-`ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `DpcppExecutor`, all of them
+`ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `SyclExecutor`, all of them
 deriving directly from `Executor`. This has the following consequences:
 - A `ReferenceExecutor` can no longer be converted to an `OmpExecutor`, i.e.
   `std::dynamic_pointer_cast<const OmpExecutor>(ref)` returns `nullptr`.
@@ -364,7 +364,11 @@ deriving directly from `Executor`. This has the following consequences:
 ## Sellp slice sets use `int64` [#2233](https://github.com/ginkgo-project/ginkgo/pull/2233)
 `Sellp::get_slice_sets()` and `Sellp::get_const_slice_sets()` return pointers to `int64` instead of `size_type`.
 
-## `lt_strategy` is now called `lh_strategy`
+## ParICT parameter `lt_strategy` is now called `lh_strategy`
 The ParICT parameter `lt_strategy` and its respective setter `with_lt_strategy` were changed
 to `lh_strategy` and `with_lh_strategy`.
-The parameter gives the strategy which will be used by the L^H matrix in ParICT
+The parameter gives the strategy which will be used by the L^H matrix in ParICT.
+Be aware that this may also require changes in your configuration!
+
+## DpcppExecutor is now called SyclExecutor
+The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -19,10 +19,10 @@ public:
         // require profiling capability
         const auto property = dpcpp_queue_property::in_order |
                               dpcpp_queue_property::enable_profiling;
-        if (gko::DpcppExecutor::get_num_devices("gpu") > 0) {
-            exec = gko::DpcppExecutor::create(0, ref, "gpu", property);
-        } else if (gko::DpcppExecutor::get_num_devices("cpu") > 0) {
-            exec = gko::DpcppExecutor::create(0, ref, "cpu", property);
+        if (gko::SyclExecutor::get_num_devices("gpu") > 0) {
+            exec = gko::SyclExecutor::create(0, ref, "gpu", property);
+        } else if (gko::SyclExecutor::get_num_devices("cpu") > 0) {
+            exec = gko::SyclExecutor::create(0, ref, "cpu", property);
         } else {
             throw std::runtime_error{"No suitable DPC++ devices"};
         }

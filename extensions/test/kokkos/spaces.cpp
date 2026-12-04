@@ -21,7 +21,7 @@ TEST(Executor, CanCreateDefaultExecutor)
 #elif defined(KOKKOS_ENABLE_HIP)
     ASSERT_TRUE(std::dynamic_pointer_cast<gko::HipExecutor>(exec));
 #elif defined(KOKKOS_ENABLE_SYCL)
-    ASSERT_TRUE(std::dynamic_pointer_cast<gko::DpcppExecutor>(exec));
+    ASSERT_TRUE(std::dynamic_pointer_cast<gko::SyclExecutor>(exec));
 #elif defined(KOKKOS_ENABLE_OPENMP)
     ASSERT_TRUE(std::dynamic_pointer_cast<gko::OmpExecutor>(exec));
 #elif defined(KOKKOS_ENABLE_SERIAL)

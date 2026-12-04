@@ -23,7 +23,7 @@ namespace dpcpp {
 namespace {
 
 
-void init_kernel(std::shared_ptr<const DpcppExecutor> exec,
+void init_kernel(std::shared_ptr<const SyclExecutor> exec,
                  stopping_indicators* device_storage)
 {
     exec->get_queue()->submit([&](sycl::handler& cgh) {
@@ -46,7 +46,7 @@ namespace residual_norm {
 
 
 template <typename ValueType>
-void residual_norm(std::shared_ptr<const DpcppExecutor> exec,
+void residual_norm(std::shared_ptr<const SyclExecutor> exec,
                    matrix::view::dense<const ValueType> tau,
                    matrix::view::dense<const ValueType> orig_tau,
                    ValueType rel_residual_goal, uint8 stoppingId,
@@ -96,7 +96,7 @@ namespace implicit_residual_norm {
 
 template <typename ValueType>
 void implicit_residual_norm(
-    std::shared_ptr<const DpcppExecutor> exec,
+    std::shared_ptr<const SyclExecutor> exec,
     matrix::view::dense<const ValueType> tau,
     matrix::view::dense<const remove_complex<ValueType>> orig_tau,
     remove_complex<ValueType> rel_residual_goal, uint8 stoppingId,
