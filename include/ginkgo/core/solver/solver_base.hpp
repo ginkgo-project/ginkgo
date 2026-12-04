@@ -26,9 +26,6 @@
 #include <ginkgo/core/stop/criterion.hpp>
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
 namespace gko {
 namespace solver {
 
@@ -339,8 +336,6 @@ namespace detail {
 /**
  * A LinOp implementing this interface stores a system matrix.
  *
- * @note This class will replace SolverBase in a future release
- *
  * @ingroup solvers
  * @ingroup LinOp
  */
@@ -494,15 +489,18 @@ private:
 }  // namespace detail
 
 
-template <typename MatrixType>
-class
-    // clang-format off
-    GKO_DEPRECATED("This class will be replaced by the template-less detail::SolverBaseLinOp in a future release") SolverBase
-    // clang-format on
-    : public detail::SolverBaseLinOp {
+/**
+ * A LinOp deriving from this CRTP class stores a system matrix.
+ *
+ * @tparam DerivedType  the CRTP type that derives from this
+ * @tparam MatrixType  the concrete matrix type to be stored as system_matrix
+ *
+ * @ingroup solvers
+ * @ingroup LinOp
+ */
+template <typename DerivedType, typename MatrixType = LinOp>
+class EnableSolverBase : public detail::SolverBaseLinOp {
 public:
-    using detail::SolverBaseLinOp::SolverBaseLinOp;
-
     /**
      * Returns the system matrix, with its concrete type, used by the
      * solver.
@@ -516,30 +514,10 @@ public:
             SolverBaseLinOp::get_system_matrix());
     }
 
-protected:
-    void set_system_matrix_base(std::shared_ptr<const MatrixType> system_matrix)
-    {
-        SolverBaseLinOp::set_system_matrix_base(std::move(system_matrix));
-    }
-};
-
-
-/**
- * A LinOp deriving from this CRTP class stores a system matrix.
- *
- * @tparam DerivedType  the CRTP type that derives from this
- * @tparam MatrixType  the concrete matrix type to be stored as system_matrix
- *
- * @ingroup solvers
- * @ingroup LinOp
- */
-template <typename DerivedType, typename MatrixType = LinOp>
-class EnableSolverBase : public SolverBase<MatrixType> {
-public:
-    EnableSolverBase() : SolverBase<MatrixType>{self()->get_executor()} {}
+    EnableSolverBase() : SolverBaseLinOp{self()->get_executor()} {}
 
     EnableSolverBase(std::shared_ptr<const MatrixType> system_matrix)
-        : SolverBase<MatrixType>{self()->get_executor()}
+        : SolverBaseLinOp{self()->get_executor()}
     {
         set_system_matrix(std::move(system_matrix));
     }
@@ -965,8 +943,9 @@ private:
         } else if (params.preconditioner) {
             return params.preconditioner->generate(system_matrix);
         } else {
+            GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
             return matrix::Identity<ValueType>::create(
-                system_matrix->get_executor(), system_matrix->get_size());
+                system_matrix->get_executor(), system_matrix->get_size()[0]);
         }
     }
 
@@ -1050,9 +1029,6 @@ struct enable_preconditioned_iterative_solver_factory_parameters
 
 }  // namespace solver
 }  // namespace gko
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
 
 
 #endif  // GKO_PUBLIC_CORE_SOLVER_SOLVER_BASE_HPP_

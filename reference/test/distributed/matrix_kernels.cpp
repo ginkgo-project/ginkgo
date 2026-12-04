@@ -105,8 +105,11 @@ protected:
             gko::array<global_index_type>{ref, input_cols},
             gko::array<value_type>{ref, input_vals}};
         for (auto entry : diag_entries) {
-            ref_diags.emplace_back(ref, std::get<0>(entry), std::get<1>(entry),
-                                   std::get<2>(entry), std::get<3>(entry));
+            ref_diags.emplace_back(
+                ref, std::get<0>(entry),
+                gko::array<local_index_type>{ref, std::get<1>(entry)},
+                gko::array<local_index_type>{ref, std::get<2>(entry)},
+                gko::array<value_type>{ref, std::get<3>(entry)});
         }
         for (auto entry : off_diag_entries) {
             ref_off_diags.emplace_back(

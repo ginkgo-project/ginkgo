@@ -51,30 +51,6 @@ TYPED_TEST(Identity, CanBeConstructedWithSize)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TYPED_TEST(Identity, CanBeConstructedWithSquareSize)
-{
-    using Id = typename TestFixture::Id;
-    auto identity = Id::create(this->exec, gko::dim<2>(5, 5));
-
-    ASSERT_EQ(identity->get_size(), gko::dim<2>(5, 5));
-}
-
-
-TYPED_TEST(Identity, FailsConstructionWithRectangularSize)
-{
-    using Id = typename TestFixture::Id;
-
-    ASSERT_THROW(Id::create(this->exec, gko::dim<2>(5, 4)),
-                 gko::DimensionMismatch);
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
 template <typename T>
 class IdentityFactory : public ::testing::Test {
 protected:

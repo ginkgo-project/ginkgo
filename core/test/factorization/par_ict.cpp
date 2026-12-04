@@ -93,27 +93,6 @@ TYPED_TEST(ParIct, SetLStrategy)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TYPED_TEST(ParIct, SetLStrategyDeprecated)
-{
-    auto strategy = std::make_shared<
-        typename TestFixture::ict_factory_type::matrix_type::load_balance>(
-        this->ref);
-
-    auto factory =
-        TestFixture::ict_factory_type::build().with_l_strategy(strategy).on(
-            this->ref);
-
-    ASSERT_EQ(factory->get_parameters().l_strategy,
-              gko::matrix::csr::spmv_strategy::load_balance);
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
 TYPED_TEST(ParIct, SetDefaults)
 {
     auto factory = TestFixture::ict_factory_type::build().on(this->ref);

@@ -17,14 +17,7 @@ agregate = "agregate" # since that script name is already in ginkgo-data repo
 fillin = "fillin"
 
 [default.extend-identifiers]
-set_complex_subpsace = "set_complex_subpsace" # remove when deprecated function is gone
+set_complex_subpsace = "set_complex_subpsace" # mentioned in CHANGELOG.md
 HSA_HEADER = "HSA_HEADER"
-conj_operaton = "conj_operaton" # considered interface break in range.hpp
-imag_operaton = "imag_operaton" # considered interface break in range.hpp
-real_operaton = "real_operaton" # considered interface break in range.hpp
-one_operaton = "one_operaton" # considered interface break in range.hpp
-abs_operaton = "abs_operaton" # considered interface break in range.hpp
-max_operaton = "max_operaton" # considered interface break in range.hpp
-min_operaton = "min_operaton" # considered interface break in range.hpp
-squared_norm_operaton = "squared_norm_operaton" # considered interface break in range.hpp
+conj_operaton = "conj_operaton" # mentioned in CHANGELOG.md
 pmix_iof_write_output = "pmix_iof_write_output" # PMIx function, iof = I/O forwarding

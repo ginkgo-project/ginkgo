@@ -221,36 +221,6 @@ public:
             this, alpha.get(), b.get(), beta.get(), x.get());
     }
 
-    template <typename DenseIn, typename DenseOut,
-              typename = std::enable_if_t<is_dense_ptr<DenseIn> &&
-                                          is_dense_ptr<DenseOut>>>
-    [[deprecated(
-        "Use apply(ptr_param<const AbstractMultiVector> b, "
-        "ptr_param<AbstractMultiVector> x) by storing vectors as "
-        "matrix::MultiVector")]] void
-    apply(const DenseIn& b, DenseOut&& x) const
-    {
-        apply(b->as_const_multivector_view(), x->as_multivector_view());
-    }
-
-    template <typename DenseAlpha, typename DenseIn, typename DenseBeta,
-              typename DenseOut,
-              typename = std::enable_if_t<
-                  is_dense_ptr<DenseAlpha> && is_dense_ptr<DenseIn> &&
-                  is_dense_ptr<DenseBeta> && is_dense_ptr<DenseOut>>>
-    [[deprecated(
-        "Use apply(ptr_param<const AbstractMultiVector> alpha, ptr_param<const "
-        "AbstractMultiVector> b, ptr_param<const AbstractMultiVector> beta, "
-        "ptr_param<AbstractMultiVector> x) by storing vectors as "
-        "matrix::MultiVector")]] void
-    apply(const DenseAlpha& alpha, const DenseIn& b, const DenseBeta& beta,
-          DenseOut&& x) const
-    {
-        apply(alpha->as_const_multivector_view(),
-              b->as_const_multivector_view(), beta->as_const_multivector_view(),
-              x->as_multivector_view());
-    }
-
     /**
      * Returns the size of the operator.
      *

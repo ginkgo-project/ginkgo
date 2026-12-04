@@ -205,8 +205,8 @@ protected:
  *
  * @note Dependly on the use case, some of these parameters can be `nullptr` as
  * only some stopping criterion require them to be set. An example is the
- * `ResidualNormReduction` which really requires the `initial_residual` to be
- * set.
+ * `ResidualNorm` with baseline `mode::initial_resnorm`, which really requires
+ * the `initial_residual` to be set.
  */
 struct CriterionArgs {
     std::shared_ptr<const LinOp> system_matrix;

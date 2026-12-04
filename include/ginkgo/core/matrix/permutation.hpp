@@ -90,10 +90,6 @@ std::ostream& operator<<(std::ostream& stream, permute_mode mode);
 using mask_type = gko::uint64;
 
 static constexpr mask_type row_permute = mask_type{1};
-GKO_DEPRECATED("permute mask is no longer supported")
-static constexpr mask_type column_permute = mask_type{1 << 2};
-GKO_DEPRECATED("permute mask is no longer supported")
-static constexpr mask_type inverse_permute = mask_type{1 << 3};
 
 /**
  * Permutation is a matrix format that represents a permutation matrix,
@@ -141,22 +137,6 @@ public:
     }
 
     /**
-     * Returns the number of elements explicitly stored in the permutation
-     * array.
-     *
-     * @return the number of elements explicitly stored in the permutation
-     * array.
-     */
-    GKO_DEPRECATED("use get_size()[0] instead")
-    size_type get_permutation_size() const noexcept;
-
-    GKO_DEPRECATED("permute mask is no longer supported")
-    mask_type get_permute_mask() const;
-
-    GKO_DEPRECATED("permute mask is no longer supported")
-    void set_permute_mask(mask_type permute_mask);
-
-    /**
      * Returns the inverse permutation.
      *
      * @return a newly created Permutation object storing the inverse
@@ -201,9 +181,7 @@ public:
      * row and column permutation arrays.
      *
      * @param exec  Executor associated to the matrix
-     * @param size  size of the permutation array.
      * @param permutation_indices array of permutation array
-     * @param enabled_permute  mask for the type of permutation to apply.
      *
      * @note If `permutation_indices` is not an rvalue, not an array of
      * IndexType, or is on the wrong executor, an internal copy will be created,
@@ -215,51 +193,11 @@ public:
         std::shared_ptr<const Executor> exec,
         array<IndexType> permutation_indices);
 
-    GKO_DEPRECATED(
-        "dim<2> is no longer supported as a dimension parameter, use size_type "
-        "instead")
-    static std::unique_ptr<Permutation> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size);
-
-    GKO_DEPRECATED("permute mask is no longer supported")
-    static std::unique_ptr<Permutation> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        const mask_type& enabled_permute);
-
-    GKO_DEPRECATED("use the overload without dimensions")
-    static std::unique_ptr<Permutation> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        array<IndexType> permutation_indices);
-
-    GKO_DEPRECATED("permute mask is no longer supported")
-    static std::unique_ptr<Permutation> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        array<index_type> permutation_indices,
-        const mask_type& enabled_permute);
-
     /**
      * Creates a constant (immutable) Permutation matrix from a constant array.
      *
      * @param exec  the executor to create the matrix on
-     * @param size  the size of the square matrix
      * @param perm_idxs  the permutation index array of the matrix
-     * @param enabled_permute  the mask describing the type of permutation
-     * @returns A smart pointer to the constant matrix wrapping the input array
-     *          (if it resides on the same executor as the matrix) or a copy of
-     *          the array on the correct executor.
-     */
-    GKO_DEPRECATED("use create_const without size and permute mask")
-    static std::unique_ptr<const Permutation> create_const(
-        std::shared_ptr<const Executor> exec, size_type size,
-        gko::detail::const_array_view<IndexType>&& perm_idxs,
-        mask_type enabled_permute = row_permute);
-    /**
-     * Creates a constant (immutable) Permutation matrix from a constant array.
-     *
-     * @param exec  the executor to create the matrix on
-     * @param size  the size of the square matrix
-     * @param perm_idxs  the permutation index array of the matrix
-     * @param enabled_permute  the mask describing the type of permutation
      * @returns A smart pointer to the constant matrix wrapping the input array
      *          (if it resides on the same executor as the matrix) or a copy of
      *          the array on the correct executor.

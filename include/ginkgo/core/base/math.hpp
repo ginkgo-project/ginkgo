@@ -1136,47 +1136,6 @@ GKO_INLINE GKO_ATTRIBUTES T safe_divide(T a, T b)
 
 
 /**
- * Checks if a floating point number is NaN.
- *
- * @tparam T  type of the value to check
- *
- * @param value  value to check
- *
- * @return `true` if the value is NaN.
- */
-template <typename T>
-GKO_DEPRECATED(
-    "is_nan can't be used safely on the device (MSVC+CUDA), and will thus be "
-    "removed in a future release, without replacement")
-GKO_INLINE GKO_ATTRIBUTES
-    std::enable_if_t<!is_complex_s<T>::value, bool> is_nan(const T& value)
-{
-    using std::isnan;
-    return isnan(value);
-}
-
-
-/**
- * Checks if any component of a complex value is NaN.
- *
- * @tparam T  complex type of the value to check
- *
- * @param value  complex value to check
- *
- * @return `true` if any component of the given value is NaN.
- */
-template <typename T>
-GKO_DEPRECATED(
-    "is_nan can't be used safely on the device (MSVC+CUDA), and will thus be "
-    "removed in a future release, without replacement")
-GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<is_complex_s<T>::value, bool> is_nan(
-    const T& value)
-{
-    return is_nan(value.real()) || is_nan(value.imag());
-}
-
-
-/**
  * Returns a quiet NaN of the given type.
  *
  * @tparam T  the type of the object

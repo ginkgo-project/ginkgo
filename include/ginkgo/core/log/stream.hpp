@@ -142,53 +142,10 @@ public:
                                const array<stopping_status>* status,
                                bool stopped) const override;
 
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override;
-
     /**
      * Creates a Stream logger. This dynamically allocates the memory,
      * constructs the object and returns an std::unique_ptr to this object.
      *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     * @param os  the stream used for this logger
-     * @param verbose  whether we want detailed information or not. This
-     *                 includes always printing residuals and other information
-     *                 which can give a large output.
-     *
-     * @return an std::unique_ptr to the the constructed object
-     */
-    GKO_DEPRECATED("use three-parameter create")
-    static std::unique_ptr<Stream> create(
-        std::shared_ptr<const Executor> exec,
-        const Logger::mask_type& enabled_events = Logger::all_events_mask,
-        std::ostream& os = std::cout, bool verbose = false)
-    {
-        return std::unique_ptr<Stream>(new Stream(enabled_events, os, verbose));
-    }
-
-    /**
-     * Creates a Stream logger. This dynamically allocates the memory,
-     * constructs the object and returns an std::unique_ptr to this object.
-     *
-     * @param exec  the executor
      * @param enabled_events  the events enabled for this logger. By default all
      *                        events.
      * @param os  the stream used for this logger
@@ -209,26 +166,6 @@ protected:
     /**
      * Creates a Stream logger.
      *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     * @param os  the stream used for this logger
-     * @param verbose  whether we want detailed information or not. This
-     *                 includes always printing residuals and other information
-     *                 which can give a large output.
-     */
-    GKO_DEPRECATED("use three-parameter constructor")
-    explicit Stream(
-        std::shared_ptr<const gko::Executor> exec,
-        const Logger::mask_type& enabled_events = Logger::all_events_mask,
-        std::ostream& os = std::cerr, bool verbose = false)
-        : Stream(enabled_events, os, verbose)
-    {}
-
-    /**
-     * Creates a Stream logger.
-     *
-     * @param exec  the executor
      * @param enabled_events  the events enabled for this logger. By default all
      *                        events.
      * @param os  the stream used for this logger

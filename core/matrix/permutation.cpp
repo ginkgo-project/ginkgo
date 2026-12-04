@@ -141,61 +141,6 @@ std::unique_ptr<Permutation<IndexType>> Permutation<IndexType>::create(
 
 
 template <typename IndexType>
-std::unique_ptr<Permutation<IndexType>> Permutation<IndexType>::create(
-    std::shared_ptr<const Executor> exec, const dim<2>& size)
-{
-    GKO_ASSERT_IS_SQUARE_MATRIX(size);
-    return create(exec, size[0]);
-}
-
-
-template <typename IndexType>
-std::unique_ptr<Permutation<IndexType>> Permutation<IndexType>::create(
-    std::shared_ptr<const Executor> exec, const dim<2>& size,
-    const mask_type& enabled_permute)
-{
-    GKO_ASSERT_IS_SQUARE_MATRIX(size);
-    GKO_ASSERT_EQ(enabled_permute, row_permute);
-    return create(exec, size[0]);
-}
-
-
-template <typename IndexType>
-std::unique_ptr<Permutation<IndexType>> Permutation<IndexType>::create(
-    std::shared_ptr<const Executor> exec, const dim<2>& size,
-    array<IndexType> permutation_indices)
-{
-    GKO_ASSERT_IS_SQUARE_MATRIX(size);
-    GKO_ASSERT_EQ(size[0], permutation_indices.get_size());
-    return create(exec, std::move(permutation_indices));
-}
-
-
-template <typename IndexType>
-std::unique_ptr<Permutation<IndexType>> Permutation<IndexType>::create(
-    std::shared_ptr<const Executor> exec, const dim<2>& size,
-    array<index_type> permutation_indices, const mask_type& enabled_permute)
-{
-    GKO_ASSERT_EQ(enabled_permute, row_permute);
-    GKO_ASSERT_EQ(size[0], permutation_indices.get_size());
-    return create(exec, std::move(permutation_indices));
-}
-
-
-template <typename IndexType>
-std::unique_ptr<const Permutation<IndexType>>
-Permutation<IndexType>::create_const(
-    std::shared_ptr<const Executor> exec, size_type size,
-    gko::detail::const_array_view<IndexType>&& perm_idxs,
-    mask_type enabled_permute)
-{
-    GKO_ASSERT_EQ(enabled_permute, row_permute);
-    GKO_ASSERT_EQ(size, perm_idxs.get_size());
-    return create_const(std::move(exec), std::move(perm_idxs));
-}
-
-
-template <typename IndexType>
 std::unique_ptr<const Permutation<IndexType>>
 Permutation<IndexType>::create_const(
     std::shared_ptr<const Executor> exec,
@@ -221,27 +166,6 @@ Permutation<IndexType>::Permutation(std::shared_ptr<const Executor> exec,
     : LinOp(exec, dim<2>{permutation_indices.get_size()}),
       permutation_{exec, std::move(permutation_indices)}
 {}
-
-
-template <typename IndexType>
-size_type Permutation<IndexType>::get_permutation_size() const noexcept
-{
-    return this->get_size()[0];
-}
-
-
-template <typename IndexType>
-mask_type Permutation<IndexType>::get_permute_mask() const
-{
-    return row_permute;
-}
-
-
-template <typename IndexType>
-void Permutation<IndexType>::set_permute_mask(mask_type permute_mask)
-{
-    GKO_ASSERT_EQ(permute_mask, row_permute);
-}
 
 
 template <typename IndexType>

@@ -254,31 +254,6 @@ void Papi<ValueType>::on_iteration_complete(
 }
 
 
-template <typename ValueType>
-void Papi<ValueType>::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm, nullptr, nullptr,
-                                false);
-}
-
-
-template <typename ValueType>
-void Papi<ValueType>::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* implicit_sq_residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm,
-                                implicit_sq_residual_norm, nullptr, false);
-}
-
-
 #define GKO_DECLARE_PAPI(ValueType) class Papi<ValueType>
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_PAPI);
 

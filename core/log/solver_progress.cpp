@@ -103,34 +103,6 @@ public:
         stream << '\n';
     }
 
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm, nullptr, nullptr, false);
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm,
-                              implicit_sq_residual_norm, nullptr, false);
-    }
-
 private:
     void print_scalar(const AbstractMultiVector* value,
                       std::ostream& stream) const
@@ -215,34 +187,6 @@ public:
         store_vector(residual_norm, num_iterations, "residual_norm");
         store_vector(implicit_sq_residual_norm, num_iterations,
                      "implicit_sq_residual_norm");
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm, nullptr, nullptr, false);
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm,
-                              implicit_sq_residual_norm, nullptr, false);
     }
 
 private:

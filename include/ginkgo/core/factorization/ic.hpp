@@ -77,26 +77,6 @@ public:
 
     GKO_CREATE_FACTORY_PARAMETERS(parameters, Factory)
     {
-        GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-        /**
-         * Strategy which will be used by the L matrix. The default value
-         * `nullptr` will result in the strategy `classical`.
-         */
-        GKO_DEPRECATED("use matrix::csr::spmv_strategy instead")
-        parameters_type& with_l_strategy(
-            std::shared_ptr<typename matrix_type::strategy_type> value)
-        {
-            if (value) {
-                this->l_strategy = value->get_enum();
-            } else {
-                this->l_strategy = matrix::csr::spmv_strategy::classical;
-            }
-            return *this;
-        }
-
-        GKO_END_DISABLE_DEPRECATION_WARNINGS
-
         /**
          * Strategy which will be used by the L matrix. The default value is
          * `classical`.
