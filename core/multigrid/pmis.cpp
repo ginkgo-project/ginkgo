@@ -611,15 +611,6 @@ void Pmis<ValueType, IndexType>::generate()
         exec->run(pmis::make_compute_row_scales(
             pmis_op.get(), true, neg_scale.get_data(), row_sum.get_data(),
             diag_real.get_data()));
-        array<remove_complex<ValueType>> row_maxabs(exec);
-        if (parameters_.interpolation != interpolation_type::direct) {
-            row_maxabs.resize_and_reset(pmis_op->get_size()[0]);
-            exec->run(pmis::make_fill_array(row_maxabs.get_data(),
-                                            row_maxabs.get_size(),
-                                            zero<remove_complex<ValueType>>()));
-            exec->run(pmis::make_compute_row_maxabs(pmis_op.get(), true,
-                                                    row_maxabs.get_data()));
-        }
         // store |S_i| in sparsity_rows[i]
         exec->run(pmis::make_compute_strong_dep_row(
             pmis_op.get(), true, neg_scale.get_const_data(),
@@ -731,6 +722,15 @@ void Pmis<ValueType, IndexType>::generate()
         array<IndexType> prolong_col_idxs(exec, prolong_nnz);
         array<ValueType> prolong_values(exec, prolong_nnz);
 
+        array<remove_complex<ValueType>> row_maxabs(exec);
+        if (parameters_.interpolation != interpolation_type::direct) {
+            row_maxabs.resize_and_reset(pmis_op->get_size()[0]);
+            exec->run(pmis::make_fill_array(row_maxabs.get_data(),
+                                            row_maxabs.get_size(),
+                                            zero<remove_complex<ValueType>>()));
+            exec->run(pmis::make_compute_row_maxabs(pmis_op.get(), true,
+                                                    row_maxabs.get_data()));
+        }
         if (parameters_.interpolation == interpolation_type::direct) {
             pmis::fill_prolongation<ValueType, IndexType>(
                 exec, pmis_op->get_size()[0],
