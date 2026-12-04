@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -208,9 +208,6 @@ private:
             const auto exp = conv::shift_exponent(data_);
             if (f16_traits::is_inf(exp)) {
                 return conv::shift_sign(data_) | exp;
-            } else if (f16_traits::is_denom(exp)) {
-                // TODO: handle denormals
-                return conv::shift_sign(data_);
             } else {
                 // Rounding to even
                 const auto result = conv::shift_sign(data_) | exp |
@@ -235,9 +232,6 @@ private:
         } else if (f16_traits::is_nan(data_)) {
             return conv::shift_sign(data_) | f32_traits::exponent_mask |
                    f32_traits::significand_mask;
-        } else if (f16_traits::is_denom(data_)) {
-            // TODO: handle denormals
-            return conv::shift_sign(data_);
         } else {
             return conv::shift_sign(data_) | conv::shift_exponent(data_) |
                    conv::shift_significand(data_);
