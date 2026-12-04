@@ -29,6 +29,9 @@
 # ``METIS_FOUND``
 #   If false, do not try to use the METIS library.
 
+if(NOT DEFINED METIS_DIR)
+    set(METIS_DIR "")
+endif()
 find_path(
     METIS_INCLUDE_DIR
     NAMES metis64.h metis.h

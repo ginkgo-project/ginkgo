@@ -60,6 +60,8 @@ jobs:
 
       # builds in the CUDA container; the workspace is mounted at the same path,
       # so that ccache's base directory is the same inside and outside
+      # CMake warnings in Ginkgo's own files are errors; fetched dependencies are
+      # placed outside the source and build directories, where CMake does not warn.
       - name: configure
         run: |
           docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${GITHUB_WORKSPACE}" -e CCACHE_DIR -e CCACHE_BASEDIR -e CCACHE_MAXSIZE "${IMAGE}" bash -c '
@@ -70,7 +72,7 @@ jobs:
             git config --global --add safe.directory "$PWD"
             mkdir build
             cd build
-            cmake .. -G Ninja -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=${{ matrix.config.arch }} -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
+            cmake .. -G Ninja --warn-uninitialized -Wdev -Wdeprecated -Werror=dev -DFETCHCONTENT_BASE_DIR=/tmp/ginkgo-deps -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=${{ matrix.config.arch }} -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
             ccache --zero-stats
             cmake --build . -j4
             ccache --show-stats'

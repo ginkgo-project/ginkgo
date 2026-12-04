@@ -8,8 +8,5 @@ FetchContent_Declare(
 # need to set the variables in CACHE due to CMP0077
 set(GFLAGS_BUILD_TESTING OFF CACHE INTERNAL "")
 set(GFLAGS_BUILD_PACKAGING OFF CACHE INTERNAL "")
-FetchContent_GetProperties(gflags)
-if(NOT gflags_POPULATED)
-    FetchContent_Populate(gflags)
-    add_subdirectory(${gflags_SOURCE_DIR} ${gflags_BINARY_DIR} EXCLUDE_FROM_ALL)
-endif()
+FetchContent_MakeAvailable(gflags)
+set_property(DIRECTORY "${gflags_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL ON)

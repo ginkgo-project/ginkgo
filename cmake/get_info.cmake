@@ -54,10 +54,10 @@ function(ginkgo_print_variable log_type var_name)
         60
         upd_string
     )
-    if(${var_name} STREQUAL "")
-        set(str_value "<empty>")
-    else()
+    if(DEFINED ${var_name} AND NOT ${var_name} STREQUAL "")
         set(str_value "${${var_name}}")
+    else()
+        set(str_value "<empty>")
     endif()
     string(APPEND upd_string "${str_value}")
     file(APPEND ${log_type} "${upd_string}")

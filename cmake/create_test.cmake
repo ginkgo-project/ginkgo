@@ -418,15 +418,15 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         return()
     endif()
     if(exec STREQUAL reference)
-        set(test_resource_type "")
+        set(test_resource_args "")
     elseif(exec STREQUAL omp)
-        set(test_resource_type cpu)
+        set(test_resource_args RESOURCE_TYPE cpu)
     elseif(exec STREQUAL cuda)
-        set(test_resource_type cudagpu)
+        set(test_resource_args RESOURCE_TYPE cudagpu)
     elseif(exec STREQUAL hip)
-        set(test_resource_type hipgpu)
+        set(test_resource_args RESOURCE_TYPE hipgpu)
     else()
-        set(test_resource_type sycl)
+        set(test_resource_args RESOURCE_TYPE sycl)
     endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     string(TOUPPER ${exec} exec_upper)
@@ -467,7 +467,7 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         ${test_name}_${exec}
         ${test_target_name}
         ${ARGN}
-        RESOURCE_TYPE ${test_resource_type}
+        ${test_resource_args}
     )
 endfunction(ginkgo_create_common_test_internal)
 
