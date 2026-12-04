@@ -365,6 +365,70 @@ TYPED_TEST(MultiVector, CanCreateEmptySubmatrix)
 }
 
 
+TYPED_TEST(MultiVector, CanCreateColumnView)
+{
+    auto view = this->mtx->create_column_view(gko::span{1, 3});
+
+    EXPECT_EQ(view->get_size(), gko::dim<2>(this->mtx->get_size()[0], 2));
+    EXPECT_EQ(view->get_stride(), this->mtx->get_stride());
+    EXPECT_EQ(&view->at(0, 0), &this->mtx->at(0, 1));
+    EXPECT_EQ(&view->at(0, 1), &this->mtx->at(0, 2));
+    EXPECT_EQ(&view->at(1, 0), &this->mtx->at(1, 1));
+    EXPECT_EQ(&view->at(1, 1), &this->mtx->at(1, 2));
+}
+
+
+TYPED_TEST(MultiVector, CanCreateConstColumnView)
+{
+    const auto& cmtx = *this->mtx;
+    auto view = cmtx.create_column_view(gko::span{0, 1});
+
+    EXPECT_EQ(view->get_size(), gko::dim<2>(cmtx.get_size()[0], 1));
+    EXPECT_EQ(view->get_const_values(), cmtx.get_const_values());
+    EXPECT_EQ(view->at(1, 0), cmtx.at(1, 0));
+}
+
+
+TYPED_TEST(MultiVector, CanCreateFullColumnView)
+{
+    auto view =
+        this->mtx->create_column_view(gko::span{0, this->mtx->get_size()[1]});
+
+    GKO_ASSERT_MTX_NEAR(view, this->mtx, 0.0);
+    EXPECT_EQ(view->get_values(), this->mtx->get_values());
+}
+
+
+TYPED_TEST(MultiVector, CanCreateGenericColumnView)
+{
+    gko::AbstractMultiVector* generic = this->mtx.get();
+
+    auto view = generic->create_column_view(gko::span{1, 3});
+
+    auto concrete =
+        gko::as<gko::matrix::MultiVector<typename TestFixture::value_type>>(
+            view.get());
+    EXPECT_EQ(concrete->get_size(), gko::dim<2>(this->mtx->get_size()[0], 2));
+    EXPECT_EQ(&concrete->at(0, 0), &this->mtx->at(0, 1));
+}
+
+
+TYPED_TEST(MultiVector, CreateColumnViewThrowsOnOutOfBounds)
+{
+    const auto num_cols = this->mtx->get_size()[1];
+    gko::AbstractMultiVector* generic = this->mtx.get();
+
+    EXPECT_THROW(
+        auto _ = this->mtx->create_column_view(gko::span{0, num_cols + 1}),
+        gko::InvalidStateError);
+    EXPECT_THROW(auto _ = this->mtx->create_column_view(gko::span{2, 1}),
+                 gko::InvalidStateError);
+    EXPECT_THROW(
+        auto _ = generic->create_column_view(gko::span{0, num_cols + 1}),
+        gko::InvalidStateError);
+}
+
+
 TYPED_TEST(MultiVector, CanCreateRealView)
 {
     using value_type = typename TestFixture::value_type;
