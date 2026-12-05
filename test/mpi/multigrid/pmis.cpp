@@ -1093,6 +1093,7 @@ TYPED_TEST(Pmis, ExtendedMatrixSplicesBothBlocksAndTheHaloRowsInSortedOrder)
 TYPED_TEST(Pmis, ExtendedInterpolationGeneratesAProlongationOverAllLocalRows)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
     using pmis = typename TestFixture::pmis;
@@ -1138,6 +1139,7 @@ TYPED_TEST(Pmis, ExtendedInterpolationGeneratesAProlongationOverAllLocalRows)
 TYPED_TEST(Pmis, ExtendedInterpolationOnASingleOwningRankMatchesSerial)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using global_index_type = typename TestFixture::global_index_type;
     using local_index_type = typename TestFixture::local_index_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
@@ -1174,6 +1176,7 @@ TYPED_TEST(Pmis, ExtendedInterpolationOnASingleOwningRankMatchesSerial)
 TYPED_TEST(Pmis, ExtendedInterpolationMatchesSerialWhenEveryNodeIsAddressable)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
     using pmis = typename TestFixture::pmis;
@@ -1210,6 +1213,7 @@ TYPED_TEST(Pmis, ExtendedInterpolationMatchesSerialWhenEveryNodeIsAddressable)
 TYPED_TEST(Pmis, ExtendedInterpolationHandlesUnsortedInputTriplets)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using global_index_type = typename TestFixture::global_index_type;
     using local_matrix_type = typename TestFixture::local_matrix_type;
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
