@@ -659,6 +659,245 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_CLASSICAL_INTERPOLATION_FILL);
 
 
+// Extended+i interpolation. For an F-row i, with S the sign-aware strength
+// graph (no diagonal):
+//
+//   C_i = S_i n C,  F_i = S_i n F,  Chat_i = C_i u union_{k in F_i} (S_k n C)
+//
+// Chat_i is P's row pattern, one hop further out than classical, so it does
+// not rely on the common-C-point assumption and can hold a node j with
+// a_ij == 0.
+//
+// Per k in F_i, with sgn_k the sign of a_kk:
+//
+//   A_k(i) = { m != k : (m in Chat_i or m == i) and sgn_k * a_km < 0 }
+//   sigma_k = sum_{m in A_k(i)} a_km
+//
+// "m == i" is the "+i" term. All terms of sigma_k share a sign, so
+// sigma_k == 0 needs no tolerance.
+namespace {
+
+
+// builds the sorted, deduplicated Chat_i and F_i; shared by both passes
+template <typename ValueType, typename IndexType>
+void ext_i_build_sets(const matrix::Csr<ValueType, IndexType>* csr,
+                      const remove_complex<ValueType>* neg_scale,
+                      const remove_complex<ValueType>* row_sum,
+                      const remove_complex<ValueType>* diag_real,
+                      const remove_complex<ValueType> strength_threshold,
+                      const remove_complex<ValueType> max_row_sum,
+                      const int* status, IndexType row,
+                      std::vector<IndexType>& extended_c,
+                      std::vector<IndexType>& strong_f)
+{
+    const auto row_ptrs = csr->get_const_row_ptrs();
+    const auto col_idxs = csr->get_const_col_idxs();
+    const auto values = csr->get_const_values();
+    extended_c.clear();
+    strong_f.clear();
+    if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
+                                           max_row_sum)) {
+        return;
+    }
+    auto append_strong_c = [&](IndexType scan) {
+        if (kernels::pmis::row_is_fully_summed(row_sum[scan], diag_real[scan],
+                                               max_row_sum)) {
+            return;
+        }
+        for (auto idx = row_ptrs[scan]; idx < row_ptrs[scan + 1]; idx++) {
+            const auto col = col_idxs[idx];
+            if (col == scan) {
+                continue;
+            }
+            if (status[col] == kernels::pmis::coarse &&
+                kernels::pmis::is_strong_dep(values[idx], diag_real[scan],
+                                             neg_scale[scan],
+                                             strength_threshold)) {
+                extended_c.push_back(col);
+            }
+        }
+    };
+    for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+        const auto col = col_idxs[idx];
+        if (col == row) {
+            continue;
+        }
+        if (!kernels::pmis::is_strong_dep(values[idx], diag_real[row],
+                                          neg_scale[row], strength_threshold)) {
+            continue;
+        }
+        if (status[col] == kernels::pmis::coarse) {
+            extended_c.push_back(col);
+        } else {
+            strong_f.push_back(col);
+        }
+    }
+    for (const auto k : strong_f) {
+        append_strong_c(k);
+    }
+    std::sort(extended_c.begin(), extended_c.end());
+    extended_c.erase(std::unique(extended_c.begin(), extended_c.end()),
+                     extended_c.end());
+}
+
+
+}  // namespace
+
+
+template <typename ValueType, typename IndexType>
+void ext_i_interpolation_row_count(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    IndexType* prolong_row_count)
+{
+    std::vector<IndexType> extended_c;
+    std::vector<IndexType> strong_f;
+    for (size_type row = 0; row < csr->get_size()[0]; row++) {
+        if (status[row] == kernels::pmis::coarse) {
+            prolong_row_count[row] = one<IndexType>();
+            continue;
+        }
+        ext_i_build_sets(csr, neg_scale, row_sum, diag_real, strength_threshold,
+                         max_row_sum, status, static_cast<IndexType>(row),
+                         extended_c, strong_f);
+        prolong_row_count[row] = static_cast<IndexType>(extended_c.size());
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_EXT_I_INTERPOLATION_ROW_COUNT);
+
+
+template <typename ValueType, typename IndexType>
+void ext_i_interpolation_fill(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* row_maxabs,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    const IndexType* coarse_map, const IndexType* prolong_row_ptrs,
+    IndexType* prolong_col_idxs, ValueType* prolong_values)
+{
+    using real_type = remove_complex<ValueType>;
+    const auto row_ptrs = csr->get_const_row_ptrs();
+    const auto col_idxs = csr->get_const_col_idxs();
+    const auto values = csr->get_const_values();
+
+    // random access a_{r, col}; assumes sorted columns
+    auto lookup = [&](IndexType r, IndexType col) -> ValueType {
+        const auto begin = col_idxs + row_ptrs[r];
+        const auto end = col_idxs + row_ptrs[r + 1];
+        const auto it = std::lower_bound(begin, end, col);
+        return (it != end && *it == col) ? values[it - col_idxs]
+                                         : zero<ValueType>();
+    };
+
+    std::vector<IndexType> extended_c;
+    std::vector<IndexType> strong_f;
+    std::vector<ValueType> w;
+    for (size_type row = 0; row < csr->get_size()[0]; row++) {
+        auto out_idx = prolong_row_ptrs[row];
+        if (status[row] == kernels::pmis::coarse) {
+            prolong_col_idxs[out_idx] = coarse_map[row];
+            prolong_values[out_idx] = one<ValueType>();
+            continue;
+        }
+        const auto i = static_cast<IndexType>(row);
+        ext_i_build_sets(csr, neg_scale, row_sum, diag_real, strength_threshold,
+                         max_row_sum, status, i, extended_c, strong_f);
+        if (extended_c.empty()) {
+            continue;
+        }
+        auto slot_of = [&](IndexType node) {
+            const auto it =
+                std::lower_bound(extended_c.begin(), extended_c.end(), node);
+            return (it != extended_c.end() && *it == node)
+                       ? static_cast<IndexType>(it - extended_c.begin())
+                       : IndexType{-1};
+        };
+
+        w.assign(extended_c.size(), zero<ValueType>());
+        auto d = lookup(i, i);
+
+        for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+            const auto j = col_idxs[idx];
+            const auto a_ij = values[idx];
+            if (j == i) {
+                continue;
+            }
+            const auto slot = slot_of(j);
+            if (slot >= zero<IndexType>()) {
+                w[slot] += a_ij;
+                continue;
+            }
+            const bool is_strong_f_neighbour =
+                status[j] != kernels::pmis::coarse &&
+                kernels::pmis::is_strong_dep(a_ij, diag_real[i], neg_scale[i],
+                                             strength_threshold);
+            if (!is_strong_f_neighbour) {
+                // weak, or a C-point outside Chat_i: lump onto the diagonal
+                d += a_ij;
+                continue;
+            }
+            const auto k = j;
+            const auto a_ik = a_ij;
+            // sign of a_kk, not a_ii
+            const auto sgn_k = real(lookup(k, k)) < zero<real_type>()
+                                   ? -one<real_type>()
+                                   : one<real_type>();
+            auto admissible = [&](IndexType m, ValueType a_km) {
+                return m != k && (m == i || slot_of(m) >= zero<IndexType>()) &&
+                       sgn_k * real(a_km) < zero<real_type>();
+            };
+            ValueType sigma_k = zero<ValueType>();
+            for (auto idx2 = row_ptrs[k]; idx2 < row_ptrs[k + 1]; idx2++) {
+                if (admissible(col_idxs[idx2], values[idx2])) {
+                    sigma_k += values[idx2];
+                }
+            }
+            if (sigma_k == zero<ValueType>()) {
+                // nowhere to distribute a_ik: treat k as weak
+                d += a_ik;
+                continue;
+            }
+            const auto tau_k = a_ik / sigma_k;
+            for (auto idx2 = row_ptrs[k]; idx2 < row_ptrs[k + 1]; idx2++) {
+                const auto m = col_idxs[idx2];
+                const auto a_km = values[idx2];
+                if (!admissible(m, a_km)) {
+                    continue;
+                }
+                if (m == i) {
+                    // the "+i" term
+                    d += tau_k * a_km;
+                } else {
+                    w[slot_of(m)] += tau_k * a_km;
+                }
+            }
+        }
+
+        // d can cancel, so the gate is relative to row_maxabs
+        const auto usable = abs(d) >= real_type{1e-3} * row_maxabs[row];
+        for (size_type jj = 0; jj < extended_c.size(); jj++) {
+            prolong_col_idxs[out_idx] = coarse_map[extended_c[jj]];
+            prolong_values[out_idx] = usable ? -w[jj] / d : zero<ValueType>();
+            out_idx++;
+        }
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_EXT_I_INTERPOLATION_FILL);
+
+
 namespace {
 
 

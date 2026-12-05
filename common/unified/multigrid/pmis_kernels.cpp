@@ -780,6 +780,262 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_CLASSICAL_INTERPOLATION_FILL);
 
 
+// Extended+i interpolation, one thread per row; see the reference kernel.
+// The row's output range holds the sorted Chat_i as scratch.
+
+
+// smallest member of Chat_row greater than `prev`, or -1
+template <typename IndexType, typename ValueType, typename RealType>
+GKO_ATTRIBUTES GKO_INLINE IndexType ext_i_next_extended_c(
+    const IndexType* row_ptrs, const IndexType* col_idxs,
+    const ValueType* values, const RealType* neg_scale, const RealType* row_sum,
+    const RealType* diag_real, RealType strength_threshold,
+    RealType max_row_sum, const int* status, IndexType row, IndexType prev)
+{
+    auto best = -one<IndexType>();
+    if (kernels::pmis::row_is_fully_summed(row_sum[row], diag_real[row],
+                                           max_row_sum)) {
+        return best;
+    }
+    for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+        const auto col = col_idxs[idx];
+        if (col == row ||
+            !kernels::pmis::is_strong_dep(values[idx], diag_real[row],
+                                          neg_scale[row], strength_threshold)) {
+            continue;
+        }
+        if (status[col] == kernels::pmis::coarse) {
+            if (col > prev && (best < zero<IndexType>() || col < best)) {
+                best = col;
+            }
+            continue;
+        }
+        const auto k = col;
+        if (kernels::pmis::row_is_fully_summed(row_sum[k], diag_real[k],
+                                               max_row_sum)) {
+            continue;
+        }
+        for (auto idx2 = row_ptrs[k]; idx2 < row_ptrs[k + 1]; idx2++) {
+            const auto col2 = col_idxs[idx2];
+            if (col2 == k || status[col2] != kernels::pmis::coarse ||
+                !kernels::pmis::is_strong_dep(values[idx2], diag_real[k],
+                                              neg_scale[k],
+                                              strength_threshold)) {
+                continue;
+            }
+            if (col2 > prev && (best < zero<IndexType>() || col2 < best)) {
+                best = col2;
+            }
+        }
+    }
+    return best;
+}
+
+
+// position of `node` in cols[begin, end), or -1
+template <typename IndexType>
+GKO_ATTRIBUTES GKO_INLINE IndexType ext_i_slot_of(const IndexType* cols,
+                                                  IndexType begin,
+                                                  IndexType end, IndexType node)
+{
+    auto lo = begin;
+    auto hi = end;
+    while (lo < hi) {
+        const auto mid = lo + (hi - lo) / 2;
+        if (cols[mid] < node) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return (lo < end && cols[lo] == node) ? lo : -one<IndexType>();
+}
+
+
+template <typename ValueType, typename IndexType>
+void ext_i_interpolation_row_count(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    IndexType* prolong_row_count)
+{
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto neg_scale, auto row_sum, auto diag_real,
+                      auto strength_threshold, auto max_row_sum, auto status,
+                      auto row_ptrs, auto col_idxs, auto values,
+                      auto prolong_row_count) {
+            using index_type = device_type<IndexType>;
+            if (status[row] == kernels::pmis::coarse) {
+                prolong_row_count[row] = one<index_type>();
+                return;
+            }
+            const auto row_idx = static_cast<index_type>(row);
+            auto count = zero<index_type>();
+            auto prev = -one<index_type>();
+            while (true) {
+                const auto next = ext_i_next_extended_c(
+                    row_ptrs, col_idxs, values, neg_scale, row_sum, diag_real,
+                    strength_threshold, max_row_sum, status, row_idx, prev);
+                if (next < zero<index_type>()) {
+                    break;
+                }
+                count++;
+                prev = next;
+            }
+            prolong_row_count[row] = count;
+        },
+        csr->get_size()[0], neg_scale, row_sum, diag_real, strength_threshold,
+        max_row_sum, status, csr->get_const_row_ptrs(),
+        csr->get_const_col_idxs(), csr->get_const_values(), prolong_row_count);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_EXT_I_INTERPOLATION_ROW_COUNT);
+
+
+template <typename ValueType, typename IndexType>
+void ext_i_interpolation_fill(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::Csr<ValueType, IndexType>* csr,
+    const remove_complex<ValueType>* row_maxabs,
+    const remove_complex<ValueType>* neg_scale,
+    const remove_complex<ValueType>* row_sum,
+    const remove_complex<ValueType>* diag_real,
+    const remove_complex<ValueType> strength_threshold,
+    const remove_complex<ValueType> max_row_sum, const int* status,
+    const IndexType* coarse_map, const IndexType* prolong_row_ptrs,
+    IndexType* prolong_col_idxs, ValueType* prolong_values)
+{
+    // built host-side: not device-constructible for gko::half
+    const remove_complex<ValueType> absolute_gate_factor{1e-3};
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto row_maxabs, auto neg_scale, auto row_sum,
+                      auto diag_real, auto strength_threshold, auto max_row_sum,
+                      auto absolute_gate_factor, auto status, auto coarse_map,
+                      auto row_ptrs, auto col_idxs, auto values,
+                      auto prolong_row_ptrs, auto prolong_col_idxs,
+                      auto prolong_values) {
+            using value_type = device_type<ValueType>;
+            using index_type = device_type<IndexType>;
+            const auto out_begin = prolong_row_ptrs[row];
+            const auto out_end = prolong_row_ptrs[row + 1];
+            if (status[row] == kernels::pmis::coarse) {
+                prolong_col_idxs[out_begin] = coarse_map[row];
+                prolong_values[out_begin] = one<value_type>();
+                return;
+            }
+            if (out_begin >= out_end) {
+                return;
+            }
+            const auto i = static_cast<index_type>(row);
+
+            // rebuild Chat_i, ascending, in the row's output range
+            {
+                auto prev = -one<index_type>();
+                for (auto o = out_begin; o < out_end; o++) {
+                    prev = ext_i_next_extended_c(row_ptrs, col_idxs, values,
+                                                 neg_scale, row_sum, diag_real,
+                                                 strength_threshold,
+                                                 max_row_sum, status, i, prev);
+                    prolong_col_idxs[o] = prev;
+                    prolong_values[o] = zero<value_type>();
+                }
+            }
+
+            // the diagonal need not be the row's first entry
+            auto d = lookup_value(row_ptrs, col_idxs, values, i, i);
+
+            for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+                const auto j = col_idxs[idx];
+                const auto a_ij = values[idx];
+                if (j == i) {
+                    continue;
+                }
+                const auto slot =
+                    ext_i_slot_of(prolong_col_idxs, out_begin, out_end, j);
+                if (slot >= zero<index_type>()) {
+                    prolong_values[slot] += a_ij;
+                    continue;
+                }
+                const bool is_strong_f_neighbour =
+                    status[j] != kernels::pmis::coarse &&
+                    kernels::pmis::is_strong_dep(
+                        a_ij, diag_real[i], neg_scale[i], strength_threshold);
+                if (!is_strong_f_neighbour) {
+                    // weak, or a C-point outside Chat_i: lump onto the diagonal
+                    d += a_ij;
+                    continue;
+                }
+                const auto k = j;
+                const auto a_ik = a_ij;
+                // sign of a_kk, not a_ii
+                const auto a_kk =
+                    lookup_value(row_ptrs, col_idxs, values, k, k);
+                const auto sgn_k = real(a_kk) < zero(real(a_kk))
+                                       ? -one(real(a_kk))
+                                       : one(real(a_kk));
+                auto admissible = [&](index_type m, value_type a_km) {
+                    return m != k &&
+                           (m == i ||
+                            ext_i_slot_of(prolong_col_idxs, out_begin, out_end,
+                                          m) >= zero<index_type>()) &&
+                           sgn_k * real(a_km) < zero(real(a_km));
+                };
+                auto sigma_k = zero<value_type>();
+                for (auto idx2 = row_ptrs[k]; idx2 < row_ptrs[k + 1]; idx2++) {
+                    if (admissible(col_idxs[idx2], values[idx2])) {
+                        sigma_k += values[idx2];
+                    }
+                }
+                if (sigma_k == zero(sigma_k)) {
+                    // nowhere to distribute a_ik: treat k as weak
+                    d += a_ik;
+                    continue;
+                }
+                const auto tau_k = a_ik / sigma_k;
+                for (auto idx2 = row_ptrs[k]; idx2 < row_ptrs[k + 1]; idx2++) {
+                    const auto m = col_idxs[idx2];
+                    const auto a_km = values[idx2];
+                    if (!admissible(m, a_km)) {
+                        continue;
+                    }
+                    if (m == i) {
+                        // the "+i" term
+                        d += tau_k * a_km;
+                    } else {
+                        prolong_values[ext_i_slot_of(prolong_col_idxs,
+                                                     out_begin, out_end, m)] +=
+                            tau_k * a_km;
+                    }
+                }
+            }
+
+            // d can cancel, so the gate is relative to row_maxabs
+            const auto usable =
+                abs(d) >= absolute_gate_factor * row_maxabs[row];
+            for (auto o = out_begin; o < out_end; o++) {
+                prolong_col_idxs[o] = coarse_map[prolong_col_idxs[o]];
+                prolong_values[o] =
+                    usable ? -prolong_values[o] / d : zero<value_type>();
+            }
+        },
+        csr->get_size()[0], row_maxabs, neg_scale, row_sum, diag_real,
+        strength_threshold, max_row_sum, absolute_gate_factor, status,
+        coarse_map, csr->get_const_row_ptrs(), csr->get_const_col_idxs(),
+        csr->get_const_values(), prolong_row_ptrs, prolong_col_idxs,
+        prolong_values);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_EXT_I_INTERPOLATION_FILL);
+
+
 // a plain function, so it is found inside a GKO_KERNEL lambda
 GKO_ATTRIBUTES GKO_INLINE size_type truncated_row_nnz(size_type row_nnz,
                                                       size_type p_max_elmts)

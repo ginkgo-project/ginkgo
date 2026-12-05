@@ -28,8 +28,12 @@ namespace multigrid {
  *   F-neighbour's coupling over the C-points the two rows share. A row whose
  *   denominator is numerically unsafe falls back to the direct formula. Not
  *   available for distributed matrices.
+ * - `ext_i`: extended+i interpolation, which interpolates from the strong
+ *   C-neighbours of the row and of its strong F-neighbours, so it does not
+ *   need common C-points. On a distributed matrix, C-points two hops away on
+ *   another rank are left out.
  */
-enum class interpolation_type { direct, classical };
+enum class interpolation_type { direct, classical, ext_i };
 
 
 /**

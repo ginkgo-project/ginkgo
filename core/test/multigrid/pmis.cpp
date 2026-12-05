@@ -247,12 +247,90 @@ protected:
     using value_type = double;
     using index_type = gko::int32;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     using MgLevel = gko::multigrid::Pmis<value_type, index_type>;
 
-    PmisTerminalCoarsening() : exec(gko::ReferenceExecutor::create()) {}
+    PmisTerminalCoarsening() : exec(gko::ReferenceExecutor::create())
+    {
+        constexpr index_type n = 8;
+        const auto num_rows = static_cast<gko::size_type>(n) * n * n;
+        gko::matrix_data<value_type, index_type> data{
+            gko::dim<2>(num_rows, num_rows)};
+        for (index_type z = 0; z < n; z++) {
+            for (index_type y = 0; y < n; y++) {
+                for (index_type x = 0; x < n; x++) {
+                    const index_type row = x + n * y + n * n * z;
+                    if (z > 0) {
+                        data.nonzeros.emplace_back(row, row - n * n,
+                                                   value_type{-1});
+                    }
+                    if (y > 0) {
+                        data.nonzeros.emplace_back(row, row - n,
+                                                   value_type{-1});
+                    }
+                    if (x > 0) {
+                        data.nonzeros.emplace_back(row, row - 1,
+                                                   value_type{-1});
+                    }
+                    data.nonzeros.emplace_back(row, row, value_type{6});
+                    if (x < n - 1) {
+                        data.nonzeros.emplace_back(row, row + 1,
+                                                   value_type{-1});
+                    }
+                    if (y < n - 1) {
+                        data.nonzeros.emplace_back(row, row + n,
+                                                   value_type{-1});
+                    }
+                    if (z < n - 1) {
+                        data.nonzeros.emplace_back(row, row + n * n,
+                                                   value_type{-1});
+                    }
+                }
+            }
+        }
+        data.sort_row_major();
+        mtx = gko::share(Mtx::create(exec));
+        mtx->read(data);
+
+        b = Vec::create(exec, gko::dim<2>{num_rows, 1});
+        b->fill(value_type{1});
+        x0 = Vec::create(exec, gko::dim<2>{num_rows, 1});
+        x0->fill(value_type{0});
+    }
 
     std::shared_ptr<const gko::Executor> exec;
+    std::shared_ptr<Mtx> mtx;
+    std::unique_ptr<Vec> b;
+    std::unique_ptr<Vec> x0;
 };
+
+
+TEST_F(PmisTerminalCoarsening, ExtIStopsCoarseningInsteadOfFailing)
+{
+    auto logger = gko::share(gko::log::Convergence<value_type>::create());
+    auto solver =
+        gko::solver::Multigrid::build()
+            .with_max_levels(25u)
+            .with_min_coarse_rows(9u)
+            .with_mg_level(MgLevel::build()
+                               .with_strength_threshold(0.25)
+                               .with_interpolation(
+                                   gko::multigrid::interpolation_type::ext_i))
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(200u),
+                           gko::stop::ResidualNorm<value_type>::build()
+                               .with_reduction_factor(1e-9))
+            .on(exec)
+            ->generate(mtx);
+    solver->add_logger(logger);
+    auto x = gko::clone(x0);
+
+    solver->apply(b, x);
+
+    const auto& levels = solver->get_mg_level_list();
+    ASSERT_EQ(levels.size(), 3);
+    EXPECT_GT(levels.back()->get_coarse_op()->get_size()[0], 9);
+    EXPECT_TRUE(logger->has_converged());
+}
 
 
 TEST_F(PmisTerminalCoarsening, MatrixThatCannotCoarsenAtAllStillFails)
