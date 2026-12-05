@@ -940,6 +940,507 @@ TYPED_TEST(Pmis, GenerateMgLevelOnUnsortedMtx)
 
 
 template <typename ValueIndexType>
+class ClassicalInterpolation : public ::testing::Test {
+protected:
+    using value_type =
+        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+    using index_type =
+        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
+    using real_type = gko::remove_complex<value_type>;
+    using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
+
+    ClassicalInterpolation()
+        : exec(gko::ReferenceExecutor::create()),
+          path(Mtx::create(exec)),
+          clique(Mtx::create(exec)),
+          status(exec, {c, f, f, c}),
+          coarse_map(exec, {0, -1, -1, 1}),
+          row_maxabs(exec, {1, 1, 1, 1}),
+          num_coarse(2)
+    {
+        path->read({{4, 4},
+                    {{0, 0, value_type{1}},
+                     {0, 1, value_type{-1}},
+                     {1, 0, value_type{-1}},
+                     {1, 1, value_type{2}},
+                     {1, 2, value_type{-1}},
+                     {2, 1, value_type{-1}},
+                     {2, 2, value_type{2}},
+                     {2, 3, value_type{-1}},
+                     {3, 2, value_type{-1}},
+                     {3, 3, value_type{1}}}});
+        clique->read({{4, 4},
+                      {{0, 0, value_type{3}},
+                       {0, 1, value_type{-1}},
+                       {0, 2, value_type{-1}},
+                       {0, 3, value_type{-1}},
+                       {1, 0, value_type{-1}},
+                       {1, 1, value_type{3}},
+                       {1, 2, value_type{-1}},
+                       {1, 3, value_type{-1}},
+                       {2, 0, value_type{-1}},
+                       {2, 1, value_type{-1}},
+                       {2, 2, value_type{3}},
+                       {2, 3, value_type{-1}},
+                       {3, 0, value_type{-1}},
+                       {3, 1, value_type{-1}},
+                       {3, 2, value_type{-1}},
+                       {3, 3, value_type{3}}}});
+    }
+
+    std::shared_ptr<Mtx> interpolate(const Mtx* mtx, real_type threshold)
+    {
+        const auto num_rows = mtx->get_size()[0];
+        const auto scales = compute_pmis_row_scales(exec, mtx);
+        gko::array<index_type> row_ptrs(exec, num_rows + 1);
+        gko::kernels::reference::pmis::classical_interpolation_row_count(
+            exec, mtx, scales.neg_scale.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+            threshold, max_row_sum, status.get_const_data(),
+            row_ptrs.get_data());
+        gko::kernels::reference::components::prefix_sum_nonnegative(
+            exec, row_ptrs.get_data(), row_ptrs.get_size());
+        const auto nnz =
+            static_cast<gko::size_type>(row_ptrs.get_const_data()[num_rows]);
+        gko::array<index_type> col_idxs(exec, nnz);
+        gko::array<value_type> values(exec, nnz);
+
+        gko::kernels::reference::pmis::classical_interpolation_fill(
+            exec, mtx, row_maxabs.get_const_data(),
+            scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
+            scales.diag_real.get_const_data(), threshold, max_row_sum,
+            status.get_const_data(), coarse_map.get_const_data(),
+            row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+
+        return Mtx::create(exec, gko::dim<2>{num_rows, num_coarse},
+                           std::move(values), std::move(col_idxs),
+                           std::move(row_ptrs));
+    }
+
+    value_type entry(const Mtx* mtx, index_type row, index_type col) const
+    {
+        const auto row_ptrs = mtx->get_const_row_ptrs();
+        const auto col_idxs = mtx->get_const_col_idxs();
+        const auto values = mtx->get_const_values();
+        for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+            if (col_idxs[idx] == col) {
+                return values[idx];
+            }
+        }
+        return gko::zero<value_type>();
+    }
+
+    std::shared_ptr<const gko::ReferenceExecutor> exec;
+    std::shared_ptr<Mtx> path;
+    std::shared_ptr<Mtx> clique;
+    gko::array<int> status;
+    gko::array<index_type> coarse_map;
+    gko::array<real_type> row_maxabs;
+    real_type max_row_sum{0.9};
+    gko::size_type num_coarse;
+};
+
+TYPED_TEST_SUITE(ClassicalInterpolation, gko::test::ValueIndexTypes,
+                 PairTypenameNameGenerator);
+
+
+TYPED_TEST(ClassicalInterpolation, IsIdentityOnCoarseRows)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    auto prolong = this->interpolate(this->path.get(), real_type{0.25});
+    const auto row_ptrs = prolong->get_const_row_ptrs();
+    const auto col_idxs = prolong->get_const_col_idxs();
+    const auto values = prolong->get_const_values();
+
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], 1);
+    EXPECT_EQ(col_idxs[row_ptrs[0]], this->coarse_map.get_const_data()[0]);
+    EXPECT_EQ(values[row_ptrs[0]], value_type{1});
+    ASSERT_EQ(row_ptrs[4] - row_ptrs[3], 1);
+    EXPECT_EQ(col_idxs[row_ptrs[3]], this->coarse_map.get_const_data()[3]);
+    EXPECT_EQ(values[row_ptrs[3]], value_type{1});
+}
+
+
+TYPED_TEST(ClassicalInterpolation, ReproducesConstants)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using Vec = typename TestFixture::Vec;
+    auto prolong = this->interpolate(this->clique.get(), real_type{0.25});
+    auto ones_coarse =
+        Vec::create(this->exec, gko::dim<2>{this->num_coarse, 1});
+    ones_coarse->fill(gko::one<value_type>());
+    auto ones_fine = Vec::create(this->exec, gko::dim<2>{4, 1});
+    ones_fine->fill(gko::one<value_type>());
+    auto result = Vec::create(this->exec, gko::dim<2>{4, 1});
+
+    prolong->apply(ones_coarse, result);
+
+    GKO_ASSERT_MTX_NEAR(result, ones_fine, r<value_type>::value * 50);
+}
+
+
+TYPED_TEST(ClassicalInterpolation, ReproducesConstantsWithDegenerateFNeighbour)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using Vec = typename TestFixture::Vec;
+    auto prolong = this->interpolate(this->path.get(), real_type{0.25});
+    auto ones_coarse =
+        Vec::create(this->exec, gko::dim<2>{this->num_coarse, 1});
+    ones_coarse->fill(gko::one<value_type>());
+    auto ones_fine = Vec::create(this->exec, gko::dim<2>{4, 1});
+    ones_fine->fill(gko::one<value_type>());
+    auto result = Vec::create(this->exec, gko::dim<2>{4, 1});
+
+    prolong->apply(ones_coarse, result);
+
+    GKO_ASSERT_MTX_NEAR(result, ones_fine, r<value_type>::value * 50);
+}
+
+
+TYPED_TEST(ClassicalInterpolation, ReproducesConstantsWithPositiveOffDiagonal)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using Mtx = typename TestFixture::Mtx;
+    using Vec = typename TestFixture::Vec;
+    auto mixed_sign = Mtx::create(this->exec);
+    mixed_sign->read({{4, 4},
+                      {{0, 0, value_type{5}},
+                       {0, 1, value_type{1}},
+                       {0, 2, value_type{-1}},
+                       {1, 0, value_type{1}},
+                       {1, 1, value_type{3}},
+                       {1, 2, value_type{-3}},
+                       {1, 3, value_type{-1}},
+                       {2, 0, value_type{-1}},
+                       {2, 1, value_type{-3}},
+                       {2, 2, value_type{5}},
+                       {2, 3, value_type{-1}},
+                       {3, 1, value_type{-1}},
+                       {3, 2, value_type{-1}},
+                       {3, 3, value_type{5}}}});
+    this->row_maxabs = gko::array<real_type>(this->exec, {1, 3, 3, 1});
+
+    auto prolong = this->interpolate(mixed_sign.get(), real_type{0.25});
+    auto ones_coarse =
+        Vec::create(this->exec, gko::dim<2>{this->num_coarse, 1});
+    ones_coarse->fill(gko::one<value_type>());
+    auto ones_fine = Vec::create(this->exec, gko::dim<2>{4, 1});
+    ones_fine->fill(gko::one<value_type>());
+    auto result = Vec::create(this->exec, gko::dim<2>{4, 1});
+
+    prolong->apply(ones_coarse, result);
+
+    GKO_ASSERT_MTX_NEAR(result, ones_fine, r<value_type>::value * 50);
+    auto expected = Mtx::create(this->exec);
+    expected->read({{4, 2},
+                    {{0, 0, value_type{1}},
+                     {1, 1, value_type{1}},
+                     {2, 0, value_type{0.2}},
+                     {2, 1, value_type{0.8}},
+                     {3, 1, value_type{1}}}});
+    GKO_ASSERT_MTX_NEAR(prolong, expected, r<value_type>::value * 50);
+}
+
+
+TYPED_TEST(ClassicalInterpolation,
+           DistributesWithTheSignOfTheNeighboursDiagonal)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto mixed_diag = Mtx::create(this->exec);
+    mixed_diag->read({{3, 3},
+                      {{0, 0, value_type{4}},
+                       {1, 0, value_type{-1}},
+                       {1, 1, value_type{4}},
+                       {1, 2, value_type{-2}},
+                       {2, 0, value_type{3}},
+                       {2, 1, value_type{1}},
+                       {2, 2, value_type{-5}}}});
+    this->status = gko::array<int>(this->exec, {c, f, f});
+    this->coarse_map = gko::array<index_type>(this->exec, {0, -1, -1});
+    this->row_maxabs = gko::array<real_type>(this->exec, {0, 2, 3});
+    this->num_coarse = 1;
+
+    auto prolong = this->interpolate(mixed_diag.get(), real_type{0.25});
+
+    auto expected = Mtx::create(this->exec);
+    expected->read({{3, 1},
+                    {{0, 0, value_type{1}},
+                     {1, 0, value_type{0.75}},
+                     {2, 0, value_type{0.8}}}});
+    GKO_ASSERT_MTX_NEAR(prolong, expected, r<value_type>::value);
+}
+
+
+TYPED_TEST(ClassicalInterpolation, BoundedWeightsWithCancellingSK)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto cancelling = Mtx::create(this->exec);
+    cancelling->read({{5, 5},
+                      {{0, 0, value_type{5}},
+                       {0, 1, value_type{2}},
+                       {1, 0, value_type{2}},
+                       {1, 1, value_type{10}},
+                       {1, 2, value_type{-4}},
+                       {1, 3, value_type{-3}},
+                       {1, 4, value_type{-3}},
+                       {2, 1, value_type{-4}},
+                       {2, 2, value_type{20}},
+                       {2, 3, value_type{5}},
+                       {2, 4, value_type{-5.0000001}},
+                       {3, 1, value_type{-3}},
+                       {3, 2, value_type{5}},
+                       {3, 3, value_type{5}},
+                       {4, 1, value_type{-3}},
+                       {4, 2, value_type{-5.0000001}},
+                       {4, 4, value_type{5}}}});
+    this->status = gko::array<int>(this->exec, {c, f, f, c, c});
+    this->coarse_map = gko::array<index_type>(this->exec, {0, -1, -1, 1, 2});
+    this->row_maxabs = gko::array<real_type>(
+        this->exec, {real_type{2}, real_type{4}, real_type{5.0000001},
+                     real_type{5}, real_type{5.0000001}});
+    this->num_coarse = 3;
+
+    auto prolong = this->interpolate(cancelling.get(), real_type{0.25});
+
+    const auto values = prolong->get_const_values();
+    for (gko::size_type i = 0; i < prolong->get_num_stored_elements(); i++) {
+        EXPECT_LE(gko::abs(values[i]), real_type{10})
+            << "entry " << i << " = " << values[i];
+    }
+}
+
+
+TYPED_TEST(ClassicalInterpolation, ReproducesConstantsWhenStabilityGuardFires)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto guard_fires = Mtx::create(this->exec);
+    guard_fires->read({{4, 4},
+                       {{0, 0, value_type{1}},
+                        {1, 1, value_type{1}},
+                        {1, 2, value_type{-0.94}},
+                        {1, 3, value_type{-0.06}},
+                        {2, 1, value_type{-0.94}},
+                        {2, 2, value_type{0.94}},
+                        {3, 1, value_type{-0.06}},
+                        {3, 3, value_type{0.06}}}});
+    this->status = gko::array<int>(this->exec, {c, f, f, c});
+    this->coarse_map = gko::array<index_type>(this->exec, {0, -1, -1, 1});
+    this->row_maxabs = gko::array<real_type>(
+        this->exec,
+        {real_type{0}, real_type{0.94}, real_type{0.94}, real_type{0}});
+    this->num_coarse = 2;
+
+    auto prolong = this->interpolate(guard_fires.get(), real_type{0.05});
+    const auto row_ptrs = prolong->get_const_row_ptrs();
+    const auto values = prolong->get_const_values();
+    ASSERT_EQ(row_ptrs[2] - row_ptrs[1], 1)
+        << "row 1 should have exactly one entry (its only strong "
+           "C-neighbour, node 3)";
+    value_type row1_sum = gko::zero<value_type>();
+    for (auto idx = row_ptrs[1]; idx < row_ptrs[2]; idx++) {
+        row1_sum += values[idx];
+    }
+    EXPECT_NEAR(static_cast<double>(gko::real(row1_sum)), 1.0,
+                static_cast<double>(r<value_type>::value) * 50)
+        << "row 1 sum = " << row1_sum;
+}
+
+
+TYPED_TEST(ClassicalInterpolation, EmitsZeroWeightsWhenDivisorIsTinyForRow)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = typename TestFixture::real_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    auto tiny_divisor = Mtx::create(this->exec);
+    tiny_divisor->read({{3, 3},
+                        {{0, 0, value_type{1}},
+                         {1, 0, value_type{-1}},
+                         {1, 1, value_type{1e-4}},
+                         {1, 2, value_type{-1}},
+                         {2, 2, value_type{1}}}});
+    this->status = gko::array<int>(this->exec, {c, f, c});
+    this->coarse_map = gko::array<index_type>(this->exec, {0, -1, 1});
+    this->row_maxabs = gko::array<real_type>(
+        this->exec, {real_type{0}, real_type{1}, real_type{0}});
+    this->num_coarse = 2;
+    const real_type threshold{0.25};
+    const real_type max_row_sum{1.0};
+    const auto num_rows = tiny_divisor->get_size()[0];
+    const auto scales = compute_pmis_row_scales(this->exec, tiny_divisor.get());
+    gko::array<index_type> row_ptrs(this->exec, num_rows + 1);
+    gko::kernels::reference::pmis::classical_interpolation_row_count(
+        this->exec, tiny_divisor.get(), scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        threshold, max_row_sum, this->status.get_const_data(),
+        row_ptrs.get_data());
+    gko::kernels::reference::components::prefix_sum_nonnegative(
+        this->exec, row_ptrs.get_data(), row_ptrs.get_size());
+    ASSERT_EQ(row_ptrs.get_const_data()[2] - row_ptrs.get_const_data()[1], 2);
+    const auto nnz =
+        static_cast<gko::size_type>(row_ptrs.get_const_data()[num_rows]);
+    gko::array<index_type> col_idxs(this->exec, nnz);
+    gko::array<value_type> values(this->exec, nnz);
+    col_idxs.fill(index_type{-99});
+    values.fill(value_type{-12345});
+
+    gko::kernels::reference::pmis::classical_interpolation_fill(
+        this->exec, tiny_divisor.get(), this->row_maxabs.get_const_data(),
+        scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
+        scales.diag_real.get_const_data(), threshold, max_row_sum,
+        this->status.get_const_data(), this->coarse_map.get_const_data(),
+        row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+
+    const auto row1_begin = row_ptrs.get_const_data()[1];
+    EXPECT_EQ(col_idxs.get_const_data()[row1_begin], index_type{0});
+    EXPECT_EQ(col_idxs.get_const_data()[row1_begin + 1], index_type{1});
+    for (auto idx = row1_begin; idx < row_ptrs.get_const_data()[2]; idx++) {
+        SCOPED_TRACE(idx);
+        const auto val = values.get_const_data()[idx];
+        EXPECT_TRUE(gko::is_finite(val)) << "entry " << idx << " = " << val;
+        EXPECT_EQ(val, gko::zero<value_type>())
+            << "entry " << idx << " = " << val;
+    }
+}
+
+
+TYPED_TEST(ClassicalInterpolation, OnlyUsesStrongCoarseNeighbours)
+{
+    using index_type = typename TestFixture::index_type;
+    using real_type = typename TestFixture::real_type;
+    const real_type threshold = 0.25;
+    const auto scales = compute_pmis_row_scales(this->exec, this->path.get());
+    auto prolong = this->interpolate(this->path.get(), threshold);
+    const auto row_ptrs = prolong->get_const_row_ptrs();
+    const auto col_idxs = prolong->get_const_col_idxs();
+    std::vector<index_type> node_of_coarse_col(this->num_coarse);
+    for (index_type node = 0; node < 4; node++) {
+        if (this->status.get_const_data()[node] == c) {
+            node_of_coarse_col[this->coarse_map.get_const_data()[node]] = node;
+        }
+    }
+
+    for (index_type row = 0; row < 4; row++) {
+        if (this->status.get_const_data()[row] != f) {
+            continue;
+        }
+        SCOPED_TRACE(row);
+        for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+            const auto node = node_of_coarse_col[col_idxs[idx]];
+            const auto val = this->entry(this->path.get(), row, node);
+            EXPECT_GT(-gko::real(val),
+                      threshold * scales.neg_scale.get_const_data()[row]);
+        }
+    }
+}
+
+
+TYPED_TEST(ClassicalInterpolation, RowCountMatchesFilledRows)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using real_type = typename TestFixture::real_type;
+    const real_type threshold = 0.25;
+    const auto num_rows = this->path->get_size()[0];
+    const auto scales = compute_pmis_row_scales(this->exec, this->path.get());
+    gko::array<index_type> counts(this->exec, num_rows);
+    gko::kernels::reference::pmis::classical_interpolation_row_count(
+        this->exec, this->path.get(), scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        threshold, this->max_row_sum, this->status.get_const_data(),
+        counts.get_data());
+    gko::array<index_type> row_ptrs(this->exec, num_rows + 1);
+    this->exec->copy_from(this->exec, num_rows, counts.get_const_data(),
+                          row_ptrs.get_data());
+    gko::kernels::reference::components::prefix_sum_nonnegative(
+        this->exec, row_ptrs.get_data(), row_ptrs.get_size());
+    const auto nnz =
+        static_cast<gko::size_type>(row_ptrs.get_const_data()[num_rows]);
+    gko::array<index_type> col_idxs(this->exec, nnz);
+    gko::array<value_type> values(this->exec, nnz);
+    col_idxs.fill(index_type{-99});
+
+    gko::kernels::reference::pmis::classical_interpolation_fill(
+        this->exec, this->path.get(), this->row_maxabs.get_const_data(),
+        scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
+        scales.diag_real.get_const_data(), threshold, this->max_row_sum,
+        this->status.get_const_data(), this->coarse_map.get_const_data(),
+        row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+
+    for (index_type row = 0; row < static_cast<index_type>(num_rows); row++) {
+        SCOPED_TRACE(row);
+        gko::size_type written = 0;
+        for (auto idx = row_ptrs.get_const_data()[row];
+             idx < row_ptrs.get_const_data()[row + 1]; idx++) {
+            if (col_idxs.get_const_data()[idx] != index_type{-99}) {
+                written++;
+            }
+        }
+        EXPECT_EQ(written,
+                  static_cast<gko::size_type>(counts.get_const_data()[row]));
+    }
+}
+
+
+TEST(ClassicalInterpolationDegenerate,
+     FallsBackToDirectWhenDenominatorCancelsExactly)
+{
+    using value_type = double;
+    using index_type = int;
+    using real_type = double;
+    auto exec = gko::ReferenceExecutor::create();
+    auto mtx = gko::matrix::Csr<value_type, index_type>::create(exec);
+    mtx->read({{3, 3},
+               {{0, 0, value_type{1}},
+                {1, 0, value_type{-1}},
+                {1, 1, value_type{0.05}},
+                {1, 2, value_type{-0.05}},
+                {2, 2, value_type{1}}}});
+    gko::array<real_type> row_maxabs(exec, {0, 1, 0});
+    gko::array<int> status(exec, {c, f, c});
+    gko::array<index_type> coarse_map(exec, {0, -1, 1});
+    const real_type max_row_sum{1.0};
+    const auto scales = compute_pmis_row_scales(exec, mtx.get());
+    gko::array<index_type> row_ptrs(exec, 4);
+    gko::kernels::reference::pmis::classical_interpolation_row_count(
+        exec, mtx.get(), scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        real_type{0.25}, max_row_sum, status.get_const_data(),
+        row_ptrs.get_data());
+    gko::kernels::reference::components::prefix_sum_nonnegative(
+        exec, row_ptrs.get_data(), row_ptrs.get_size());
+    ASSERT_EQ(row_ptrs.get_const_data()[3], 3);
+    gko::array<index_type> col_idxs(exec, 3);
+    gko::array<value_type> values(exec, 3);
+
+    gko::kernels::reference::pmis::classical_interpolation_fill(
+        exec, mtx.get(), row_maxabs.get_const_data(),
+        scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
+        scales.diag_real.get_const_data(), real_type{0.25}, max_row_sum,
+        status.get_const_data(), coarse_map.get_const_data(),
+        row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+
+    const auto row1_begin = row_ptrs.get_const_data()[1];
+    EXPECT_EQ(col_idxs.get_const_data()[row1_begin], 0);
+    EXPECT_NEAR(values.get_const_data()[row1_begin], 21.0, 1e-9);
+}
+
+
+template <typename ValueIndexType>
 class TruncateInterpolation : public ::testing::Test {
 protected:
     using value_type =

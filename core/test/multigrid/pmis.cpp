@@ -12,10 +12,13 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/matrix_data.hpp>
+#include <ginkgo/core/log/convergence.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/multigrid/pmis.hpp>
 #include <ginkgo/core/solver/multigrid.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
+#include <ginkgo/core/stop/residual_norm.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -64,6 +67,8 @@ TYPED_TEST(PmisFactory, DefaultSetting)
     ASSERT_EQ(factory->get_parameters().skip_sorting, false);
     ASSERT_EQ(factory->get_parameters().max_row_sum, real_type{0.9});
     ASSERT_EQ(factory->get_parameters().p_max_elmts, 0);
+    ASSERT_EQ(factory->get_parameters().interpolation,
+              gko::multigrid::interpolation_type::direct);
 }
 
 
@@ -87,6 +92,7 @@ protected:
     using index_type = gko::int32;
     using real_type = gko::remove_complex<value_type>;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     using MgLevel = gko::multigrid::Pmis<value_type, index_type>;
 
     PmisSolve() : exec(gko::ReferenceExecutor::create())
@@ -115,13 +121,59 @@ protected:
         data.sort_row_major();
         mtx = gko::share(Mtx::create(exec));
         mtx->read(data);
+
+        b = Vec::create(exec, gko::dim<2>{mtx->get_size()[0], 1});
+        b->fill(value_type{1});
+        x0 = Vec::create(exec, gko::dim<2>{mtx->get_size()[0], 1});
+        x0->fill(value_type{0});
+    }
+
+    struct solve_result {
+        gko::size_type iterations;
+        bool converged;
+    };
+
+    solve_result solve(gko::multigrid::interpolation_type interpolation)
+    {
+        const auto tol = r<value_type>::value * real_type{10};
+        auto logger = gko::share(gko::log::Convergence<value_type>::create());
+        auto solver =
+            gko::solver::Multigrid::build()
+                .with_max_levels(3u)
+                .with_min_coarse_rows(8u)
+                .with_mg_level(
+                    MgLevel::build().with_interpolation(interpolation))
+                .with_criteria(
+                    gko::stop::Iteration::build().with_max_iters(200u),
+                    gko::stop::ResidualNorm<value_type>::build()
+                        .with_reduction_factor(tol))
+                .on(exec)
+                ->generate(mtx);
+        solver->add_logger(logger);
+        auto x = gko::clone(x0);
+        solver->apply(b, x);
+        return {logger->get_num_iterations(), logger->has_converged()};
     }
 
     std::shared_ptr<const gko::Executor> exec;
     std::shared_ptr<Mtx> mtx;
+    std::shared_ptr<Vec> b;
+    std::shared_ptr<Vec> x0;
 };
 
 TYPED_TEST_SUITE(PmisSolve, gko::test::RealValueTypes, TypenameNameGenerator);
+
+
+TYPED_TEST(PmisSolve, ClassicalConvergesInNoMoreIterationsThanDirect)
+{
+    const auto direct = this->solve(gko::multigrid::interpolation_type::direct);
+    const auto classical =
+        this->solve(gko::multigrid::interpolation_type::classical);
+
+    EXPECT_TRUE(direct.converged);
+    EXPECT_TRUE(classical.converged);
+    EXPECT_LE(classical.iterations, direct.iterations);
+}
 
 
 TYPED_TEST(PmisSolve, TruncationCapsEveryRowAndKeepsItsRowSum)
