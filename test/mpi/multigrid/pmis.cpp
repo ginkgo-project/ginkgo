@@ -857,6 +857,7 @@ TYPED_TEST(Pmis, HierarchyIsIndependentOfRankCount)
 TYPED_TEST(Pmis, TruncationCapsEveryLocalRowAndKeepsItsRowSum)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using dist_mtx_type = typename TestFixture::dist_mtx_type;
     using value_type = typename TestFixture::value_type;
     using real_type = typename TestFixture::real_type;
@@ -916,6 +917,7 @@ TYPED_TEST(Pmis, TruncationCapsEveryLocalRowAndKeepsItsRowSum)
 TYPED_TEST(Pmis, OversizedPMaxElmtsLeavesProlongationAlone)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
+    SKIP_IF_DEVICE_NO_16BIT_SPGEMM(typename TestFixture::value_type);
     using pmis = typename TestFixture::pmis;
 
     auto mat = this->build_banded_dense();
