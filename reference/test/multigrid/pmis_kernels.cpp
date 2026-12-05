@@ -131,7 +131,9 @@ protected:
         prolong_op1->read(
             {{5, 1},
              {{2, 0, value_type{1}}, {3, 0, value_type{1} / value_type{3}}}});
-        coarse_op1->read({{1, 1}, {{0, 0, value_type{26} / value_type{9}}}});
+        gko::matrix_data<value_type, index_type> coarse_data{gko::dim<2>{1, 1}};
+        coarse_data.nonzeros.emplace_back(0, 0, value_type{26} / value_type{9});
+        coarse_op1->read(coarse_data);
     }
 
     // one selection round over a single block, as core/multigrid/pmis.cpp
