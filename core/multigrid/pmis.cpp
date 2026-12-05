@@ -4,6 +4,7 @@
 
 #include "ginkgo/core/multigrid/pmis.hpp"
 
+#include <memory>
 #include <type_traits>
 #include <vector>
 
@@ -47,9 +48,6 @@ namespace {
 
 
 GKO_REGISTER_OPERATION(fill_array, components::fill_array);
-GKO_REGISTER_OPERATION(compute_row_maxabs, pmis::compute_row_maxabs);
-GKO_REGISTER_OPERATION(compute_strong_dep_row, pmis::compute_strong_dep_row);
-GKO_REGISTER_OPERATION(compute_strong_dep, pmis::compute_strong_dep);
 GKO_REGISTER_OPERATION(initialize_weight_and_status,
                        pmis::initialize_weight_and_status);
 GKO_REGISTER_OPERATION(fill_seq_array, components::fill_seq_array);
@@ -59,9 +57,24 @@ GKO_REGISTER_OPERATION(direct_interpolation_row_count,
                        pmis::direct_interpolation_row_count);
 GKO_REGISTER_OPERATION(coarse_global_index, pmis::coarse_global_index);
 GKO_REGISTER_OPERATION(convert_ptrs_to_idxs, components::convert_ptrs_to_idxs);
-GKO_REGISTER_OPERATION(prefix_sum_nonnegative,
-                       components::prefix_sum_nonnegative);
 GKO_REGISTER_OPERATION(convert_precision, components::convert_precision);
+
+
+// the level a matrix that cannot coarsen reports as both P and R
+template <typename ValueType, typename IndexType>
+std::shared_ptr<matrix::Csr<ValueType, IndexType>> create_identity_csr(
+    std::shared_ptr<const Executor> exec, size_type size)
+{
+    array<IndexType> row_ptrs(exec, size + 1);
+    array<IndexType> col_idxs(exec, size);
+    array<ValueType> values(exec, size);
+    exec->run(make_fill_seq_array(row_ptrs.get_data(), size + 1));
+    exec->run(make_fill_seq_array(col_idxs.get_data(), size));
+    exec->run(make_fill_array(values.get_data(), size, one<ValueType>()));
+    return share(matrix::Csr<ValueType, IndexType>::create(
+        exec, dim<2>{size, size}, std::move(values), std::move(col_idxs),
+        std::move(row_ptrs)));
+}
 
 
 }  // anonymous namespace
@@ -79,6 +92,13 @@ Pmis<ValueType, IndexType>::parse(const config::pnode& config,
     if (auto& obj = config_check.get("strength_threshold")) {
         params.with_strength_threshold(
             config::get_value<remove_complex<ValueType>>(obj));
+    }
+    if (auto& obj = config_check.get("max_row_sum")) {
+        params.with_max_row_sum(
+            config::get_value<remove_complex<ValueType>>(obj));
+    }
+    if (auto& obj = config_check.get("p_max_elmts")) {
+        params.with_p_max_elmts(config::get_value<size_type>(obj));
     }
     if (auto& obj = config_check.get("skip_sorting")) {
         params.with_skip_sorting(config::get_value<bool>(obj));
@@ -122,6 +142,8 @@ Pmis<ValueType, IndexType>::Pmis(const Factory* factory,
 {
     GKO_ASSERT(parameters_.strength_threshold <= 1.0);
     GKO_ASSERT(parameters_.strength_threshold >= 0.0);
+    GKO_ASSERT(parameters_.max_row_sum > 0.0);
+    GKO_ASSERT(parameters_.max_row_sum <= 1.0);
     if (system_matrix_->get_size()[0] != 0) {
         // generate on the existed matrix
         this->generate();
@@ -203,24 +225,36 @@ void Pmis<ValueType, IndexType>::generate()
             const auto n_loc = diag->get_size()[0];
             const auto n_halo = off_diag->get_size()[1];
 
-            // the row maximum spans both blocks; restricting it to the
+            // the row scales span both blocks; restricting them to the
             // diagonal block would change S and coarsen block-locally
-            array<remove_complex<ValueType>> row_maxabs(exec, n_loc);
-            exec->run(pmis::make_fill_array(row_maxabs.get_data(), n_loc,
+            array<remove_complex<ValueType>> neg_scale(exec, n_loc);
+            array<remove_complex<ValueType>> row_sum(exec, n_loc);
+            array<remove_complex<ValueType>> diag_real(exec, n_loc);
+            exec->run(pmis::make_fill_array(neg_scale.get_data(), n_loc,
                                             zero<remove_complex<ValueType>>()));
-            exec->run(pmis::make_compute_row_maxabs(diag.get(), true,
-                                                    row_maxabs.get_data()));
-            exec->run(pmis::make_compute_row_maxabs(off_diag.get(), false,
-                                                    row_maxabs.get_data()));
+            exec->run(pmis::make_fill_array(row_sum.get_data(), n_loc,
+                                            zero<remove_complex<ValueType>>()));
+            exec->run(pmis::make_fill_array(diag_real.get_data(), n_loc,
+                                            zero<remove_complex<ValueType>>()));
+            exec->run(pmis::make_compute_row_scales(
+                diag.get(), true, neg_scale.get_data(), row_sum.get_data(),
+                diag_real.get_data()));
+            exec->run(pmis::make_compute_row_scales(
+                off_diag.get(), false, neg_scale.get_data(), row_sum.get_data(),
+                diag_real.get_data()));
 
             array<IndexType> s_diag_rows(exec, n_loc + 1);
             array<IndexType> s_offd_rows(exec, n_loc + 1);
             exec->run(pmis::make_compute_strong_dep_row(
-                diag.get(), true, row_maxabs.get_const_data(),
-                parameters_.strength_threshold, s_diag_rows.get_data()));
+                diag.get(), true, neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
+                parameters_.strength_threshold, parameters_.max_row_sum,
+                s_diag_rows.get_data()));
             exec->run(pmis::make_compute_strong_dep_row(
-                off_diag.get(), false, row_maxabs.get_const_data(),
-                parameters_.strength_threshold, s_offd_rows.get_data()));
+                off_diag.get(), false, neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
+                parameters_.strength_threshold, parameters_.max_row_sum,
+                s_offd_rows.get_data()));
             exec->run(pmis::make_prefix_sum_nonnegative(s_diag_rows.get_data(),
                                                         n_loc + 1));
             exec->run(pmis::make_prefix_sum_nonnegative(s_offd_rows.get_data(),
@@ -238,11 +272,15 @@ void Pmis<ValueType, IndexType>::generate()
                 exec, dim<2>{n_loc, n_halo}, array<IndexType>{exec, s_offd_nnz},
                 std::move(s_offd_rows));
             exec->run(pmis::make_compute_strong_dep(
-                diag.get(), true, row_maxabs.get_const_data(),
-                parameters_.strength_threshold, s_diag.get()));
+                diag.get(), true, neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
+                parameters_.strength_threshold, parameters_.max_row_sum,
+                s_diag.get()));
             exec->run(pmis::make_compute_strong_dep(
-                off_diag.get(), false, row_maxabs.get_const_data(),
-                parameters_.strength_threshold, s_offd.get()));
+                off_diag.get(), false, neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
+                parameters_.strength_threshold, parameters_.max_row_sum,
+                s_offd.get()));
 
             // the measure of node i is how often i occurs as a column of S,
             // counted by scatter-add because SparsityCsr::transpose has no
@@ -393,8 +431,36 @@ void Pmis<ValueType, IndexType>::generate()
             auto coarse_partition =
                 share(distributed::build_partition_from_local_size<
                       IndexType, global_index_type>(exec, comm, local_coarse));
-            GKO_THROW_IF_INVALID(coarse_partition->get_size() > 0,
-                                 "Pmis produced an empty coarse level.");
+            if (coarse_partition->get_size() == 0) {
+                // no C-point anywhere: report an identity level
+                using identity_mtx_type =
+                    distributed::Matrix<ValueType, IndexType,
+                                        global_index_type>;
+                array<global_index_type> id_rows(exec, n_loc);
+                array<global_index_type> id_cols(exec, n_loc);
+                array<ValueType> id_vals(exec, n_loc);
+                exec->copy_from(exec, n_loc, global_rows.get_const_data(),
+                                id_rows.get_data());
+                exec->copy_from(exec, n_loc, global_rows.get_const_data(),
+                                id_cols.get_data());
+                exec->run(pmis::make_fill_array(id_vals.get_data(), n_loc,
+                                                one<ValueType>()));
+                device_matrix_data<ValueType, global_index_type> id_data{
+                    exec, dim<2>{matrix->get_size()[0], matrix->get_size()[0]},
+                    std::move(id_rows), std::move(id_cols), std::move(id_vals)};
+                auto prolong_op =
+                    share(identity_mtx_type::create(exec, row_gatherer));
+                prolong_op->read_distributed(
+                    id_data, matrix->get_row_partition(),
+                    matrix->get_row_partition(),
+                    distributed::assembly_mode::local_only);
+                auto restrict_op =
+                    share(identity_mtx_type::create(exec, row_gatherer));
+                prolong_op->transpose(restrict_op);
+                this->set_multigrid_level(prolong_op, this->get_fine_op(),
+                                          restrict_op);
+                return;
+            }
             // range i of the coarse partition is owned by rank i
             const auto coarse_offset = exec->copy_val_to_host(
                 coarse_partition->get_range_bounds() + comm.rank());
@@ -426,30 +492,57 @@ void Pmis<ValueType, IndexType>::generate()
                 exec, n_loc,
                 {{diag.get(), true, IndexType{0}},
                  {off_diag.get(), false, static_cast<IndexType>(n_loc)}},
-                row_maxabs.get_const_data(), parameters_.strength_threshold,
-                status_ptr, prolong_row_ptrs.get_const_data(),
-                prolong_col_idxs.get_data(), prolong_values.get_data());
+                neg_scale.get_const_data(), row_sum.get_const_data(),
+                diag_real.get_const_data(), parameters_.strength_threshold,
+                parameters_.max_row_sum, status_ptr,
+                prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
+                prolong_values.get_data());
 
             // node indices cannot encode the coarse column of a halo
             // C-point, hence the global triplets
-            array<global_index_type> p_cols(exec, prolong_nnz);
+            array<global_index_type> prolong_cols(exec, prolong_nnz);
             exec->run(pmis::make_gather(
                 prolong_nnz, coarse_global.get_const_data(),
-                prolong_col_idxs.get_const_data(), p_cols.get_data()));
-            array<IndexType> p_local_rows(exec, prolong_nnz);
-            exec->run(pmis::make_convert_ptrs_to_idxs(
-                prolong_row_ptrs.get_const_data(), n_loc,
-                p_local_rows.get_data()));
+                prolong_col_idxs.get_const_data(), prolong_cols.get_data()));
+
+            array<IndexType> trunc_row_ptrs{exec};
+            array<global_index_type> trunc_cols{exec};
+            array<ValueType> trunc_values{exec};
+            const auto truncate = parameters_.p_max_elmts > 0;
+            if (truncate) {
+                pmis::truncate_prolongation(
+                    exec, n_loc, parameters_.p_max_elmts,
+                    prolong_row_ptrs.get_const_data(),
+                    prolong_cols.get_const_data(),
+                    prolong_values.get_const_data(), trunc_row_ptrs, trunc_cols,
+                    trunc_values);
+            }
+            const auto* p_row_ptrs = truncate
+                                         ? trunc_row_ptrs.get_const_data()
+                                         : prolong_row_ptrs.get_const_data();
+            const auto* p_values = truncate ? trunc_values.get_const_data()
+                                            : prolong_values.get_const_data();
+            const auto p_nnz =
+                truncate
+                    ? static_cast<size_type>(get_element(trunc_row_ptrs, n_loc))
+                    : prolong_nnz;
+            auto p_cols =
+                truncate ? std::move(trunc_cols) : std::move(prolong_cols);
+            array<IndexType> p_local_rows(exec, p_nnz);
+            exec->run(pmis::make_convert_ptrs_to_idxs(p_row_ptrs, n_loc,
+                                                      p_local_rows.get_data()));
             auto p_rows = row_imap.map_to_global(
                 p_local_rows, distributed::index_space::local);
 
             using dist_mtx_type =
                 distributed::Matrix<ValueType, IndexType, global_index_type>;
+            // device_matrix_data requires the three arrays to agree in length
+            array<ValueType> p_vals(exec, p_nnz);
+            exec->copy_from(exec, p_nnz, p_values, p_vals.get_data());
             device_matrix_data<ValueType, global_index_type> p_data{
                 exec,
                 dim<2>{matrix->get_size()[0], coarse_partition->get_size()},
-                std::move(p_rows), std::move(p_cols),
-                std::move(prolong_values)};
+                std::move(p_rows), std::move(p_cols), std::move(p_vals)};
             auto prolong_op = share(dist_mtx_type::create(exec, row_gatherer));
             // local_only: every rank emits only the rows it owns
             prolong_op->read_distributed(
@@ -482,20 +575,30 @@ void Pmis<ValueType, IndexType>::generate()
         }
 
         array<IndexType> sparsity_rows(exec, pmis_op->get_size()[0] + 1);
-        array<remove_complex<ValueType>> row_maxabs(exec,
-                                                    pmis_op->get_size()[0]);
+        array<remove_complex<ValueType>> neg_scale(exec,
+                                                   pmis_op->get_size()[0]);
+        array<remove_complex<ValueType>> row_sum(exec, pmis_op->get_size()[0]);
+        array<remove_complex<ValueType>> diag_real(exec,
+                                                   pmis_op->get_size()[0]);
         array<remove_complex<ValueType>> weight_(exec, pmis_op->get_size()[0]);
-        // compute_row_maxabs accumulates, so start from zero
-        exec->run(pmis::make_fill_array(row_maxabs.get_data(),
-                                        row_maxabs.get_size(),
+        // compute_row_scales accumulates, so start from zero
+        exec->run(pmis::make_fill_array(neg_scale.get_data(),
+                                        neg_scale.get_size(),
                                         zero<remove_complex<ValueType>>()));
-        exec->run(pmis::make_compute_row_maxabs(pmis_op.get(), true,
-                                                row_maxabs.get_data()));
+        exec->run(pmis::make_fill_array(row_sum.get_data(), row_sum.get_size(),
+                                        zero<remove_complex<ValueType>>()));
+        exec->run(pmis::make_fill_array(diag_real.get_data(),
+                                        diag_real.get_size(),
+                                        zero<remove_complex<ValueType>>()));
+        exec->run(pmis::make_compute_row_scales(
+            pmis_op.get(), true, neg_scale.get_data(), row_sum.get_data(),
+            diag_real.get_data()));
         // store |S_i| in sparsity_rows[i]
         exec->run(pmis::make_compute_strong_dep_row(
-            pmis_op.get(), true, row_maxabs.get_const_data(),
+            pmis_op.get(), true, neg_scale.get_const_data(),
+            row_sum.get_const_data(), diag_real.get_const_data(),
             this->get_parameters().strength_threshold,
-            sparsity_rows.get_data()));
+            this->get_parameters().max_row_sum, sparsity_rows.get_data()));
         exec->run(pmis::make_prefix_sum_nonnegative(sparsity_rows.get_data(),
                                                     sparsity_rows.get_size()));
         auto nnz = get_element(sparsity_rows, pmis_op->get_size()[0]);
@@ -504,8 +607,10 @@ void Pmis<ValueType, IndexType>::generate()
             exec, pmis_op->get_size(), std::move(sparsity_cols),
             std::move(sparsity_rows));
         exec->run(pmis::make_compute_strong_dep(
-            pmis_op.get(), true, row_maxabs.get_const_data(),
-            this->get_parameters().strength_threshold, strong_dep.get()));
+            pmis_op.get(), true, neg_scale.get_const_data(),
+            row_sum.get_const_data(), diag_real.get_const_data(),
+            this->get_parameters().strength_threshold,
+            this->get_parameters().max_row_sum, strong_dep.get()));
         // status: -1 unassigned, 0 fine, 1 coarse
         array<int> status(exec, this->get_size()[0]);
         array<int> new_status(exec, this->get_size()[0]);
@@ -573,8 +678,13 @@ void Pmis<ValueType, IndexType>::generate()
                                                     this->get_size()[0] + 1));
         auto num_coarse = static_cast<size_type>(
             get_element(coarse_map, this->get_size()[0]));
-        GKO_THROW_IF_INVALID(num_coarse > 0,
-                             "Pmis produced an empty coarse level.");
+        if (num_coarse == 0) {
+            // no C-point: report an identity level
+            auto identity = pmis::create_identity_csr<ValueType, IndexType>(
+                exec, pmis_op->get_size()[0]);
+            this->set_multigrid_level(identity, pmis_op, identity);
+            return;
+        }
 
         exec->run(pmis::make_prefix_sum_nonnegative(prolong_row_ptrs.get_data(),
                                                     this->get_size()[0] + 1));
@@ -583,17 +693,12 @@ void Pmis<ValueType, IndexType>::generate()
         array<IndexType> prolong_col_idxs(exec, prolong_nnz);
         array<ValueType> prolong_values(exec, prolong_nnz);
 
-        // Direct interpolation: a C-point i gets w_{i, c[i]} = 1, a fine
-        // point gets w_{i, c[k]} = -{alpha_i or beta_i} * a_ik / a_ii for each
-        // strong C-neighbour k, with
-        //   alpha_i = sum_j(a_ij < 0) / sum_k(a_ik < 0, S_ik, k coarse)
-        //   beta_i  = sum_j(a_ij > 0) / sum_k(a_ik > 0, S_ik, k coarse)
-        // If the denominator of alpha_i or beta_i is empty, the entries that
-        // would use it are dropped.
         pmis::fill_prolongation<ValueType, IndexType>(
             exec, pmis_op->get_size()[0], {{pmis_op.get(), true, IndexType{0}}},
-            row_maxabs.get_const_data(),
-            this->get_parameters().strength_threshold, status_ptr,
+            neg_scale.get_const_data(), row_sum.get_const_data(),
+            diag_real.get_const_data(),
+            this->get_parameters().strength_threshold,
+            this->get_parameters().max_row_sum, status_ptr,
             prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
             prolong_values.get_data());
         // without a halo, the prefix-summed coarse_map maps node indices to
@@ -606,6 +711,20 @@ void Pmis<ValueType, IndexType>::generate()
             exec, dim<2>{pmis_op->get_size()[0], num_coarse},
             std::move(prolong_values), std::move(prolong_col_idxs),
             std::move(prolong_row_ptrs)));
+        if (parameters_.p_max_elmts > 0) {
+            array<IndexType> trunc_row_ptrs{exec};
+            array<IndexType> trunc_col_idxs{exec};
+            array<ValueType> trunc_values{exec};
+            pmis::truncate_prolongation(
+                exec, prolongation->get_size()[0], parameters_.p_max_elmts,
+                prolongation->get_const_row_ptrs(),
+                prolongation->get_const_col_idxs(),
+                prolongation->get_const_values(), trunc_row_ptrs,
+                trunc_col_idxs, trunc_values);
+            prolongation = share(csr_type::create(
+                exec, prolongation->get_size(), std::move(trunc_values),
+                std::move(trunc_col_idxs), std::move(trunc_row_ptrs)));
+        }
         auto restriction = share(as<csr_type>(prolongation->transpose()));
         auto internal = pmis_op->multiply(prolongation);
         auto coarse = share(restriction->multiply(internal));

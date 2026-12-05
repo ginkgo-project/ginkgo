@@ -33,6 +33,10 @@ namespace multigrid {
  *       system. Non-symmetric systems still coarsen, but without a
  *       convergence guarantee.
  *
+ * @note If no coarse point is selected, for example because every row is
+ *       fully summed, the level uses the identity as prolongation and
+ *       restriction and does not reduce the size. `Multigrid` stops there.
+ *
  * @tparam ValueType  precision of matrix elements
  * @tparam IndexType  precision of matrix indices
  *
@@ -63,13 +67,30 @@ public:
     {
         /**
          * strength_threshold gives the threshold to decide which elements
-         * strongly depends on another element. if |mtx(i, j)| >=
-         * strength_threshold * max (k!=i) abs(mtx(i, k)), i strongly depends on
-         * j. This value is usually chosen between 0.25 and 0.5. We use the same
-         * default value 0.25 as HYPRE.
+         * strongly depend on another element: i strongly depends on j if
+         * -s_i real(mtx(i, j)) > strength_threshold * max(0, max (k!=i)
+         * -s_i real(mtx(i, k))), where s_i is the sign of real(mtx(i, i)),
+         * taken as 1 for a zero diagonal. So only an off-diagonal whose sign
+         * opposes the diagonal's can be strong, and a negative definite matrix
+         * coarsens like its negation. This value is usually chosen between
+         * 0.25 and 0.5.
          */
         remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
             strength_threshold, remove_complex<ValueType>{0.25});
+
+        /**
+         * A row i with |sum_j mtx(i, j)| > max_row_sum * |mtx(i, i)| has no
+         * strong dependency. It has to be in (0, 1], and 1 disables the filter.
+         */
+        remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
+            max_row_sum, remove_complex<ValueType>{0.9});
+
+        /**
+         * If p_max_elmts > 0, each row of the prolongation keeps only its
+         * p_max_elmts entries of largest magnitude, rescaled to the row's
+         * original sum unless the kept entries sum to zero. 0 disables it.
+         */
+        size_type GKO_FACTORY_PARAMETER_SCALAR(p_max_elmts, size_type{0});
 
 
         /**

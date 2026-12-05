@@ -4,6 +4,8 @@
 
 #include "core/multigrid/pmis_kernels.hpp"
 
+#include <algorithm>
+#include <memory>
 #include <random>
 #include <stdexcept>
 #include <utility>
@@ -15,6 +17,8 @@
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
+#include "core/base/array_access.hpp"
+#include "core/components/gather_kernels.hpp"
 #include "core/components/precision_conversion_kernels.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/multigrid/pmis_helpers.hpp"
@@ -30,10 +34,18 @@ protected:
     using SparsityCsr = gko::matrix::SparsityCsr<value_type, index_type>;
     using real_type = gko::remove_complex<value_type>;
 
+    struct row_scales {
+        gko::array<real_type> neg_scale;
+        gko::array<real_type> row_sum;
+        gko::array<real_type> diag_real;
+    };
+
     Pmis()
         : rand_engine(30),
           row_ptrs(ref),
           maxabs(ref),
+          scales{gko::array<real_type>(ref), gko::array<real_type>(ref),
+                 gko::array<real_type>(ref)},
           col_idxs(ref),
           weight(ref),
           status(ref),
@@ -66,17 +78,21 @@ protected:
         maxabs.fill(gko::zero<real_type>());
         gko::kernels::reference::pmis::compute_row_maxabs(
             ref, system_mtx.get(), true, maxabs.get_data());
+        scales = compute_scales(ref, system_mtx.get());
         gko::kernels::reference::pmis::compute_strong_dep_row(
-            ref, system_mtx.get(), true, maxabs.get_const_data(),
-            real_type{0.25}, row_ptrs.get_data());
+            ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, row_ptrs.get_data());
         gko::kernels::reference::components::prefix_sum_nonnegative(
             ref, row_ptrs.get_data(), row_ptrs.get_size());
         col_idxs.resize_and_reset(row_ptrs.get_const_data()[num]);
+        ASSERT_GT(col_idxs.get_size(), 0);
         strong_dep = gko::matrix::SparsityCsr<value_type, index_type>::create(
             ref, system_mtx->get_size(), col_idxs, row_ptrs);
         gko::kernels::reference::pmis::compute_strong_dep(
-            ref, system_mtx.get(), true, maxabs.get_const_data(),
-            real_type{0.25}, strong_dep.get());
+            ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
+            scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+            strength_threshold, max_row_sum, strong_dep.get());
         trans_strong_dep = gko::as<SparsityCsr>(strong_dep->transpose());
         weight.resize_and_reset(num);
         status.resize_and_reset(num);
@@ -138,11 +154,116 @@ protected:
             ref, num, status_ptr, coarse_map.get_data());
         gko::kernels::reference::components::prefix_sum_nonnegative(
             ref, coarse_map.get_data(), coarse_map.get_size());
+        ASSERT_GT(coarse_map.get_const_data()[num], 0);
+    }
+
+    row_scales compute_scales(std::shared_ptr<const gko::Executor> e,
+                              const Csr* mtx)
+    {
+        const auto num = mtx->get_size()[0];
+        row_scales out{gko::array<real_type>(e, num),
+                       gko::array<real_type>(e, num),
+                       gko::array<real_type>(e, num)};
+        out.neg_scale.fill(gko::zero<real_type>());
+        out.row_sum.fill(gko::zero<real_type>());
+        out.diag_real.fill(gko::zero<real_type>());
+        e->run(gko::multigrid::pmis::make_compute_row_scales(
+            mtx, true, out.neg_scale.get_data(), out.row_sum.get_data(),
+            out.diag_real.get_data()));
+        return out;
+    }
+
+    std::shared_ptr<SparsityCsr> strength_graph(
+        std::shared_ptr<const gko::Executor> e, const Csr* mtx,
+        real_type strength_threshold, real_type max_row_sum)
+    {
+        const auto num = mtx->get_size()[0];
+        const auto s = compute_scales(e, mtx);
+        gko::array<index_type> rows(e, num + 1);
+        e->run(gko::multigrid::pmis::make_compute_strong_dep_row(
+            mtx, true, s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            rows.get_data()));
+        e->run(gko::multigrid::pmis::make_prefix_sum_nonnegative(
+            rows.get_data(), rows.get_size()));
+        const auto graph_nnz =
+            static_cast<gko::size_type>(gko::get_element(rows, num));
+        gko::array<index_type> cols(e, graph_nnz);
+        cols.fill(index_type{-99});
+        auto graph = SparsityCsr::create(e, mtx->get_size(), std::move(cols),
+                                         std::move(rows));
+        e->run(gko::multigrid::pmis::make_compute_strong_dep(
+            mtx, true, s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            graph.get()));
+        return graph;
+    }
+
+    void fill_prolongation(std::shared_ptr<const gko::Executor> e,
+                           const Csr* mtx, real_type strength_threshold,
+                           real_type max_row_sum, const int* status,
+                           const index_type* coarse_map,
+                           const index_type* prolong_row_ptrs,
+                           gko::size_type nnz, index_type* prolong_col_idxs,
+                           value_type* prolong_values)
+    {
+        const auto s = compute_scales(e, mtx);
+        gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
+            e, mtx->get_size()[0], {{mtx, true, index_type{0}}},
+            s.neg_scale.get_const_data(), s.row_sum.get_const_data(),
+            s.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            status, prolong_row_ptrs, prolong_col_idxs, prolong_values);
+        e->run(gko::multigrid::pmis::make_gather(
+            nnz, coarse_map, prolong_col_idxs, prolong_col_idxs));
+    }
+
+    std::shared_ptr<Csr> truncate_prolongation(
+        std::shared_ptr<const gko::Executor> e, const Csr* mtx,
+        gko::size_type p_max_elmts)
+    {
+        gko::array<index_type> t_row_ptrs(e);
+        gko::array<index_type> t_col_idxs(e);
+        gko::array<value_type> t_values(e);
+        gko::multigrid::pmis::truncate_prolongation<value_type, index_type>(
+            e, mtx->get_size()[0], p_max_elmts, mtx->get_const_row_ptrs(),
+            mtx->get_const_col_idxs(), mtx->get_const_values(), t_row_ptrs,
+            t_col_idxs, t_values);
+        return Csr::create(e, mtx->get_size(), std::move(t_values),
+                           std::move(t_col_idxs), std::move(t_row_ptrs));
     }
 
 
     using sparsity_block =
         gko::multigrid::pmis::column_block<SparsityCsr, index_type>;
+
+    std::shared_ptr<Csr> sign_rule_mtx(gko::size_type num,
+                                       gko::size_type stripe)
+    {
+        gko::matrix_data<value_type, index_type> data{gko::dim<2>{num, num}};
+        for (gko::size_type i = 0; i < num; i++) {
+            const auto row = static_cast<index_type>(i);
+            if (i > 0) {
+                data.nonzeros.emplace_back(row, row - 1, value_type{-2});
+            }
+            data.nonzeros.emplace_back(row, row, value_type{4});
+            if (i + 1 < num) {
+                data.nonzeros.emplace_back(row, row + 1,
+                                           is_striped_row(i, num, stripe)
+                                               ? value_type{2.5}
+                                               : value_type{1});
+            }
+        }
+        data.sort_row_major();
+        auto mtx = Csr::create(ref);
+        mtx->read(data);
+        return mtx;
+    }
+
+    static bool is_striped_row(gko::size_type i, gko::size_type num,
+                               gko::size_type stripe)
+    {
+        return i > 0 && i + 1 < num && i % stripe == 2;
+    }
 
     std::default_random_engine rand_engine;
     std::shared_ptr<Csr> system_mtx;
@@ -150,6 +271,7 @@ protected:
     gko::size_type m;
     gko::array<index_type> row_ptrs;
     gko::array<real_type> maxabs;
+    row_scales scales;
     gko::array<index_type> col_idxs;
     std::shared_ptr<SparsityCsr> strong_dep;
     std::shared_ptr<SparsityCsr> trans_strong_dep;
@@ -159,6 +281,8 @@ protected:
     gko::array<int> final_status;
     gko::array<index_type> prolong_row_ptrs;
     gko::array<index_type> coarse_map;
+    const real_type strength_threshold{0.25};
+    const real_type max_row_sum{0.9};
 };
 
 
@@ -182,16 +306,18 @@ TEST_F(Pmis, ComputeRowMaxAbsIsEquivalentToRef)
 TEST_F(Pmis, ComputeStrongDepRowIsEquivalentToRef)
 {
     initialize_data();
-    gko::array<real_type> d_maxabs(exec, maxabs);
+    const auto d_scales = compute_scales(exec, d_system_mtx.get());
     gko::array<index_type> rows(ref, system_mtx->get_size()[0]);
     gko::array<index_type> d_rows(exec, d_system_mtx->get_size()[0]);
 
     gko::kernels::reference::pmis::compute_strong_dep_row(
-        ref, system_mtx.get(), true, maxabs.get_const_data(), real_type{0.25},
-        rows.get_data());
+        ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        strength_threshold, max_row_sum, rows.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_strong_dep_row(
-        exec, d_system_mtx.get(), true, d_maxabs.get_const_data(),
-        real_type{0.25}, d_rows.get_data());
+        exec, d_system_mtx.get(), true, d_scales.neg_scale.get_const_data(),
+        d_scales.row_sum.get_const_data(), d_scales.diag_real.get_const_data(),
+        strength_threshold, max_row_sum, d_rows.get_data());
 
     GKO_ASSERT_ARRAY_EQ(d_rows, rows);
 }
@@ -205,15 +331,17 @@ TEST_F(Pmis, ComputeStrongDepIsEquivalentToRef)
     auto strong_dep = gko::matrix::SparsityCsr<value_type, index_type>::create(
         ref, system_mtx->get_size(), std::move(strong_col_idxs),
         std::move(row_ptrs));
-    gko::array<real_type> d_maxabs(exec, maxabs);
+    const auto d_scales = compute_scales(exec, d_system_mtx.get());
     auto d_strong_dep = gko::clone(exec, strong_dep);
 
     gko::kernels::reference::pmis::compute_strong_dep(
-        ref, system_mtx.get(), true, maxabs.get_const_data(), real_type{0.25},
-        strong_dep.get());
+        ref, system_mtx.get(), true, scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        strength_threshold, max_row_sum, strong_dep.get());
     gko::kernels::GKO_DEVICE_NAMESPACE::pmis::compute_strong_dep(
-        exec, d_system_mtx.get(), true, d_maxabs.get_const_data(),
-        real_type{0.25}, d_strong_dep.get());
+        exec, d_system_mtx.get(), true, d_scales.neg_scale.get_const_data(),
+        d_scales.row_sum.get_const_data(), d_scales.diag_real.get_const_data(),
+        strength_threshold, max_row_sum, d_strong_dep.get());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(d_strong_dep, strong_dep);
 }
@@ -439,7 +567,6 @@ TEST_F(Pmis, DirectInterpolationFillSkipsRowWithoutStrongDependence)
                     gko::array<index_type>(ref, {0, 0, 1}),
                     gko::array<index_type>(ref, {0, 1, 3}));
     auto d_mtx = gko::clone(exec, mtx);
-    gko::array<real_type> d_row_maxabs(exec, {0, 0});
     // row 0 is coarse, row 1 is fine
     gko::array<index_type> d_coarse_map(exec, {0, 1, 1});
     // only the identity entry of the coarse row 0 is counted, row 1 gets none
@@ -456,14 +583,11 @@ TEST_F(Pmis, DirectInterpolationFillSkipsRowWithoutStrongDependence)
     gko::array<int> d_status(
         exec, gko::array<int>(
                   ref, {gko::kernels::pmis::coarse, gko::kernels::pmis::fine}));
-    gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
-        exec, 2, {{d_mtx.get(), true, index_type{0}}},
-        d_row_maxabs.get_const_data(), real_type{0.25},
-        d_status.get_const_data(), d_prolong_row_ptrs.get_const_data(),
-        d_prolong_col_idxs.get_data(), d_prolong_values.get_data());
-    exec->run(gko::multigrid::pmis::make_gather(
-        1, d_coarse_map.get_const_data(), d_prolong_col_idxs.get_const_data(),
-        d_prolong_col_idxs.get_data()));
+    fill_prolongation(exec, d_mtx.get(), real_type{0.25}, real_type{1.0},
+                      d_status.get_const_data(), d_coarse_map.get_const_data(),
+                      d_prolong_row_ptrs.get_const_data(), 1,
+                      d_prolong_col_idxs.get_data(),
+                      d_prolong_values.get_data());
 
     GKO_ASSERT_ARRAY_EQ(d_prolong_col_idxs, expected_col_idxs);
     GKO_ASSERT_ARRAY_EQ(d_prolong_values, expected_values);
@@ -503,7 +627,6 @@ TEST_F(Pmis, DirectInterpolationFillIsEquivalentToRef)
 {
     initialize_data();
     auto num = system_mtx->get_size()[0];
-    gko::array<real_type> d_maxabs(exec, maxabs);
     gko::array<index_type> d_coarse_map(exec, coarse_map);
     gko::array<index_type> d_prolong_row_ptrs(exec, prolong_row_ptrs);
     auto prolong_nnz = prolong_row_ptrs.get_const_data()[num];
@@ -514,25 +637,151 @@ TEST_F(Pmis, DirectInterpolationFillIsEquivalentToRef)
 
     gko::array<int> d_final_status(exec, final_status);
     const auto nnz = static_cast<gko::size_type>(prolong_nnz);
-
-    gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
-        ref, num, {{system_mtx.get(), true, index_type{0}}},
-        maxabs.get_const_data(), real_type{0.25}, final_status.get_const_data(),
-        prolong_row_ptrs.get_const_data(), prolong_col_idxs.get_data(),
-        prolong_values.get_data());
-    ref->run(gko::multigrid::pmis::make_gather(
-        nnz, coarse_map.get_const_data(), prolong_col_idxs.get_const_data(),
-        prolong_col_idxs.get_data()));
-    gko::multigrid::pmis::fill_prolongation<value_type, index_type>(
-        exec, num, {{d_system_mtx.get(), true, index_type{0}}},
-        d_maxabs.get_const_data(), real_type{0.25},
-        d_final_status.get_const_data(), d_prolong_row_ptrs.get_const_data(),
-        d_prolong_col_idxs.get_data(), d_prolong_values.get_data());
-    exec->run(gko::multigrid::pmis::make_gather(
-        nnz, d_coarse_map.get_const_data(), d_prolong_col_idxs.get_const_data(),
-        d_prolong_col_idxs.get_data()));
+    fill_prolongation(ref, system_mtx.get(), strength_threshold, max_row_sum,
+                      final_status.get_const_data(),
+                      coarse_map.get_const_data(),
+                      prolong_row_ptrs.get_const_data(), nnz,
+                      prolong_col_idxs.get_data(), prolong_values.get_data());
+    fill_prolongation(
+        exec, d_system_mtx.get(), strength_threshold, max_row_sum,
+        d_final_status.get_const_data(), d_coarse_map.get_const_data(),
+        d_prolong_row_ptrs.get_const_data(), nnz, d_prolong_col_idxs.get_data(),
+        d_prolong_values.get_data());
 
     GKO_ASSERT_ARRAY_EQ(d_prolong_col_idxs, prolong_col_idxs);
     GKO_ASSERT_ARRAY_NEAR(d_prolong_values, prolong_values,
                           r<value_type>::value);
+}
+
+
+TEST_F(Pmis, ComputeRowScalesIsEquivalentToRef)
+{
+    initialize_data();
+
+    const auto d_scales = compute_scales(exec, d_system_mtx.get());
+
+    GKO_ASSERT_ARRAY_EQ(d_scales.neg_scale, scales.neg_scale);
+    GKO_ASSERT_ARRAY_EQ(d_scales.diag_real, scales.diag_real);
+    GKO_ASSERT_ARRAY_NEAR(d_scales.row_sum, scales.row_sum,
+                          r<value_type>::value * 100);
+}
+
+
+TEST_F(Pmis, MaxRowSumFilterIsEquivalentToRef)
+{
+    constexpr gko::size_type num = 137;
+    constexpr gko::size_type stripe = 5;
+    auto mtx = sign_rule_mtx(num, stripe);
+    auto d_mtx = gko::clone(exec, mtx);
+
+    auto filtered =
+        strength_graph(ref, mtx.get(), strength_threshold, real_type{0.9});
+    auto d_filtered =
+        strength_graph(exec, d_mtx.get(), strength_threshold, real_type{0.9});
+    auto unfiltered =
+        strength_graph(ref, mtx.get(), strength_threshold, real_type{1.0});
+
+    GKO_ASSERT_MTX_EQ_SPARSITY(d_filtered, filtered);
+    gko::size_type striped = 0;
+    for (gko::size_type row = 0; row < num; row++) {
+        striped += is_striped_row(row, num, stripe) ? 1 : 0;
+    }
+    ASSERT_GT(striped, 0);
+    ASSERT_EQ(unfiltered->get_num_nonzeros(), num - 1);
+    ASSERT_EQ(filtered->get_num_nonzeros(), num - 1 - striped);
+    ASSERT_GT(filtered->get_num_nonzeros(), 0);
+
+    const auto f_rows = filtered->get_const_row_ptrs();
+    const auto u_rows = unfiltered->get_const_row_ptrs();
+    for (gko::size_type row = 0; row < num; row++) {
+        SCOPED_TRACE(row);
+        const index_type expected =
+            (row == 0 || is_striped_row(row, num, stripe)) ? 0 : 1;
+        EXPECT_EQ(f_rows[row + 1] - f_rows[row], expected);
+        if (is_striped_row(row, num, stripe)) {
+            EXPECT_EQ(u_rows[row + 1] - u_rows[row], index_type{1});
+        }
+    }
+}
+
+
+class PmisTruncateInterpolation : public Pmis {
+protected:
+    std::shared_ptr<Csr> wide_mtx()
+    {
+        auto mtx = Csr::create(ref);
+        mtx->read({{3, 6},
+                   {{0, 0, value_type{4}},
+                    {0, 5, value_type{-2}},
+                    {1, 1, value_type{3}},
+                    {1, 2, value_type{-7}},
+                    {1, 3, value_type{1}},
+                    {2, 0, value_type{5}},
+                    {2, 1, value_type{-1}},
+                    {2, 2, value_type{4}},
+                    {2, 3, value_type{-8}},
+                    {2, 4, value_type{2}}}});
+        return mtx;
+    }
+};
+
+
+TEST_F(PmisTruncateInterpolation, FillKeepsLargestMagnitudeEntriesAndRescales)
+{
+    auto mtx = wide_mtx();
+    auto d_mtx = gko::clone(exec, mtx);
+    const gko::size_type p_max_elmts = 3;
+
+    auto out = truncate_prolongation(ref, mtx.get(), p_max_elmts);
+    auto d_out = truncate_prolongation(exec, d_mtx.get(), p_max_elmts);
+    auto d_out_on_ref = gko::clone(ref, d_out);
+
+    GKO_ASSERT_MTX_NEAR(d_out_on_ref, out, 0);
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[3] - row_ptrs[2], index_type{3});
+    EXPECT_EQ(col_idxs[row_ptrs[2]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 1], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[2] + 2], index_type{3});
+    EXPECT_EQ(values[row_ptrs[2]], value_type{10});
+    EXPECT_EQ(values[row_ptrs[2] + 1], value_type{8});
+    EXPECT_EQ(values[row_ptrs[2] + 2], value_type{-16});
+    auto rescaled_sum =
+        values[row_ptrs[2]] + values[row_ptrs[2] + 1] + values[row_ptrs[2] + 2];
+    EXPECT_EQ(rescaled_sum, value_type{2});
+}
+
+
+TEST_F(PmisTruncateInterpolation, FillLeavesZeroSumKeptEntriesUnscaled)
+{
+    auto mtx = Csr::create(ref);
+    mtx->read({{1, 3},
+               {{0, 0, value_type{5}},
+                {0, 1, value_type{-5}},
+                {0, 2, value_type{2}}}});
+    auto d_mtx = gko::clone(exec, mtx);
+    const gko::size_type p_max_elmts = 2;
+
+    auto out = truncate_prolongation(ref, mtx.get(), p_max_elmts);
+    auto d_out = truncate_prolongation(exec, d_mtx.get(), p_max_elmts);
+    auto d_out_on_ref = gko::clone(ref, d_out);
+
+    GKO_ASSERT_MTX_NEAR(d_out_on_ref, out, 0);
+
+    const auto row_ptrs = out->get_const_row_ptrs();
+    const auto col_idxs = out->get_const_col_idxs();
+    const auto values = out->get_const_values();
+    ASSERT_EQ(row_ptrs[1] - row_ptrs[0], index_type{2});
+    EXPECT_EQ(col_idxs[row_ptrs[0]], index_type{0});
+    EXPECT_EQ(col_idxs[row_ptrs[0] + 1], index_type{1});
+    EXPECT_EQ(values[row_ptrs[0]], value_type{5});
+    EXPECT_EQ(values[row_ptrs[0] + 1], value_type{-5});
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0]]));
+    EXPECT_TRUE(gko::is_finite(values[row_ptrs[0] + 1]));
+
+    const auto d_values = d_out_on_ref->get_const_values();
+    EXPECT_TRUE(gko::is_finite(d_values[0]));
+    EXPECT_TRUE(gko::is_finite(d_values[1]));
 }
