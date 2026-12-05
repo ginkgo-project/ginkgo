@@ -651,6 +651,36 @@ TEST_F(Jacobi, ScalarLinearCombinationApplyEquivalentToRef)
 }
 
 
+TEST_F(Jacobi, ApplyToManyVectorsEquivalentToRef)
+{
+    initialize_data({0, 2, 4}, {}, {1.0, 1.0}, 2, 1, 4, 65537);
+    auto bj = bj_factory->generate(mtx);
+    auto d_bj = d_bj_factory->generate(mtx);
+
+    bj->apply(b, x);
+    d_bj->apply(d_b, d_x);
+
+    GKO_ASSERT_MTX_NEAR(d_x, x, 1e-12);
+}
+
+
+TEST_F(Jacobi, LinearCombinationApplyToManyVectorsEquivalentToRef)
+{
+    initialize_data({0, 2, 4}, {}, {1.0, 1.0}, 2, 1, 4, 65537);
+    auto alpha = gko::initialize<Vec>({2.0}, ref);
+    auto d_alpha = gko::initialize<Vec>({2.0}, exec);
+    auto beta = gko::initialize<Vec>({-1.0}, ref);
+    auto d_beta = gko::initialize<Vec>({-1.0}, exec);
+    auto bj = bj_factory->generate(mtx);
+    auto d_bj = d_bj_factory->generate(mtx);
+
+    bj->apply(alpha, b, beta, x);
+    d_bj->apply(d_alpha, d_b, d_beta, d_x);
+
+    GKO_ASSERT_MTX_NEAR(d_x, x, 1e-12);
+}
+
+
 TEST_F(Jacobi, ApplyToMultipleVectorsEquivalentToRef)
 {
     initialize_data({0, 11, 24, 33, 45, 55, 67, 70, 80, 92, 100}, {}, {}, 13,
@@ -1035,8 +1065,8 @@ TEST_F(
     auto bj = bj_factory->generate(mtx);
     auto d_bj = d_bj_factory->generate(mtx);
 
-    bj->apply(b, x);
-    d_bj->apply(d_b, d_x);
+    bj->apply(alpha, b, beta, x);
+    d_bj->apply(d_alpha, d_b, d_beta, d_x);
 
     GKO_ASSERT_MTX_NEAR(d_x, x, 1e-6);
 }
