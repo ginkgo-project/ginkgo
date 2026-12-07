@@ -157,11 +157,9 @@ void PipeCg<ValueType>::apply_impl(const AbstractMultiVector* b,
                                 rhodelta_storage->get_values()),
                 num_rhs);
             auto rhodelta = rhodelta_multi_dot->create_subview(
-                local_span{0, 2}, local_span{0, num_rhs});
-            auto rho = rhodelta->create_subview(local_span{0, 1},
-                                                local_span{0, num_rhs});
-            auto delta = rhodelta->create_subview(local_span{1, 2},
-                                                  local_span{0, num_rhs});
+                span{0, 2}, span{0, num_rhs});
+            auto rho = rhodelta->create_subview(span{0, 1}, span{0, num_rhs});
+            auto delta = rhodelta->create_subview(span{1, 2}, span{0, num_rhs});
 
             // rho = dot(r, z1)
             // delta = dot(w, z2) = dot(w, z1)

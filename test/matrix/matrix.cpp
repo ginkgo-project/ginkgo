@@ -760,10 +760,10 @@ protected:
         // create slightly bigger vectors
         auto in_padded = gen_in_vec<VecType>(mtx, in_stride);
         auto out_padded = gen_out_vec<OutVecType>(mtx, out_stride);
-        const auto in_rows = gko::local_span(0, mtx.ref->get_size()[1]);
-        const auto out_rows = gko::local_span(0, mtx.ref->get_size()[0]);
-        const auto cols = gko::local_span(0, rhs);
-        const auto out_pad_cols = gko::local_span(rhs, out_stride);
+        const auto in_rows = gko::span(0, mtx.ref->get_size()[1]);
+        const auto out_rows = gko::span(0, mtx.ref->get_size()[0]);
+        const auto cols = gko::span(0, rhs);
+        const auto out_pad_cols = gko::span(rhs, out_stride);
         // create views of the padding and in/out vectors
         auto out_padding = test_pair<OutVecType>{
             out_padded.ref->create_subview(out_rows, out_pad_cols),
@@ -1108,9 +1108,9 @@ TYPED_TEST(Matrix, ConvertToDenseIsEquivalentToRef)
         auto dev_padded = Dense::create(this->exec, padded_size);
         ref_padded->fill(12345);
         dev_padded->fill(12345);
-        const auto rows = gko::local_span{0, size[0]};
-        const auto cols = gko::local_span{0, size[1]};
-        const auto pad_cols = gko::local_span{size[1], stride};
+        const auto rows = gko::span{0, size[0]};
+        const auto cols = gko::span{0, size[1]};
+        const auto pad_cols = gko::span{size[1], stride};
         auto ref_result = ref_padded->create_subview(rows, cols);
         auto dev_result = dev_padded->create_subview(rows, cols);
         auto ref_padding = ref_padded->create_subview(rows, pad_cols);
