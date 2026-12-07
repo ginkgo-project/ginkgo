@@ -131,6 +131,37 @@ build/nvhpc227/cuda117/nompi/nvcpp/debug/shared:
     # disable spurious unused argument warning
     EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
 
+.nvhpc_tum_variables:
+  variables:
+    CXX_COMPILER: "nvc++"
+    BUILD_OMP: "ON"
+    BUILD_CUDA: "ON"
+    BUILD_MPI: "OFF"
+    BUILD_TYPE: "Release"
+    CXX_FLAGS: "--diag_suppress=useless_using_declaration,declared_but_not_referenced"
+    EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
+
+build/nvhpc253/cuda128/nompi/nvcpp/release/shared:
+  extends:
+    - .build_and_test_tum_template
+    - .default_variables
+    - .nvhpc_tum_variables
+    - .full_test_condition
+    - .use_tum-nvidia
+  variables:
+    MODULE_LOAD: "cmake/3.31.6 nvhpc/25.3"
+
+# NVHPC 25.9 and newer default to CUDA 13, which cannot target the P100
+build/nvhpc2611/cuda13/nompi/nvcpp/release/shared:
+  extends:
+    - .build_and_test_tum_template
+    - .default_variables
+    - .nvhpc_tum_variables
+    - .full_test_condition
+    - .use_tum-nvidia
+  variables:
+    MODULE_LOAD: "cmake/3.31.6 nvhpc/26.11"
+
 build/cuda118/nompi/gcc/cuda/debug/shared:
   extends:
     - .build_and_test_tum_template
@@ -366,6 +397,32 @@ build/nogpu/openmpi/gcc/noomp/release/shared:
     BUILD_TYPE: "Release"
     BUILD_MPI: "ON"
     MODULE_LOAD: "cmake/3.18.6 gcc/9.5.0 openmpi/5.0.7"
+
+build/nogpu/nompi/clang20/omp/release/shared:
+  extends:
+    - .build_and_test_tum_template
+    - .default_variables
+    - .full_test_condition
+    - .use_tum-cpu
+  variables:
+    CXX_COMPILER: "clang++"
+    BUILD_OMP: "ON"
+    BUILD_TYPE: "Release"
+    MODULE_LOAD: "cmake/3.31.6 llvm/20.1.8"
+
+build/nogpu/openmpi/clang23/omp/release/shared:
+  extends:
+    - .build_and_test_tum_template
+    - .default_variables
+    - .full_test_condition
+    - .use_tum-cpu
+  variables:
+    CXX_COMPILER: "clang++"
+    BUILD_OMP: "ON"
+    BUILD_MPI: "ON"
+    BUILD_TYPE: "Release"
+    ENABLE_BFLOAT16: "ON"
+    MODULE_LOAD: "cmake/3.31.6 llvm/23.1.7 openmpi/5.0.7"
 
 build/icpx202421/gpu-fp32/release/shared:
   extends:
