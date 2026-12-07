@@ -271,6 +271,15 @@ Solvers, multigrid and stopping criteria:
 - The headers `stop/residual_norm_reduction.hpp`, `solver/lower_trs.hpp`, `solver/upper_trs.hpp` and
   `preconditioner/utils.hpp`: include `stop/residual_norm.hpp` and `solver/triangular.hpp`.
 
+Reordering:
+- `reorder::Rcm`, `reorder::ReorderingBase`, `ReorderingBaseArgs`, `ReorderingBaseFactory`,
+  `EnableDefaultReorderingBaseFactory`, `GKO_ENABLE_REORDERING_BASE_FACTORY` and the header `reorder/reordering_base.hpp`:
+  use `experimental::reorder::Rcm`, which generates a `matrix::Permutation`. It computes the reordering on `A + A^T`
+  unless `skip_symmetrize` is set, and the inverse permutation is available through `Permutation::compute_inverse()`.
+- The `reordering` parameter of `experimental::reorder::ScaledReordered` is a `std::shared_ptr<const LinOpFactory>`
+  that generates a `matrix::Permutation<IndexType>`, such as `experimental::reorder::Rcm`. The
+  `ScaledReordered::ReorderingBaseFactory` alias is removed.
+
 Loggers:
 - The `on_iteration_complete` overloads without stopping information: override the overload taking
   `(solver, b, x, it, r, tau, implicit_tau_sq, status, stopped)`.
