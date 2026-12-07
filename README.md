@@ -35,7 +35,7 @@ implemented for NVIDIA, AMD and Intel GPUs.
 
 For Ginkgo core library:
 
-*   _cmake 3.16+_
+*   _cmake 3.22+_
 *   C++17 compliant compiler, one of:
     *   _gcc 9+_
     *   _clang 8+_
@@ -46,7 +46,6 @@ For Ginkgo core library:
 
 The Ginkgo CUDA module has the following __additional__ requirements:
 
-*   _cmake 3.18+_ (If CUDA was installed through the NVIDIA HPC Toolkit, we require _cmake 3.22+_)
 *   _CUDA 12.2+_ or _NVHPC Package 24.1+_
 *   Any host compiler restrictions your version of CUDA may impose also apply
     here. For the newest CUDA version, this information can be found in the
@@ -58,7 +57,6 @@ The Ginkgo HIP module has the following __additional__ requirements:
 * _ROCm 6.2.0+_
 * the HIP, hipBLAS, hipSPARSE, hip/rocRAND and rocThrust packages compiled with the ROCm backend
 * if the hipFFT package is available, it is used to implement the FFT LinOps.
-* _cmake 3.21+_
 
 The Ginkgo DPC++(SYCL) module has the following __additional__ requirements:
 
@@ -81,7 +79,7 @@ following:
 
 ### Windows
 
-*   _cmake 3.16+_
+*   _cmake 3.22+_
 *   C++17 compliant 64-bit compiler:
     *   _MinGW : gcc 9+_
     *   _Microsoft Visual Studio : VS 2019+_

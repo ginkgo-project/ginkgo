@@ -138,7 +138,7 @@ build/cuda122/nompi/gcc/cuda/debug/shared:
     ENABLE_HALF: "ON"
     BUILD_TYPE: "Debug"
     FAST_TESTS: "ON"
-    MODULE_LOAD: "cmake/3.18.6 cuda/12.2.2 gcc/12.4.0"
+    MODULE_LOAD: "cmake/3.22.6 cuda/12.2.2 gcc/12.4.0"
     CUDA_ARCH: "60"
 
 build/cuda124/mpich/gcc/cuda/release/shared:
@@ -340,7 +340,7 @@ build/nogpu/openmpi/gcc/noomp/release/shared:
   variables:
     BUILD_TYPE: "Release"
     BUILD_MPI: "ON"
-    MODULE_LOAD: "cmake/3.18.6 gcc/9.5.0 openmpi/5.0.7"
+    MODULE_LOAD: "cmake/3.22.6 gcc/9.5.0 openmpi/5.0.7"
     THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
 
 build/nogpu/nompi/clang20/omp/release/shared:

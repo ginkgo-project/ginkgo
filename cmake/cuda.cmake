@@ -1,4 +1,11 @@
-enable_language(CUDA)
+# enable_language(CUDA) caches the compiler's default architectures, which
+# would take precedence over GINKGO_CUDA_ARCHITECTURES
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES AND "$ENV{CUDAARCHS}" STREQUAL "")
+    enable_language(CUDA)
+    unset(CMAKE_CUDA_ARCHITECTURES CACHE)
+else()
+    enable_language(CUDA)
+endif()
 
 find_package(CUDAToolkit REQUIRED)
 

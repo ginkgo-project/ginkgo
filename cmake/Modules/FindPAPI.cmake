@@ -134,11 +134,11 @@ if(PAPI_sde_FOUND)
         select_library_configurations(PAPI_SDE)
     endif()
 
-    # FIXME: with CMake>=3.17, use NAME_MISMATCHED to get rid of the warning
     find_package_handle_standard_args(
         PAPI_SDE
         REQUIRED_VARS PAPI_SDE_LIBRARY PAPI_SDE_INCLUDE_DIR
         VERSION_VAR PAPI_VERSION_STRING
+        NAME_MISMATCHED
     )
 endif()
 

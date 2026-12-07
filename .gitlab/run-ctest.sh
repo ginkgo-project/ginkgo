@@ -15,7 +15,7 @@
 # - CTEST_MPI_OMP_THREADS: OpenMP threads per rank in the distributed tests
 #   (default: CTEST_JOBS / 8, at least 1, since MPI tests use up to 8 ranks)
 # - CTEST_TIMEOUT: timeout per test in seconds (default: 6000)
-# - CTEST_JUNIT_DIR: directory for JUnit test reports (requires CTest 3.21+)
+# - CTEST_JUNIT_DIR: directory for JUnit test reports
 # - CTEST_EXTRA_ARGS: additional arguments passed to all ctest calls
 # - CTEST_ONLY_DISTRIBUTED: if set, only the distributed tests run
 
@@ -39,14 +39,9 @@ cat ctest_resources.json
 parallel_junit=()
 distributed_junit=()
 if [[ -n "${CTEST_JUNIT_DIR}" ]]; then
-  ctest_version=$(ctest --version | head -n 1 | awk '{print $3}')
-  if printf '3.21\n%s\n' "${ctest_version}" | sort --check=quiet --version-sort; then
-    mkdir -p "${CTEST_JUNIT_DIR}"
-    parallel_junit=(--output-junit "${CTEST_JUNIT_DIR}/parallel.xml")
-    distributed_junit=(--output-junit "${CTEST_JUNIT_DIR}/distributed.xml")
-  else
-    echo "CTest ${ctest_version} cannot write JUnit reports (requires 3.21)"
-  fi
+  mkdir -p "${CTEST_JUNIT_DIR}"
+  parallel_junit=(--output-junit "${CTEST_JUNIT_DIR}/parallel.xml")
+  distributed_junit=(--output-junit "${CTEST_JUNIT_DIR}/distributed.xml")
 fi
 
 read -r -a extra_args <<< "${CTEST_EXTRA_ARGS}"

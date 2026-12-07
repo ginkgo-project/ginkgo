@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.17)
+cmake_minimum_required(VERSION 3.22)
 
 project(identify_stream_usage LANGUAGES CXX)
 if(GINKGO_BUILD_CUDA)
