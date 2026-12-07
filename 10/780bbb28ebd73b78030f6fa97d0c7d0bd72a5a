@@ -1,0 +1,30 @@
+core/base/vector_collection.hpp
+  h_0aeb61ed714320 70,166
+  s_dca423ec955140::t_eeae8d119b03bd 39,66-67,134
+  s_dca423ec955140::t_0cbbfcd10181f7 113-114
+include/ginkgo/core/base/multivector_mixin.hpp
+  h_0aeb61ed714320 768,780
+core/solver/nullspace.cpp
+  s_dca423ec955140::t_93d46e6715694a 251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "10780bbb28ebd73b78030f6fa97d0c7d0bd72a5a",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  },
+  "sessions": {
+    "s_dca423ec955140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad96ea95-e438-49e0-9329-7a7fca393db6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
