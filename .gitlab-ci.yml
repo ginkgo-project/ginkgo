@@ -88,32 +88,6 @@ trigger_pipeline:
       fi
 
 
-# cuda 11.4 and friends
-build/cuda110/nompi/gcc/cuda/release/shared:
-  extends:
-    - .build_and_test_tum_template
-    - .default_variables
-    - .quick_test_condition
-    - .use_tum-nvidia-p100
-  variables:
-    BUILD_OMP: "ON"
-    BUILD_CUDA: "ON"
-    BUILD_MPI: "OFF"
-    BUILD_TYPE: "Release"
-    FAST_TESTS: "ON"
-    # gcc 9 has no C++20, so this job gets the C++17 Umpire
-    BUILD_UMPIRE: "ON"
-    MODULE_LOAD: "cmake/3.30.8 cuda/11.0.3 gcc/9.5.0 umpire/2025.12.0-cuda11.0.3"
-    THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
-    # Auto detection lists every GPU of the node, and rocinante has an A2
-    # (sm_86) that CUDA 11.0 cannot target
-    CUDA_ARCH: "60;80"
-    # fix gtest issue https://github.com/google/googletest/issues/3514
-    CXX_FLAGS: "-Wno-error=maybe-uninitialized"
-    # disable spurious unused argument warning
-    # this is seemingly broken with CUDA 11
-    # EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
-
 build/nvhpc241/cuda123/nompi/nvcpp/debug/shared:
   extends:
     - .build_and_test_tum_template
@@ -151,44 +125,21 @@ build/nvhpc2611/cuda13/nompi/nvcpp/release/shared:
     EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
     MODULE_LOAD: "cmake/3.31.6 nvhpc/26.11"
 
-build/cuda118/nompi/gcc/cuda/debug/shared:
+# the oldest supported CUDA and CMake on the oldest GPU
+build/cuda122/nompi/gcc/cuda/debug/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
-    - .full_test_condition
-    - .use_tum-nvidia
+    - .quick_test_condition
+    - .use_tum-nvidia-p100
   variables:
+    BUILD_OMP: "ON"
     BUILD_CUDA: "ON"
     ENABLE_HALF: "ON"
     BUILD_TYPE: "Debug"
-    MODULE_LOAD: "cmake/3.18.6 cuda/11.8.0 gcc/9.5.0"
-    THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
-
-build/cuda120/openmpi/gcc/cuda/release/static:
-  extends:
-    - .build_and_test_tum_template
-    - .default_variables
-    - .full_test_condition
-    - .use_tum-nvidia
-  variables:
-    BUILD_CUDA: "ON"
-    ENABLE_HALF: "ON"
-    BUILD_MPI: "ON"
-    BUILD_SHARED_LIBS: "OFF"
-    BUILD_TYPE: "Release"
-    MODULE_LOAD: "cmake/3.18.6 cuda/12.0.1 gcc/12.4.0 openmpi/4.1.8"
-
-build/cuda122/nompi/gcc/cuda/release/shared:
-  extends:
-    - .build_and_test_tum_template
-    - .default_variables
-    - .full_test_condition
-    - .use_tum-nvidia
-  variables:
-    BUILD_CUDA: "ON"
-    ENABLE_HALF: "ON"
-    BUILD_TYPE: "Release"
-    MODULE_LOAD: "cmake/3.20.6 cuda/12.2.2 gcc/12.4.0"
+    FAST_TESTS: "ON"
+    MODULE_LOAD: "cmake/3.18.6 cuda/12.2.2 gcc/12.4.0"
+    CUDA_ARCH: "60"
 
 build/cuda124/mpich/gcc/cuda/release/shared:
   extends:
@@ -204,7 +155,7 @@ build/cuda124/mpich/gcc/cuda/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.30.8 cuda/12.4.1 gcc/13.3.0 mpich"
 
-build/cuda126/nompi/gcc/cuda/release/shared:
+build/cuda126/openmpi/gcc/cuda/release/static:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -212,10 +163,12 @@ build/cuda126/nompi/gcc/cuda/release/shared:
     - .use_tum-nvidia
   variables:
     BUILD_CUDA: "ON"
+    BUILD_MPI: "ON"
+    BUILD_SHARED_LIBS: "OFF"
     ENABLE_HALF: "ON"
     ENABLE_BFLOAT16: "ON"
     BUILD_TYPE: "Release"
-    MODULE_LOAD: "cmake/3.30.8 cuda/12.6.3 gcc/13.3.0"
+    MODULE_LOAD: "cmake/3.30.8 cuda/12.6.3 gcc/13.3.0 openmpi/4.1.8"
 
 build/cuda130/nompi/gcc/cuda/release/shared:
   extends:

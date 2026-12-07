@@ -47,7 +47,7 @@ For Ginkgo core library:
 The Ginkgo CUDA module has the following __additional__ requirements:
 
 *   _cmake 3.18+_ (If CUDA was installed through the NVIDIA HPC Toolkit, we require _cmake 3.22+_)
-*   _CUDA 11.0+_ or _NVHPC Package 24.1+_
+*   _CUDA 12.2+_ or _NVHPC Package 24.1+_
 *   Any host compiler restrictions your version of CUDA may impose also apply
     here. For the newest CUDA version, this information can be found in the
     [CUDA installation guide for Linux](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html)
@@ -88,7 +88,7 @@ following:
 
 The Ginkgo CUDA module has the following __additional__ requirements:
 
-*   _CUDA 11.0+_
+*   _CUDA 12.2+_
 *   _Microsoft Visual Studio_
 *   Any host compiler restrictions your version of CUDA may impose also apply
     here. For the newest CUDA version, this information can be found in the
