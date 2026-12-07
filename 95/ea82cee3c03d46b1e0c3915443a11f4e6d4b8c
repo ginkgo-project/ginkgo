@@ -1,0 +1,16 @@
+core/test/base/lin_op.cpp
+  h_0aeb61ed714320 88
+core/test/solver/workspace.cpp
+  h_0aeb61ed714320 27,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95ea82cee3c03d46b1e0c3915443a11f4e6d4b8c",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
