@@ -90,20 +90,6 @@ protected:
     [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
     create_column_view_generic_impl(gko::span columns) const override
         GKO_NOT_IMPLEMENTED;
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(gko::local_span rows, gko::local_span columns)
-        override GKO_NOT_IMPLEMENTED;
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(gko::local_span rows, gko::local_span columns)
-        const override GKO_NOT_IMPLEMENTED;
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(gko::local_span rows, gko::local_span columns,
-                                gko::dim<2> global_size) override
-        GKO_NOT_IMPLEMENTED;
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(gko::local_span rows, gko::local_span columns,
-                                gko::dim<2> global_size) const override
-        GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::variant<
 #if GINKGO_ENABLE_HALF
         device_view<gko::half>, device_view<std::complex<gko::half>>,

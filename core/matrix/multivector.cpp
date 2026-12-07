@@ -167,8 +167,8 @@ template <typename ValueType>
 void MultiVector<ValueType>::move_to(MultiVector* result)
 {
     if (this != result) {
-        result->set_size(this->get_size(), this->get_size());
-        this->set_size({}, {});
+        result->set_size(this->get_size());
+        this->set_size({});
         result->values_ = std::move(values_);
         result->stride_ = std::exchange(stride_, 0);
     }
@@ -1282,8 +1282,7 @@ template <typename ValueType>
 std::unique_ptr<MultiVector<ValueType>>
 MultiVector<ValueType>::create_column_view_impl(span columns)
 {
-    return this->create_subview(local_span{0, this->get_size()[0]},
-                                local_span{columns});
+    return this->create_subview(span{0, this->get_size()[0]}, span{columns});
 }
 
 
@@ -1291,37 +1290,14 @@ template <typename ValueType>
 std::unique_ptr<const MultiVector<ValueType>>
 MultiVector<ValueType>::create_column_view_impl(span columns) const
 {
-    return this->create_subview(local_span{0, this->get_size()[0]},
-                                local_span{columns});
+    return this->create_subview(span{0, this->get_size()[0]}, span{columns});
 }
 
 
 template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns)
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::create_subview(
+    span rows, span columns)
 {
-    return create_subview_impl(rows, columns,
-                               dim<2>(rows.length(), columns.length()));
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows,
-                                            local_span columns) const
-{
-    return const_cast<MultiVector&>(*this).create_subview(rows, columns);
-}
-
-
-template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
-                                            dim<2> global_size)
-{
-    dim<2> actual_size{rows.length(), columns.length()};
-    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
-
     row_major_range range_this{this->get_values(), this->get_size()[0],
                                this->get_size()[1], this->get_stride()};
     auto sub_range = range_this(rows, columns);
@@ -1338,11 +1314,8 @@ MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
 
 template <typename ValueType>
 std::unique_ptr<const MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
-                                            dim<2> global_size) const
+MultiVector<ValueType>::create_subview(span rows, span columns) const
 {
-    dim<2> actual_size{rows.length(), columns.length()};
-    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
     return const_cast<MultiVector&>(*this).create_subview(rows, columns);
 }
 

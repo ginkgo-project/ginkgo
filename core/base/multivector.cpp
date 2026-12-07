@@ -392,34 +392,6 @@ AbstractMultiVector::create_column_view(span columns) const
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns)
-{
-    return this->create_subview_generic_impl(rows, columns);
-}
-
-
-std::unique_ptr<const AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns) const
-{
-    return this->create_subview_generic_impl(rows, columns);
-}
-
-
-std::unique_ptr<const AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns, dim<2> global_size) const
-{
-    return this->create_subview_generic_impl(rows, columns, global_size);
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns, dim<2> global_size)
-{
-    return this->create_subview_generic_impl(rows, columns, global_size);
-}
-
-
 temporary_conversion<AbstractMultiVector> AbstractMultiVector::as_precision(
     precision p)
 {
