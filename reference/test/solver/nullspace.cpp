@@ -25,6 +25,7 @@
 #include <ginkgo/core/solver/nullspace.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/test/utils.hpp"
 
 
@@ -67,6 +68,22 @@ protected:
             ++j;
         }
         return std::move(v);
+    }
+
+    // computes the Gram matrix G(i, j) = b_i^H b_j of the basis vectors
+    std::unique_ptr<vec> gram_matrix(
+        const gko::VectorCollection<value_type>* basis)
+    {
+        const auto k = basis->get_size();
+        auto gram = vec::create(exec, gko::dim<2>{k, k});
+        auto entry = vec::create(exec, gko::dim<2>{1, 1});
+        for (gko::size_type i = 0; i < k; ++i) {
+            for (gko::size_type j = 0; j < k; ++j) {
+                basis->at(i)->compute_conj_dot(basis->at(j), entry);
+                gram->at(i, j) = entry->at(0, 0);
+            }
+        }
+        return gram;
     }
 
     std::unique_ptr<vec> test_vector(gko::size_type n, gko::size_type k)
@@ -273,12 +290,10 @@ TYPED_TEST(Nullspace, OrthonormalizesBasis)
     auto ns = gko::solver::Nullspace<value_type>::create(
         this->exec, {this->col({o, o, z, z}), this->col({o, z, o, z})});
 
-    auto basis = gko::as<vec>(ns->get_basis());
-    ASSERT_EQ(basis->get_size(), (gko::dim<2>{4, 2}));
-    auto gram = vec::create(this->exec, gko::dim<2>{2, 2});
-    gko::as<vec>(basis->conj_transpose())
-        ->as_const_dense_view()
-        ->apply(basis, gram);
+    auto basis = ns->get_basis();
+    ASSERT_EQ(basis->get_size(), 2);
+    ASSERT_EQ(basis->get_element_size(), (gko::dim<2>{4, 1}));
+    auto gram = this->gram_matrix(basis.get());
     GKO_ASSERT_MTX_NEAR(gram,
                         gko::initialize<vec>({{o, z}, {z, o}}, this->exec),
                         r<value_type>::value);
@@ -302,11 +317,7 @@ TYPED_TEST(Nullspace, OrthonormalizesComplexBasis)
 
         ns->project(v);
 
-        auto basis = gko::as<vec>(ns->get_basis());
-        auto gram = vec::create(this->exec, gko::dim<2>{2, 2});
-        gko::as<vec>(basis->conj_transpose())
-            ->as_const_dense_view()
-            ->apply(basis, gram);
+        auto gram = this->gram_matrix(ns->get_basis().get());
         GKO_ASSERT_MTX_NEAR(gram,
                             gko::initialize<vec>({{o, z}, {z, o}}, this->exec),
                             r<value_type>::value);

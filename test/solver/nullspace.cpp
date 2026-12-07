@@ -14,6 +14,7 @@
 #include <ginkgo/core/solver/nullspace.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/test/utils.hpp"
 #include "test/utils/common_fixture.hpp"
 
@@ -90,8 +91,14 @@ TEST_F(Nullspace, BasisProjectionIsEquivalentToRef)
     d_ns->project(d_x);
 
     ASSERT_EQ(d_ns->get_dimension(), gko::size_type{4});
-    GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_ns->get_basis()),
-                        gko::as<Mtx>(ns->get_basis()), r<value_type>::value);
+    auto ref_basis = ns->get_basis();
+    auto d_basis = d_ns->get_basis();
+    ASSERT_EQ(d_basis->get_size(), ref_basis->get_size());
+    for (gko::size_type i = 0; i < ref_basis->get_size(); ++i) {
+        GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_basis->at(i)),
+                            gko::as<Mtx>(ref_basis->at(i)),
+                            r<value_type>::value);
+    }
     GKO_ASSERT_MTX_NEAR(d_x, x, 10 * r<value_type>::value);
 }
 
