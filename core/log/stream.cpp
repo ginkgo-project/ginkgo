@@ -396,6 +396,7 @@ void Stream<ValueType>::on_criterion_check_completed(
     const stop::Criterion* criterion, const size_type& num_iterations,
     const AbstractMultiVector* residual,
     const AbstractMultiVector* residual_norm,
+    const AbstractMultiVector* implicit_sq_residual_norm,
     const AbstractMultiVector* solution, const uint8& stoppingId,
     const bool& setFinalized, const array<stopping_status>* status,
     const bool& oneChanged, const bool& converged) const

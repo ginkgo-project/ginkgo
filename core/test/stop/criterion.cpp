@@ -29,6 +29,7 @@ struct DummyLogger : public gko::log::Logger {
         const gko::size_type& num_iterations,
         const gko::AbstractMultiVector* residual,
         const gko::AbstractMultiVector* residual_norm,
+        const gko::AbstractMultiVector* implicit_sq_residual_norm,
         const gko::AbstractMultiVector* solution, const gko::uint8& stopping_id,
         const bool& set_finalized,
         const gko::array<gko::stopping_status>* status, const bool& one_changed,
