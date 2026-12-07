@@ -4,12 +4,15 @@
 
 #include "core/preconditioner/isai_kernels.hpp"
 
+#include <algorithm>
 #include <random>
+#include <tuple>
 
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/matrix_data.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
@@ -129,6 +132,153 @@ TEST_F(Isai, IsaiGenerateLinverseShortIsEquivalentToRef)
     GKO_ASSERT_ARRAY_EQ(a1, da1);
     GKO_ASSERT_ARRAY_EQ(a2, da2);
     ASSERT_EQ(a1.get_const_data()[num_rows], 0);
+}
+
+
+template <typename ValueIndexType>
+class LowerIsaiRows : public CommonTestFixture {
+protected:
+    using value_type = typename std::tuple_element<0, ValueIndexType>::type;
+    using index_type = typename std::tuple_element<1, ValueIndexType>::type;
+    using Csr = gko::matrix::Csr<value_type, index_type>;
+};
+
+TYPED_TEST_SUITE(LowerIsaiRows, gko::test::ValueIndexTypes,
+                 PairTypenameNameGenerator);
+
+
+TYPED_TEST(LowerIsaiRows, MixedRowSizesMatchReference)
+{
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using Csr = typename TestFixture::Csr;
+    constexpr index_type n = 71;
+    gko::matrix_data<value_type, index_type> input_data{gko::dim<2>{n, n}};
+    gko::matrix_data<value_type, index_type> inverse_data{gko::dim<2>{n, n}};
+    for (index_type row = 0; row < n; ++row) {
+        // The output pattern is intentionally wider than the input pattern.
+        // Include empty rows and rows on either side of the direct-solve limit.
+        const auto width = row == 0 ? index_type{}
+                           : row == 31 || row == 32
+                               ? row + 1
+                               : std::min(row + 1, index_type{row % 13 + 1});
+        for (index_type col = row - width + 1; col <= row; ++col) {
+            inverse_data.nonzeros.emplace_back(row, col, value_type{-1});
+        }
+        for (index_type col = 0; col < row; col += 3) {
+            if (col + 15 >= row) {
+                if constexpr (gko::is_complex<value_type>()) {
+                    input_data.nonzeros.emplace_back(row, col,
+                                                     value_type{0.125, 0.0625});
+                } else {
+                    input_data.nonzeros.emplace_back(row, col,
+                                                     value_type{0.125});
+                }
+            }
+        }
+        input_data.nonzeros.emplace_back(row, row, value_type{2});
+    }
+    auto mtx = Csr::create(this->ref);
+    auto inverse = Csr::create(this->ref);
+    mtx->read(input_data);
+    inverse->read(inverse_data);
+    auto d_mtx = gko::clone(this->exec, mtx);
+    auto d_inverse = gko::clone(this->exec, inverse);
+    gko::array<index_type> rhs(this->ref, n + 1);
+    gko::array<index_type> nnz(this->ref, n + 1);
+    gko::array<index_type> d_rhs(this->exec, n + 1);
+    gko::array<index_type> d_nnz(this->exec, n + 1);
+
+    gko::kernels::reference::isai::generate_tri_inverse(
+        this->ref, mtx->get_const_device_view(), inverse->get_device_view(),
+        rhs.get_data(), nnz.get_data(), true);
+    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_tri_inverse(
+        this->exec, d_mtx->get_const_device_view(),
+        d_inverse->get_device_view(), d_rhs.get_data(), d_nnz.get_data(), true);
+
+    GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
+    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, r<value_type>::value);
+    GKO_ASSERT_ARRAY_EQ(rhs, d_rhs);
+    GKO_ASSERT_ARRAY_EQ(nnz, d_nnz);
+    ASSERT_EQ(rhs.get_const_data()[n], 33);
+}
+
+
+TEST_F(Isai, LowerInverseWithMissingDiagonalMatchesReference)
+{
+    mtx = Csr::create(ref);
+    mtx->read(gko::matrix_data<value_type, index_type>{
+        {2.0, 0.0, 0.0}, {0.5, 0.0, 0.0}, {0.0, 0.25, 2.0}});
+    inverse = Csr::create(ref);
+    inverse->read(gko::matrix_data<value_type, index_type>{
+        {-1.0, 0.0, 0.0}, {-1.0, -1.0, 0.0}, {-1.0, -1.0, -1.0}});
+    d_mtx = gko::clone(exec, mtx);
+    d_inverse = gko::clone(exec, inverse);
+    gko::array<index_type> rhs(ref, 4);
+    gko::array<index_type> nnz(ref, 4);
+    gko::array<index_type> d_rhs(exec, 4);
+    gko::array<index_type> d_nnz(exec, 4);
+
+    gko::kernels::reference::isai::generate_tri_inverse(
+        ref, mtx->get_const_device_view(), inverse->get_device_view(),
+        rhs.get_data(), nnz.get_data(), true);
+    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_tri_inverse(
+        exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
+        d_rhs.get_data(), d_nnz.get_data(), true);
+
+    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, r<value_type>::value);
+    GKO_ASSERT_ARRAY_EQ(rhs, d_rhs);
+    GKO_ASSERT_ARRAY_EQ(nnz, d_nnz);
+}
+
+
+TEST_F(Isai, LowerInverseWithSparsityPower3MatchesReference)
+{
+    using LowerIsai = gko::preconditioner::LowerIsai<value_type, index_type>;
+    constexpr index_type n = 73;
+    gko::matrix_data<value_type, index_type> data{gko::dim<2>{n, n}};
+    for (index_type row = 0; row < n; ++row) {
+        for (index_type col = std::max(0, row - 4); col < row; ++col) {
+            data.nonzeros.emplace_back(row, col, 0.125);
+        }
+        data.nonzeros.emplace_back(row, row, 2.0);
+    }
+    mtx = Csr::create(ref);
+    mtx->read(data);
+    d_mtx = gko::clone(exec, mtx);
+
+    auto isai = LowerIsai::build().with_sparsity_power(3).on(ref)->generate(
+        mtx->clone());
+    auto d_isai = LowerIsai::build().with_sparsity_power(3).on(exec)->generate(
+        d_mtx->clone());
+
+    GKO_ASSERT_MTX_EQ_SPARSITY(isai->get_approximate_inverse(),
+                               d_isai->get_approximate_inverse());
+    GKO_ASSERT_MTX_NEAR(isai->get_approximate_inverse(),
+                        d_isai->get_approximate_inverse(),
+                        r<value_type>::value);
+
+    auto b = MultiVector::create(ref, gko::dim<2>{n, 3}, 5);
+    auto x = MultiVector::create(ref, gko::dim<2>{n, 3}, 7);
+    for (index_type row = 0; row < n; ++row) {
+        for (index_type col = 0; col < 3; ++col) {
+            b->at(row, col) = (row % 7 + col) * 0.125;
+            x->at(row, col) = 0.0;
+        }
+    }
+    auto d_b = gko::clone(exec, b);
+    auto d_x = gko::clone(exec, x);
+    isai->apply(b, x);
+    d_isai->apply(d_b, d_x);
+    GKO_ASSERT_MTX_NEAR(x, d_x, r<value_type>::value);
+
+    auto alpha = gko::initialize<MultiVector>({2.0}, ref);
+    auto beta = gko::initialize<MultiVector>({-0.5}, ref);
+    auto d_alpha = gko::clone(exec, alpha);
+    auto d_beta = gko::clone(exec, beta);
+    isai->apply(alpha, b, beta, x);
+    d_isai->apply(d_alpha, d_b, d_beta, d_x);
+    GKO_ASSERT_MTX_NEAR(x, d_x, r<value_type>::value);
 }
 
 
