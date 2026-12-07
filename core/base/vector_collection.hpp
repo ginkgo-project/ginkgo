@@ -9,8 +9,9 @@
 #include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
 
-#include "allocator.hpp"
-#include "index_range.hpp"
+#include "core/base/allocator.hpp"
+#include "core/base/index_range.hpp"
+#include "core/base/vector_collection_kernels.hpp"
 
 
 namespace gko {
@@ -194,6 +195,27 @@ private:
     vector<std::shared_ptr<AbstractMultiVector>> vectors_;
     array<ValueType*> vectors_ptrs_;
 };
+
+
+namespace vector_collection {
+
+
+GKO_REGISTER_OPERATION(compute_norm2, vector_collection::compute_norm2);
+
+
+}
+
+
+template <typename ValueType>
+void compute_norm2(
+    ptr_param<const VectorCollection<ValueType>> collection,
+    ptr_param<matrix::MultiVector<remove_complex<ValueType>>> result)
+{
+    auto exec = collection->get_executor();
+    array<char> tmp(exec);
+    exec->run(vector_collection::make_compute_norm2(
+        collection->get_const_device_view(), result->get_device_view(), tmp));
+}
 
 
 }  // namespace gko
