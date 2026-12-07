@@ -242,6 +242,9 @@ Base:
 - `gko::uncaught_exception()`: use `std::uncaught_exceptions()`.
 - `gko::lend()`: pass the object directly.
 - The misspelled range operations such as `conj_operaton`: use the `*_operation` names.
+- `GKO_FACTORY_PARAMETER`: use `GKO_FACTORY_PARAMETER_SCALAR` or `GKO_FACTORY_PARAMETER_VECTOR`.
+- The namespace aliases `gko::experimental::mpi` and `gko::experimental::distributed`: use `gko::mpi` and
+  `gko::distributed`, see below.
 
 Matrices:
 - `LinOp::apply` with `matrix::Dense` arguments, see above.
@@ -317,12 +320,10 @@ Custom criteria override `stopping_indicators check_impl(uint8, bool, array<stop
 
 ## Distributed/mpi namespaces are no longer experimental
 The namespaces `gko::experimental::distributed` and `gko::experimental::mpi` are no longer experimental.
-They are now found under `gko::distributed` and `gko::mpi`. The experimental namespaces remain available as deprecated
-namespace aliases, so existing code using qualified names like `gko::experimental::distributed::Matrix` still works.
-Please update to `gko::distributed` and `gko::mpi` instead.
-Since a namespace alias cannot be reopened, code that declares or specializes entities inside
-`namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
-`namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
+They are now found under `gko::distributed` and `gko::mpi`. Code that uses qualified names like
+`gko::experimental::distributed::Matrix`, or declares or specializes entities inside
+`namespace gko { namespace experimental { namespace distributed { ... } } }`, has to use
+`gko::distributed` instead (or `gko::mpi`).
 
 ## `ReferenceExecutor` no longer derives from `OmpExecutor`
 `ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `DpcppExecutor`, all of them

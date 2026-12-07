@@ -427,33 +427,6 @@ private:
 
 #if !(defined(__CUDACC__) || defined(__HIPCC__))
 /**
- * Creates a factory parameter in the factory parameters structure.
- *
- * @param _name  name of the parameter
- * @param __VA_ARGS__  default value of the parameter
- *
- * @see GKO_ENABLE_LIN_OP_FACTORY for more details, and usage example
- *
- * @deprecated Use GKO_FACTORY_PARAMETER_SCALAR or GKO_FACTORY_PARAMETER_VECTOR
- *
- * @ingroup LinOp
- */
-#define GKO_FACTORY_PARAMETER(_name, ...)                                    \
-    _name{__VA_ARGS__};                                                      \
-                                                                             \
-    template <typename... Args>                                              \
-    auto with_##_name(Args&&... _value)                                      \
-        ->std::decay_t<decltype(*(this->self()))>&                           \
-    {                                                                        \
-        using type = decltype(this->_name);                                  \
-        this->_name = type{std::forward<Args>(_value)...};                   \
-        return *(this->self());                                              \
-    }                                                                        \
-    static_assert(true,                                                      \
-                  "This assert is used to counter the false positive extra " \
-                  "semi-colon warnings")
-
-/**
  * Creates a scalar factory parameter in the factory parameters structure.
  *
  * Scalar in this context means that the constructor for this type only takes
@@ -467,7 +440,7 @@ private:
  * @ingroup LinOp
  */
 #define GKO_FACTORY_PARAMETER_SCALAR(_name, _default) \
-    GKO_FACTORY_PARAMETER(_name, _default)
+    GKO_FACTORY_PARAMETER_VECTOR(_name, _default)
 
 /**
  * Creates a vector factory parameter in the factory parameters structure.
@@ -482,27 +455,25 @@ private:
  *
  * @ingroup LinOp
  */
-#define GKO_FACTORY_PARAMETER_VECTOR(_name, ...) \
-    GKO_FACTORY_PARAMETER(_name, __VA_ARGS__)
-#else  // defined(__CUDACC__) || defined(__HIPCC__)
-// A workaround for the NVCC compiler - parameter pack expansion does not work
-// properly, because while the assignment to a scalar value is translated by
-// cudafe into a C-style cast, the parameter pack expansion is not removed and
-// `Args&&... args` is still kept as a parameter pack.
-#define GKO_FACTORY_PARAMETER(_name, ...)                                    \
+#define GKO_FACTORY_PARAMETER_VECTOR(_name, ...)                             \
     _name{__VA_ARGS__};                                                      \
                                                                              \
     template <typename... Args>                                              \
     auto with_##_name(Args&&... _value)                                      \
         ->std::decay_t<decltype(*(this->self()))>&                           \
     {                                                                        \
-        GKO_NOT_IMPLEMENTED;                                                 \
+        using type = decltype(this->_name);                                  \
+        this->_name = type{std::forward<Args>(_value)...};                   \
         return *(this->self());                                              \
     }                                                                        \
     static_assert(true,                                                      \
                   "This assert is used to counter the false positive extra " \
                   "semi-colon warnings")
-
+#else  // defined(__CUDACC__) || defined(__HIPCC__)
+// A workaround for the NVCC compiler - parameter pack expansion does not work
+// properly, because while the assignment to a scalar value is translated by
+// cudafe into a C-style cast, the parameter pack expansion is not removed and
+// `Args&&... args` is still kept as a parameter pack.
 #define GKO_FACTORY_PARAMETER_SCALAR(_name, _default)                         \
     _name{_default};                                                          \
                                                                               \
