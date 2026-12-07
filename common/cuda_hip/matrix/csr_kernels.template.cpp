@@ -102,6 +102,8 @@ __host__ __device__ __forceinline__ T ceildivT(T nom, T denom)
 }
 
 
+// ind and val are not __restrict__: threads read entries that other threads
+// wrote before a barrier.
 template <typename ValueType, typename IndexType>
 __device__ __forceinline__ bool block_segment_scan_reverse(const IndexType* ind,
                                                            ValueType* val)

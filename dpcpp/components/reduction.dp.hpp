@@ -108,6 +108,9 @@ __dpct_inline__ int choose_pivot(const Group& group, ValueType local_data,
  * used as work space (so its content will be destroyed in the process), as well
  * as to store the return value - which is stored in the 0-th position of the
  * array.
+ *
+ * @note `data` is not `__restrict__`: threads read entries that other threads
+ *       wrote before a sync.
  */
 template <
     unsigned int sg_size = config::warp_size, typename Group,
@@ -144,6 +147,9 @@ void reduce(const Group& __restrict__ group, ValueType* data,
  * Computes a reduction using the binary operation `reduce_op` on an array
  * `source` of any size. Has to be called a second time on `result` to reduce
  * an array larger than `block_size`.
+ *
+ * @note `result` is not `__restrict__`: threads read entries that other
+ *       threads wrote before a sync.
  */
 template <unsigned int sg_size = config::warp_size, typename Operator,
           typename ValueType>

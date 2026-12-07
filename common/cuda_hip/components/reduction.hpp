@@ -97,6 +97,9 @@ __device__ __forceinline__ int choose_pivot(const Group& group,
  * used as work space (so its content will be destroyed in the process), as well
  * as to store the return value - which is stored in the 0-th position of the
  * array.
+ *
+ * @note `data` is not `__restrict__`: threads read entries that other threads
+ *       wrote before a sync.
  */
 template <
     typename Group, typename ValueType, typename Operator,
@@ -137,6 +140,9 @@ __device__ void reduce(const Group& __restrict__ group, ValueType* data,
  * used as work space (so its content will be destroyed in the process), as well
  * as to store the return value - which is stored in the (i * stride)-th
  * position of the array.
+ *
+ * @note `data` is not `__restrict__`: threads read entries that other threads
+ *       wrote before a sync.
  */
 template <
     typename Group, typename ValueType, typename Operator,
@@ -179,6 +185,9 @@ __device__ void multireduce(const Group& __restrict__ group, ValueType* data,
  * Computes a reduction using the binary operation `reduce_op` on an array
  * `source` of any size. Has to be called a second time on `result` to reduce
  * an array larger than `block_size`.
+ *
+ * @note `result` is not `__restrict__`: threads read entries that other
+ *       threads wrote before a sync.
  */
 template <typename Operator, typename ValueType>
 __device__ void reduce_array(size_type size,

@@ -77,9 +77,8 @@ __dpct_inline__ T ceildivT(T nom, T denom)
 }
 
 
-// ind and val must not be __restrict__: the threads exchange values through
-// them across the barriers, and with __restrict__ the compiler may assume the
-// barriers do not access them and drop the intermediate stores to val.
+// ind and val are not __restrict__: threads read entries that other threads
+// wrote before a barrier.
 template <typename ValueType, typename IndexType>
 __dpct_inline__ bool block_segment_scan_reverse(const IndexType* ind,
                                                 ValueType* val,
