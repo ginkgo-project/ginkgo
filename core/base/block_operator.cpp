@@ -17,12 +17,26 @@ namespace {
 
 template <typename MaybeConstMultiVector>
 auto create_vector_blocks(MaybeConstMultiVector* vector,
-                          const std::vector<local_span>& spans)
+                          const std::vector<span>& spans)
 {
-    return [=](size_type i) {
-        GKO_ENSURE_IN_BOUNDS(i, spans.size());
-        return vector->create_subview(spans[i], {0, vector->get_size()[1]});
-    };
+    return run<matrix::MultiVector,
+#if GINKGO_ENABLE_HALF
+               half, std::complex<half>,
+#endif
+#if GINKGO_ENABLE_BFLOAT16
+               bfloat16, std::complex<bfloat16>,
+#endif
+               double, std::complex<double>, float, std::complex<float>>(
+        vector,
+        [&spans](auto concrete_vector)
+            -> std::function<std::unique_ptr<MaybeConstMultiVector>(
+                size_type)> {
+            return [=](size_type i) -> std::unique_ptr<MaybeConstMultiVector> {
+                GKO_ENSURE_IN_BOUNDS(i, spans.size());
+                return concrete_vector->create_subview(
+                    spans[i], {0, concrete_vector->get_size()[1]});
+            };
+        });
 }
 
 
@@ -76,20 +90,20 @@ void validate_blocks(
 
 
 template <typename Fn>
-std::vector<local_span> compute_local_spans(
+std::vector<span> compute_spans(
     size_type num_blocks,
     const std::vector<std::vector<std::shared_ptr<const LinOp>>>& blocks,
     Fn&& get_size)
 {
     validate_blocks(blocks);
-    std::vector<local_span> local_spans;
+    std::vector<span> spans;
     size_type offset = 0;
     for (size_type i = 0; i < num_blocks; ++i) {
         auto local_size = get_size(i);
-        local_spans.emplace_back(offset, offset + local_size);
+        spans.emplace_back(offset, offset + local_size);
         offset += local_size;
     }
-    return local_spans;
+    return spans;
 }
 
 
@@ -131,12 +145,12 @@ BlockOperator::BlockOperator(
       block_size_(blocks.empty()
                       ? dim<2>{}
                       : dim<2>(blocks.size(), blocks.front().size())),
-      row_spans_(compute_local_spans(
+      row_spans_(compute_spans(
           block_size_[0], blocks,
           [&](auto i) {
               return find_non_zero_in_row(blocks, i)->get_size()[0];
           })),
-      col_spans_(compute_local_spans(block_size_[1], blocks, [&](auto i) {
+      col_spans_(compute_spans(block_size_[1], blocks, [&](auto i) {
           return find_non_zero_in_col(blocks, i)->get_size()[1];
       }))
 {
