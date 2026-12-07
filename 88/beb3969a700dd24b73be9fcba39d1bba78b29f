@@ -1,0 +1,14 @@
+core/solver/nullspace.cpp
+  h_0aeb61ed714320 239,263,265-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "88beb3969a700dd24b73be9fcba39d1bba78b29f",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
