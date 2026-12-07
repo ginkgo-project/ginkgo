@@ -180,7 +180,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -206,7 +206,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 2>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -233,7 +233,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 3>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -274,7 +274,7 @@ template <typename ValueType>
 void MultiVector<ValueType>::move_to(Dense<ValueType>* result)
 {
     result->set_size(this->get_size());
-    this->set_size(dim<2>{0, 0}, dim<2>{0, 0});
+    this->set_size(dim<2>{0, 0});
     result->stride_ = std::exchange(stride_, 0);
     result->values_ = std::move(values_);
 }
@@ -284,7 +284,7 @@ template <typename ValueType>
 void MultiVector<ValueType>::resize(gko::dim<2> new_size)
 {
     if (this->get_size() != new_size) {
-        this->set_size(new_size, new_size);
+        this->set_size(new_size);
         this->stride_ = new_size[1];
         this->values_.resize_and_reset(new_size[0] * this->get_stride());
     }
@@ -1677,7 +1677,7 @@ std::unique_ptr<Dense<ValueType>> MultiVector<ValueType>::as_dense_view()
 template <typename ValueType>
 MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
                                     const dim<2>& size, size_type stride)
-    : EnableMultiVector<MultiVector>(exec, size, size),
+    : EnableMultiVector<MultiVector>(exec, size),
       stride_(stride == 0 ? size[1] : stride),
       values_(exec, size[0] * stride_)
 {}
@@ -1687,7 +1687,7 @@ template <typename ValueType>
 MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
                                     const dim<2>& size,
                                     array<value_type> values, size_type stride)
-    : EnableMultiVector<MultiVector>(exec, size, size),
+    : EnableMultiVector<MultiVector>(exec, size),
       stride_{stride},
       values_{exec, std::move(values)}
 {

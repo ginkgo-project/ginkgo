@@ -184,9 +184,8 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOp)
     auto linop = gko::share(DummyLinOp::create(exec));
     auto linop_copy = linop->clone();
     auto factory = DummyLinOp::build().on(exec);
-    auto vector = DummyVector::create(exec, {}, {}, gko::precision::fp64);
-    auto scalar =
-        DummyVector::create(exec, {1, 1}, {1, 1}, gko::precision::fp64);
+    auto vector = DummyVector::create(exec, {}, gko::precision::fp64);
+    auto scalar = DummyVector::create(exec, {1, 1}, gko::precision::fp64);
     logger->set_object_name(linop, "obj");
     logger->set_object_name(linop_copy, "obj_copy");
     logger->set_object_name(factory, "obj_factory");
@@ -240,7 +239,7 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOpApplyWithType)
         std::move(hooks.first), std::move(hooks.second));
     auto linop = gko::share(DummyLinOp::create(exec));
     auto vector =
-        gko::share(DummyVector::create(exec, {}, {}, gko::precision::fp64));
+        gko::share(DummyVector::create(exec, {}, gko::precision::fp64));
     auto alpha =
         gko::share(gko::matrix::MultiVector<std::complex<double>>::create(
             exec, gko::dim<2>{1, 1}));
@@ -249,8 +248,7 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOpApplyWithType)
     auto invec = gko::share(gko::matrix::MultiVector<float>::create(exec));
     auto outvec = gko::share(
         gko::matrix::MultiVector<std::complex<double>>::create(exec));
-    auto scalar =
-        DummyVector::create(exec, {1, 1}, {1, 1}, gko::precision::fp64);
+    auto scalar = DummyVector::create(exec, {1, 1}, gko::precision::fp64);
     logger->set_object_name(linop, "obj");
     logger->set_object_name(vector, "vec");
     exec->add_logger(logger);

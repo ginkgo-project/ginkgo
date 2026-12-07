@@ -32,8 +32,7 @@ public:
     WrappedVector(std::shared_ptr<inner_type> inner,
                   std::shared_ptr<int> num_norm2_calls)
         : AbstractDummyVector<WrappedVector>(
-              inner->get_executor(), inner->get_size(), inner->get_size(),
-              inner->get_precision()),
+              inner->get_executor(), inner->get_size(), inner->get_precision()),
           inner_{std::move(inner)},
           num_norm2_calls_{std::move(num_norm2_calls)}
     {}
