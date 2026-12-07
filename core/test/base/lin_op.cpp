@@ -85,8 +85,7 @@ public:
     static std::unique_ptr<AccessVector> create(
         std::shared_ptr<const gko::Executor> exec, gko::dim<2> size)
     {
-        return AbstractDummyVector::create(exec, size, size,
-                                           gko::precision::fp64);
+        return AbstractDummyVector::create(exec, size, gko::precision::fp64);
     }
 
 

@@ -78,7 +78,6 @@ TEST_F(VectorCollection, CanCreateFromBlueprint)
         auto element = collection->at(i);
         ASSERT_TRUE(dynamic_cast<Vec*>(element));
         ASSERT_EQ(element->get_size(), gko::dim<2>(2, 3));
-        ASSERT_EQ(element->get_local_size(), gko::dim<2>(2, 3));
         ASSERT_EQ(element->get_executor(), exec);
     }
 }

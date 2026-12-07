@@ -114,7 +114,6 @@ TYPED_TEST(VectorCreation, CanReadGlobalMatrixData)
     vec->read_distributed(this->md, this->part);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(2, 2));
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                 gko::dim<2>(2, 2));
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), ref_data[rank], 0.0);
@@ -133,7 +132,6 @@ TYPED_TEST(VectorCreation, CanReadGlobalMatrixDataSomeEmpty)
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
     if (rank == 1) {
-        GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(6, 2));
         GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                     gko::dim<2>(6, 2));
         GKO_ASSERT_MTX_NEAR(
@@ -141,7 +139,6 @@ TYPED_TEST(VectorCreation, CanReadGlobalMatrixDataSomeEmpty)
             l({{0., 1.}, {2., 3.}, {4., 5.}, {6., 7.}, {8., 9.}, {10., 11.}}),
             0.0);
     } else {
-        GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(0, 2));
         GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                     gko::dim<2>(0, 2));
     }
@@ -175,7 +172,6 @@ TYPED_TEST(VectorCreation, CanReadGlobalDeviceMatrixData)
     vec->read_distributed(md, part);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(2, 2));
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                 gko::dim<2>(2, 2));
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), ref_data[rank], 0.0);
@@ -202,7 +198,6 @@ TYPED_TEST(VectorCreation, CanReadGlobalMatrixDataScattered)
     vec->read_distributed(md, part);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), ref_size[rank]);
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                 ref_size[rank]);
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), ref_data[rank], 0.0);
@@ -231,7 +226,6 @@ TYPED_TEST(VectorCreation, CanReadLocalMatrixData)
     vec->read_distributed(md[rank], part);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(2, 2));
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                 gko::dim<2>(2, 2));
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), ref_data[rank], 0.0);
@@ -263,7 +257,6 @@ TYPED_TEST(VectorCreation, CanReadLocalMatrixDataSomeEmpty)
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_size(), gko::dim<2>(6, 2));
     if (rank == 1) {
-        GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(6, 2));
         GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                     gko::dim<2>(6, 2));
         GKO_ASSERT_MTX_NEAR(
@@ -272,7 +265,6 @@ TYPED_TEST(VectorCreation, CanReadLocalMatrixDataSomeEmpty)
                 {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {8, 9}, {10, 11}}),
             0.0);
     } else {
-        GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), gko::dim<2>(0, 2));
         GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_vector()->get_size(),
                                     gko::dim<2>(0, 2));
     }
@@ -293,7 +285,6 @@ TYPED_TEST(VectorCreation, CanCreateFromLocalVectorAndSize)
                                      gko::clone(local_vec));
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec, gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), local_vec->get_size());
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), local_vec, 0);
 }
 
@@ -309,7 +300,6 @@ TYPED_TEST(VectorCreation, CanCreateFromLocalVectorWithoutSize)
         dist_vec_type::create(this->exec, this->comm, gko::clone(local_vec));
 
     GKO_ASSERT_EQUAL_DIMENSIONS(vec, gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), local_vec->get_size());
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), local_vec, 0);
 }
 
@@ -327,7 +317,6 @@ TYPED_TEST(VectorCreation, CanConstCreateFromLocalVectorAndSize)
     ASSERT_TRUE(std::is_const<
                 typename std::remove_reference<decltype(*vec)>::type>::value);
     GKO_ASSERT_EQUAL_DIMENSIONS(vec, gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), local_vec->get_size());
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), local_vec, 0);
 }
 
@@ -345,7 +334,6 @@ TYPED_TEST(VectorCreation, CanConstCreateFromLocalVectorWithoutSize)
     ASSERT_TRUE(std::is_const<
                 typename std::remove_reference<decltype(*vec)>::type>::value);
     GKO_ASSERT_EQUAL_DIMENSIONS(vec, gko::dim<2>(6, 2));
-    GKO_ASSERT_EQUAL_DIMENSIONS(vec->get_local_size(), local_vec->get_size());
     GKO_ASSERT_MTX_NEAR(vec->get_local_vector(), local_vec, 0);
 }
 
@@ -382,7 +370,6 @@ TYPED_TEST(VectorCreationHelpers, CanCreateWithConfigOf)
     auto new_vector = vec_type::create_with_config_of(this->src);
 
     GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_size(), this->src->get_size());
-    GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_size(), this->local_size);
     GKO_ASSERT_EQUAL_DIMENSIONS(new_vector->get_local_vector()->get_size(),
                                 this->src->get_local_vector()->get_size());
     ASSERT_EQ(new_vector->get_local_vector()->get_stride(),
@@ -979,7 +966,6 @@ TYPED_TEST(VectorLocalOps, CreateRealViewSameAsLocal)
     auto local_rv = this->local_x->create_real_view();
 
     GKO_ASSERT_EQUAL_ROWS(rv, this->x);
-    GKO_ASSERT_EQUAL_DIMENSIONS(rv->get_local_size(), local_rv->get_size());
     GKO_ASSERT_EQUAL_ROWS(rv->get_local_vector(), local_rv);
     GKO_ASSERT_EQUAL_COLS(rv->get_local_vector(), local_rv);
     EXPECT_EQ(rv->get_local_vector()->get_stride(), local_rv->get_stride());
