@@ -272,9 +272,9 @@ void Pmis<ValueType, IndexType>::generate()
             const bool ext_i_interp =
                 parameters_.interpolation == interpolation_type::ext_i;
             if (ext_i_interp) {
-                row_maxabs.resize_and_reset(n_ext);
+                row_maxabs.resize_and_reset(n_loc);
                 exec->run(
-                    pmis::make_fill_array(row_maxabs.get_data(), n_ext,
+                    pmis::make_fill_array(row_maxabs.get_data(), n_loc,
                                           zero<remove_complex<ValueType>>()));
                 exec->run(pmis::make_compute_row_maxabs(diag.get(), true,
                                                         row_maxabs.get_data()));
@@ -407,7 +407,6 @@ void Pmis<ValueType, IndexType>::generate()
                 broadcast_once(neg_scale.get_data());
                 broadcast_once(row_sum.get_data());
                 broadcast_once(diag_real.get_data());
-                broadcast_once(row_maxabs.get_data());
             }
 
             const std::vector<pmis::column_block<

@@ -607,35 +607,16 @@ void classical_interpolation_fill(
             }
         }
 
-        // the denominator has to keep diag's sign and a tenth of its magnitude
-        const auto stable = ((real(denominator) >= zero<real_type>()) ==
-                             (real(diag) >= zero<real_type>())) &&
-                            abs(denominator) >= real_type{0.1} * abs(diag);
+        const auto stable = kernels::pmis::is_stable_denominator(
+            denominator, diag, real_type{0.1});
         // otherwise fall back to direct interpolation
-        ValueType neg = zero<ValueType>();
-        ValueType neg_divisor = zero<ValueType>();
-        ValueType pos = zero<ValueType>();
-        if (!stable) {
-            for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
-                const auto col = col_idxs[idx];
-                if (col == static_cast<IndexType>(row)) {
-                    continue;
-                }
-                const auto val = values[idx];
-                if (!kernels::pmis::opposes_diagonal(val, diag_real[row])) {
-                    pos += val;
-                    continue;
-                }
-                neg += val;
-                if (status[col] == kernels::pmis::coarse &&
-                    kernels::pmis::is_strong_dep(val, diag_real[row],
-                                                 neg_scale[row],
-                                                 strength_threshold)) {
-                    neg_divisor += val;
-                }
-            }
-        }
-        const auto final_denominator = stable ? denominator : diag + pos;
+        const auto sums =
+            stable ? kernels::pmis::direct_sums<ValueType>{}
+                   : kernels::pmis::compute_direct_sums(
+                         row_ptrs, col_idxs, values,
+                         static_cast<IndexType>(row), status, diag_real[row],
+                         neg_scale[row], strength_threshold);
+        const auto final_denominator = stable ? denominator : diag + sums.pos;
 
         // absolute gate: the relative check can pass with a tiny divisor
         const auto too_small =
@@ -648,7 +629,8 @@ void classical_interpolation_fill(
                 prolong_values[out_idx] = -w[jj] / final_denominator;
             } else {
                 prolong_values[out_idx] = kernels::pmis::direct_weight(
-                    strong_c_vals[jj], neg, neg_divisor, pos, diag);
+                    strong_c_vals[jj], sums.neg, sums.neg_divisor, sums.pos,
+                    diag);
             }
             out_idx++;
         }
@@ -885,32 +867,15 @@ void ext_i_interpolation_fill(
             }
         }
 
-        // the denominator has to keep diag's sign and a tenth of its magnitude
-        const auto stable = ((real(d) >= zero<real_type>()) ==
-                             (real(diag) >= zero<real_type>())) &&
-                            abs(d) >= real_type{0.1} * abs(diag);
+        const auto stable =
+            kernels::pmis::is_stable_denominator(d, diag, real_type{0.1});
         // otherwise fall back to direct interpolation
-        ValueType neg = zero<ValueType>();
-        ValueType neg_divisor = zero<ValueType>();
-        ValueType pos = zero<ValueType>();
+        const auto sums =
+            stable ? kernels::pmis::direct_sums<ValueType>{}
+                   : kernels::pmis::compute_direct_sums(
+                         row_ptrs, col_idxs, values, i, status, diag_real[i],
+                         neg_scale[i], strength_threshold);
         if (!stable) {
-            for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
-                const auto col = col_idxs[idx];
-                const auto val = values[idx];
-                if (col == i) {
-                    continue;
-                }
-                if (!kernels::pmis::opposes_diagonal(val, diag_real[i])) {
-                    pos += val;
-                    continue;
-                }
-                neg += val;
-                if (status[col] == kernels::pmis::coarse &&
-                    kernels::pmis::is_strong_dep(
-                        val, diag_real[i], neg_scale[i], strength_threshold)) {
-                    neg_divisor += val;
-                }
-            }
             w.assign(extended_c.size(), zero<ValueType>());
             for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
                 const auto col = col_idxs[idx];
@@ -919,11 +884,11 @@ void ext_i_interpolation_fill(
                     kernels::pmis::is_strong_dep(
                         val, diag_real[i], neg_scale[i], strength_threshold)) {
                     w[slot_of(col)] = kernels::pmis::direct_weight(
-                        val, neg, neg_divisor, pos, diag);
+                        val, sums.neg, sums.neg_divisor, sums.pos, diag);
                 }
             }
         }
-        const auto final_denominator = stable ? d : diag + pos;
+        const auto final_denominator = stable ? d : diag + sums.pos;
 
         // d can cancel, so the gate is relative to row_maxabs
         const auto usable =

@@ -97,6 +97,57 @@ GKO_ATTRIBUTES GKO_INLINE ValueType direct_weight(ValueType a_ik, ValueType neg,
 }
 
 
+// The sums that direct_weight takes, over the off-diagonal entries of a row.
+template <typename ValueType>
+struct direct_sums {
+    ValueType neg;
+    ValueType neg_divisor;
+    ValueType pos;
+};
+
+
+template <typename ValueType, typename IndexType, typename RealType>
+GKO_ATTRIBUTES GKO_INLINE direct_sums<ValueType> compute_direct_sums(
+    const IndexType* row_ptrs, const IndexType* col_idxs,
+    const ValueType* values, IndexType row, const int* status,
+    RealType diag_real, RealType neg_scale, RealType strength_threshold)
+{
+    direct_sums<ValueType> sums{zero<ValueType>(), zero<ValueType>(),
+                                zero<ValueType>()};
+    for (auto idx = row_ptrs[row]; idx < row_ptrs[row + 1]; idx++) {
+        const auto col = col_idxs[idx];
+        if (col == row) {
+            continue;
+        }
+        const auto val = values[idx];
+        if (!opposes_diagonal(val, diag_real)) {
+            sums.pos += val;
+            continue;
+        }
+        sums.neg += val;
+        if (status[col] == coarse &&
+            is_strong_dep(val, diag_real, neg_scale, strength_threshold)) {
+            sums.neg_divisor += val;
+        }
+    }
+    return sums;
+}
+
+
+// Whether an interpolation denominator keeps the sign of the diagonal and the
+// fraction stability_factor of its magnitude. Otherwise classical and ext+i
+// interpolation fall back to direct_weight.
+template <typename ValueType, typename RealType>
+GKO_ATTRIBUTES GKO_INLINE bool is_stable_denominator(ValueType denominator,
+                                                     ValueType diag,
+                                                     RealType stability_factor)
+{
+    return ((real(denominator) >= zero(real(denominator))) ==
+            (real(diag) >= zero(real(diag)))) &&
+           abs(denominator) >= stability_factor * abs(diag);
+}
+
+
 // Per-row workspace shared by the two interpolation passes: the accumulate
 // pass fills every member except cursor, the emit pass reads them and advances
 // cursor. The members are raw pointers so that the caller can map them to
