@@ -1,0 +1,36 @@
+test/solver/nullspace.cpp
+  s_dca423ec955140::t_5e1b41f05abf62 94,96-97,99-100
+  s_dca423ec955140::t_b196f617a0a8a0 17,95,98,101
+core/test/utils/nullspace_helpers.hpp
+  s_dca423ec955140::t_b196f617a0a8a0 15-16,66-68
+reference/test/solver/nullspace.cpp
+  s_dca423ec955140::t_0e13d88a483a9f 73-88
+  s_dca423ec955140::t_b196f617a0a8a0 28,293-296,320
+core/solver/nullspace.cpp
+  s_dca423ec955140::t_79d2906bcff8b5 113
+reference/solver/nullspace_kernels.cpp
+  s_dca423ec955140::t_16b100f5c56aa7 23-28
+core/base/vector_collection.hpp
+  h_0aeb61ed714320 92,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7452898f326b98dbdeb14e296a38b32114d4be2",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  },
+  "sessions": {
+    "s_dca423ec955140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad96ea95-e438-49e0-9329-7a7fca393db6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
