@@ -1,0 +1,28 @@
+core/matrix/multivector.cpp
+  h_0aeb61ed714320 1285,1293
+core/test/matrix/multivector.cpp
+  h_0aeb61ed714320 324,338
+include/ginkgo/core/matrix/multivector.hpp
+  h_0aeb61ed714320 812
+reference/test/matrix/multivector_kernels.cpp
+  h_0aeb61ed714320 846,886,899
+test/matrix/dense_kernels.cpp
+  h_0aeb61ed714320 218-219,250-251
+test/matrix/multivector_kernels.cpp
+  h_0aeb61ed714320 308-309,340-341,822-823,842-843,863-864,884-885
+core/base/block_operator.cpp
+  h_0aeb61ed714320 20,22-39,93,99,103,106,148,153
+include/ginkgo/core/base/block_operator.hpp
+  h_0aeb61ed714320 46-47,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a74a1c660cc797bb0883cae9aea1a1c374598a48",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
