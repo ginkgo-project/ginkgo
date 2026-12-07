@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -48,7 +48,7 @@ void build_starting_indices(std::shared_ptr<const DefaultExecutor> exec,
         }
 #pragma omp barrier
         // exclusive prefix sum over local sizes
-        // FIXME: PGI/NVHPC(22.7) doesn't like reduction with references
+        // a reference in a reduction clause needs OpenMP 4.5
 #pragma omp for reduction(+ : tmp)
         for (comm_index_type part = 0; part < num_parts; ++part) {
             LocalIndexType size{};

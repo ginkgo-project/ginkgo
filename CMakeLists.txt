@@ -244,7 +244,7 @@ if(GINKGO_BUILD_SYCL)
     include(cmake/sycl.cmake)
 endif()
 if(GINKGO_BUILD_OMP)
-    find_package(OpenMP 3.0 REQUIRED)
+    find_package(OpenMP 3.1 REQUIRED)
 endif()
 
 find_package(Threads REQUIRED)
