@@ -88,7 +88,12 @@ trigger_pipeline:
       fi
 
 
-build/nvhpc241/cuda123/nompi/nvcpp/debug/shared:
+# Build jobs are named
+#   build/<device><version>[-fp32][-omp][-<library>]/<mpi><major>/<compiler><version>/<build type>/<library type>
+# where -omp marks OpenMP built next to the device backend, <library> an optional
+# dependency like umpire or cudss, and jobs without a GPU use omp or reference
+# as the device.
+build/cuda123-omp/nompi/nvhpc241/debug/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -109,7 +114,7 @@ build/nvhpc241/cuda123/nompi/nvcpp/debug/shared:
     EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
 
 # NVHPC 25.9 and newer default to CUDA 13, which cannot target the P100
-build/nvhpc2611/cuda13/nompi/nvcpp/release/shared:
+build/cuda13-omp/nompi/nvhpc2611/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -127,7 +132,7 @@ build/nvhpc2611/cuda13/nompi/nvcpp/release/shared:
 
 # the oldest supported CUDA and CMake on the oldest GPU, and cuDSS, since this is
 # the only CUDA job in merge request pipelines
-build/cuda122/nompi/gcc/cuda-cudss/debug/shared:
+build/cuda122-omp-cudss/nompi/gcc12/debug/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -142,7 +147,7 @@ build/cuda122/nompi/gcc/cuda-cudss/debug/shared:
     MODULE_LOAD: "cmake/3.22.6 cuda/12.2.2 gcc/12.4.0 cudss/1.0.0.35-cuda12"
     CUDA_ARCH: "60"
 
-build/cuda124/mpich/gcc/cuda-umpire/release/shared:
+build/cuda124-umpire/mpich4/gcc13/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -158,7 +163,7 @@ build/cuda124/mpich/gcc/cuda-umpire/release/shared:
     BUILD_UMPIRE: "ON"
     MODULE_LOAD: "cmake/3.30.8 cuda/12.4.1 gcc/13.3.0 mpich umpire/2025.12.0-cuda12.4.1"
 
-build/cuda126/openmpi/gcc/cuda/release/static:
+build/cuda126/openmpi4/gcc13/release/static:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -173,7 +178,7 @@ build/cuda126/openmpi/gcc/cuda/release/static:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.30.8 cuda/12.6.3 gcc/13.3.0 openmpi/4.1.8"
 
-build/cuda130/nompi/gcc/cuda/release/shared:
+build/cuda130/nompi/gcc14/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -186,7 +191,7 @@ build/cuda130/nompi/gcc/cuda/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.30.8 cuda/13.0.2 gcc/14.3.0"
 
-build/cuda131/nompi/gcc/cuda/release/shared:
+build/cuda131/nompi/gcc14/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -199,7 +204,7 @@ build/cuda131/nompi/gcc/cuda/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.30.8 cuda/13.1.1 gcc/14.3.0"
 
-build/cuda133/nompi/gcc/cuda-cudss/release/shared:
+build/cuda133-cudss/nompi/gcc14/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -212,7 +217,7 @@ build/cuda133/nompi/gcc/cuda-cudss/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.31.6 cuda/13.3.0 gcc/14.3.0 cudss/1.0.0.35-cuda13"
 
-build/amd/openmpi/gcc/rocm620-umpire/debug/shared:
+build/rocm620-omp-umpire/openmpi5/gcc13/debug/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -230,7 +235,7 @@ build/amd/openmpi/gcc/rocm620-umpire/debug/shared:
     MODULE_LOAD: "cmake/3.24.4 rocm/6.2.0 gcc/13.3.0 openmpi/5.0.7 umpire/2026.07.1-rocm6.2.0"
 
 # rocm 6.3.x is the last version support MI50 officially
-build/amd/openmpi/gcc/rocm634_wo_omp/release/shared:
+build/rocm634/openmpi5/gcc13/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -243,7 +248,7 @@ build/amd/openmpi/gcc/rocm634_wo_omp/release/shared:
     MODULE_LOAD: "cmake/3.29.6 rocm/6.3.4 gcc/13.3.0 openmpi/5.0.7"
 
 # mi50 is not officially supported by ROCm >= 6.4.0
-build/amd/nompi/gcc/rocm644/debug/static:
+build/rocm644/nompi/gcc14/debug/static:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -257,7 +262,7 @@ build/amd/nompi/gcc/rocm644/debug/static:
     BUILD_SHARED_LIBS: "OFF"
     MODULE_LOAD: "cmake/3.29.6 rocm/6.4.4 gcc/14.3.0"
 
-build/amd/nompi/gcc/rocm711/release/shared:
+build/rocm711/nompi/gcc14/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -270,7 +275,7 @@ build/amd/nompi/gcc/rocm711/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.29.6 rocm/7.1.1 gcc/14.3.0"
 
-build/amd/nompi/gcc/rocm720/release/shared:
+build/rocm720/nompi/gcc12/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -291,7 +296,7 @@ build/amd/nompi/gcc/rocm720/release/shared:
 # the only CPU debug static build, kept light because static debug builds need
 # a lot of disk space: no OpenMP, MPI or mixed precision, and the debug info
 # stays in .dwo files instead of being copied into every test executable
-build/nocuda-nomixed/nompi/gcc/core/debug/static:
+build/reference-nomixed/nompi/gcc9/debug/static:
   extends:
     - .build_and_test_template
     - .default_variables
@@ -304,7 +309,7 @@ build/nocuda-nomixed/nompi/gcc/core/debug/static:
     MIXED_PRECISION: "OFF"
     CXX_FLAGS: "-Wpedantic -gsplit-dwarf"
 
-build/nocuda/nompi/gcc/omp/release/shared:
+build/omp/nompi/gcc9/release/shared:
   extends:
     - .build_and_test_template
     - .default_variables
@@ -316,7 +321,7 @@ build/nocuda/nompi/gcc/omp/release/shared:
     ENABLE_HALF: "ON"
     ENABLE_BFLOAT16: "ON"
 
-build/nocuda/openmpi/clang/omp/glibcxx-debug-release/shared:
+build/omp/openmpi4/clang8/glibcxx-debug-release/shared:
   extends:
     - .build_and_test_template
     - .default_variables
@@ -333,7 +338,7 @@ build/nocuda/openmpi/clang/omp/glibcxx-debug-release/shared:
     ENABLE_BFLOAT16: "ON"
 
 # oldest supported GCC with MPI, so that the distributed code is covered too
-build/nogpu/openmpi/gcc/noomp/release/shared:
+build/reference/openmpi5/gcc9/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -345,7 +350,7 @@ build/nogpu/openmpi/gcc/noomp/release/shared:
     MODULE_LOAD: "cmake/3.22.6 gcc/9.5.0 openmpi/5.0.7"
     THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
 
-build/nogpu/nompi/clang20/omp/release/shared:
+build/omp/nompi/clang20/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -357,7 +362,7 @@ build/nogpu/nompi/clang20/omp/release/shared:
     BUILD_TYPE: "Release"
     MODULE_LOAD: "cmake/3.31.6 llvm/20.1.8"
 
-build/nogpu/openmpi/clang23/omp/release/shared:
+build/omp/openmpi5/clang23/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -371,7 +376,7 @@ build/nogpu/openmpi/clang23/omp/release/shared:
     ENABLE_BFLOAT16: "ON"
     MODULE_LOAD: "cmake/3.31.6 llvm/23.1.7 openmpi/5.0.7"
 
-build/icpx202421/gpu-fp32/release/shared:
+build/sycl-fp32-omp/nompi/icpx202421/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -389,7 +394,7 @@ build/icpx202421/gpu-fp32/release/shared:
     ONEAPI_DEVICE_SELECTOR: "level_zero:gpu"
     MODULE_LOAD: "cmake/3.31.6 intel-oneapi-compilers/2024.2.1 intel-oneapi-dpl/2022.6.1 intel-oneapi-tbb/2021.13.1 intel-oneapi-mkl/2024.2.1"
 
-build/icpx202521/gpu/release/shared:
+build/sycl/nompi/icpx202521/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
@@ -424,7 +429,7 @@ build/icpx202521/gpu/release/shared:
 #     ONEAPI_DEVICE_SELECTOR: "level_zero:gpu"
 
 # It gives two available backends of GPU on tests
-build/dpcpp/gpu/release/shared:
+build/sycl/nompi/dpcpp/release/shared:
   extends:
     - .build_and_test_template
     - .default_variables
