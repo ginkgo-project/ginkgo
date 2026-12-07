@@ -1,0 +1,18 @@
+core/CMakeLists.txt
+  h_0aeb61ed714320 144,146
+core/solver/solver_base.cpp
+  h_0aeb61ed714320 1-75
+core/solver/workspace.cpp
+  h_0aeb61ed714320 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "919eea43941aa3970f0002d373d877e04a1d4828",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
