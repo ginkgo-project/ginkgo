@@ -9,10 +9,7 @@ function(ginkgo_generate_ginkgo_hpp)
         file(RELATIVE_PATH file "${Ginkgo_SOURCE_DIR}/include" "${file}")
         # just making sure it uses / path separators
         file(TO_CMAKE_PATH file "${file}")
-        if(
-            (file MATCHES "^ginkgo/extensions/.*$")
-            OR (file MATCHES "^ginkgo/core/base/precision_dispatch.hpp$")
-        )
+        if(file MATCHES "^ginkgo/extensions/.*$")
             continue()
         endif()
         set(GKO_PUBLIC_HEADER_CONTENTS

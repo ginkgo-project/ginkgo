@@ -243,6 +243,7 @@ Base:
 - `gko::lend()`: pass the object directly.
 - The misspelled range operations such as `conj_operaton`: use the `*_operation` names.
 - `GKO_FACTORY_PARAMETER`: use `GKO_FACTORY_PARAMETER_SCALAR` or `GKO_FACTORY_PARAMETER_VECTOR`.
+- The header `base/precision_dispatch.hpp`: use `MultiVector::as_precision`, see above.
 - The namespace aliases `gko::experimental::mpi` and `gko::experimental::distributed`: use `gko::mpi` and
   `gko::distributed`, see below.
 
