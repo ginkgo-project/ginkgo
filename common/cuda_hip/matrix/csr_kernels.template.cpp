@@ -1228,6 +1228,8 @@ __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
                 block_bitmaps[block] |= local_bitmap;
             }
         }
+        // all bitmaps need to be complete before other lanes read them
+        subwarp.sync();
         // compute bitmap ranks
         int32 block_partial_sum{};
         for (int32 base_i = 0; base_i < num_blocks; base_i += subwarp_size) {
@@ -2790,6 +2792,8 @@ __global__ __launch_bounds__(default_block_size) void spgemm_reuse(
     for (auto i = c_begin + lane; i < c_end; i += subwarp_size) {
         c_vals[i] = zero<ValueType>();
     }
+    // all entries need to be zero before other lanes add into them
+    subwarp.sync();
     for (const auto a_nz : irange{a_begin, a_end}) {
         const auto a_col = a_cols[a_nz];
         const auto a_val = a_vals[a_nz];
@@ -2845,6 +2849,8 @@ __global__ __launch_bounds__(default_block_size) void advanced_spgemm_reuse(
     for (auto i = c_begin + lane; i < c_end; i += subwarp_size) {
         c_vals[i] = zero<ValueType>();
     }
+    // all entries need to be zero before other lanes add into them
+    subwarp.sync();
     for (const auto a_nz : irange{a_begin, a_end}) {
         const auto a_col = a_cols[a_nz];
         const auto a_val = a_vals[a_nz];
