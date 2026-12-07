@@ -1,0 +1,51 @@
+reference/CMakeLists.txt
+  s_dca423ec955140::t_c6c810284fbf9f 10
+common/unified/CMakeLists.txt
+  s_dca423ec955140::t_c6c810284fbf9f 4
+common/unified/base/vector_collection_kernels.cpp
+  s_dca423ec955140::t_adf208fb66bd0e 1-32,34,36-48
+  s_dca423ec955140::t_16b100f5c56aa7 33,35
+core/base/vector_collection.hpp
+  s_dca423ec955140::t_1551cc3dcf1491 220
+  s_dca423ec955140::t_8f650d3633b8a8 12-13
+  s_dca423ec955140::t_0be8e13039647a 217-219
+  s_dca423ec955140::t_caabf942fb30d7 14,200-216
+reference/test/base/vector_collection_kernels.cpp
+  s_dca423ec955140::t_31c1bbe8b76905 1-91,93-113,115-126,128-131,133
+  s_dca423ec955140::t_e5b065585ed74e 127
+  s_dca423ec955140::t_002ae658e23ed2 92,114,132
+core/device_hooks/common_kernels.inc.cpp
+  s_dca423ec955140::t_71c61670408be1 16,431-437
+  s_dca423ec955140::t_cef100b9acc070 438-439
+test/base/vector_collection_kernels.cpp
+  s_dca423ec955140::t_31c1bbe8b76905 1-68,71-79,82-90,93-101,104-106
+  s_dca423ec955140::t_002ae658e23ed2 69-70,80-81,91-92,102-103
+reference/base/vector_collection_kernels.cpp
+  s_dca423ec955140::t_adf208fb66bd0e 1-47
+core/base/vector_collection_kernels.hpp
+  s_dca423ec955140::t_8feed4e8c23088 33-35
+  s_dca423ec955140::t_adf208fb66bd0e 1-24
+  s_dca423ec955140::t_94b3fc5fa04b61 30-32
+  s_dca423ec955140::t_16b100f5c56aa7 25-29
+  s_dca423ec955140::t_5402e2a7b3c69a 36-38
+reference/test/base/CMakeLists.txt
+  s_dca423ec955140::t_31c1bbe8b76905 8
+test/base/CMakeLists.txt
+  s_dca423ec955140::t_31c1bbe8b76905 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "517ae2f02fbe4b70c073e5c7396219d5b9357af6",
+  "prompts": {},
+  "sessions": {
+    "s_dca423ec955140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad96ea95-e438-49e0-9329-7a7fca393db6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
