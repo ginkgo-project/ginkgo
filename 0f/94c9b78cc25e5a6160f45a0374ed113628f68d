@@ -1,0 +1,14 @@
+core/test/log/profiler_hook.cpp
+  h_0aeb61ed714320 187-188,242,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0f94c9b78cc25e5a6160f45a0374ed113628f68d",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
