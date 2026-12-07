@@ -19,6 +19,11 @@
 
 
 namespace gko {
+
+template <typename ValueType>
+class VectorCollection;
+
+
 namespace solver {
 
 
@@ -122,7 +127,8 @@ public:
      *         of the same kind as the input basis (orthogonal to the constant
      *         if contains_constant()), or nullptr if there is none.
      */
-    std::shared_ptr<const AbstractMultiVector> get_basis() const noexcept;
+    std::shared_ptr<const VectorCollection<ValueType>> get_basis()
+        const noexcept;
 
     /**
      * Applies the projector in place: \f$ v \leftarrow (I - V V^H) v \f$, for
@@ -157,23 +163,23 @@ private:
 
     // stores [mean(v); V^H v] in coefficients_
     void compute_components(const AbstractMultiVector* v,
-                            const AbstractMultiVector* basis,
+                            const VectorCollection<ValueType>* basis,
                             bool has_constant) const;
 
     // result = v - mean - V C with the coefficients from compute_components;
     // result may be v
     void subtract_components(const AbstractMultiVector* v,
                              AbstractMultiVector* result,
-                             const AbstractMultiVector* basis_local,
+                             const VectorCollection<ValueType>* basis_local,
                              bool has_constant) const;
 
     void remove_components(AbstractMultiVector* v,
-                           const AbstractMultiVector* basis_local,
+                           const VectorCollection<ValueType>* basis_local,
                            bool has_constant) const;
 
     bool contains_constant_;
     // orthonormal explicit basis (n x k), MultiVector or distributed::Vector
-    std::shared_ptr<const AbstractMultiVector> basis_;
+    std::shared_ptr<const VectorCollection<ValueType>> basis_;
     // scratch: (1 + k) x nrhs coefficients (means, then V^H x)
     gko::detail::DenseCache<ValueType> coefficients_;
     gko::detail::DenseCache<ValueType> host_coefficients_;

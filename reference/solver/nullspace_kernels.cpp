@@ -20,12 +20,12 @@ namespace nullspace {
 
 
 template <typename ValueType>
-void compute_coefficients(std::shared_ptr<const ReferenceExecutor> exec,
-                          matrix::view::dense<const ValueType> x,
-                          matrix::view::dense<const ValueType> basis,
-                          bool has_constant, remove_complex<ValueType> inv_size,
-                          matrix::view::dense<ValueType> coefficients,
-                          array<char>& tmp)
+void compute_coefficients(
+    std::shared_ptr<const ReferenceExecutor> exec,
+    matrix::view::dense<const ValueType> x,
+    matrix::view::vector_collection<const ValueType> basis, bool has_constant,
+    remove_complex<ValueType> inv_size,
+    matrix::view::dense<ValueType> coefficients, array<char>& tmp)
 {
     const size_type offset = has_constant ? 1 : 0;
     for (size_type l = 0; l < coefficients.size[0]; ++l) {
@@ -38,8 +38,8 @@ void compute_coefficients(std::shared_ptr<const ReferenceExecutor> exec,
             if (has_constant) {
                 coefficients(0, j) += x(i, j) * inv_size;
             }
-            for (size_type l = 0; l < basis.size[1]; ++l) {
-                coefficients(l + offset, j) += conj(basis(i, l)) * x(i, j);
+            for (size_type l = 0; l < basis.size; ++l) {
+                coefficients(l + offset, j) += conj(basis(l, i, 0)) * x(i, j);
             }
         }
     }
@@ -51,7 +51,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
 
 template <typename ValueType>
 void subtract_projection(std::shared_ptr<const ReferenceExecutor> exec,
-                         matrix::view::dense<const ValueType> basis,
+                         matrix::view::vector_collection<const ValueType> basis,
                          bool has_constant,
                          matrix::view::dense<const ValueType> coefficients,
                          matrix::view::dense<const ValueType> x,
@@ -61,8 +61,8 @@ void subtract_projection(std::shared_ptr<const ReferenceExecutor> exec,
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
             auto value = has_constant ? coefficients(0, j) : zero<ValueType>();
-            for (size_type l = 0; l < basis.size[1]; ++l) {
-                value += basis(i, l) * coefficients(l + offset, j);
+            for (size_type l = 0; l < basis.size; ++l) {
+                value += basis(l, i, 0) * coefficients(l + offset, j);
             }
             output(i, j) = x(i, j) - value;
         }

@@ -12,6 +12,8 @@
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/solver/nullspace.hpp>
 
+#include "core/base/vector_collection.hpp"
+
 
 namespace gko {
 namespace test {
@@ -61,7 +63,9 @@ remove_complex<ValueType> compute_nullspace_residual(
         update(constant.get());
     }
     if (auto basis = ns->get_basis()) {
-        update(as<VectorType>(basis.get()));
+        for (size_type i = 0; i < basis->get_size(); ++i) {
+            update(as<VectorType>(basis->at(i)));
+        }
     }
     return result;
 }
