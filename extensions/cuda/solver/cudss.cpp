@@ -252,8 +252,8 @@ void Cudss<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
 
         if (b_strided) {
             b_buf = MultiVector::create(exec, dim<2>{nrows, 1});
-            b_buf->copy_from(converted_b->create_subview(local_span{0, nrows},
-                                                         local_span{0, 1}));
+            b_buf->copy_from(
+                converted_b->create_subview(span{0, nrows}, span{0, 1}));
             b_data = b_buf->get_values();
         }
         if (x_strided) {

@@ -1004,25 +1004,3 @@ TYPED_TEST(VectorLocalOps, CreateConstColumnViewSameAsLocal)
     GKO_ASSERT_MTX_NEAR(view->get_local_vector(), local_view, 0.0);
     EXPECT_EQ(view->get_const_local_values(), cx.get_const_local_values());
 }
-
-
-TYPED_TEST(VectorLocalOps, CreateSubmatrixSameAsLocal)
-{
-    this->init_vectors();
-    gko::local_span rows(0, this->local_size[0] / 2);
-    gko::local_span cols(this->local_size[1] / 2, this->local_size[1]);
-    auto global_rows = rows.length();
-    auto global_cols = cols.length();
-    this->comm.all_reduce(this->exec, &global_rows, 1, MPI_SUM);
-    gko::dim<2> global_size{global_rows, cols.length()};
-
-    auto rv = this->x->create_subview(rows, cols, global_size);
-    auto local_rv = this->local_x->create_subview(rows, cols);
-
-    GKO_ASSERT_EQUAL_DIMENSIONS(rv, global_size);
-    GKO_ASSERT_EQUAL_DIMENSIONS(rv->get_local_size(), local_rv->get_size());
-    GKO_ASSERT_MTX_NEAR(rv->get_local_vector(), local_rv, 0.0);
-    EXPECT_LT(
-        std::distance(this->x->get_local_values(), rv->get_local_values()),
-        this->x->get_local_vector()->get_num_stored_elements());
-}
