@@ -104,6 +104,7 @@ build/cuda110/nompi/gcc/cuda/release/shared:
     # gcc 9 has no C++20, so this job gets the C++17 Umpire
     BUILD_UMPIRE: "ON"
     MODULE_LOAD: "cmake/3.30.8 cuda/11.0.3 gcc/9.5.0 umpire/2025.12.0-cuda11.0.3"
+    THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
     # Auto detection lists every GPU of the node, and rocinante has an A2
     # (sm_86) that CUDA 11.0 cannot target
     CUDA_ARCH: "60;80"
@@ -161,6 +162,7 @@ build/cuda118/nompi/gcc/cuda/debug/shared:
     ENABLE_HALF: "ON"
     BUILD_TYPE: "Debug"
     MODULE_LOAD: "cmake/3.18.6 cuda/11.8.0 gcc/9.5.0"
+    THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
 
 build/cuda120/openmpi/gcc/cuda/release/static:
   extends:
@@ -385,6 +387,7 @@ build/nogpu/openmpi/gcc/noomp/release/shared:
     BUILD_TYPE: "Release"
     BUILD_MPI: "ON"
     MODULE_LOAD: "cmake/3.18.6 gcc/9.5.0 openmpi/5.0.7"
+    THIRD_PARTY_MODULE_LOAD: "gflags/2.2.2 nlohmann-json/3.11.3"
 
 build/nogpu/nompi/clang20/omp/release/shared:
   extends:

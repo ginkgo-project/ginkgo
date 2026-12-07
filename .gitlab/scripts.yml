@@ -125,6 +125,9 @@
   stage: build
   extends:
     - .before_script_tum_template
+  variables:
+    # googletest needs the libstdc++ of gcc 11+, jobs with older gcc leave it out
+    THIRD_PARTY_MODULE_LOAD: "googletest/1.14.0 gflags/2.2.2 nlohmann-json/3.11.3"
   script:
     - mkdir -p ${CI_JOB_NAME} && cd ${CI_JOB_NAME}
     - mkdir install_prefix
@@ -132,6 +135,7 @@
     # get system version before loading module
     - if [[ "${CXX_COMPILER}" = "g++" ]]; then export SYSTEM_VERSION=$(${CXX_COMPILER} -dumpfullversion); fi
     - if [ -n "${MODULE_LOAD}" ]; then module load ${MODULE_LOAD}; fi
+    - if [ -n "${THIRD_PARTY_MODULE_LOAD}" ]; then module load ${THIRD_PARTY_MODULE_LOAD}; fi
     - if [ -n "${SPACK_LOAD}" ]; then spack load ${SPACK_LOAD}; fi
     - if [ -n "${CUDA_ARCH}" ]; then
       export CUDA_ARCH_STR=-DGINKGO_CUDA_ARCHITECTURES=${CUDA_ARCH};
