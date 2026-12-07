@@ -86,6 +86,27 @@ public:
             new VectorCollection(blueprint, collection_size));
     }
 
+    auto create_subcollection(span selection)
+        -> std::unique_ptr<VectorCollection>
+    {
+        if (!selection.is_valid() || selection.end > size_) {
+            GKO_INVALID_STATE("Requested subcollection with invalid span");
+        }
+        auto exec = this->get_executor();
+        auto subcollection =
+            std::unique_ptr<VectorCollection>(new VectorCollection(exec));
+        subcollection->size_ = selection.length();
+        subcollection->element_size_ = element_size_;
+        subcollection->element_local_size_ = element_local_size_;
+        subcollection->vectors_ = vector<std::shared_ptr<AbstractMultiVector>>(
+            vectors_.begin() + static_cast<ptrdiff_t>(selection.begin),
+            vectors_.begin() + static_cast<ptrdiff_t>(selection.end), exec);
+        subcollection->vectors_ptrs_ =
+            make_array_view(exec, selection.length(),
+                            vectors_ptrs_.get_data() + selection.begin);
+        return subcollection;
+    }
+
     auto at(size_type index) -> AbstractMultiVector*
     {
         return vectors_.at(index).get();

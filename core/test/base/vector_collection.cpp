@@ -285,3 +285,100 @@ TEST_F(VectorCollection, CanMoveFromViaMoveTo)
     }
     ASSERT_EQ(collection->get_size(), 0);
 }
+
+
+TEST_F(VectorCollection, CanCreateSubcollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    auto subcollection = collection->create_subcollection(gko::span{1, 3});
+
+    ASSERT_EQ(subcollection->get_executor(), exec);
+    ASSERT_EQ(subcollection->get_size(), 2);
+    ASSERT_EQ(subcollection->get_element_size(), gko::dim<2>(2, 2));
+    for (gko::size_type i = 0; i < 2; ++i) {
+        ASSERT_EQ(subcollection->at(i), collection->at(i + 1));
+        assert_equal(subcollection->at(i), vectors[i + 1].get());
+    }
+    auto view = subcollection->get_device_view();
+    auto const_view = subcollection->get_const_device_view();
+    ASSERT_EQ(view.size, 2);
+    ASSERT_EQ(view.element_size, gko::dim<2>(2, 2));
+    ASSERT_EQ(const_view.size, 2);
+    ASSERT_EQ(const_view.element_size, gko::dim<2>(2, 2));
+    EXPECT_EQ(view(0, 0, 0), 5.0);
+    EXPECT_EQ(view(0, 1, 1), 8.0);
+    EXPECT_EQ(view(1, 0, 1), 10.0);
+    EXPECT_EQ(view(1, 1, 0), 11.0);
+    EXPECT_EQ(const_view(0, 0, 1), 6.0);
+    EXPECT_EQ(const_view(1, 1, 1), 12.0);
+}
+
+
+TEST_F(VectorCollection, CanCreateSubcollectionOfFullRange)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    auto subcollection = collection->create_subcollection(gko::span{0, 3});
+
+    ASSERT_EQ(subcollection->get_size(), 3);
+    ASSERT_EQ(subcollection->get_element_size(), gko::dim<2>(2, 2));
+    for (gko::size_type i = 0; i < 3; ++i) {
+        ASSERT_EQ(subcollection->at(i), collection->at(i));
+    }
+}
+
+
+TEST_F(VectorCollection, CanCreateEmptySubcollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    auto subcollection = collection->create_subcollection(gko::span{1, 1});
+
+    ASSERT_EQ(subcollection->get_size(), 0);
+    ASSERT_EQ(subcollection->get_device_view().size, 0);
+}
+
+
+TEST_F(VectorCollection, SubcollectionSharesDataWithCollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    auto subcollection = collection->create_subcollection(gko::span{1, 3});
+    subcollection->get_device_view()(1, 0, 0) = -1.0;
+    collection->get_device_view()(1, 1, 1) = -2.0;
+
+    EXPECT_EQ(collection->get_device_view()(2, 0, 0), -1.0);
+    EXPECT_EQ(subcollection->get_device_view()(0, 1, 1), -2.0);
+}
+
+
+TEST_F(VectorCollection, CopyOfSubcollectionIsIndependent)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto subcollection = collection->create_subcollection(gko::span{0, 2});
+    auto result = gko::VectorCollection<value_type>::create(exec);
+
+    result->copy_from(subcollection);
+    collection->get_device_view()(0, 0, 0) = -1.0;
+
+    ASSERT_EQ(result->get_size(), 2);
+    ASSERT_EQ(result->get_element_size(), gko::dim<2>(2, 2));
+    for (gko::size_type i = 0; i < 2; ++i) {
+        ASSERT_NE(result->at(i), collection->at(i));
+        assert_equal(result->at(i), vectors[i].get());
+    }
+}
+
+
+TEST_F(VectorCollection, ThrowsOnInvalidSubcollectionSpan)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    ASSERT_THROW(collection->create_subcollection(gko::span{2, 4}),
+                 gko::InvalidStateError);
+    ASSERT_THROW(collection->create_subcollection(gko::span{4, 4}),
+                 gko::InvalidStateError);
+    ASSERT_THROW(collection->create_subcollection(gko::span{2, 1}),
+                 gko::InvalidStateError);
+}
