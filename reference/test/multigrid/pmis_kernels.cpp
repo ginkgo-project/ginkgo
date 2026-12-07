@@ -1478,7 +1478,7 @@ protected:
         const auto scales = compute_pmis_row_scales(exec, mtx);
         gko::array<index_type> counts(exec, mtx->get_size()[0]);
         gko::kernels::reference::pmis::ext_i_interpolation_row_count(
-            exec, mtx, scales.neg_scale.get_const_data(),
+            exec, mtx, mtx->get_size()[0], scales.neg_scale.get_const_data(),
             scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             threshold, max_row_sum, status.get_const_data(), counts.get_data());
         return counts;
@@ -1502,7 +1502,7 @@ protected:
         const auto scales = compute_pmis_row_scales(exec, mtx);
         gko::array<index_type> row_ptrs(exec, num_rows + 1);
         gko::kernels::reference::pmis::ext_i_interpolation_row_count(
-            exec, mtx, scales.neg_scale.get_const_data(),
+            exec, mtx, mtx->get_size()[0], scales.neg_scale.get_const_data(),
             scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
             threshold, max_row_sum, status.get_const_data(),
             row_ptrs.get_data());
@@ -1514,7 +1514,7 @@ protected:
         gko::array<value_type> values(exec, nnz);
 
         gko::kernels::reference::pmis::ext_i_interpolation_fill(
-            exec, mtx, row_maxabs.get_const_data(),
+            exec, mtx, mtx->get_size()[0], row_maxabs.get_const_data(),
             scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
             scales.diag_real.get_const_data(), threshold, max_row_sum,
             status.get_const_data(), coarse_map.get_const_data(),
@@ -1671,11 +1671,12 @@ TYPED_TEST(ExtIInterpolation, RowCountMatchesFilledRows)
     col_idxs.fill(index_type{-99});
 
     gko::kernels::reference::pmis::ext_i_interpolation_fill(
-        this->exec, this->path.get(), this->row_maxabs.get_const_data(),
-        scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
-        scales.diag_real.get_const_data(), threshold, this->max_row_sum,
-        this->status.get_const_data(), this->coarse_map.get_const_data(),
-        row_ptrs.get_const_data(), col_idxs.get_data(), values.get_data());
+        this->exec, this->path.get(), this->path->get_size()[0],
+        this->row_maxabs.get_const_data(), scales.neg_scale.get_const_data(),
+        scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
+        threshold, this->max_row_sum, this->status.get_const_data(),
+        this->coarse_map.get_const_data(), row_ptrs.get_const_data(),
+        col_idxs.get_data(), values.get_data());
 
     for (index_type row = 0; row < static_cast<index_type>(num_rows); row++) {
         SCOPED_TRACE(row);
@@ -1706,7 +1707,7 @@ std::shared_ptr<gko::matrix::Csr<double, int>> ext_i_interpolate_double(
     const auto scales = compute_pmis_row_scales(exec, mtx);
     gko::array<int> row_ptrs(exec, num_rows + 1);
     gko::kernels::reference::pmis::ext_i_interpolation_row_count(
-        exec, mtx, scales.neg_scale.get_const_data(),
+        exec, mtx, mtx->get_size()[0], scales.neg_scale.get_const_data(),
         scales.row_sum.get_const_data(), scales.diag_real.get_const_data(),
         threshold, max_row_sum, status.get_const_data(), row_ptrs.get_data());
     gko::kernels::reference::components::prefix_sum_nonnegative(
@@ -1717,7 +1718,7 @@ std::shared_ptr<gko::matrix::Csr<double, int>> ext_i_interpolate_double(
     gko::array<double> values(exec, nnz);
 
     gko::kernels::reference::pmis::ext_i_interpolation_fill(
-        exec, mtx, row_maxabs.get_const_data(),
+        exec, mtx, mtx->get_size()[0], row_maxabs.get_const_data(),
         scales.neg_scale.get_const_data(), scales.row_sum.get_const_data(),
         scales.diag_real.get_const_data(), threshold, max_row_sum,
         status.get_const_data(), coarse_map.get_const_data(),
@@ -1801,7 +1802,7 @@ TEST(ExtIInterpolationExact, WeaklyConnectedCoarsePointInExtendedSetIsNumerator)
 }
 
 
-TEST(ExtIInterpolationExact, EmitsZeroWeightsWhenDivisorNearlyCollapses)
+TEST(ExtIInterpolationExact, FallsBackToDirectWhenDivisorNearlyCollapses)
 {
     auto exec = gko::ReferenceExecutor::create();
     auto mtx = gko::matrix::Csr<double, int>::create(exec);
@@ -1829,8 +1830,7 @@ TEST(ExtIInterpolationExact, EmitsZeroWeightsWhenDivisorNearlyCollapses)
     const auto values = prolong->get_const_values();
     ASSERT_EQ(row_ptrs[2] - row_ptrs[1], 1);
     EXPECT_EQ(col_idxs[row_ptrs[1]], 0);
-    EXPECT_TRUE(gko::is_finite(values[row_ptrs[1]]));
-    EXPECT_EQ(values[row_ptrs[1]], 0.0);
+    EXPECT_NEAR(values[row_ptrs[1]], 2.0 / (1.0 + 1e-7), 1e-12);
 }
 
 

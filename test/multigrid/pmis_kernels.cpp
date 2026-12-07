@@ -360,15 +360,15 @@ protected:
         p_row_ptrs.fill(gko::zero<index_type>());
         d_p_row_ptrs.fill(gko::zero<index_type>());
         gko::kernels::reference::pmis::ext_i_interpolation_row_count(
-            ref, mtx, s_ref.neg_scale.get_const_data(),
+            ref, mtx, mtx->get_size()[0], s_ref.neg_scale.get_const_data(),
             s_ref.row_sum.get_const_data(), s_ref.diag_real.get_const_data(),
             strength_threshold, max_row_sum, split.get_const_data(),
             p_row_ptrs.get_data());
         gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_row_count(
-            exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
-            s_dev.row_sum.get_const_data(), s_dev.diag_real.get_const_data(),
-            strength_threshold, max_row_sum, d_split.get_const_data(),
-            d_p_row_ptrs.get_data());
+            exec, d_mtx.get(), d_mtx->get_size()[0],
+            s_dev.neg_scale.get_const_data(), s_dev.row_sum.get_const_data(),
+            s_dev.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            d_split.get_const_data(), d_p_row_ptrs.get_data());
         GKO_ASSERT_ARRAY_EQ(d_p_row_ptrs, p_row_ptrs);
         gko::kernels::reference::components::prefix_sum_nonnegative(
             ref, p_row_ptrs.get_data(), p_row_ptrs.get_size());
@@ -386,14 +386,14 @@ protected:
         d_p_col_idxs.fill(index_type{-99});
 
         gko::kernels::reference::pmis::ext_i_interpolation_fill(
-            ref, mtx, maxabs_ref.get_const_data(),
+            ref, mtx, mtx->get_size()[0], maxabs_ref.get_const_data(),
             s_ref.neg_scale.get_const_data(), s_ref.row_sum.get_const_data(),
             s_ref.diag_real.get_const_data(), strength_threshold, max_row_sum,
             split.get_const_data(), map.get_const_data(),
             p_row_ptrs.get_const_data(), p_col_idxs.get_data(),
             p_values.get_data());
         gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_fill(
-            exec, d_mtx.get(), d_maxabs.get_const_data(),
+            exec, d_mtx.get(), d_mtx->get_size()[0], d_maxabs.get_const_data(),
             s_dev.neg_scale.get_const_data(), s_dev.row_sum.get_const_data(),
             s_dev.diag_real.get_const_data(), strength_threshold, max_row_sum,
             d_split.get_const_data(), d_map.get_const_data(),
@@ -440,10 +440,10 @@ protected:
         gko::array<index_type> d_ext_i(exec, num);
         gko::array<index_type> d_classical(exec, num);
         gko::kernels::GKO_DEVICE_NAMESPACE::pmis::ext_i_interpolation_row_count(
-            exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
-            s_dev.row_sum.get_const_data(), s_dev.diag_real.get_const_data(),
-            strength_threshold, max_row_sum, d_split.get_const_data(),
-            d_ext_i.get_data());
+            exec, d_mtx.get(), d_mtx->get_size()[0],
+            s_dev.neg_scale.get_const_data(), s_dev.row_sum.get_const_data(),
+            s_dev.diag_real.get_const_data(), strength_threshold, max_row_sum,
+            d_split.get_const_data(), d_ext_i.get_data());
         gko::kernels::GKO_DEVICE_NAMESPACE::pmis::
             classical_interpolation_row_count(
                 exec, d_mtx.get(), s_dev.neg_scale.get_const_data(),
@@ -1113,8 +1113,7 @@ TEST_F(Pmis, ExtIInterpolationWithCollapsingDivisorIsEquivalentToRef)
     ASSERT_EQ(row_ptrs[2] - row_ptrs[1], index_type{1});
     const auto idx = row_ptrs[1];
     EXPECT_EQ(col_idxs[idx], index_type{0});
-    EXPECT_TRUE(gko::is_finite(values[idx])) << "entry " << idx;
-    EXPECT_EQ(values[idx], gko::zero<value_type>());
+    EXPECT_EQ(values[idx], value_type{2});
 }
 
 

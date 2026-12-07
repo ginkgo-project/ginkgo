@@ -855,7 +855,7 @@ GKO_ATTRIBUTES GKO_INLINE IndexType ext_i_slot_of(const IndexType* cols,
 template <typename ValueType, typename IndexType>
 void ext_i_interpolation_row_count(
     std::shared_ptr<const DefaultExecutor> exec,
-    const matrix::Csr<ValueType, IndexType>* csr,
+    const matrix::Csr<ValueType, IndexType>* csr, size_type num_rows,
     const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
     const remove_complex<ValueType>* diag_real,
@@ -889,7 +889,7 @@ void ext_i_interpolation_row_count(
             }
             prolong_row_count[row] = count;
         },
-        csr->get_size()[0], neg_scale, row_sum, diag_real, strength_threshold,
+        num_rows, neg_scale, row_sum, diag_real, strength_threshold,
         max_row_sum, status, csr->get_const_row_ptrs(),
         csr->get_const_col_idxs(), csr->get_const_values(), prolong_row_count);
 }
@@ -901,7 +901,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 template <typename ValueType, typename IndexType>
 void ext_i_interpolation_fill(
     std::shared_ptr<const DefaultExecutor> exec,
-    const matrix::Csr<ValueType, IndexType>* csr,
+    const matrix::Csr<ValueType, IndexType>* csr, size_type num_rows,
     const remove_complex<ValueType>* row_maxabs,
     const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
@@ -912,15 +912,16 @@ void ext_i_interpolation_fill(
     IndexType* prolong_col_idxs, ValueType* prolong_values)
 {
     // built host-side: not device-constructible for gko::half
+    const remove_complex<ValueType> stability_factor{0.1};
     const remove_complex<ValueType> absolute_gate_factor{1e-3};
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto row_maxabs, auto neg_scale, auto row_sum,
                       auto diag_real, auto strength_threshold, auto max_row_sum,
-                      auto absolute_gate_factor, auto status, auto coarse_map,
-                      auto row_ptrs, auto col_idxs, auto values,
-                      auto prolong_row_ptrs, auto prolong_col_idxs,
-                      auto prolong_values) {
+                      auto stability_factor, auto absolute_gate_factor,
+                      auto status, auto coarse_map, auto row_ptrs,
+                      auto col_idxs, auto values, auto prolong_row_ptrs,
+                      auto prolong_col_idxs, auto prolong_values) {
             using value_type = device_type<ValueType>;
             using index_type = device_type<IndexType>;
             const auto out_begin = prolong_row_ptrs[row];
@@ -949,7 +950,8 @@ void ext_i_interpolation_fill(
             }
 
             // the diagonal need not be the row's first entry
-            auto d = lookup_value(row_ptrs, col_idxs, values, i, i);
+            const auto diag = lookup_value(row_ptrs, col_idxs, values, i, i);
+            auto d = diag;
 
             for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
                 const auto j = col_idxs[idx];
@@ -975,11 +977,9 @@ void ext_i_interpolation_fill(
                 const auto k = j;
                 const auto a_ik = a_ij;
                 // sign of a_kk, not a_ii
-                const auto a_kk =
-                    lookup_value(row_ptrs, col_idxs, values, k, k);
-                const auto sgn_k = real(a_kk) < zero(real(a_kk))
-                                       ? -one(real(a_kk))
-                                       : one(real(a_kk));
+                const auto sgn_k = diag_real[k] < zero(diag_real[k])
+                                       ? -one(diag_real[k])
+                                       : one(diag_real[k]);
                 auto admissible = [&](index_type m, value_type a_km) {
                     return m != k &&
                            (m == i ||
@@ -1016,18 +1016,68 @@ void ext_i_interpolation_fill(
                 }
             }
 
+            // the denominator has to keep diag's sign and a tenth of its
+            // magnitude
+            const auto stable = ((real(d) >= zero(real(d))) ==
+                                 (real(diag) >= zero(real(diag)))) &&
+                                abs(d) >= stability_factor * abs(diag);
+            // otherwise fall back to direct interpolation
+            auto neg = zero<value_type>();
+            auto neg_divisor = zero<value_type>();
+            auto pos = zero<value_type>();
+            if (!stable) {
+                for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+                    const auto col = col_idxs[idx];
+                    const auto val = values[idx];
+                    if (col == i) {
+                        continue;
+                    }
+                    if (!kernels::pmis::opposes_diagonal(val, diag_real[i])) {
+                        pos += val;
+                        continue;
+                    }
+                    neg += val;
+                    if (status[col] == kernels::pmis::coarse &&
+                        kernels::pmis::is_strong_dep(val, diag_real[i],
+                                                     neg_scale[i],
+                                                     strength_threshold)) {
+                        neg_divisor += val;
+                    }
+                }
+                for (auto o = out_begin; o < out_end; o++) {
+                    prolong_values[o] = zero<value_type>();
+                }
+                for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+                    const auto col = col_idxs[idx];
+                    const auto val = values[idx];
+                    if (col != i && status[col] == kernels::pmis::coarse &&
+                        kernels::pmis::is_strong_dep(val, diag_real[i],
+                                                     neg_scale[i],
+                                                     strength_threshold)) {
+                        prolong_values[ext_i_slot_of(prolong_col_idxs,
+                                                     out_begin, out_end, col)] =
+                            kernels::pmis::direct_weight(val, neg, neg_divisor,
+                                                         pos, diag);
+                    }
+                }
+            }
+            const auto final_denominator = stable ? d : diag + pos;
+
             // d can cancel, so the gate is relative to row_maxabs
-            const auto usable =
-                abs(d) >= absolute_gate_factor * row_maxabs[row];
+            const auto usable = abs(final_denominator) >=
+                                absolute_gate_factor * row_maxabs[row];
             for (auto o = out_begin; o < out_end; o++) {
                 prolong_col_idxs[o] = coarse_map[prolong_col_idxs[o]];
-                prolong_values[o] =
-                    usable ? -prolong_values[o] / d : zero<value_type>();
+                if (!usable) {
+                    prolong_values[o] = zero<value_type>();
+                } else if (stable) {
+                    prolong_values[o] = -prolong_values[o] / d;
+                }
             }
         },
-        csr->get_size()[0], row_maxabs, neg_scale, row_sum, diag_real,
-        strength_threshold, max_row_sum, absolute_gate_factor, status,
-        coarse_map, csr->get_const_row_ptrs(), csr->get_const_col_idxs(),
+        num_rows, row_maxabs, neg_scale, row_sum, diag_real, strength_threshold,
+        max_row_sum, stability_factor, absolute_gate_factor, status, coarse_map,
+        csr->get_const_row_ptrs(), csr->get_const_col_idxs(),
         csr->get_const_values(), prolong_row_ptrs, prolong_col_idxs,
         prolong_values);
 }

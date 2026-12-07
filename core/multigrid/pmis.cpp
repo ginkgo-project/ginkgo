@@ -183,8 +183,6 @@ void Pmis<ValueType, IndexType>::generate()
         if (parameters_.interpolation == interpolation_type::classical) {
             GKO_NOT_SUPPORTED(system_matrix_);
         }
-        const bool ext_i_interp =
-            parameters_.interpolation == interpolation_type::ext_i;
         using fst_mtx_type =
             distributed::Matrix<ValueType, IndexType, IndexType>;
         using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
@@ -240,7 +238,7 @@ void Pmis<ValueType, IndexType>::generate()
                 "distributed Pmis requires a row partition, which is set by "
                 "read_distributed and by the index_map constructor");
             // every rank holds the whole partition, so all ranks throw
-            const auto col_partition = matrix->imap_.get_partition();
+            const auto col_partition = matrix->get_index_map().get_partition();
             GKO_THROW_IF_INVALID(
                 col_partition != nullptr &&
                     col_partition->equals(*matrix->get_row_partition()),
@@ -271,6 +269,8 @@ void Pmis<ValueType, IndexType>::generate()
             exec->run(pmis::make_compute_row_scales(
                 off_diag.get(), false, neg_scale.get_data(), row_sum.get_data(),
                 diag_real.get_data()));
+            const bool ext_i_interp =
+                parameters_.interpolation == interpolation_type::ext_i;
             if (ext_i_interp) {
                 row_maxabs.resize_and_reset(n_ext);
                 exec->run(
@@ -532,11 +532,10 @@ void Pmis<ValueType, IndexType>::generate()
                 exec->run(
                     pmis::make_fill_seq_array(ext_node_map.get_data(), n_ext));
             }
-            const auto n_prolong_rows = ext_i_interp ? n_ext : n_loc;
-            array<IndexType> prolong_row_ptrs(exec, n_prolong_rows + 1);
+            array<IndexType> prolong_row_ptrs(exec, n_loc + 1);
             if (ext_i_interp) {
                 exec->run(pmis::make_ext_i_interpolation_row_count(
-                    a_ext.get(), neg_scale.get_const_data(),
+                    a_ext.get(), n_loc, neg_scale.get_const_data(),
                     row_sum.get_const_data(), diag_real.get_const_data(),
                     parameters_.strength_threshold, parameters_.max_row_sum,
                     status_ptr, prolong_row_ptrs.get_data()));
@@ -552,18 +551,15 @@ void Pmis<ValueType, IndexType>::generate()
                 }
             }
             exec->run(pmis::make_prefix_sum_nonnegative(
-                prolong_row_ptrs.get_data(), n_prolong_rows + 1));
+                prolong_row_ptrs.get_data(), n_loc + 1));
             const auto prolong_nnz =
                 static_cast<size_type>(get_element(prolong_row_ptrs, n_loc));
-            // the fill writes halo rows too
-            const auto prolong_alloc_nnz = static_cast<size_type>(
-                get_element(prolong_row_ptrs, n_prolong_rows));
 
-            array<IndexType> prolong_col_idxs(exec, prolong_alloc_nnz);
-            array<ValueType> prolong_values(exec, prolong_alloc_nnz);
+            array<IndexType> prolong_col_idxs(exec, prolong_nnz);
+            array<ValueType> prolong_values(exec, prolong_nnz);
             if (ext_i_interp) {
                 exec->run(pmis::make_ext_i_interpolation_fill(
-                    a_ext.get(), row_maxabs.get_const_data(),
+                    a_ext.get(), n_loc, row_maxabs.get_const_data(),
                     neg_scale.get_const_data(), row_sum.get_const_data(),
                     diag_real.get_const_data(), parameters_.strength_threshold,
                     parameters_.max_row_sum, status_ptr,
@@ -760,8 +756,9 @@ void Pmis<ValueType, IndexType>::generate()
                 prolong_row_ptrs.get_data()));
         } else {
             exec->run(pmis::make_ext_i_interpolation_row_count(
-                pmis_op.get(), neg_scale.get_const_data(),
-                row_sum.get_const_data(), diag_real.get_const_data(),
+                pmis_op.get(), pmis_op->get_size()[0],
+                neg_scale.get_const_data(), row_sum.get_const_data(),
+                diag_real.get_const_data(),
                 this->get_parameters().strength_threshold,
                 this->get_parameters().max_row_sum, status_ptr,
                 prolong_row_ptrs.get_data()));
@@ -832,9 +829,9 @@ void Pmis<ValueType, IndexType>::generate()
                 prolong_col_idxs.get_data(), prolong_values.get_data()));
         } else {
             exec->run(pmis::make_ext_i_interpolation_fill(
-                pmis_op.get(), row_maxabs.get_const_data(),
-                neg_scale.get_const_data(), row_sum.get_const_data(),
-                diag_real.get_const_data(),
+                pmis_op.get(), pmis_op->get_size()[0],
+                row_maxabs.get_const_data(), neg_scale.get_const_data(),
+                row_sum.get_const_data(), diag_real.get_const_data(),
                 this->get_parameters().strength_threshold,
                 this->get_parameters().max_row_sum, status_ptr,
                 coarse_map.get_const_data(), prolong_row_ptrs.get_const_data(),

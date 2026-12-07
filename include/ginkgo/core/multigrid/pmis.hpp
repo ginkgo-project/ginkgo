@@ -30,8 +30,10 @@ namespace multigrid {
  *   available for distributed matrices.
  * - `ext_i`: extended+i interpolation, which interpolates from the strong
  *   C-neighbours of the row and of its strong F-neighbours, so it does not
- *   need common C-points. On a distributed matrix, C-points two hops away on
- *   another rank are left out.
+ *   need common C-points. A row whose denominator is numerically unsafe falls
+ *   back to the direct formula. On a distributed matrix, C-points two hops
+ *   away on another rank are left out, so the result can depend on the
+ *   partition.
  */
 enum class interpolation_type { direct, classical, ext_i };
 

@@ -747,7 +747,7 @@ void ext_i_build_sets(const matrix::Csr<ValueType, IndexType>* csr,
 template <typename ValueType, typename IndexType>
 void ext_i_interpolation_row_count(
     std::shared_ptr<const DefaultExecutor> exec,
-    const matrix::Csr<ValueType, IndexType>* csr,
+    const matrix::Csr<ValueType, IndexType>* csr, size_type num_rows,
     const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
     const remove_complex<ValueType>* diag_real,
@@ -757,7 +757,7 @@ void ext_i_interpolation_row_count(
 {
     std::vector<IndexType> extended_c;
     std::vector<IndexType> strong_f;
-    for (size_type row = 0; row < csr->get_size()[0]; row++) {
+    for (size_type row = 0; row < num_rows; row++) {
         if (status[row] == kernels::pmis::coarse) {
             prolong_row_count[row] = one<IndexType>();
             continue;
@@ -776,7 +776,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 template <typename ValueType, typename IndexType>
 void ext_i_interpolation_fill(
     std::shared_ptr<const DefaultExecutor> exec,
-    const matrix::Csr<ValueType, IndexType>* csr,
+    const matrix::Csr<ValueType, IndexType>* csr, size_type num_rows,
     const remove_complex<ValueType>* row_maxabs,
     const remove_complex<ValueType>* neg_scale,
     const remove_complex<ValueType>* row_sum,
@@ -803,7 +803,7 @@ void ext_i_interpolation_fill(
     std::vector<IndexType> extended_c;
     std::vector<IndexType> strong_f;
     std::vector<ValueType> w;
-    for (size_type row = 0; row < csr->get_size()[0]; row++) {
+    for (size_type row = 0; row < num_rows; row++) {
         auto out_idx = prolong_row_ptrs[row];
         if (status[row] == kernels::pmis::coarse) {
             prolong_col_idxs[out_idx] = coarse_map[row];
@@ -825,7 +825,8 @@ void ext_i_interpolation_fill(
         };
 
         w.assign(extended_c.size(), zero<ValueType>());
-        auto d = lookup(i, i);
+        const auto diag = lookup(i, i);
+        auto d = diag;
 
         for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
             const auto j = col_idxs[idx];
@@ -850,7 +851,7 @@ void ext_i_interpolation_fill(
             const auto k = j;
             const auto a_ik = a_ij;
             // sign of a_kk, not a_ii
-            const auto sgn_k = real(lookup(k, k)) < zero<real_type>()
+            const auto sgn_k = diag_real[k] < zero<real_type>()
                                    ? -one<real_type>()
                                    : one<real_type>();
             auto admissible = [&](IndexType m, ValueType a_km) {
@@ -884,11 +885,58 @@ void ext_i_interpolation_fill(
             }
         }
 
+        // the denominator has to keep diag's sign and a tenth of its magnitude
+        const auto stable = ((real(d) >= zero<real_type>()) ==
+                             (real(diag) >= zero<real_type>())) &&
+                            abs(d) >= real_type{0.1} * abs(diag);
+        // otherwise fall back to direct interpolation
+        ValueType neg = zero<ValueType>();
+        ValueType neg_divisor = zero<ValueType>();
+        ValueType pos = zero<ValueType>();
+        if (!stable) {
+            for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+                const auto col = col_idxs[idx];
+                const auto val = values[idx];
+                if (col == i) {
+                    continue;
+                }
+                if (!kernels::pmis::opposes_diagonal(val, diag_real[i])) {
+                    pos += val;
+                    continue;
+                }
+                neg += val;
+                if (status[col] == kernels::pmis::coarse &&
+                    kernels::pmis::is_strong_dep(
+                        val, diag_real[i], neg_scale[i], strength_threshold)) {
+                    neg_divisor += val;
+                }
+            }
+            w.assign(extended_c.size(), zero<ValueType>());
+            for (auto idx = row_ptrs[i]; idx < row_ptrs[i + 1]; idx++) {
+                const auto col = col_idxs[idx];
+                const auto val = values[idx];
+                if (col != i && status[col] == kernels::pmis::coarse &&
+                    kernels::pmis::is_strong_dep(
+                        val, diag_real[i], neg_scale[i], strength_threshold)) {
+                    w[slot_of(col)] = kernels::pmis::direct_weight(
+                        val, neg, neg_divisor, pos, diag);
+                }
+            }
+        }
+        const auto final_denominator = stable ? d : diag + pos;
+
         // d can cancel, so the gate is relative to row_maxabs
-        const auto usable = abs(d) >= real_type{1e-3} * row_maxabs[row];
+        const auto usable =
+            abs(final_denominator) >= real_type{1e-3} * row_maxabs[row];
         for (size_type jj = 0; jj < extended_c.size(); jj++) {
             prolong_col_idxs[out_idx] = coarse_map[extended_c[jj]];
-            prolong_values[out_idx] = usable ? -w[jj] / d : zero<ValueType>();
+            if (!usable) {
+                prolong_values[out_idx] = zero<ValueType>();
+            } else if (stable) {
+                prolong_values[out_idx] = -w[jj] / d;
+            } else {
+                prolong_values[out_idx] = w[jj];
+            }
             out_idx++;
         }
     }
