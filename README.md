@@ -38,11 +38,13 @@ For Ginkgo core library:
 *   _cmake 3.16+_
 *   C++17 compliant compiler, one of:
     *   _gcc 9+_
-    *   _clang 5+_
+    *   _clang 8+_
     *   _Intel compiler 2019+_
-    *   _Apple Clang 15.0_ is tested. Earlier versions might also work.
+    *   _Apple Clang_ from the newest Xcode is tested. Earlier versions might also work.
     *   _Cray Compiler 14.0.1+_
     *   _NVHPC Compiler 24.1+_
+*   _libstdc++ 9+_ (the C++ standard library of gcc 9+), if the compiler uses it.
+    On Linux, clang, the Intel compiler, the Cray Compiler and NVHPC use the libstdc++ of an installed gcc.
 
 The Ginkgo CUDA module has the following __additional__ requirements:
 
@@ -101,9 +103,6 @@ In these environments, two problems can be encountered, the solution for which i
 [windows section in INSTALL.md](INSTALL.md#building-ginkgo-in-windows):
 * `ld: error: export ordinal too large` needs the compilation flag `-O1`
 * `cc1plus.exe: out of memory allocating 65536 bytes` requires a modification of the environment
-
-__NOTE:__ Some restrictions will also apply on the version of C and C++ standard
-libraries installed on the system. This needs further investigation.
 
 # Building and Installing Ginkgo
 
