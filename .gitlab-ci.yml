@@ -125,7 +125,8 @@ build/nvhpc2611/cuda13/nompi/nvcpp/release/shared:
     EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
     MODULE_LOAD: "cmake/3.31.6 nvhpc/26.11"
 
-# the oldest supported CUDA and CMake on the oldest GPU
+# the oldest supported CUDA and CMake on the oldest GPU, and cuDSS, since this is
+# the only CUDA job in merge request pipelines
 build/cuda122/nompi/gcc/cuda/debug/shared:
   extends:
     - .build_and_test_tum_template
@@ -138,7 +139,7 @@ build/cuda122/nompi/gcc/cuda/debug/shared:
     ENABLE_HALF: "ON"
     BUILD_TYPE: "Debug"
     FAST_TESTS: "ON"
-    MODULE_LOAD: "cmake/3.22.6 cuda/12.2.2 gcc/12.4.0"
+    MODULE_LOAD: "cmake/3.22.6 cuda/12.2.2 gcc/12.4.0 cudss/1.0.0.35-cuda12"
     CUDA_ARCH: "60"
 
 build/cuda124/mpich/gcc/cuda/release/shared:
