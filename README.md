@@ -39,12 +39,10 @@ For Ginkgo core library:
 *   C++17 compliant compiler, one of:
     *   _gcc 9+_
     *   _clang 8+_
-    *   _Intel compiler 2019+_
     *   _Apple Clang_ from the newest Xcode is tested. Earlier versions might also work.
-    *   _Cray Compiler 14.0.1+_
     *   _NVHPC Compiler 24.1+_
 *   _libstdc++ 9+_ (the C++ standard library of gcc 9+), if the compiler uses it.
-    On Linux, clang, the Intel compiler, the Cray Compiler and NVHPC use the libstdc++ of an installed gcc.
+    On Linux, clang and NVHPC use the libstdc++ of an installed gcc.
 
 The Ginkgo CUDA module has the following __additional__ requirements:
 
