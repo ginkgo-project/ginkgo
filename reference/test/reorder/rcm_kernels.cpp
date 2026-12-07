@@ -26,8 +26,7 @@ protected:
     using v_type = double;
     using i_type = int;
     using CsrMtx = gko::matrix::Csr<v_type, i_type>;
-    using reorder_type = gko::reorder::Rcm<v_type, i_type>;
-    using new_reorder_type = gko::experimental::reorder::Rcm<i_type>;
+    using reorder_type = gko::experimental::reorder::Rcm<i_type>;
     using perm_type = gko::matrix::Permutation<i_type>;
 
     Rcm()
@@ -63,18 +62,14 @@ protected:
                                          {1., 0., 0., 1., 1., 0., 0., 1., 1.}},
                                         exec)),
           // clang-format on
-          rcm_factory(reorder_type::build().on(exec)),
-          reorder_op_0(rcm_factory->generate(p_mtx_0)),
-          reorder_op_1(rcm_factory->generate(p_mtx_1))
+          rcm_factory(reorder_type::build().on(exec))
     {}
 
     std::shared_ptr<const gko::Executor> exec;
-    std::unique_ptr<reorder_type::Factory> rcm_factory;
     std::shared_ptr<CsrMtx> p_mtx_0;
-    std::unique_ptr<reorder_type> reorder_op_0;
     std::shared_ptr<CsrMtx> p_mtx_1;
-    std::unique_ptr<reorder_type> reorder_op_1;
     std::shared_ptr<CsrMtx> p_mtx_1_lower;
+    std::unique_ptr<reorder_type> rcm_factory;
 
     static bool is_permutation(const perm_type* input_perm)
     {
@@ -92,7 +87,7 @@ protected:
 
 TEST_F(Rcm, CreatesAPermutation)
 {
-    auto p = gko::as<perm_type>(reorder_op_0->get_permutation());
+    auto p = rcm_factory->generate(p_mtx_0);
 
     ASSERT_PRED1(is_permutation, p.get());
 }
@@ -102,8 +97,9 @@ TEST_F(Rcm, CreatesCorrectPermutation)
 {
     std::vector<i_type> correct = {2, 3, 1, 0, 4};
 
-    auto p = gko::as<perm_type>(reorder_op_0->get_permutation())
-                 ->get_const_permutation();
+    auto permutation = rcm_factory->generate(p_mtx_0);
+
+    auto p = permutation->get_const_permutation();
 
     ASSERT_TRUE(std::equal(p, p + correct.size(), correct.begin()));
 }
@@ -113,19 +109,20 @@ TEST_F(Rcm, PermutesPerfectFullBand)
 {
     std::vector<i_type> correct = {7, 8, 0, 4, 3, 5, 6, 1, 2};
 
-    auto p = gko::as<perm_type>(reorder_op_1->get_permutation())
-                 ->get_const_permutation();
+    auto permutation = rcm_factory->generate(p_mtx_1);
+
+    auto p = permutation->get_const_permutation();
 
     ASSERT_TRUE(std::equal(p, p + correct.size(), correct.begin()));
 }
 
 
-TEST_F(Rcm, NewInterfaceWorksOnSymmetric)
+TEST_F(Rcm, WorksOnSymmetricWithoutSymmetrizing)
 {
     std::vector<i_type> correct = {7, 8, 0, 4, 3, 5, 6, 1, 2};
 
     auto permutation =
-        new_reorder_type::build().with_skip_symmetrize(true).on(exec)->generate(
+        reorder_type::build().with_skip_symmetrize(true).on(exec)->generate(
             p_mtx_1);
 
     auto p = permutation->get_const_permutation();
@@ -133,12 +130,11 @@ TEST_F(Rcm, NewInterfaceWorksOnSymmetric)
 }
 
 
-TEST_F(Rcm, NewInterfaceWorksOnNonsymmetric)
+TEST_F(Rcm, WorksOnNonsymmetric)
 {
     std::vector<i_type> correct = {7, 8, 0, 4, 3, 5, 6, 1, 2};
 
-    auto permutation =
-        new_reorder_type::build().on(exec)->generate(p_mtx_1_lower);
+    auto permutation = rcm_factory->generate(p_mtx_1_lower);
 
     auto p = permutation->get_const_permutation();
     ASSERT_TRUE(std::equal(p, p + correct.size(), correct.begin()));

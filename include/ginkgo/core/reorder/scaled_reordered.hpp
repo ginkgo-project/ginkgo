@@ -14,7 +14,6 @@
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
-#include <ginkgo/core/reorder/reordering_base.hpp>
 
 
 namespace gko {
@@ -50,9 +49,6 @@ class ScaledReordered : public LinOp {
 public:
     using value_type = ValueType;
     using index_type = IndexType;
-    using ReorderingBaseFactory =
-        AbstractFactory<gko::reorder::ReorderingBase<IndexType>,
-                        gko::reorder::ReorderingBaseArgs>;
 
     std::shared_ptr<const LinOp> get_system_matrix() const
     {
@@ -74,12 +70,12 @@ public:
             inner_operator, nullptr);
 
         /**
-         * The reordering that is to be applied to the system matrix.
-         * If a reordering is provided, the system matrix must be of type
-         * `Permutable<IndexType>`.
+         * The reordering that is to be applied to the system matrix. It has
+         * to generate a matrix::Permutation<IndexType>, like
+         * experimental::reorder::Rcm.
          */
-        std::shared_ptr<const ReorderingBaseFactory>
-            GKO_FACTORY_PARAMETER_SCALAR(reordering, nullptr);
+        std::shared_ptr<const LinOpFactory> GKO_FACTORY_PARAMETER_SCALAR(
+            reordering, nullptr);
 
         /**
          * The row scaling that is to be applied to the system matrix.
@@ -137,8 +133,11 @@ protected:
         // If a reordering factory is provided, generate the reordering and
         // permute the system matrix accordingly.
         if (parameters_.reordering) {
-            auto reordering = parameters_.reordering->generate(system_matrix_);
-            permutation_array_ = reordering->get_permutation_array();
+            auto permutation = as<matrix::Permutation<IndexType>>(
+                parameters_.reordering->generate(system_matrix_));
+            permutation_array_ = make_const_array_view(
+                permutation->get_executor(), permutation->get_size()[0],
+                permutation->get_const_permutation());
             system_matrix_ = as<matrix::Csr<ValueType, IndexType>>(
                 system_matrix_->permute(&permutation_array_));
         }
