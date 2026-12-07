@@ -1,0 +1,16 @@
+core/base/block_operator.cpp
+  h_0aeb61ed714320 20,22-39,93,99,103,106,148,153
+include/ginkgo/core/base/block_operator.hpp
+  h_0aeb61ed714320 46-47,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bcd0d8a5623662f9a67ce202662f76f77eaef17c",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}

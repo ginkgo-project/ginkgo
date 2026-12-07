@@ -1,0 +1,42 @@
+core/solver/cb_gmres.cpp
+  h_0aeb61ed714320 427-428,472-476,521
+core/solver/gcr.cpp
+  h_0aeb61ed714320 233,265-266
+core/solver/idr.cpp
+  h_0aeb61ed714320 273-274
+core/solver/pipe_cg.cpp
+  h_0aeb61ed714320 160-162
+extensions/cuda/solver/cudss.cpp
+  h_0aeb61ed714320 255-256
+extensions/test/cuda/solver/cudss.cpp
+  h_0aeb61ed714320 164-167,178-187,208-211,222-231
+reference/test/solver/nullspace.cpp
+  h_0aeb61ed714320 421-422
+test/matrix/matrix.cpp
+  h_0aeb61ed714320 763-766,1111-1113
+test/mpi/distributed/spgemm.cpp
+  h_0aeb61ed714320 395-397
+test/mpi/solver/nullspace.cpp
+  h_0aeb61ed714320 202-203
+core/solver/nullspace.cpp
+  h_0aeb61ed714320 239,263,265-266
+core/distributed/vector.cpp
+  h_0aeb61ed714320 723,733-734
+reference/test/base/vector_collection_kernels.cpp
+  h_0aeb61ed714320 35
+core/test/base/lin_op.cpp
+  h_0aeb61ed714320 88
+core/test/solver/workspace.cpp
+  h_0aeb61ed714320 27,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "06e2b48df666f9f131b754e14e08b28cedce0459",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
