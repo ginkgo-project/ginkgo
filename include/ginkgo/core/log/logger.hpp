@@ -369,34 +369,6 @@ public:                                                              \
      * @param it  the current iteration count
      * @param r  the residual
      * @param tau  the residual norm
-     * @param x  the solution
-     * @param stopping_id  the id of the stopping criterion
-     * @param set_finalized  whether this finalizes the iteration
-     * @param status  the stopping status of the right hand sides
-     * @param one_changed  whether at least one right hand side converged or not
-     * @param all_converged  whether all right hand sides
-     *
-     * @note The on_criterion_check_completed function that this macro declares
-     * is deprecated. Please use the one with the additional implicit_tau_sq
-     * parameter as below.
-     */
-    GKO_LOGGER_REGISTER_EVENT(
-        20, criterion_check_completed, const stop::Criterion* criterion,
-        const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* tau, const AbstractMultiVector* x,
-        const uint8& stopping_id, const bool& set_finalized,
-        const array<stopping_status>* status, const bool& one_changed,
-        const bool& all_converged)
-protected:
-    /**
-     * stop::Criterion's check completed event. Parameters are the Criterion,
-     * the stoppingId, the finalized boolean, the stopping status, plus the
-     * output one_changed boolean and output all_converged boolean.
-     *
-     * @param criterion  the criterion used
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param tau  the residual norm
      * @param implicit_tau_sq  the implicit residual norm squared
      * @param x  the solution
      * @param stopping_id  the id of the stopping criterion
@@ -405,18 +377,14 @@ protected:
      * @param one_changed  whether at least one right hand side converged or not
      * @param all_converged  whether all right hand sides are converged
      */
-    virtual void on_criterion_check_completed(
-        const stop::Criterion* criterion, const size_type& it,
-        const AbstractMultiVector* r, const AbstractMultiVector* tau,
+    GKO_LOGGER_REGISTER_EVENT(
+        20, criterion_check_completed, const stop::Criterion* criterion,
+        const size_type& it, const AbstractMultiVector* r,
+        const AbstractMultiVector* tau,
         const AbstractMultiVector* implicit_tau_sq,
         const AbstractMultiVector* x, const uint8& stopping_id,
         const bool& set_finalized, const array<stopping_status>* status,
-        const bool& one_changed, const bool& all_converged) const
-    {
-        this->on_criterion_check_completed(criterion, it, r, tau, x,
-                                           stopping_id, set_finalized, status,
-                                           one_changed, all_converged);
-    }
+        const bool& one_changed, const bool& all_converged)
 
 public:
     static constexpr size_type iteration_complete{21};

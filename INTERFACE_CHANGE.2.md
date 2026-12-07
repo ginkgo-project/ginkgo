@@ -274,6 +274,8 @@ Solvers, multigrid and stopping criteria:
 Loggers:
 - The `on_iteration_complete` overloads without stopping information: override the overload taking
   `(solver, b, x, it, r, tau, implicit_tau_sq, status, stopped)`.
+- The `on_criterion_check_completed` overload without `implicit_tau_sq`: override the overload taking
+  `(criterion, it, r, tau, implicit_tau_sq, x, stopping_id, set_finalized, status, one_changed, all_converged)`.
 - The constructors and `create` functions taking an executor of `log::Logger`, `log::Convergence`, `log::Papi`,
   `log::Record` and `log::Stream`: use the overloads without the executor.
 

@@ -147,6 +147,7 @@ public:
         const stop::Criterion* criterion, const size_type& num_iterations,
         const AbstractMultiVector* residual,
         const AbstractMultiVector* residual_norm,
+        const AbstractMultiVector* implicit_sq_residual_norm,
         const AbstractMultiVector* solution, const uint8& stopping_id,
         const bool& set_finalized, const array<stopping_status>* status,
         const bool& one_changed, const bool& all_converged) const override;
