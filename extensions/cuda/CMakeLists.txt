@@ -16,7 +16,9 @@ add_library(ginkgo_cudss solver/cudss.cpp)
 add_library(Ginkgo::ginkgo_cudss ALIAS ginkgo_cudss)
 
 target_link_libraries(ginkgo_cudss PUBLIC ginkgo)
-target_link_libraries(ginkgo_cudss PRIVATE cudss CUDA::cudart)
+# cuDSS 1.x depends on NVRTC (libcudss.so.1 NEEDs libnvrtc), but its imported
+# target does not declare it, so link it explicitly.
+target_link_libraries(ginkgo_cudss PRIVATE cudss CUDA::cudart CUDA::nvrtc)
 
 # Use the standard Ginkgo include path setup (public headers)
 ginkgo_default_includes(ginkgo_cudss)
