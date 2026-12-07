@@ -1,0 +1,19 @@
+reference/solver/nullspace_kernels.cpp
+  s_dca423ec955140::t_16b100f5c56aa7 23-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a509a16c19ea017e647f713b25264e13ec3bb9fb",
+  "prompts": {},
+  "sessions": {
+    "s_dca423ec955140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad96ea95-e438-49e0-9329-7a7fca393db6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
