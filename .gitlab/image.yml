@@ -27,12 +27,6 @@
     - nvidia-gpus
     - tum
 
-.use_gko_nvhpc227-cuda117-openmpi-gnu11-llvm14:
-  image: ginkgohub/nvhpc:227-cuda117-openmpi-gnu11-llvm14
-  tags:
-    - nvidia-gpus-p100
-    - tum
-
 .use_gko-rocm514-nompi-gnu11-llvm11:
   image: ginkgohub/rocm:514-openmpi-gnu11-llvm11
   tags:
