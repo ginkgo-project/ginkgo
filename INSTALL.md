@@ -227,6 +227,12 @@ version requirements using `find_package`. Otherwise, the configuration step
 will download the files for each of the packages `GTest`, `gflags`, and
 `nlohmann-json` and build them internally.
 
+| Package | Needed with | Pre-installed version | Downloaded version |
+|---|---|---|---|
+| GTest | `GINKGO_BUILD_TESTS` | 1.12.0+ | 1.17.0 |
+| gflags | `GINKGO_BUILD_BENCHMARKS` | 2.2.2+ | commit `1ad091e` (shortly before 2.3.0) |
+| nlohmann-json | `GINKGO_BUILD_TESTS`, `GINKGO_BUILD_BENCHMARKS` or `GINKGO_BUILD_EXAMPLES` | 3.9.1+ | 3.12.0 |
+
 Note that, if the external packages were not installed to the default location,
 the CMake option `-DCMAKE_PREFIX_PATH=<path-list>` needs to be set to the
 semicolon (`;`) separated list of install paths of these external packages. For
