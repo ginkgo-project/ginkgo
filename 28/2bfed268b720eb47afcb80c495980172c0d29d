@@ -1,0 +1,14 @@
+include/ginkgo/core/base/combination.hpp
+  h_0aeb61ed714320 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "282bfed268b720eb47afcb80c495980172c0d29d",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
