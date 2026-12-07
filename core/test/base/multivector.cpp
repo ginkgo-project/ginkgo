@@ -41,10 +41,6 @@ public:
         const_real_view,
         column_view,
         const_column_view,
-        subview,
-        const_subview,
-        subview_with_global_size,
-        const_subview_with_global_size,
         local_device_view,
         const_local_device_view
     };
@@ -207,34 +203,6 @@ protected:
         return {};
     }
 
-    std::unique_ptr<AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span) override
-    {
-        mark(function::subview);
-        return {};
-    }
-
-    std::unique_ptr<const AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span) const override
-    {
-        mark(function::const_subview);
-        return {};
-    }
-
-    std::unique_ptr<AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span, gko::dim<2>) override
-    {
-        mark(function::subview_with_global_size);
-        return {};
-    }
-
-    std::unique_ptr<const AbstractMultiVector> create_subview_generic_impl(
-        gko::local_span, gko::local_span, gko::dim<2>) const override
-    {
-        mark(function::const_subview_with_global_size);
-        return {};
-    }
-
     std::variant<
 #if GINKGO_ENABLE_HALF
         device_view<gko::half>, device_view<std::complex<gko::half>>,
@@ -337,16 +305,10 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
     vector->compute_norm1(result, tmp);
     (void)vector->create_real_view();
     (void)vector->create_column_view(gko::span{0, 1});
-    (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
-    (void)vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
-                                 gko::dim<2>{2, 3});
     auto const_vector =
         static_cast<const gko::AbstractMultiVector*>(vector.get());
     (void)const_vector->create_real_view();
     (void)const_vector->create_column_view(gko::span{0, 1});
-    (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1});
-    (void)const_vector->create_subview(gko::span{0, 1}, gko::span{0, 1},
-                                       gko::dim<2>{2, 3});
     (void)vector->get_local_device_view<double>();
     (void)const_vector->get_const_local_device_view<double>();
 
@@ -376,10 +338,6 @@ TEST_F(AbstractMultiVector, DispatchToImplementations)
                                             F::const_real_view,
                                             F::column_view,
                                             F::const_column_view,
-                                            F::subview,
-                                            F::const_subview,
-                                            F::subview_with_global_size,
-                                            F::const_subview_with_global_size,
                                             F::local_device_view,
                                             F::const_local_device_view}) {
         EXPECT_TRUE(vector->was_called(impl));

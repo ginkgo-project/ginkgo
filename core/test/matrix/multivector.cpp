@@ -321,8 +321,7 @@ TYPED_TEST(MultiVector, CanCreateConstDeviceView)
 TYPED_TEST(MultiVector, CanCreateSubmatrix)
 {
     using value_type = typename TestFixture::value_type;
-    auto submtx =
-        this->mtx->create_subview(gko::local_span{0, 1}, gko::local_span{1, 3});
+    auto submtx = this->mtx->create_subview(gko::span{0, 1}, gko::span{1, 3});
 
     EXPECT_EQ(submtx->get_size(), gko::dim<2>(1, 2));
     EXPECT_EQ(submtx->at(0, 0), value_type{2.0});
@@ -334,32 +333,9 @@ TYPED_TEST(MultiVector, CanCreateSubmatrix)
 }
 
 
-TYPED_TEST(MultiVector, CanCreateSubmatrixWithGlobalSize)
-{
-    using value_type = typename TestFixture::value_type;
-    auto submtx_orig =
-        this->mtx->create_subview(gko::local_span{0, 1}, gko::local_span{1, 3});
-    auto submtx = this->mtx->create_subview(
-        gko::local_span{0, 1}, gko::local_span{1, 3}, gko::dim<2>{1, 2});
-
-    GKO_ASSERT_MTX_NEAR(submtx_orig, submtx, 0.0);
-    EXPECT_EQ(submtx->get_values(), submtx_orig->get_values());
-}
-
-
-TYPED_TEST(MultiVector, CreateSubmatrixWithGlobalSizeThrowsOnIncorrectSize)
-{
-    EXPECT_THROW(
-        auto _ = this->mtx->create_subview(
-            gko::local_span{0, 1}, gko::local_span{1, 3}, gko::dim<2>{1, 20}),
-        gko::DimensionMismatch);
-}
-
-
 TYPED_TEST(MultiVector, CanCreateEmptySubmatrix)
 {
-    auto submtx =
-        this->mtx->create_subview(gko::local_span{0, 0}, gko::local_span{1, 1});
+    auto submtx = this->mtx->create_subview(gko::span{0, 0}, gko::span{1, 1});
 
     EXPECT_EQ(submtx->get_size(), gko::dim<2>{});
 }
@@ -524,21 +500,6 @@ protected:
         : gko::matrix::MultiVector<>(std::move(exec), size), data_(data)
     {}
 
-    [[nodiscard]] std::unique_ptr<MultiVector<>> create_subview_impl(
-        gko::local_span rows, gko::local_span columns) override
-    {
-        auto view = create(this->get_executor(), {}, this->get_data());
-        MultiVector<>::create_subview_impl(rows, columns)->move_to(view);
-        return view;
-    }
-    [[nodiscard]] std::unique_ptr<const MultiVector<>> create_subview_impl(
-        gko::local_span rows, gko::local_span columns) const override
-    {
-        auto view = create(this->get_executor(), {}, this->get_data());
-        MultiVector<>::create_subview_impl(rows, columns)->convert_to(view);
-        return view;
-    }
-
 private:
     int data_;
 };
@@ -552,19 +513,6 @@ TEST(CustomMultiVector, Clone)
     auto v = gko::share(vector->clone());
 
     GKO_ASSERT_EQ(gko::as<CustomMultiVector>(v)->get_data(), 2);
-}
-
-
-TEST(CustomMultiVector, CustomViewKeepsRuntimeType)
-{
-    auto vector = CustomMultiVector::create(gko::ReferenceExecutor::create(),
-                                            gko::dim<2>{3, 4}, 2);
-
-    auto view = gko::make_dense_view(vector);
-
-    ASSERT_EQ(view->get_values(), vector->get_values());
-    EXPECT_TRUE(dynamic_cast<CustomMultiVector*>(view.get()));
-    ASSERT_EQ(dynamic_cast<CustomMultiVector*>(view.get())->get_data(), 2);
 }
 
 
