@@ -11,7 +11,6 @@
 
 #include "core/base/allocator.hpp"
 #include "core/base/index_range.hpp"
-#include "core/base/vector_collection_kernels.hpp"
 
 
 namespace gko {
@@ -197,25 +196,22 @@ private:
 };
 
 
-namespace vector_collection {
-
-
-GKO_REGISTER_OPERATION(compute_norm2, vector_collection::compute_norm2);
-
-
-}
-
-
+/**
+ * Computes the column-wise 2-norms of all vectors in the collection.
+ *
+ * The result has to be of size `1 x (collection->get_size() *
+ * collection->get_element_size()[1])`. The norm of column `j` of vector `l` is
+ * stored at `result->at(0, l * collection->get_element_size()[1] + j)`.
+ *
+ * If the vectors are matrix::MultiVector or distributed::Vector, the norms are
+ * computed with a single kernel over the whole collection (followed by a
+ * single global reduction in the distributed case). Otherwise, the
+ * compute_norm2 method of each vector is used.
+ */
 template <typename ValueType>
 void compute_norm2(
     ptr_param<const VectorCollection<ValueType>> collection,
-    ptr_param<matrix::MultiVector<remove_complex<ValueType>>> result)
-{
-    auto exec = collection->get_executor();
-    array<char> tmp(exec);
-    exec->run(vector_collection::make_compute_norm2(
-        collection->get_const_device_view(), result->get_device_view(), tmp));
-}
+    ptr_param<matrix::MultiVector<remove_complex<ValueType>>> result);
 
 
 }  // namespace gko
