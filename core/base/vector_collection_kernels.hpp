@@ -28,10 +28,23 @@ namespace kernels {
                        matrix::view::dense<remove_complex<ValueType>> result,  \
                        array<char>& tmp)
 
+/**
+ * Computes the column-wise squared 2-norms of all vectors in the collection.
+ * The result layout is the same as for compute_norm2.
+ */
+#define GKO_DECLARE_VECTOR_COLLECTION_SQUARED_NORM2(ValueType)  \
+    void compute_squared_norm2(                                 \
+        std::shared_ptr<const DefaultExecutor> exec,            \
+        matrix::view::vector_collection<const ValueType> basis, \
+        matrix::view::dense<remove_complex<ValueType>> result,  \
+        array<char>& tmp)
 
-#define GKO_DECLARE_ALL_AS_TEMPLATES \
-    template <typename ValueType>    \
-    GKO_DECLARE_VECTOR_COLLECTION_NORM2(ValueType)
+
+#define GKO_DECLARE_ALL_AS_TEMPLATES                \
+    template <typename ValueType>                   \
+    GKO_DECLARE_VECTOR_COLLECTION_NORM2(ValueType); \
+    template <typename ValueType>                   \
+    GKO_DECLARE_VECTOR_COLLECTION_SQUARED_NORM2(ValueType)
 
 GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(vector_collection,
                                         GKO_DECLARE_ALL_AS_TEMPLATES);

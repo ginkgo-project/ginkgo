@@ -104,3 +104,20 @@ TEST_F(VectorCollection, ComputeNorm2EmptyVectorsIsEquivalentToRef)
 
     GKO_ASSERT_MTX_NEAR(result, dresult, 0.0);
 }
+
+
+TEST_F(VectorCollection, ComputeSquaredNorm2IsEquivalentToRef)
+{
+    set_up_data(7, 1000, 3);
+    gko::array<char> tmp{ref};
+    gko::array<char> dtmp{exec};
+
+    gko::kernels::reference::vector_collection::compute_squared_norm2(
+        ref, collection->get_const_device_view(), result->get_device_view(),
+        tmp);
+    gko::kernels::GKO_DEVICE_NAMESPACE::vector_collection::
+        compute_squared_norm2(exec, dcollection->get_const_device_view(),
+                              dresult->get_device_view(), dtmp);
+
+    GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
+}

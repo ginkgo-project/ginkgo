@@ -432,6 +432,7 @@ namespace vector_collection {
 
 
 GKO_STUB_VALUE_TYPE(GKO_DECLARE_VECTOR_COLLECTION_NORM2);
+GKO_STUB_VALUE_TYPE(GKO_DECLARE_VECTOR_COLLECTION_SQUARED_NORM2);
 
 
 }  // namespace vector_collection
