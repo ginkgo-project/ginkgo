@@ -153,7 +153,8 @@ build/cuda124/mpich/gcc/cuda/release/shared:
     ENABLE_HALF: "ON"
     ENABLE_BFLOAT16: "ON"
     BUILD_TYPE: "Release"
-    MODULE_LOAD: "cmake/3.30.8 cuda/12.4.1 gcc/13.3.0 mpich"
+    BUILD_UMPIRE: "ON"
+    MODULE_LOAD: "cmake/3.30.8 cuda/12.4.1 gcc/13.3.0 mpich umpire/2026.07.1-cuda12.4.1"
 
 build/cuda126/openmpi/gcc/cuda/release/static:
   extends:
