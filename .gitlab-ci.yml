@@ -383,6 +383,7 @@ build/sycl/nompi/icpx202521/release/shared:
     BUILD_SYCL: "ON"
     BUILD_OMP: "OFF"
     BUILD_TYPE: "Release"
+    FAST_TESTS: "ON"
     ENABLE_HALF: "ON"
     ENABLE_BFLOAT16: "ON"
     ONEAPI_DEVICE_SELECTOR: "level_zero:gpu"
