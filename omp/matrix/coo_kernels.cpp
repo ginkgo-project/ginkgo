@@ -10,10 +10,10 @@
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "omp/components/atomic.hpp"
 
 

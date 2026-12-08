@@ -8,8 +8,8 @@
 
 #include <memory>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/logger.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 
 

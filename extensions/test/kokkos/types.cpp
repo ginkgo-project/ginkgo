@@ -82,7 +82,7 @@ template <typename ValueType>
 class MultiVectorMapper : public ::testing::Test {
 protected:
     using value_type = ValueType;
-    using mtx_type = gko::matrix::MultiVector<value_type>;
+    using mtx_type = gko::MultiVector<value_type>;
 
     std::shared_ptr<gko::Executor> exec =
         gko::ext::kokkos::create_default_executor();
@@ -128,8 +128,7 @@ TYPED_TEST(MultiVectorMapper, CanMapConst)
         typename gko::ext::kokkos::detail::value_type<value_type>::type;
 
     auto mapped_mtx = gko::ext::kokkos::map_data(
-        const_cast<const gko::matrix::MultiVector<value_type>*>(
-            this->mtx.get()));
+        const_cast<const gko::MultiVector<value_type>*>(this->mtx.get()));
 
     using mapped_type =
         std::remove_cv_t<std::remove_reference_t<decltype(mapped_mtx)>>;

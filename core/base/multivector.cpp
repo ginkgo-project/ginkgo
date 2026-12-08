@@ -1,522 +1,1723 @@
-// SPDX-FileCopyrightText: 2025 - 2026 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <ginkgo/core/base/multivector.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include "ginkgo/core/base/multivector.hpp"
+
+#include <algorithm>
+#include <type_traits>
+
+#include <ginkgo/core/base/array.hpp>
+#include <ginkgo/core/base/exception.hpp>
+#include <ginkgo/core/base/exception_helpers.hpp>
+#include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/temporary_clone.hpp>
+#include <ginkgo/core/base/temporary_conversion.hpp>
+#include <ginkgo/core/base/utils.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/diagonal.hpp>
+#include <ginkgo/core/matrix/permutation.hpp>
+#include <ginkgo/core/matrix/scaled_permutation.hpp>
+
+#include "core/base/dispatch_helper.hpp"
+#include "core/base/multivector_kernels.hpp"
+#include "core/base/validation.hpp"
+#include "core/matrix/permutation.hpp"
+
 
 namespace gko {
+namespace multivector {
+namespace {
 
 
-AbstractMultiVector::AbstractMultiVector(std::shared_ptr<const Executor> exec,
-                                         const dim<2>& size,
-                                         const dim<2>& local_size, precision p)
-    : PolymorphicObject(std::move(exec)),
-      size_(size),
-      local_size_(local_size),
-      precision_(p)
+GKO_REGISTER_OPERATION(copy, multivector::copy);
+GKO_REGISTER_OPERATION(fill, multivector::fill);
+GKO_REGISTER_OPERATION(scale, multivector::scale);
+GKO_REGISTER_OPERATION(inv_scale, multivector::inv_scale);
+GKO_REGISTER_OPERATION(add_scaled, multivector::add_scaled);
+GKO_REGISTER_OPERATION(sub_scaled, multivector::sub_scaled);
+GKO_REGISTER_OPERATION(compute_dot, multivector::compute_dot_dispatch);
+GKO_REGISTER_OPERATION(compute_conj_dot,
+                       multivector::compute_conj_dot_dispatch);
+GKO_REGISTER_OPERATION(compute_norm2, multivector::compute_norm2_dispatch);
+GKO_REGISTER_OPERATION(compute_norm1, multivector::compute_norm1);
+GKO_REGISTER_OPERATION(compute_mean, multivector::compute_mean);
+GKO_REGISTER_OPERATION(compute_squared_norm2,
+                       multivector::compute_squared_norm2);
+GKO_REGISTER_OPERATION(compute_sqrt, multivector::compute_sqrt);
+GKO_REGISTER_OPERATION(transpose, multivector::transpose);
+GKO_REGISTER_OPERATION(conj_transpose, multivector::conj_transpose);
+GKO_REGISTER_OPERATION(symm_permute, multivector::symm_permute);
+GKO_REGISTER_OPERATION(inv_symm_permute, multivector::inv_symm_permute);
+GKO_REGISTER_OPERATION(nonsymm_permute, multivector::nonsymm_permute);
+GKO_REGISTER_OPERATION(inv_nonsymm_permute, multivector::inv_nonsymm_permute);
+GKO_REGISTER_OPERATION(row_gather, multivector::row_gather);
+GKO_REGISTER_OPERATION(advanced_row_gather, multivector::advanced_row_gather);
+GKO_REGISTER_OPERATION(scatter_add, multivector::scatter_add);
+GKO_REGISTER_OPERATION(col_permute, multivector::col_permute);
+GKO_REGISTER_OPERATION(inverse_row_permute, multivector::inv_row_permute);
+GKO_REGISTER_OPERATION(inverse_col_permute, multivector::inv_col_permute);
+GKO_REGISTER_OPERATION(symm_scale_permute, multivector::symm_scale_permute);
+GKO_REGISTER_OPERATION(inv_symm_scale_permute,
+                       multivector::inv_symm_scale_permute);
+GKO_REGISTER_OPERATION(nonsymm_scale_permute,
+                       multivector::nonsymm_scale_permute);
+GKO_REGISTER_OPERATION(inv_nonsymm_scale_permute,
+                       multivector::inv_nonsymm_scale_permute);
+GKO_REGISTER_OPERATION(row_scale_permute, multivector::row_scale_permute);
+GKO_REGISTER_OPERATION(col_scale_permute, multivector::col_scale_permute);
+GKO_REGISTER_OPERATION(inv_row_scale_permute,
+                       multivector::inv_row_scale_permute);
+GKO_REGISTER_OPERATION(inv_col_scale_permute,
+                       multivector::inv_col_scale_permute);
+GKO_REGISTER_OPERATION(fill_in_matrix_data, multivector::fill_in_matrix_data);
+GKO_REGISTER_OPERATION(inplace_absolute_dense,
+                       multivector::inplace_absolute_dense);
+GKO_REGISTER_OPERATION(outplace_absolute_dense,
+                       multivector::outplace_absolute_dense);
+GKO_REGISTER_OPERATION(make_complex, multivector::make_complex);
+GKO_REGISTER_OPERATION(get_real, multivector::get_real);
+GKO_REGISTER_OPERATION(get_imag, multivector::get_imag);
+
+
+}  // anonymous namespace
+}  // namespace multivector
+
+
+template <typename ValueType>
+validation::ValidationResult dense_matrix_values_are_finite(
+    const MultiVector<ValueType>* mtx)
 {
-    GKO_ASSERT_SUBSET_DIMENSIONS(local_size_, size_);
+    if constexpr (std::is_integral<ValueType>::value) {
+        return {true, ""};
+    } else {
+        const auto host_mtx = mtx->clone(mtx->get_executor()->get_master());
+        const auto num_rows = host_mtx->get_size()[0];
+        const auto num_cols = host_mtx->get_size()[1];
+        const auto host_values = host_mtx->get_const_values();
+        const auto stride = host_mtx->get_stride();
+        for (size_t i = 0; i < num_rows; ++i) {
+            for (size_t j = 0; j < num_cols; ++j) {
+                if (!is_finite(host_values[i * stride + j])) {
+                    return {false, "index " + std::to_string(j) + " in row " +
+                                       std::to_string(i) + " with stride " +
+                                       std::to_string(stride)};
+                }
+            }
+        }
+        return {true, ""};
+    }
 }
 
 
-void AbstractMultiVector::set_size(const dim<2>& global_size,
-                                   const dim<2>& local_size)
+template <typename ValueType>
+void MultiVector<ValueType>::validate_data() const
 {
-    GKO_ASSERT_SUBSET_DIMENSIONS(local_size, global_size);
-    size_ = global_size;
-    local_size_ = local_size;
+    GKO_VALIDATE(dense_matrix_values_are_finite(this),
+                 "matrix must contain only finite values");
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_with_config_of(
-    ptr_param<const AbstractMultiVector> other)
+template <typename ValueType>
+void MultiVector<ValueType>::compute_mean(
+    ptr_param<AbstractMultiVector> result) const
 {
-    return other->create_generic_with_same_config_impl();
+    auto exec = this->get_executor();
+    array<char> tmp{exec};
+    this->compute_mean(make_temporary_output_clone(exec, result).get(), tmp);
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_with_type_of(
-    ptr_param<const AbstractMultiVector> other,
-    std::shared_ptr<const Executor> exec)
+template <typename ValueType>
+void MultiVector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
+                                          array<char>& tmp) const
 {
-    return other->create_generic_with_type_of_impl(std::move(exec), {}, {}, 0);
+    GKO_ASSERT_EQUAL_COLS(result, this);
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    auto dense_res = as<MultiVector>(result->as_precision(this));
+    exec->run(multivector::make_compute_mean(
+        this->get_const_device_view(), dense_res->get_device_view(), tmp));
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_with_type_of(
-    ptr_param<const AbstractMultiVector> other,
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size)
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_with_type_of(
+    ptr_param<const MultiVector> other, std::shared_ptr<const Executor> exec,
+    const dim<2>& size, size_type stride)
 {
-    GKO_ASSERT_EQUAL_COLS(global_size, local_size);
-    return other->create_generic_with_type_of_impl(std::move(exec), global_size,
-                                                   local_size, global_size[1]);
+    return other->create_with_type_of_impl(exec, size, stride);
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_with_type_of(
-    ptr_param<const AbstractMultiVector> other,
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size, size_type stride)
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(MultiVector* result) const
 {
-    return other->create_generic_with_type_of_impl(std::move(exec), global_size,
-                                                   local_size, stride);
+    if (this != result) {
+        result->resize(this->get_size());
+        // Need temporary_clone, not temporary_output_clone to avoid overwriting
+        // padding
+        auto exec = this->get_executor();
+        auto exec_values_array = make_temporary_clone(exec, &result->values_);
+        exec->run(multivector::make_copy(
+            this->get_const_device_view(),
+            matrix::view::dense<ValueType>{this->get_size(),
+                                           result->get_stride(),
+                                           exec_values_array->get_data()}));
+    }
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::clone(
-    std::shared_ptr<const Executor> exec) const
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(MultiVector* result)
 {
-    return std::unique_ptr<AbstractMultiVector>(
-        as<AbstractMultiVector>(this->clone_impl(std::move(exec)).release()));
+    if (this != result) {
+        result->set_size(this->get_size(), this->get_size());
+        this->set_size({}, {});
+        result->values_ = std::move(values_);
+        result->stride_ = std::exchange(stride_, 0);
+    }
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::clone() const
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(
+    MultiVector<next_precision<ValueType>>* result) const
 {
-    return std::unique_ptr<AbstractMultiVector>(as<AbstractMultiVector>(
-        this->clone_impl(this->get_executor()).release()));
+    if (result->get_size() != this->get_size()) {
+        result->set_size(this->get_size(), this->get_size());
+        result->stride_ = stride_;
+        result->values_.resize_and_reset(result->get_size()[0] *
+                                         result->stride_);
+    }
+    auto exec = this->get_executor();
+    exec->run(multivector::make_copy(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
 }
 
 
-AbstractMultiVector* AbstractMultiVector::copy_from(
-    ptr_param<const AbstractMultiVector> other)
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(
+    MultiVector<next_precision<ValueType>>* result)
 {
-    return as<AbstractMultiVector>(this->copy_from_impl(other.get()));
+    this->convert_to(result);
 }
 
 
-AbstractMultiVector* AbstractMultiVector::move_from(
-    ptr_param<AbstractMultiVector> other)
+#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(
+    MultiVector<next_precision<ValueType, 2>>* result) const
 {
-    return as<AbstractMultiVector>(this->move_from_impl(other.get()));
+    if (result->get_size() != this->get_size()) {
+        result->set_size(this->get_size(), this->get_size());
+        result->stride_ = stride_;
+        result->values_.resize_and_reset(result->get_size()[0] *
+                                         result->stride_);
+    }
+    auto exec = this->get_executor();
+    exec->run(multivector::make_copy(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_default(
-    std::shared_ptr<const Executor> exec) const
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(
+    MultiVector<next_precision<ValueType, 2>>* result)
 {
-    return std::unique_ptr<AbstractMultiVector>(as<AbstractMultiVector>(
-        this->create_default_impl(std::move(exec)).release()));
+    this->convert_to(result);
+}
+#endif
+
+
+#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(
+    MultiVector<next_precision<ValueType, 3>>* result) const
+{
+    if (result->get_size() != this->get_size()) {
+        result->set_size(this->get_size(), this->get_size());
+        result->stride_ = stride_;
+        result->values_.resize_and_reset(result->get_size()[0] *
+                                         result->stride_);
+    }
+    auto exec = this->get_executor();
+    exec->run(multivector::make_copy(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_default() const
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(
+    MultiVector<next_precision<ValueType, 3>>* result)
 {
-    return std::unique_ptr<AbstractMultiVector>(as<AbstractMultiVector>(
-        this->create_default_impl(this->get_executor()).release()));
+    this->convert_to(result);
+}
+#endif
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::convert_to(matrix::Dense<ValueType>* result) const
+{
+    if (result->get_size() != this->get_size()) {
+        result->set_size(this->get_size());
+        result->stride_ = stride_;
+        result->values_.resize_and_reset(result->get_size()[0] *
+                                         result->stride_);
+    }
+    auto exec = this->get_executor();
+    exec->run(multivector::make_copy(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
 }
 
 
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::compute_absolute()
+template <typename ValueType>
+void MultiVector<ValueType>::move_to(matrix::Dense<ValueType>* result)
+{
+    result->set_size(this->get_size());
+    this->set_size(dim<2>{0, 0}, dim<2>{0, 0});
+    result->stride_ = std::exchange(stride_, 0);
+    result->values_ = std::move(values_);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::resize(gko::dim<2> new_size)
+{
+    if (this->get_size() != new_size) {
+        this->set_size(new_size, new_size);
+        this->stride_ = new_size[1];
+        this->values_.resize_and_reset(new_size[0] * this->get_stride());
+    }
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(const device_mat_data64& data)
+{
+    auto exec = this->get_executor();
+    this->resize(data.get_size());
+    this->fill(zero<ValueType>());
+    exec->run(multivector::make_fill_in_matrix_data(
+        *make_temporary_clone(exec, &data), this->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(const device_mat_data32& data)
+{
+    auto exec = this->get_executor();
+    this->resize(data.get_size());
+    this->fill(zero<ValueType>());
+    exec->run(multivector::make_fill_in_matrix_data(
+        *make_temporary_clone(exec, &data), this->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(device_mat_data64&& data)
+{
+    this->read(data);
+    data.empty_out();
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(device_mat_data32&& data)
+{
+    this->read(data);
+    data.empty_out();
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(const mat_data64& data)
+{
+    this->read(device_mat_data64::create_from_host(this->get_executor(), data));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::read(const mat_data32& data)
+{
+    this->read(device_mat_data32::create_from_host(this->get_executor(), data));
+}
+
+
+namespace {
+
+
+template <typename MatrixType, typename MatrixData>
+inline void write_impl(const MatrixType* mtx, MatrixData& data)
+{
+    auto tmp = make_temporary_clone(mtx->get_executor()->get_master(), mtx);
+
+    data = {mtx->get_size(), {}};
+
+    for (size_type row = 0; row < data.size[0]; ++row) {
+        for (size_type col = 0; col < data.size[1]; ++col) {
+            if (is_nonzero(tmp->at(row, col))) {
+                data.nonzeros.emplace_back(row, col, tmp->at(row, col));
+            }
+        }
+    }
+}
+
+
+}  // namespace
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::write(mat_data64& data) const
+{
+    write_impl(this, data);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::write(mat_data32& data) const
+{
+    write_impl(this, data);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::transpose()
     const
 {
-    return this->compute_absolute_generic_impl();
+    auto result = MultiVector::create(this->get_executor(),
+                                      gko::transpose(this->get_size()));
+    this->transpose(result);
+    return result;
 }
 
 
-void AbstractMultiVector::compute_absolute(
-    ptr_param<AbstractMultiVector> output) const
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::conj_transpose()
+    const
 {
+    auto result = MultiVector::create(this->get_executor(),
+                                      gko::transpose(this->get_size()));
+    this->conj_transpose(result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::transpose(
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    GKO_ASSERT_EQUAL_DIMENSIONS(output, gko::transpose(this->get_size()));
+    auto exec = this->get_executor();
+    exec->run(multivector::make_transpose(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, output)->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::conj_transpose(
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    GKO_ASSERT_EQUAL_DIMENSIONS(output, gko::transpose(this->get_size()));
+    auto exec = this->get_executor();
+    exec->run(multivector::make_conj_transpose(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, output)->get_device_view()));
+}
+
+
+template <typename ValueType>
+template <typename IndexType>
+void MultiVector<ValueType>::permute_impl(
+    const matrix::Permutation<IndexType>* permutation,
+    matrix::permute_mode mode, MultiVector* output) const
+{
+    const auto exec = this->get_executor();
+    const auto size = this->get_size();
     GKO_ASSERT_EQUAL_DIMENSIONS(this, output);
-    GKO_ASSERT_PRECISION(as_real(this->get_precision()), output);
-    auto exec = this->get_executor();
-    this->compute_absolute_generic_impl(
-        make_temporary_output_clone(exec, output).get());
-}
-
-
-void AbstractMultiVector::compute_absolute_inplace()
-{
-    this->compute_absolute_inplace_impl();
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::make_complex() const
-{
-    return this->make_complex_generic_impl();
-}
-
-
-void AbstractMultiVector::make_complex(
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, result);
-    GKO_ASSERT_PRECISION(as_complex(this->get_precision()), result);
-    auto exec = this->get_executor();
-    this->make_complex_generic_impl(
-        make_temporary_output_clone(exec, result).get());
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::get_real() const
-{
-    return this->get_real_generic_impl();
-}
-
-
-void AbstractMultiVector::get_real(ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, result);
-    GKO_ASSERT_PRECISION(as_real(this->get_precision()), result);
-    auto exec = this->get_executor();
-    this->get_real_generic_impl(
-        make_temporary_output_clone(exec, result).get());
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::get_imag() const
-{
-    return this->get_imag_generic_impl();
-}
-
-
-void AbstractMultiVector::get_imag(ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, result);
-    GKO_ASSERT_PRECISION(as_real(this->get_precision()), result);
-    auto exec = this->get_executor();
-    this->get_imag_generic_impl(
-        make_temporary_output_clone(exec, result).get());
-}
-
-
-void AbstractMultiVector::fill(any_scalar value) { this->fill_impl(value); }
-
-
-#define GKO_ASSERT_IS_DENSE(alpha)                                           \
-    {                                                                        \
-        bool is_dense = std::visit(                                          \
-            [alpha](auto p) {                                                \
-                using value_type = std::decay_t<decltype(p)>;                \
-                return dynamic_cast<const matrix::MultiVector<value_type>*>( \
-                           alpha.get()) != nullptr;                          \
-            },                                                               \
-            precision_to_variant(alpha->get_precision()));                   \
-        if (!is_dense) {                                                     \
-            GKO_NOT_SUPPORTED(alpha);                                        \
-        }                                                                    \
-    }                                                                        \
-    static_assert(true,                                                      \
-                  "This assert is used to counter the false positive extra " \
-                  "semi-colon warnings")
-
-
-void AbstractMultiVector::scale(ptr_param<const AbstractMultiVector> alpha)
-{
-    GKO_ASSERT_IS_DENSE(alpha);
-    GKO_ASSERT_EQUAL_ROWS(alpha, dim<2>(1, 1));
-    if (alpha->get_size()[1] != 1) {
-        // different alpha for each column
-        GKO_ASSERT_EQUAL_COLS(this, alpha);
+    validate_permute_dimensions(size, permutation->get_size(), mode);
+    if ((mode & matrix::permute_mode::symmetric) ==
+        matrix::permute_mode::none) {
+        output->copy_from(this);
+        return;
     }
-    auto exec = this->get_executor();
-    this->scale_impl(make_temporary_clone(exec, alpha).get());
-}
-
-
-void AbstractMultiVector::inv_scale(ptr_param<const AbstractMultiVector> alpha)
-{
-    GKO_ASSERT_IS_DENSE(alpha);
-    GKO_ASSERT_EQUAL_ROWS(alpha, dim<2>(1, 1));
-    if (alpha->get_size()[1] != 1) {
-        // different alpha for each column
-        GKO_ASSERT_EQUAL_COLS(this, alpha);
+    auto local_output = make_temporary_output_clone(exec, output);
+    auto local_perm = make_temporary_clone(exec, permutation);
+    switch (mode) {
+    case matrix::permute_mode::rows:
+        exec->run(multivector::make_row_gather(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::columns:
+        exec->run(multivector::make_col_permute(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::symmetric:
+        exec->run(multivector::make_symm_permute(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_rows:
+        exec->run(multivector::make_inverse_row_permute(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_columns:
+        exec->run(multivector::make_inverse_col_permute(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_symmetric:
+        exec->run(multivector::make_inv_symm_permute(
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    default:
+        GKO_INVALID_STATE("Invalid permute mode");
     }
-    auto exec = this->get_executor();
-    this->inv_scale_impl(make_temporary_clone(exec, alpha).get());
-}
-
-
-void AbstractMultiVector::add_scaled(ptr_param<const AbstractMultiVector> alpha,
-                                     ptr_param<const AbstractMultiVector> b)
-{
-    GKO_ASSERT_IS_DENSE(alpha);
-    GKO_ASSERT_EQUAL_ROWS(alpha, dim<2>(1, 1));
-    if (alpha->get_size()[1] != 1) {
-        // different alpha for each column
-        GKO_ASSERT_EQUAL_COLS(this, alpha);
-    }
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    auto exec = this->get_executor();
-    this->add_scaled_impl(make_temporary_clone(exec, alpha).get(),
-                          make_temporary_clone(exec, b).get());
-}
-
-
-void AbstractMultiVector::sub_scaled(ptr_param<const AbstractMultiVector> alpha,
-                                     ptr_param<const AbstractMultiVector> b)
-{
-    GKO_ASSERT_IS_DENSE(alpha);
-    GKO_ASSERT_EQUAL_ROWS(alpha, dim<2>(1, 1));
-    if (alpha->get_size()[1] != 1) {
-        // different alpha for each column
-        GKO_ASSERT_EQUAL_COLS(this, alpha);
-    }
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    auto exec = this->get_executor();
-    this->sub_scaled_impl(make_temporary_clone(exec, alpha).get(),
-                          make_temporary_clone(exec, b).get());
-}
-
-
-void AbstractMultiVector::compute_dot(
-    ptr_param<const AbstractMultiVector> b,
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    auto tmp = array<char>{exec};
-    this->compute_dot_impl(make_temporary_clone(exec, b).get(),
-                           make_temporary_output_clone(exec, result).get(),
-                           tmp);
-}
-
-
-void AbstractMultiVector::compute_dot(ptr_param<const AbstractMultiVector> b,
-                                      ptr_param<AbstractMultiVector> result,
-                                      array<char>& tmp) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    if (tmp.get_executor() != exec) {
-        tmp.clear();
-        tmp.set_executor(exec);
-    }
-    this->compute_dot_impl(make_temporary_clone(exec, b).get(),
-                           make_temporary_output_clone(exec, result).get(),
-                           tmp);
-}
-
-
-void AbstractMultiVector::compute_conj_dot(
-    ptr_param<const AbstractMultiVector> b,
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    auto tmp = array<char>{exec};
-    this->compute_conj_dot_impl(make_temporary_clone(exec, b).get(),
-                                make_temporary_output_clone(exec, result).get(),
-                                tmp);
-}
-
-
-void AbstractMultiVector::compute_conj_dot(
-    ptr_param<const AbstractMultiVector> b,
-    ptr_param<AbstractMultiVector> result, array<char>& tmp) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(this, b);
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    if (tmp.get_executor() != exec) {
-        tmp.clear();
-        tmp.set_executor(exec);
-    }
-    this->compute_conj_dot_impl(make_temporary_clone(exec, b).get(),
-                                make_temporary_output_clone(exec, result).get(),
-                                tmp);
-}
-
-
-void AbstractMultiVector::compute_norm2(
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    auto tmp = array<char>{exec};
-    this->compute_norm2_impl(make_temporary_output_clone(exec, result).get(),
-                             tmp);
-}
-
-
-void AbstractMultiVector::compute_norm2(ptr_param<AbstractMultiVector> result,
-                                        array<char>& tmp) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    if (tmp.get_executor() != exec) {
-        tmp.clear();
-        tmp.set_executor(exec);
-    }
-    this->compute_norm2_impl(make_temporary_output_clone(exec, result).get(),
-                             tmp);
-}
-
-
-void AbstractMultiVector::compute_squared_norm2(
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    auto tmp = array<char>{exec};
-    this->compute_squared_norm2_impl(
-        make_temporary_output_clone(exec, result).get(), tmp);
-}
-
-
-void AbstractMultiVector::compute_squared_norm2(
-    ptr_param<AbstractMultiVector> result, array<char>& tmp) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    if (tmp.get_executor() != exec) {
-        tmp.clear();
-        tmp.set_executor(exec);
-    }
-    this->compute_squared_norm2_impl(
-        make_temporary_output_clone(exec, result).get(), tmp);
-}
-
-
-void AbstractMultiVector::compute_norm1(
-    ptr_param<AbstractMultiVector> result) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    auto tmp = array<char>{exec};
-    this->compute_norm1_impl(make_temporary_output_clone(exec, result).get(),
-                             tmp);
-}
-
-
-void AbstractMultiVector::compute_norm1(ptr_param<AbstractMultiVector> result,
-                                        array<char>& tmp) const
-{
-    GKO_ASSERT_EQUAL_DIMENSIONS(result, dim<2>(1, this->get_size()[1]));
-    auto exec = this->get_executor();
-    if (tmp.get_executor() != exec) {
-        tmp.clear();
-        tmp.set_executor(exec);
-    }
-    this->compute_norm1_impl(make_temporary_output_clone(exec, result).get(),
-                             tmp);
-}
-
-
-std::unique_ptr<const AbstractMultiVector>
-AbstractMultiVector::create_real_view() const
-{
-    return this->create_real_view_generic_impl();
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_real_view()
-{
-    return this->create_real_view_generic_impl();
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns)
-{
-    return this->create_subview_generic_impl(rows, columns);
-}
-
-
-std::unique_ptr<const AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns) const
-{
-    return this->create_subview_generic_impl(rows, columns);
-}
-
-
-std::unique_ptr<const AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns, dim<2> global_size) const
-{
-    return this->create_subview_generic_impl(rows, columns, global_size);
-}
-
-
-std::unique_ptr<AbstractMultiVector> AbstractMultiVector::create_subview(
-    local_span rows, local_span columns, dim<2> global_size)
-{
-    return this->create_subview_generic_impl(rows, columns, global_size);
-}
-
-
-temporary_conversion<AbstractMultiVector> AbstractMultiVector::as_precision(
-    precision p)
-{
-    return this->as_precision_impl(p);
-}
-
-
-temporary_conversion<AbstractMultiVector> AbstractMultiVector::as_precision(
-    ptr_param<const AbstractMultiVector> p)
-{
-    return this->as_precision_impl(p->get_precision());
-}
-
-
-temporary_conversion<const AbstractMultiVector>
-AbstractMultiVector::as_precision(precision p) const
-{
-    return this->as_precision_impl(p);
-}
-
-
-temporary_conversion<const AbstractMultiVector>
-AbstractMultiVector::as_precision(ptr_param<const AbstractMultiVector> p) const
-{
-    return this->as_precision_impl(p->get_precision());
-}
-
-
-precision AbstractMultiVector::get_precision() const noexcept
-{
-    return precision_;
-}
-
-
-dim<2> AbstractMultiVector::get_size() const noexcept { return size_; }
-
-
-dim<2> AbstractMultiVector::get_local_size() const noexcept
-{
-    return local_size_;
 }
 
 
 template <typename ValueType>
-AbstractMultiVector::device_view<ValueType>
-AbstractMultiVector::get_local_device_view()
+template <typename IndexType>
+void MultiVector<ValueType>::permute_impl(
+    const matrix::Permutation<IndexType>* row_permutation,
+    const matrix::Permutation<IndexType>* col_permutation, bool invert,
+    MultiVector* output) const
 {
-    if (this->get_precision() != precision_v<ValueType>) {
-        GKO_INVALID_STATE("Multivector doesn't have the requested precision");
+    auto exec = this->get_executor();
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, output);
+    GKO_ASSERT_EQUAL_ROWS(this, row_permutation);
+    GKO_ASSERT_EQUAL_COLS(this, col_permutation);
+    auto local_output = make_temporary_output_clone(exec, output);
+    auto local_row_perm = make_temporary_clone(exec, row_permutation);
+    auto local_col_perm = make_temporary_clone(exec, col_permutation);
+    if (invert) {
+        exec->run(multivector::make_inv_nonsymm_permute(
+            local_row_perm->get_const_permutation(),
+            local_col_perm->get_const_permutation(),
+            this->get_const_device_view(), local_output->get_device_view()));
+    } else {
+        exec->run(multivector::make_nonsymm_permute(
+            local_row_perm->get_const_permutation(),
+            local_col_perm->get_const_permutation(),
+            this->get_const_device_view(), local_output->get_device_view()));
     }
-    using return_type = device_view<ValueType>;
-    auto variant = this->get_local_device_view_generic_impl();
-    return std::move(std::get<return_type>(variant));
 }
-
-#define GKO_DECLARE_MULTIVECTOR_CREATE_LOCAL_VIEW(ValueType) \
-    AbstractMultiVector::device_view<ValueType>              \
-    AbstractMultiVector::get_local_device_view()
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIVECTOR_CREATE_LOCAL_VIEW);
 
 
 template <typename ValueType>
-AbstractMultiVector::device_view<const ValueType>
-AbstractMultiVector::get_const_local_device_view() const
+template <typename IndexType>
+void MultiVector<ValueType>::scale_permute_impl(
+    const matrix::ScaledPermutation<ValueType, IndexType>* permutation,
+    matrix::permute_mode mode, MultiVector* output) const
 {
-    if (this->get_precision() != precision_v<ValueType>) {
-        GKO_INVALID_STATE("Multivector doesn't have the requested precision");
+    const auto exec = this->get_executor();
+    const auto size = this->get_size();
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, output);
+    validate_permute_dimensions(size, permutation->get_size(), mode);
+    if ((mode & matrix::permute_mode::symmetric) ==
+        matrix::permute_mode::none) {
+        output->copy_from(this);
+        return;
     }
-    using return_type = device_view<const ValueType>;
-    auto variant = this->get_const_local_device_view_generic_impl();
-    return std::move(std::get<return_type>(variant));
+    auto local_output = make_temporary_output_clone(exec, output);
+    auto local_perm = make_temporary_clone(exec, permutation);
+    switch (mode) {
+    case matrix::permute_mode::rows:
+        exec->run(multivector::make_row_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::columns:
+        exec->run(multivector::make_col_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::symmetric:
+        exec->run(multivector::make_symm_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_rows:
+        exec->run(multivector::make_inv_row_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_columns:
+        exec->run(multivector::make_inv_col_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    case matrix::permute_mode::inverse_symmetric:
+        exec->run(multivector::make_inv_symm_scale_permute(
+            local_perm->get_const_scaling_factors(),
+            local_perm->get_const_permutation(), this->get_const_device_view(),
+            local_output->get_device_view()));
+        break;
+    default:
+        GKO_INVALID_STATE("Invalid permute mode");
+    }
 }
 
-#define GKO_DECLARE_MULTIVECTOR_CREATE_LOCAL_VIEW_CONST(ValueType) \
-    AbstractMultiVector::device_view<const ValueType>              \
-    AbstractMultiVector::get_const_local_device_view() const
+
+template <typename ValueType>
+template <typename IndexType>
+void MultiVector<ValueType>::scale_permute_impl(
+    const matrix::ScaledPermutation<ValueType, IndexType>* row_permutation,
+    const matrix::ScaledPermutation<ValueType, IndexType>* col_permutation,
+    bool invert, MultiVector* output) const
+{
+    auto exec = this->get_executor();
+    GKO_ASSERT_EQUAL_DIMENSIONS(this, output);
+    GKO_ASSERT_EQUAL_ROWS(this, row_permutation);
+    GKO_ASSERT_EQUAL_COLS(this, col_permutation);
+    auto local_output = make_temporary_output_clone(exec, output);
+    auto local_row_perm = make_temporary_clone(exec, row_permutation);
+    auto local_col_perm = make_temporary_clone(exec, col_permutation);
+    if (invert) {
+        exec->run(multivector::make_inv_nonsymm_scale_permute(
+            local_row_perm->get_const_scaling_factors(),
+            local_row_perm->get_const_permutation(),
+            local_col_perm->get_const_scaling_factors(),
+            local_col_perm->get_const_permutation(),
+            this->get_const_device_view(), local_output->get_device_view()));
+    } else {
+        exec->run(multivector::make_nonsymm_scale_permute(
+            local_row_perm->get_const_scaling_factors(),
+            local_row_perm->get_const_permutation(),
+            local_col_perm->get_const_scaling_factors(),
+            local_col_perm->get_const_permutation(),
+            this->get_const_device_view(), local_output->get_device_view()));
+    }
+}
+
+
+template <typename ValueType>
+template <typename OutputType, typename IndexType>
+void MultiVector<ValueType>::row_gather_impl(
+    const array<IndexType>* row_idxs,
+    MultiVector<OutputType>* row_collection) const
+{
+    auto exec = this->get_executor();
+    dim<2> expected_dim{row_idxs->get_size(), this->get_size()[1]};
+    GKO_ASSERT_EQUAL_DIMENSIONS(expected_dim, row_collection);
+
+    exec->run(multivector::make_row_gather(
+        make_temporary_clone(exec, row_idxs)->get_const_data(),
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, row_collection)->get_device_view()));
+}
+
+template <typename ValueType>
+template <typename OutputType, typename IndexType>
+void MultiVector<ValueType>::row_gather_impl(
+    const MultiVector<ValueType>* alpha, const array<IndexType>* row_idxs,
+    const MultiVector<ValueType>* beta,
+    MultiVector<OutputType>* row_collection) const
+{
+    auto exec = this->get_executor();
+    dim<2> expected_dim{row_idxs->get_size(), this->get_size()[1]};
+    GKO_ASSERT_EQUAL_DIMENSIONS(expected_dim, row_collection);
+
+    exec->run(multivector::make_advanced_row_gather(
+        make_temporary_clone(exec, alpha)->get_const_device_view(),
+        make_temporary_clone(exec, row_idxs)->get_const_data(),
+        this->get_const_device_view(),
+        make_temporary_clone(exec, beta)->get_const_device_view(),
+        make_temporary_clone(exec, row_collection)->get_device_view()));
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int32>> permutation,
+    matrix::permute_mode mode) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(permutation, result, mode);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int64>> permutation,
+    matrix::permute_mode mode) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(permutation, result, mode);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int32>> row_permutation,
+    ptr_param<const matrix::Permutation<int32>> col_permutation,
+    bool invert) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(row_permutation, col_permutation, result, invert);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int64>> row_permutation,
+    ptr_param<const matrix::Permutation<int64>> col_permutation,
+    bool invert) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->permute(row_permutation, col_permutation, result, invert);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int32>> permutation,
+    ptr_param<MultiVector<ValueType>> result, matrix::permute_mode mode) const
+{
+    this->permute_impl(permutation.get(), mode, result.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int64>> permutation,
+    ptr_param<MultiVector<ValueType>> result, matrix::permute_mode mode) const
+{
+    this->permute_impl(permutation.get(), mode, result.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int32>> row_permutation,
+    ptr_param<const matrix::Permutation<int32>> col_permutation,
+    ptr_param<MultiVector<ValueType>> result, bool invert) const
+{
+    this->permute_impl(row_permutation.get(), col_permutation.get(), invert,
+                       result.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    ptr_param<const matrix::Permutation<int64>> row_permutation,
+    ptr_param<const matrix::Permutation<int64>> col_permutation,
+    ptr_param<MultiVector<ValueType>> result, bool invert) const
+{
+    this->permute_impl(row_permutation.get(), col_permutation.get(), invert,
+                       result.get());
+}
+
+
+template <typename IndexType>
+std::unique_ptr<const matrix::Permutation<IndexType>> create_permutation_view(
+    const array<IndexType>& indices)
+{
+    return matrix::Permutation<IndexType>::create_const(
+        indices.get_executor(), indices.as_const_view());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::symmetric, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::symmetric, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::inverse_permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::inverse_permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_symmetric, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_symmetric, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::row_permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->row_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::row_permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->row_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::rows, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::rows, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::row_gather(
+    const array<int32>* row_idxs) const
+{
+    auto exec = this->get_executor();
+    dim<2> out_dim{row_idxs->get_size(), this->get_size()[1]};
+    auto result = MultiVector::create(exec, out_dim);
+    this->row_gather(row_idxs, result);
+    return result;
+}
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::row_gather(
+    const array<int64>* row_idxs) const
+{
+    auto exec = this->get_executor();
+    dim<2> out_dim{row_idxs->get_size(), this->get_size()[1]};
+    auto result = MultiVector::create(exec, out_dim);
+    this->row_gather(row_idxs, result);
+    return result;
+}
+
+
+namespace {
+
+
+template <typename ValueType, typename Function>
+void gather_mixed_real_complex(Function fn, AbstractMultiVector* out)
+{
+#ifdef GINKGO_MIXED_PRECISION
+    run<MultiVector, ValueType, next_precision<ValueType>,
+        next_precision<ValueType, 2>, next_precision<ValueType, 3>>(out, fn);
+#else
+    fn(as<MultiVector<ValueType>>(out->as_precision(precision_v<ValueType>))
+           .get());
+#endif
+}
+
+
+}  // namespace
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_gather(
+    const array<int32>* row_idxs,
+    ptr_param<AbstractMultiVector> row_collection) const
+{
+    gather_mixed_real_complex<ValueType>(
+        [&](auto dense) { this->row_gather_impl(row_idxs, dense); },
+        row_collection.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_gather(
+    const array<int64>* row_idxs,
+    ptr_param<AbstractMultiVector> row_collection) const
+{
+    gather_mixed_real_complex<ValueType>(
+        [&](auto dense) { this->row_gather_impl(row_idxs, dense); },
+        row_collection.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_gather(
+    ptr_param<const AbstractMultiVector> alpha,
+    const array<int32>* gather_indices,
+    ptr_param<const AbstractMultiVector> beta,
+    ptr_param<AbstractMultiVector> out) const
+{
+    auto dense_alpha = as<MultiVector>(alpha->as_precision(this));
+    auto dense_beta = as<MultiVector>(beta->as_precision(this));
+    GKO_ASSERT_EQUAL_DIMENSIONS(dense_alpha, gko::dim<2>(1, 1));
+    GKO_ASSERT_EQUAL_DIMENSIONS(dense_beta, gko::dim<2>(1, 1));
+    gather_mixed_real_complex<ValueType>(
+        [&](auto dense) {
+            this->row_gather_impl(dense_alpha.get(), gather_indices,
+                                  dense_beta.get(), dense);
+        },
+        out.get());
+}
+
+template <typename ValueType>
+void MultiVector<ValueType>::row_gather(
+    ptr_param<const AbstractMultiVector> alpha,
+    const array<int64>* gather_indices,
+    ptr_param<const AbstractMultiVector> beta,
+    ptr_param<AbstractMultiVector> out) const
+{
+    auto dense_alpha = as<MultiVector>(alpha->as_precision(this));
+    auto dense_beta = as<MultiVector>(beta->as_precision(this));
+    GKO_ASSERT_EQUAL_DIMENSIONS(dense_alpha, gko::dim<2>(1, 1));
+    GKO_ASSERT_EQUAL_DIMENSIONS(dense_beta, gko::dim<2>(1, 1));
+    gather_mixed_real_complex<ValueType>(
+        [&](auto dense) {
+            this->row_gather_impl(dense_alpha.get(), gather_indices,
+                                  dense_beta.get(), dense);
+        },
+        out.get());
+}
+
+
+template <typename ValueType>
+template <typename IndexType>
+void MultiVector<ValueType>::scatter_add_impl(
+    const array<IndexType>* scatter_indices, const AbstractMultiVector* source)
+{
+    auto exec = this->get_executor();
+    GKO_ASSERT_EQ(source->get_size()[1], this->get_size()[1]);
+    GKO_ASSERT_EQ(scatter_indices->get_size(), source->get_size()[0]);
+
+    exec->run(multivector::make_scatter_add(
+        make_temporary_clone(exec, scatter_indices)->get_const_data(),
+        make_temporary_clone(exec, source)
+            ->as_precision(this)
+            ->template get_const_local_device_view<ValueType>(),
+        this->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scatter_add(
+    const array<int32>* scatter_indices,
+    ptr_param<const AbstractMultiVector> source)
+{
+    scatter_add_impl(scatter_indices, source.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scatter_add(
+    const array<int64>* scatter_indices,
+    ptr_param<const AbstractMultiVector> source)
+{
+    scatter_add_impl(scatter_indices, source.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::column_permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->column_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::column_permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->column_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::column_permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::columns, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::column_permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::columns, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::inverse_row_permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_row_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::inverse_row_permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_row_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_row_permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_rows, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_row_permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_rows, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::inverse_column_permute(
+    const array<int32>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_column_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::inverse_column_permute(
+    const array<int64>* permutation_indices) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->inverse_column_permute(permutation_indices, result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_column_permute(
+    const array<int32>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_columns, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inverse_column_permute(
+    const array<int64>* permutation_indices,
+    ptr_param<MultiVector<ValueType>> output) const
+{
+    this->permute_impl(create_permutation_view(*permutation_indices).get(),
+                       matrix::permute_mode::inverse_columns, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>> permutation,
+    matrix::permute_mode mode) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->scale_permute(permutation, result, mode);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>> permutation,
+    matrix::permute_mode mode) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->scale_permute(permutation, result, mode);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>> permutation,
+    ptr_param<MultiVector> output, matrix::permute_mode mode) const
+{
+    this->scale_permute_impl(permutation.get(), mode, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>> permutation,
+    ptr_param<MultiVector> output, matrix::permute_mode mode) const
+{
+    this->scale_permute_impl(permutation.get(), mode, output.get());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+        row_permutation,
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+        col_permutation,
+    bool invert) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->scale_permute(row_permutation, col_permutation, result, invert);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+        row_permutation,
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+        col_permutation,
+    bool invert) const
+{
+    auto result = MultiVector::create(this->get_executor(), this->get_size());
+    this->scale_permute(row_permutation, col_permutation, result, invert);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+        row_permutation,
+    ptr_param<const matrix::ScaledPermutation<value_type, int32>>
+        col_permutation,
+    ptr_param<MultiVector> output, bool invert) const
+{
+    this->scale_permute_impl(row_permutation.get(), col_permutation.get(),
+                             invert, output.get());
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scale_permute(
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+        row_permutation,
+    ptr_param<const matrix::ScaledPermutation<value_type, int64>>
+        col_permutation,
+    ptr_param<MultiVector> output, bool invert) const
+{
+    this->scale_permute_impl(row_permutation.get(), col_permutation.get(),
+                             invert, output.get());
+}
+
+
+template <typename ValueType>
+typename MultiVector<ValueType>::device_view
+MultiVector<ValueType>::get_device_view()
+{
+    return device_view{this->get_size(), this->get_stride(),
+                       this->get_values()};
+}
+
+
+template <typename ValueType>
+typename MultiVector<ValueType>::const_device_view
+MultiVector<ValueType>::get_const_device_view() const
+{
+    return const_device_view{this->get_size(), this->get_stride(),
+                             this->get_const_values()};
+}
+
+
+template <typename ValueType>
+template <typename OtherValueType, typename>
+temporary_conversion<MultiVector<OtherValueType>>
+MultiVector<ValueType>::as_precision()
+{
+    if constexpr (is_complex<ValueType>() == is_complex<OtherValueType>()) {
+        // The value types are either both real or both complex
+        return temporary_conversion<MultiVector<OtherValueType>>::create(this);
+    } else {
+        // Conversions from real to complex (or vice versa) are not allowed.
+        GKO_NOT_IMPLEMENTED;
+    }
+}
+
+#define GKO_DECLARE_MULTIVECTOR_AS_PRECISION(ValueType, OtherValueType) \
+    auto MultiVector<ValueType>::as_precision()                         \
+        ->temporary_conversion<MultiVector<OtherValueType>>
+#define GKO_DECLARE_MULTIVECTOR_AS_PRECISION_same(ValueType) \
+    GKO_DECLARE_MULTIVECTOR_AS_PRECISION(ValueType, ValueType)
+GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION(GKO_DECLARE_MULTIVECTOR_AS_PRECISION);
+GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIVECTOR_AS_PRECISION_same);
+
+
+template <typename ValueType>
+template <typename OtherValueType, typename>
+temporary_conversion<const MultiVector<OtherValueType>>
+MultiVector<ValueType>::as_precision() const
+{
+    if constexpr (is_complex<ValueType>() == is_complex<OtherValueType>()) {
+        // The value types are either both real or both complex
+        return temporary_conversion<const MultiVector<OtherValueType>>::create(
+            this);
+    } else {
+        // Conversions from real to complex (or vice versa) are not allowed.
+        GKO_NOT_IMPLEMENTED;
+    }
+}
+
+#define GKO_DECLARE_MULTIVECTOR_CONST_AS_PRECISION(ValueType, OtherValueType) \
+    auto MultiVector<ValueType>::as_precision()                               \
+        const->temporary_conversion<const MultiVector<OtherValueType>>
+#define GKO_DECLARE_MULTIVECTOR_CONST_AS_PRECISION_same(ValueType) \
+    GKO_DECLARE_MULTIVECTOR_CONST_AS_PRECISION(ValueType, ValueType)
+GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION(
+    GKO_DECLARE_MULTIVECTOR_CONST_AS_PRECISION);
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
-    GKO_DECLARE_MULTIVECTOR_CREATE_LOCAL_VIEW_CONST);
+    GKO_DECLARE_MULTIVECTOR_CONST_AS_PRECISION_same);
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_absolute_inplace_impl()
+{
+    this->get_executor()->run(
+        multivector::make_inplace_absolute_dense(this->get_device_view()));
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_with_same_config_impl() const
+{
+    return MultiVector::create(this->get_executor(), this->get_size(),
+                               this->get_stride());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_with_type_of_impl(
+    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
+    const dim<2>& local_size, size_type stride) const
+{
+    GKO_ASSERT_EQUAL_DIMENSIONS(global_size, local_size);
+    return create_with_type_of_impl(std::move(exec), global_size, stride);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns)
+{
+    return create_subview_impl(rows, columns,
+                               dim<2>(rows.length(), columns.length()));
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const MultiVector<ValueType>>
+MultiVector<ValueType>::create_subview_impl(local_span rows,
+                                            local_span columns) const
+{
+    return const_cast<MultiVector&>(*this).create_subview(rows, columns);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
+                                            dim<2> global_size)
+{
+    dim<2> actual_size{rows.length(), columns.length()};
+    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
+
+    row_major_range range_this{this->get_values(), this->get_size()[0],
+                               this->get_size()[1], this->get_stride()};
+    auto sub_range = range_this(rows, columns);
+    size_type storage_size =
+        rows.length() > 0 ? sub_range.length(1) +
+                                (sub_range.length(0) - 1) * this->get_stride()
+                          : 0;
+    return MultiVector::create(
+        this->get_executor(), dim<2>{sub_range.length(0), sub_range.length(1)},
+        make_array_view(this->get_executor(), storage_size, sub_range->data),
+        this->get_stride());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const MultiVector<ValueType>>
+MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
+                                            dim<2> global_size) const
+{
+    dim<2> actual_size{rows.length(), columns.length()};
+    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
+    return const_cast<MultiVector&>(*this).create_subview(rows, columns);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const typename MultiVector<ValueType>::real_type>
+MultiVector<ValueType>::create_real_view_impl() const
+{
+    const auto num_rows = this->get_size()[0];
+    constexpr bool complex = is_complex<ValueType>();
+    const auto num_cols =
+        complex ? 2 * this->get_size()[1] : this->get_size()[1];
+    const auto stride = complex ? 2 * this->get_stride() : this->get_stride();
+
+    return MultiVector<remove_complex<ValueType>>::create_const(
+        this->get_executor(), dim<2>{num_rows, num_cols},
+        make_const_array_view(
+            this->get_executor(), num_rows * stride,
+            reinterpret_cast<const remove_complex<ValueType>*>(
+                this->get_const_values())),
+        stride);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<typename MultiVector<ValueType>::real_type>
+MultiVector<ValueType>::create_real_view_impl()
+{
+    const auto num_rows = this->get_size()[0];
+    constexpr bool complex = is_complex<ValueType>();
+    const auto num_cols =
+        complex ? 2 * this->get_size()[1] : this->get_size()[1];
+    const auto stride = complex ? 2 * this->get_stride() : this->get_stride();
+
+    return MultiVector<remove_complex<ValueType>>::create(
+        this->get_executor(), dim<2>{num_rows, num_cols},
+        make_array_view(
+            this->get_executor(), num_rows * stride,
+            reinterpret_cast<remove_complex<ValueType>*>(this->get_values())),
+        stride);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<typename MultiVector<ValueType>::absolute_type>
+MultiVector<ValueType>::compute_absolute_impl() const
+{
+    // do not inherit the stride
+    auto result = absolute_type::create(this->get_executor(), this->get_size());
+    this->compute_absolute(result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_absolute_impl(absolute_type* result) const
+{
+    auto exec = this->get_executor();
+
+    exec->run(multivector::make_outplace_absolute_dense(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
+}
+
+
+template <typename ValueType>
+std::unique_ptr<typename MultiVector<ValueType>::complex_type>
+MultiVector<ValueType>::make_complex_impl() const
+{
+    auto result = complex_type::create(this->get_executor(), this->get_size());
+    this->make_complex(result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<typename MultiVector<ValueType>::real_type>
+MultiVector<ValueType>::get_real_impl() const
+{
+    auto result = real_type::create(this->get_executor(), this->get_size());
+    this->get_real(result);
+    return result;
+}
+
+
+template <typename ValueType>
+std::unique_ptr<typename MultiVector<ValueType>::real_type>
+MultiVector<ValueType>::get_imag_impl() const
+{
+    auto result = real_type::create(this->get_executor(), this->get_size());
+    this->get_imag(result);
+    return result;
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::make_complex_impl(complex_type* result) const
+{
+    auto exec = this->get_executor();
+
+    exec->run(multivector::make_make_complex(
+        this->get_const_device_view(),
+        make_temporary_output_clone(exec, result)->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::get_real_impl(real_type* result) const
+{
+    auto exec = this->get_executor();
+
+    exec->run(multivector::make_get_real(this->get_const_device_view(),
+                                         result->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::get_imag_impl(real_type* result) const
+{
+    auto exec = this->get_executor();
+
+    exec->run(multivector::make_get_imag(this->get_const_device_view(),
+                                         result->get_device_view()));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::fill_impl(value_type value)
+{
+    this->get_executor()->run(
+        multivector::make_fill(this->get_device_view(), value));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::scale_impl(scaling_param<value_type> alpha)
+{
+    std::visit(
+        [this](auto alpha_v) {
+            auto exec = this->get_executor();
+            exec->run(multivector::make_scale(alpha_v->get_const_device_view(),
+                                              this->get_device_view()));
+        },
+        alpha.variant);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::inv_scale_impl(scaling_param<value_type> alpha)
+{
+    std::visit(
+        [this](auto alpha_v) {
+            auto exec = this->get_executor();
+            exec->run(multivector::make_inv_scale(
+                alpha_v->get_const_device_view(), this->get_device_view()));
+        },
+        alpha.variant);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::add_scaled_impl(scaling_param<value_type> alpha,
+                                             const MultiVector* b)
+{
+    std::visit(
+        [this, b](auto alpha_v) {
+            auto exec = this->get_executor();
+            exec->run(multivector::make_add_scaled(
+                alpha_v->get_const_device_view(), b->get_const_device_view(),
+                this->get_device_view()));
+        },
+        alpha.variant);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::sub_scaled_impl(scaling_param<value_type> alpha,
+                                             const MultiVector* b)
+{
+    std::visit(
+        [this, b](auto alpha_v) {
+            auto exec = this->get_executor();
+
+            exec->run(multivector::make_sub_scaled(
+                alpha_v->get_const_device_view(), b->get_const_device_view(),
+                this->get_device_view()));
+        },
+        alpha.variant);
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_dot_impl(const MultiVector* b,
+                                              MultiVector<value_type>* result,
+                                              array<char>& tmp) const
+{
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    exec->run(multivector::make_compute_dot(this->get_const_device_view(),
+                                            b->get_const_device_view(),
+                                            result->get_device_view(), tmp));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_conj_dot_impl(
+    const MultiVector* b, MultiVector<value_type>* result,
+    array<char>& tmp) const
+{
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    exec->run(multivector::make_compute_conj_dot(
+        this->get_const_device_view(), b->get_const_device_view(),
+        result->get_device_view(), tmp));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_norm2_impl(norm_type* result,
+                                                array<char>& tmp) const
+{
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    exec->run(multivector::make_compute_norm2(this->get_const_device_view(),
+                                              result->get_device_view(), tmp));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_squared_norm2_impl(norm_type* result,
+                                                        array<char>& tmp) const
+{
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    exec->run(multivector::make_compute_squared_norm2(
+        this->get_const_device_view(), result->get_device_view(), tmp));
+}
+
+
+template <typename ValueType>
+void MultiVector<ValueType>::compute_norm1_impl(norm_type* result,
+                                                array<char>& tmp) const
+{
+    auto exec = this->get_executor();
+    if (tmp.get_executor() != exec) {
+        tmp.clear();
+        tmp.set_executor(exec);
+    }
+    exec->run(multivector::make_compute_norm1(this->get_const_device_view(),
+                                              result->get_device_view(), tmp));
+}
+
+
+template <typename ValueType>
+AbstractMultiVector::device_view<typename MultiVector<ValueType>::value_type>
+MultiVector<ValueType>::get_local_device_view_impl()
+{
+    return this->get_device_view();
+}
+
+
+template <typename ValueType>
+AbstractMultiVector::device_view<
+    const typename MultiVector<ValueType>::value_type>
+MultiVector<ValueType>::get_const_local_device_view_impl() const
+{
+    return this->get_const_device_view();
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::create(
+    std::shared_ptr<const Executor> exec, const dim<2>& size, size_type stride)
+{
+    return std::unique_ptr<MultiVector>{new MultiVector{exec, size, stride}};
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::create(
+    std::shared_ptr<const Executor> exec, const dim<2>& size,
+    array<value_type> values, size_type stride)
+{
+    return std::unique_ptr<MultiVector>{
+        new MultiVector{exec, size, std::move(values), stride}};
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const MultiVector<ValueType>>
+MultiVector<ValueType>::create_const(
+    std::shared_ptr<const Executor> exec, const dim<2>& size,
+    gko::detail::const_array_view<ValueType>&& values, size_type stride)
+{
+    // cast const-ness away, but return a const object afterwards,
+    // so we can ensure that no modifications take place.
+    return std::unique_ptr<const MultiVector>{new MultiVector{
+        exec, size, gko::detail::array_const_cast(std::move(values)), stride}};
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const matrix::Dense<ValueType>>
+MultiVector<ValueType>::as_const_dense_view() const
+{
+    return matrix::Dense<ValueType>::create_const(
+        this->get_executor(), this->get_size(), values_.as_const_view(),
+        stride_);
+}
+
+
+template <typename ValueType>
+std::unique_ptr<matrix::Dense<ValueType>>
+MultiVector<ValueType>::as_dense_view()
+{
+    return matrix::Dense<ValueType>::create(
+        this->get_executor(), this->get_size(), values_.as_view(), stride_);
+}
+
+
+template <typename ValueType>
+MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
+                                    const dim<2>& size, size_type stride)
+    : EnableMultiVector<MultiVector>(exec, size, size),
+      stride_(stride == 0 ? size[1] : stride),
+      values_(exec, size[0] * stride_)
+{}
+
+
+template <typename ValueType>
+MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
+                                    const dim<2>& size,
+                                    array<value_type> values, size_type stride)
+    : EnableMultiVector<MultiVector>(exec, size, size),
+      stride_{stride},
+      values_{exec, std::move(values)}
+{
+    if (size[0] > 0 && size[1] > 0) {
+        GKO_ENSURE_IN_BOUNDS((size[0] - 1) * stride + size[1] - 1,
+                             values_.get_size());
+    }
+}
+
+
+#define GKO_DECLARE_MULTIVECTOR(ValueType) class MultiVector<ValueType>
+GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_MULTIVECTOR);
 
 
 }  // namespace gko

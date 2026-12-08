@@ -10,7 +10,7 @@
 
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/array.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/extensions/kokkos/config.hpp>
 
 
@@ -168,7 +168,7 @@ mapper<array<ValueType>, MemorySpace>::map(
 
 
 /**
- * Type that maps a Ginkgo matrix::MultiVector to an unmanaged 2D Kokkos::View.
+ * Type that maps a Ginkgo MultiVector to an unmanaged 2D Kokkos::View.
  *
  * @warning Using std::complex as data type might lead to issues, since the
  *          alignment of Kokkos::complex is not necessarily the same.
@@ -176,7 +176,7 @@ mapper<array<ValueType>, MemorySpace>::map(
  * @tparam MemorySpace  The memory space type the mapped object should use.
  */
 template <typename ValueType, typename MemorySpace>
-struct mapper<matrix::MultiVector<ValueType>, MemorySpace> {
+struct mapper<MultiVector<ValueType>, MemorySpace> {
     template <typename ValueType_c>
     using type = Kokkos::View<typename value_type<ValueType_c>::type**,
                               Kokkos::LayoutStride, MemorySpace,
@@ -185,19 +185,17 @@ struct mapper<matrix::MultiVector<ValueType>, MemorySpace> {
     /**
      * Maps a mutable dense matrix.
      */
-    static type<ValueType> map(matrix::MultiVector<ValueType>& m);
+    static type<ValueType> map(MultiVector<ValueType>& m);
 
     /**
      * Maps a const dense matrix.
      */
-    static type<const ValueType> map(const matrix::MultiVector<ValueType>& m);
+    static type<const ValueType> map(const MultiVector<ValueType>& m);
 };
 
 template <typename ValueType, typename MemorySpace>
-typename mapper<matrix::MultiVector<ValueType>,
-                MemorySpace>::template type<ValueType>
-mapper<matrix::MultiVector<ValueType>, MemorySpace>::map(
-    matrix::MultiVector<ValueType>& m)
+typename mapper<MultiVector<ValueType>, MemorySpace>::template type<ValueType>
+mapper<MultiVector<ValueType>, MemorySpace>::map(MultiVector<ValueType>& m)
 {
     assert_compatibility<MemorySpace>(m);
 
@@ -210,10 +208,10 @@ mapper<matrix::MultiVector<ValueType>, MemorySpace>::map(
 
 
 template <typename ValueType, typename MemorySpace>
-typename mapper<matrix::MultiVector<ValueType>,
+typename mapper<MultiVector<ValueType>,
                 MemorySpace>::template type<const ValueType>
-mapper<matrix::MultiVector<ValueType>, MemorySpace>::map(
-    const matrix::MultiVector<ValueType>& m)
+mapper<MultiVector<ValueType>, MemorySpace>::map(
+    const MultiVector<ValueType>& m)
 {
     assert_compatibility<MemorySpace>(m);
 

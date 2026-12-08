@@ -12,9 +12,9 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/name_demangling.hpp>
 #include <ginkgo/core/log/logger.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/solver_base.hpp>
 
 #include "core/base/dispatch_helper.hpp"
@@ -27,9 +27,8 @@ namespace {
 
 bool is_dense(const AbstractMultiVector* value)
 {
-    using conv_to_double = ConvertibleTo<matrix::MultiVector<double>>;
-    using conv_to_complex =
-        ConvertibleTo<matrix::MultiVector<std::complex<double>>>;
+    using conv_to_double = ConvertibleTo<MultiVector<double>>;
+    using conv_to_complex = ConvertibleTo<MultiVector<std::complex<double>>>;
     return dynamic_cast<const conv_to_double*>(value) ||
            dynamic_cast<const conv_to_complex*>(value);
 }
@@ -145,8 +144,8 @@ private:
             stream << "<vector>";
         } else if (is_dense(value)) {
             auto host_exec = value->get_executor()->get_master();
-            run<ConvertibleTo<matrix::MultiVector<double>>,
-                ConvertibleTo<matrix::MultiVector<std::complex<double>>>>(
+            run<ConvertibleTo<MultiVector<double>>,
+                ConvertibleTo<MultiVector<std::complex<double>>>>(
                 value, [&](auto vector) {
                     using vector_type =
                         typename detail::pointee<decltype(vector)>::result_type;
@@ -297,16 +296,16 @@ private:
     {
         store_generic<
 #if GINKGO_ENABLE_HALF
-            gko::matrix::MultiVector<gko::float16>,
-            gko::matrix::MultiVector<std::complex<gko::float16>>,
+            gko::MultiVector<gko::float16>,
+            gko::MultiVector<std::complex<gko::float16>>,
 #endif
 #if GINKGO_ENABLE_BFLOAT16
-            gko::matrix::MultiVector<gko::bfloat16>,
-            gko::matrix::MultiVector<std::complex<gko::bfloat16>>,
+            gko::MultiVector<gko::bfloat16>,
+            gko::MultiVector<std::complex<gko::bfloat16>>,
 #endif
-            gko::matrix::MultiVector<double>, gko::matrix::MultiVector<float>,
-            gko::matrix::MultiVector<std::complex<double>>,
-            gko::matrix::MultiVector<std::complex<float>>>(value, name);
+            gko::MultiVector<double>, gko::MultiVector<float>,
+            gko::MultiVector<std::complex<double>>,
+            gko::MultiVector<std::complex<float>>>(value, name);
     }
 
     void store_vector(const AbstractMultiVector* value, size_type iteration,

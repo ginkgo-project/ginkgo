@@ -10,11 +10,13 @@
 
 
 namespace gko {
-namespace matrix {
 
 
 template <typename ValueType>
 class MultiVector;
+
+
+namespace matrix {
 
 
 template <typename ValueType, typename IndexType>

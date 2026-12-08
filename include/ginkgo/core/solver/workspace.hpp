@@ -8,7 +8,7 @@
 
 #include <typeinfo>
 
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 
 namespace gko {

@@ -19,9 +19,9 @@ The main changes due to this feature are:
 There is a high chance your code will still work as expected, maybe with some deprecation warnings during compile time.
 If your code doesn't compile, here are some things to check for:
 
-- Replace usage of `matrix::Dense` by `matrix::MultiVector` when creating vectors. (For `distributed::Vector` no such
+- Replace usage of `matrix::Dense` by `MultiVector` when creating vectors. (For `distributed::Vector` no such
   change is necessary.)
-- Store vectors (both `matrix::MultiVector` and `distributed::Vector`) as `std::unique_ptr<gko::AbstractMultiVector>`
+- Store vectors (both `MultiVector` and `distributed::Vector`) as `std::unique_ptr<gko::AbstractMultiVector>`
   instead of `std::unique_ptr<gko::LinOp>`.
 
 If the code now compiles, but you get runtime exceptions, then check the following:
@@ -36,16 +36,16 @@ If you derived from either `matrix::Dense` or `distributed::Vector`, please cons
 ### Abstract Multi-Vector Interface
 
 The class `AbstractMultiVector` describes an interface for the vectors used in Ginkgo. A vector with a type derived from
-it is expected to work in our solvers. Our matrices **still require** `matrix::MultiVector` or `distributed::Vector` as inputs.
+it is expected to work in our solvers. Our matrices **still require** `MultiVector` or `distributed::Vector` as inputs.
 
-**Exceptions:** The following solvers expect `matrix::MultiVector` as inputs:
+**Exceptions:** The following solvers expect `MultiVector` as inputs:
 
 - `solver::Bicg`,
 - `solver::Direct`,
 - `solver::Idr`,
 - `solver::LowerTrs` and `solver::UpperTrs`,
 
-Most of our preconditioners require a concrete type, such as `matrix::MultiVector` or `distributed::Vector`. In some
+Most of our preconditioners require a concrete type, such as `MultiVector` or `distributed::Vector`. In some
 cases, e.g. `preconditioner::Ic` with custom solver type, they may work with other derived types.
 
 The interface provides methods in the following categories:
@@ -129,12 +129,12 @@ will trigger a deprecation warning.
 
 ### Splitting of `matrix::Dense`
 
-The vector functionality of `matrix::Dense` has been extracted into its own class called `matrix::MultiVector`.
+The vector functionality of `matrix::Dense` has been extracted into its own class called `gko::MultiVector`.
 
 Both classes retain the original row-major, dense storage scheme. This allows to interpret a `matrix::Dense` as a
-`matrix::MultiVector` on-the-fly and vice versa.
+`MultiVector` on-the-fly and vice versa.
 
-Properties of `matrix::MultiVector`:
+Properties of `MultiVector`:
 
 - The main vector class for non-distributed Vectors in Ginkgo.
 - All (non-batched, non-distributed) matrices require this class as inputs to their `apply`.

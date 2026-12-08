@@ -117,7 +117,7 @@ protected:
         gko::distributed::Partition<local_index_type, global_index_type>;
     using pmis = gko::multigrid::Pmis<value_type, local_index_type>;
     using dist_vec_type = gko::distributed::Vector<value_type>;
-    using local_vec_type = gko::matrix::MultiVector<value_type>;
+    using local_vec_type = gko::MultiVector<value_type>;
     using real_type = gko::remove_complex<value_type>;
 
     // 1D Laplacian: every off-diagonal is strong at the default threshold, so
@@ -840,10 +840,10 @@ TYPED_TEST(Pmis, DistributedMultigridPreconditionedCgConverges)
     auto one = gko::initialize<local_vec_type>({value_type{1}}, this->exec);
     auto neg_one =
         gko::initialize<local_vec_type>({value_type{-1}}, this->exec);
-    auto res_norm = gko::initialize<gko::matrix::MultiVector<real_type>>(
-        {real_type{0}}, this->exec);
-    auto rhs_norm = gko::initialize<gko::matrix::MultiVector<real_type>>(
-        {real_type{0}}, this->exec);
+    auto res_norm = gko::initialize<gko::MultiVector<real_type>>({real_type{0}},
+                                                                 this->exec);
+    auto rhs_norm = gko::initialize<gko::MultiVector<real_type>>({real_type{0}},
+                                                                 this->exec);
     solver->add_logger(logger);
 
     solver->apply(this->b, this->x);

@@ -23,7 +23,7 @@ protected:
     using check_type = double;
     using real_type = gko::remove_complex<T>;
     using mtx_type = gko::matrix::Dense<T>;
-    using vec_type = gko::matrix::MultiVector<T>;
+    using vec_type = gko::MultiVector<T>;
 
     MatrixGenerator()
         : exec(gko::ReferenceExecutor::create()),

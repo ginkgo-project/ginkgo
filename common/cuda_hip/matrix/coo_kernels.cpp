@@ -6,9 +6,9 @@
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "common/cuda_hip/base/config.hpp"
 #include "common/cuda_hip/base/math.hpp"
@@ -20,7 +20,7 @@
 #include "common/cuda_hip/components/format_conversion.hpp"
 #include "common/cuda_hip/components/segment_scan.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 
 
 namespace gko {

@@ -4,9 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -19,8 +19,8 @@ class Identity : public ::testing::Test {
 protected:
     using value_type = T;
     using Id = gko::matrix::Identity<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
-    using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
+    using Vec = gko::MultiVector<value_type>;
+    using MixedVec = gko::MultiVector<gko::next_precision<value_type>>;
 
     Identity() : exec(gko::ReferenceExecutor::create()) {}
 

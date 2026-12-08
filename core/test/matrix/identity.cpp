@@ -10,8 +10,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/exception.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -24,7 +24,7 @@ class Identity : public ::testing::Test {
 protected:
     using value_type = T;
     using Id = gko::matrix::Identity<T>;
-    using Vec = gko::matrix::MultiVector<T>;
+    using Vec = gko::MultiVector<T>;
 
     Identity() : exec(gko::ReferenceExecutor::create()) {}
 

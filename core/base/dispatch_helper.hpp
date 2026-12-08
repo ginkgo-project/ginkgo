@@ -9,7 +9,7 @@
 #include <memory>
 
 #include <ginkgo/core/base/exception_helpers.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 
 
 namespace gko {
@@ -272,16 +272,16 @@ void precision_dispatch(Fn&& fn, Vectors&&... vectors)
  *       fn(device_view_type<ValueType>, device_view_type<ValueType>)
  *
  * @param fn Function to apply to the converted inputs
- * @param b Input vector with dynamic type matrix::MultiVector<...>, will be
- *          converted to matrix::MultiVector<ValueType>
- * @param x Output vector with dynamic type matrix::MultiVector<...>, will be
- *          converted to matrix::MultiVector<ValueType>
+ * @param b Input vector with dynamic type MultiVector<...>, will be
+ *          converted to MultiVector<ValueType>
+ * @param x Output vector with dynamic type MultiVector<...>, will be
+ *          converted to MultiVector<ValueType>
  */
 template <typename ValueType, typename Fn>
 void apply_precision_dispatch(Fn&& fn, const AbstractMultiVector* b,
                               AbstractMultiVector* x)
 {
-    using MultiVector = matrix::MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     precision_dispatch<ValueType>(
         [&fn](auto b_, auto x_) {
             fn(as<MultiVector>(b_)->get_const_device_view(),
@@ -305,7 +305,7 @@ void apply_precision_dispatch(Fn&& fn, const AbstractMultiVector* alpha,
                               const AbstractMultiVector* beta,
                               AbstractMultiVector* x)
 {
-    using MultiVector = matrix::MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     auto p = precision_v<ValueType>;
     auto dense_alpha = as<MultiVector>(alpha->as_precision(p));
     auto dense_beta = as<MultiVector>(beta->as_precision(p));
@@ -377,9 +377,9 @@ void mixed_precision_dispatch(Fn&& fn, const AbstractMultiVector* b,
  *          ValueTypeIn, ValueTypeOut)
  *
  * @param fn Function to apply to the converted inputs
- * @param b Input vector with dynamic type matrix::MultiVector<...>, will keep
+ * @param b Input vector with dynamic type MultiVector<...>, will keep
  *          its original precision
- * @param x Output vector with dynamic type matrix::MultiVector<...>, will  keep
+ * @param x Output vector with dynamic type MultiVector<...>, will  keep
  *          its original precision
  */
 template <typename ValueType, typename Fn>
@@ -388,10 +388,8 @@ void apply_mixed_precision_dispatch(Fn&& fn, const AbstractMultiVector* b,
 {
     mixed_precision_dispatch<ValueType>(
         [&fn](auto b_, auto x_, auto p_b, auto p_x) {
-            using FstMultiVector =
-                matrix::MultiVector<std::decay_t<decltype(p_b)>>;
-            using SndMultiVector =
-                matrix::MultiVector<std::decay_t<decltype(p_x)>>;
+            using FstMultiVector = MultiVector<std::decay_t<decltype(p_b)>>;
+            using SndMultiVector = MultiVector<std::decay_t<decltype(p_x)>>;
             fn(as<FstMultiVector>(b_)->get_const_device_view(),
                as<SndMultiVector>(x_)->get_device_view(), p_b, p_x);
         },
@@ -417,15 +415,13 @@ void apply_mixed_precision_dispatch(Fn&& fn, const AbstractMultiVector* alpha,
                                     const AbstractMultiVector* beta,
                                     AbstractMultiVector* x)
 {
-    auto dense_alpha = as<matrix::MultiVector<ValueType>>(
-        alpha->as_precision(precision_v<ValueType>));
+    auto dense_alpha =
+        as<MultiVector<ValueType>>(alpha->as_precision(precision_v<ValueType>));
 
     mixed_precision_dispatch<ValueType>(
         [&fn, &dense_alpha, beta](auto b_, auto x_, auto p_b, auto p_x) {
-            using FstMultiVector =
-                matrix::MultiVector<std::decay_t<decltype(p_b)>>;
-            using SndMultiVector =
-                matrix::MultiVector<std::decay_t<decltype(p_x)>>;
+            using FstMultiVector = MultiVector<std::decay_t<decltype(p_b)>>;
+            using SndMultiVector = MultiVector<std::decay_t<decltype(p_x)>>;
             auto dense_beta = as<SndMultiVector>(beta->as_precision(x_));
             fn(dense_alpha.get(),
                as<FstMultiVector>(b_)->get_const_device_view(),

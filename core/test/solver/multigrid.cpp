@@ -7,8 +7,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/direct.hpp>
 #include <ginkgo/core/solver/ir.hpp>
@@ -48,7 +48,7 @@ class DummyLinOpWithFactory
     : public gko::LinOp,
       public gko::multigrid::EnableMultigridLevel<ValueType> {
 public:
-    using Mtx = gko::matrix::MultiVector<ValueType>;
+    using Mtx = gko::MultiVector<ValueType>;
 
     DummyLinOpWithFactory(std::shared_ptr<const gko::Executor> exec)
         : gko::LinOp(exec)

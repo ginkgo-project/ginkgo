@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 
 #include <algorithm>
 #include <numeric>
@@ -13,9 +13,9 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/permutation.hpp>
 #include <ginkgo/core/matrix/scaled_permutation.hpp>
 
@@ -28,12 +28,11 @@ class MultiVector : public CommonTestFixture {
 protected:
     // in single mode, mixed_type will be the same as value_type
     using mixed_type = float;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using MixedMtx = gko::matrix::MultiVector<mixed_type>;
-    using NormVector =
-        gko::matrix::MultiVector<gko::remove_complex<value_type>>;
+    using Mtx = gko::MultiVector<value_type>;
+    using MixedMtx = gko::MultiVector<mixed_type>;
+    using NormVector = gko::MultiVector<gko::remove_complex<value_type>>;
     using Arr = gko::array<index_type>;
-    using ComplexMtx = gko::matrix::MultiVector<std::complex<value_type>>;
+    using ComplexMtx = gko::MultiVector<std::complex<value_type>>;
     using Diagonal = gko::matrix::Diagonal<value_type>;
     using Permutation = gko::matrix::Permutation<index_type>;
     using ScaledPermutation =
@@ -387,9 +386,9 @@ TEST_F(MultiVector, FillIsEquivalentToRef)
 TEST_F(MultiVector, StridedFillIsEquivalentToRef)
 {
     using T = value_type;
-    auto x = gko::initialize<gko::matrix::MultiVector<T>>(
+    auto x = gko::initialize<gko::MultiVector<T>>(
         4, {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, ref);
-    auto dx = gko::initialize<gko::matrix::MultiVector<T>>(
+    auto dx = gko::initialize<gko::MultiVector<T>>(
         4, {I<T>{1.0, 2.0}, I<T>{3.0, 4.0}, I<T>{5.0, 6.0}}, exec);
 
     x->fill(42);

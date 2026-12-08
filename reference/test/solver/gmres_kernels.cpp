@@ -12,9 +12,9 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/logger.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -34,8 +34,8 @@ class Gmres : public ::testing::Test {
 protected:
     using value_type = T;
     using rc_value_type = gko::remove_complex<value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
-    using rc_Mtx = gko::matrix::MultiVector<rc_value_type>;
+    using Mtx = gko::MultiVector<value_type>;
+    using rc_Mtx = gko::MultiVector<rc_value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gmres<value_type>;
     Gmres()
@@ -450,7 +450,7 @@ TYPED_TEST(Gmres, SolvesStencilSystem)
 TYPED_TEST(Gmres, SolvesStencilSystemMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->gmres_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({13.0, 7.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -499,7 +499,7 @@ TYPED_TEST(Gmres, SolvesStencilSystemUsingAdvancedApply)
 TYPED_TEST(Gmres, SolvesStencilSystemUsingAdvancedApplyMixed)
 {
     using value_type = gko::next_precision<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->gmres_factory->generate(this->mtx);
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);
@@ -724,8 +724,7 @@ public:
         const gko::AbstractMultiVector*, const gko::AbstractMultiVector*,
         const gko::array<gko::stopping_status>*, bool) const override
     {
-        auto dense_residual =
-            gko::as<gko::matrix::MultiVector<ValueType>>(residual);
+        auto dense_residual = gko::as<gko::MultiVector<ValueType>>(residual);
         if (previous_) {
             const auto size = dense_residual->get_num_stored_elements();
             for (gko::size_type i = 0; i < size; ++i) {
@@ -742,7 +741,7 @@ public:
     int get_num_restarts() const { return num_restarts_; }
 
 private:
-    mutable std::unique_ptr<gko::matrix::MultiVector<ValueType>> previous_;
+    mutable std::unique_ptr<gko::MultiVector<ValueType>> previous_;
     mutable int num_restarts_{};
 };
 

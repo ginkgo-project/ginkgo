@@ -7,7 +7,7 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 
 #include "core/base/extended_float.hpp"
-#include "core/matrix/multivector_kernels.hpp"
+#include "core/base/multivector_kernels.hpp"
 #include "core/preconditioner/jacobi_kernels.hpp"
 #include "core/preconditioner/jacobi_utils.hpp"
 #include "core/synthesizer/implementation_selection.hpp"

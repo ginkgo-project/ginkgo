@@ -11,8 +11,8 @@
 
 #include <gtest/gtest.h>
 
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/test/utils.hpp"
 #include "test/utils/common_fixture.hpp"
@@ -24,7 +24,7 @@ protected:
     using ComplexValueType = std::complex<value_type>;
     using Csr = gko::matrix::Csr<ValueType>;
     using Diag = gko::matrix::Diagonal<ValueType>;
-    using MultiVector = gko::matrix::MultiVector<ValueType>;
+    using MultiVector = gko::MultiVector<ValueType>;
     using ComplexDiag = gko::matrix::Diagonal<ComplexValueType>;
 
     Diagonal()

@@ -8,8 +8,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/jacobi.hpp>
 #include <ginkgo/core/solver/cb_gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -31,7 +31,7 @@ protected:
     using nc_value_type = gko::remove_complex<value_type>;
     using storage_helper_type =
         typename std::tuple_element<1, decltype(ValueEnumType())>::type;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using gmres_type = gko::solver::CbGmres<value_type>;
 
@@ -164,7 +164,7 @@ TYPED_TEST(CbGmres, SolvesStencilSystemMixed)
 {
     using value_type =
         gko::next_precision_base<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->cb_gmres_factory->generate(this->mtx);
     auto b = gko::initialize<Mtx>({13.0, 7.0, 1.0}, this->exec);
     auto x = gko::initialize<Mtx>({0.0, 0.0, 0.0}, this->exec);
@@ -239,7 +239,7 @@ TYPED_TEST(CbGmres, SolvesStencilSystemUsingAdvancedApplyMixed)
 {
     using value_type =
         gko::next_precision_base<typename TestFixture::value_type>;
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
     auto solver = this->cb_gmres_factory->generate(this->mtx);
     auto alpha = gko::initialize<Mtx>({2.0}, this->exec);
     auto beta = gko::initialize<Mtx>({-1.0}, this->exec);

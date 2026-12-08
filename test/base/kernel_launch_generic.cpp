@@ -13,8 +13,8 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "accessor/block_col_major.hpp"
 #include "accessor/range.hpp"
@@ -68,7 +68,7 @@ using value_type = float;
 #else
 using value_type = double;
 #endif  // GINKGO_COMMON_SINGLE_MODE
-using Mtx = gko::matrix::MultiVector<value_type>;
+using Mtx = gko::MultiVector<value_type>;
 
 class KernelLaunch : public CommonTestFixture {
 public:

@@ -235,7 +235,7 @@ private:
      * Manages a vector as a cache, so there is no need to allocate one every
      * time an intermediate vector is required.
      */
-    mutable std::unique_ptr<matrix::MultiVector<ValueType>> intermediate_;
+    mutable std::unique_ptr<MultiVector<ValueType>> intermediate_;
 };
 
 

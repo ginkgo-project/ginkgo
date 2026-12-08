@@ -176,7 +176,7 @@ void Ic<ValueType, IndexType>::set_cache_to(const AbstractMultiVector* b) const
 {
     if (intermediate_ == nullptr) {
         intermediate_ =
-            matrix::MultiVector<value_type>::create(this->get_executor());
+            MultiVector<value_type>::create(this->get_executor());
     }
     // Use b as the initial guess for the first triangular solve
     as<Cloneable>(intermediate_.get())->copy_from(as<Cloneable>(b));

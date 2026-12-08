@@ -245,7 +245,7 @@ public:
         }
         mtx2_ = gko::as<Mtx>(mtx_->row_permute(&permutation_array));
         id_ = gko::matrix::Identity<etype>::create(exec, size[1]);
-        scalar_ = gko::initialize<gko::matrix::MultiVector<etype>>({1.0}, exec);
+        scalar_ = gko::initialize<gko::MultiVector<etype>>({1.0}, exec);
     }
 
     std::pair<bool, double> validate() const override
@@ -278,7 +278,7 @@ public:
 private:
     const Mtx* mtx_;
     std::unique_ptr<Mtx> mtx2_;
-    std::unique_ptr<gko::matrix::MultiVector<etype>> scalar_;
+    std::unique_ptr<gko::MultiVector<etype>> scalar_;
     std::unique_ptr<gko::matrix::Identity<etype>> id_;
     std::unique_ptr<Mtx> mtx_out_;
 };
@@ -654,9 +654,8 @@ public:
                 validate_symbolic_factorization(mtx_, result_.get()), 0.0);
         } else {
             const auto exec = mtx_->get_executor();
-            const auto scalar =
-                gko::initialize<gko::matrix::MultiVector<etype>>(
-                    {gko::one<etype>()}, exec);
+            const auto scalar = gko::initialize<gko::MultiVector<etype>>(
+                {gko::one<etype>()}, exec);
             const auto symm_result = gko::as<Mtx>(result_->transpose())
                                          ->scale_add(scalar, scalar, result_);
             return std::make_pair(

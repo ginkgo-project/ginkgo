@@ -97,7 +97,7 @@ public:
                   gko::size_type stride_out, bool multi)
     {
         auto size = gko::dim<2>{rows, cols};
-        alpha_ = gko::matrix::MultiVector<etype>::create(
+        alpha_ = gko::MultiVector<etype>::create(
             exec, gko::dim<2>{1, multi ? cols : 1});
         x_ = generator.create_multi_vector_strided(
             exec, size, generator.create_default_local_size(size), stride_in);
@@ -122,7 +122,7 @@ public:
     void run() override { y_->add_scaled(alpha_, x_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
     std::unique_ptr<gko::AbstractMultiVector> x_;
     std::unique_ptr<gko::AbstractMultiVector> y_;
 };
@@ -137,7 +137,7 @@ public:
                        gko::size_type stride_out, bool multi)
     {
         auto size = gko::dim<2>{rows, cols};
-        alpha_ = gko::matrix::MultiVector<etype>::create(
+        alpha_ = gko::MultiVector<etype>::create(
             exec, gko::dim<2>{1, multi ? cols : 1});
         x_ = generator.create_multi_vector_strided(
             exec, size, generator.create_default_local_size(size), stride_in);
@@ -162,7 +162,7 @@ public:
     void run() override { y_->sub_scaled(alpha_, x_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
     std::unique_ptr<gko::AbstractMultiVector> x_;
     std::unique_ptr<gko::AbstractMultiVector> y_;
 };
@@ -176,7 +176,7 @@ public:
                   gko::size_type cols, gko::size_type stride, bool multi)
     {
         auto size = gko::dim<2>{rows, cols};
-        alpha_ = gko::matrix::MultiVector<etype>::create(
+        alpha_ = gko::MultiVector<etype>::create(
             exec, gko::dim<2>{1, multi ? cols : 1});
         y_ = generator.create_multi_vector_strided(
             exec, size, generator.create_default_local_size(size), stride);
@@ -198,7 +198,7 @@ public:
     void run() override { y_->scale(alpha_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
     std::unique_ptr<gko::AbstractMultiVector> y_;
 };
 
@@ -212,8 +212,7 @@ public:
                  gko::size_type stride_y)
     {
         auto size = gko::dim<2>{rows, cols};
-        alpha_ =
-            gko::matrix::MultiVector<etype>::create(exec, gko::dim<2>{1, cols});
+        alpha_ = gko::MultiVector<etype>::create(exec, gko::dim<2>{1, cols});
         x_ = generator.create_multi_vector_strided(
             exec, size, generator.create_default_local_size(size), stride_x);
         y_ = generator.create_multi_vector_strided(
@@ -235,7 +234,7 @@ public:
     void run() override { x_->compute_dot(y_, alpha_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
     std::unique_ptr<gko::AbstractMultiVector> x_;
     std::unique_ptr<gko::AbstractMultiVector> y_;
 };
@@ -249,8 +248,7 @@ public:
                   gko::size_type cols, gko::size_type stride)
     {
         auto size = gko::dim<2>{rows, cols};
-        alpha_ =
-            gko::matrix::MultiVector<etype>::create(exec, gko::dim<2>{1, cols});
+        alpha_ = gko::MultiVector<etype>::create(exec, gko::dim<2>{1, cols});
         y_ = generator.create_multi_vector_strided(
             exec, size, generator.create_default_local_size(size), stride);
         y_->fill(1);
@@ -269,7 +267,7 @@ public:
     void run() override { y_->compute_norm2(alpha_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
     std::unique_ptr<gko::AbstractMultiVector> y_;
 };
 
@@ -334,10 +332,8 @@ public:
                                                    gko::dim<2>{k, m}, stride_B);
         C_ = generator.create_multi_vector_strided(exec, gko::dim<2>{n, m},
                                                    gko::dim<2>{n, m}, stride_C);
-        alpha_ =
-            gko::matrix::MultiVector<etype>::create(exec, gko::dim<2>{1, 1});
-        beta_ =
-            gko::matrix::MultiVector<etype>::create(exec, gko::dim<2>{1, 1});
+        alpha_ = gko::MultiVector<etype>::create(exec, gko::dim<2>{1, 1});
+        beta_ = gko::MultiVector<etype>::create(exec, gko::dim<2>{1, 1});
         A->fill(1);
         A_ = std::move(A);
         B_->fill(1);
@@ -362,8 +358,8 @@ public:
     void run() override { A_->apply(alpha_, B_, beta_, C_); }
 
 private:
-    std::unique_ptr<gko::matrix::MultiVector<etype>> alpha_;
-    std::unique_ptr<gko::matrix::MultiVector<etype>> beta_;
+    std::unique_ptr<gko::MultiVector<etype>> alpha_;
+    std::unique_ptr<gko::MultiVector<etype>> beta_;
     std::unique_ptr<gko::LinOp> A_;
     std::unique_ptr<gko::AbstractMultiVector> B_;
     std::unique_ptr<gko::AbstractMultiVector> C_;

@@ -10,9 +10,9 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/log/profiler_hook.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/ir.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 
@@ -22,10 +22,10 @@
 #ifdef __APPLE__
 // APPLE has different name for the dense<std::complex<>>
 const std::string dense_complex_double =
-    "gko::matrix::MultiVector<std::__1::complex<double>>";
+    "gko::MultiVector<std::__1::complex<double>>";
 #else
 const std::string dense_complex_double =
-    "gko::matrix::MultiVector<std::complex<double> >";
+    "gko::MultiVector<std::complex<double> >";
 #endif
 
 
@@ -216,22 +216,22 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOpApplyWithType)
 {
     // clang-format off
     std::vector<std::string> expected{
-        "begin:apply(obj * gko::matrix::MultiVector<float> = " + dense_complex_double + ")",
+        "begin:apply(obj * gko::MultiVector<float> = " + dense_complex_double + ")",
         "begin:op",
         "end:op",
-        "end:apply(obj * gko::matrix::MultiVector<float> = " + dense_complex_double + ")",
-        "begin:advanced_apply(" + dense_complex_double + " * obj * gko::matrix::MultiVector<float> + gko::matrix::MultiVector<float> * " + dense_complex_double + ")",
+        "end:apply(obj * gko::MultiVector<float> = " + dense_complex_double + ")",
+        "begin:advanced_apply(" + dense_complex_double + " * obj * gko::MultiVector<float> + gko::MultiVector<float> * " + dense_complex_double + ")",
         "begin:op",
         "end:op",
-        "end:advanced_apply(" + dense_complex_double + " * obj * gko::matrix::MultiVector<float> + gko::matrix::MultiVector<float> * " + dense_complex_double + ")",
+        "end:advanced_apply(" + dense_complex_double + " * obj * gko::MultiVector<float> + gko::MultiVector<float> * " + dense_complex_double + ")",
         "begin:apply(obj * vec = " + dense_complex_double + ")",
         "begin:op",
         "end:op",
         "end:apply(obj * vec = " + dense_complex_double + ")",
-        "begin:advanced_apply(" + dense_complex_double + " * obj * gko::matrix::MultiVector<float> + DummyVector * vec)",
+        "begin:advanced_apply(" + dense_complex_double + " * obj * gko::MultiVector<float> + DummyVector * vec)",
         "begin:op",
         "end:op",
-        "end:advanced_apply(" + dense_complex_double + " * obj * gko::matrix::MultiVector<float> + DummyVector * vec)"};
+        "end:advanced_apply(" + dense_complex_double + " * obj * gko::MultiVector<float> + DummyVector * vec)"};
     // clang-format on
     std::vector<std::string> output;
     auto hooks = make_hooks(output);
@@ -241,14 +241,13 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOpApplyWithType)
     auto linop = gko::share(DummyLinOp::create(exec));
     auto vector =
         gko::share(DummyVector::create(exec, {}, {}, gko::precision::fp64));
-    auto alpha =
-        gko::share(gko::matrix::MultiVector<std::complex<double>>::create(
-            exec, gko::dim<2>{1, 1}));
-    auto beta = gko::share(
-        gko::matrix::MultiVector<float>::create(exec, gko::dim<2>{1, 1}));
-    auto invec = gko::share(gko::matrix::MultiVector<float>::create(exec));
-    auto outvec = gko::share(
-        gko::matrix::MultiVector<std::complex<double>>::create(exec));
+    auto alpha = gko::share(gko::MultiVector<std::complex<double>>::create(
+        exec, gko::dim<2>{1, 1}));
+    auto beta =
+        gko::share(gko::MultiVector<float>::create(exec, gko::dim<2>{1, 1}));
+    auto invec = gko::share(gko::MultiVector<float>::create(exec));
+    auto outvec =
+        gko::share(gko::MultiVector<std::complex<double>>::create(exec));
     auto scalar =
         DummyVector::create(exec, {1, 1}, {1, 1}, gko::precision::fp64);
     logger->set_object_name(linop, "obj");
@@ -267,7 +266,7 @@ TEST(ProfilerHook, LogsPolymorphicObjectLinOpApplyWithType)
 
 TEST(ProfilerHook, LogsIteration)
 {
-    using Vec = gko::matrix::MultiVector<>;
+    using Vec = gko::MultiVector<>;
     using Dense = gko::matrix::Dense<>;
     // clang-format off
     std::vector<std::string> expected{
@@ -275,10 +274,10 @@ TEST(ProfilerHook, LogsIteration)
         "begin:iteration",
         "end:iteration",
         "end:apply(solver * vec = vec)",
-        "begin:advanced_apply(gko::matrix::MultiVector<double> * solver * vec + gko::matrix::MultiVector<double> * vec)",
+        "begin:advanced_apply(gko::MultiVector<double> * solver * vec + gko::MultiVector<double> * vec)",
         "begin:iteration",
         "end:iteration",
-        "end:advanced_apply(gko::matrix::MultiVector<double> * solver * vec + gko::matrix::MultiVector<double> * vec)"};
+        "end:advanced_apply(gko::MultiVector<double> * solver * vec + gko::MultiVector<double> * vec)"};
     // clang-format on
     std::vector<std::string> output;
     auto hooks = make_hooks(output);
@@ -286,7 +285,7 @@ TEST(ProfilerHook, LogsIteration)
     auto logger = gko::log::ProfilerHook::create_custom(
         std::move(hooks.first), std::move(hooks.second));
     auto mtx = gko::share(Dense::create(exec));
-    auto vector = gko::share(gko::matrix::MultiVector<>::create(exec));
+    auto vector = gko::share(gko::MultiVector<>::create(exec));
     auto alpha = gko::share(gko::initialize<Vec>({1.0}, exec));
     auto solver =
         gko::solver::Ir<>::build()

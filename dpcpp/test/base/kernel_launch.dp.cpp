@@ -11,8 +11,8 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "common/unified/base/kernel_launch_solver.hpp"
@@ -63,7 +63,7 @@ protected:
 #else
     using value_type = double;
 #endif
-    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Mtx = gko::MultiVector<value_type>;
 
     KernelLaunch()
         : exec(gko::DpcppExecutor::create(

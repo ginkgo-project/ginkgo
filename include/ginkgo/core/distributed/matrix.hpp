@@ -251,7 +251,7 @@ class Vector;
  * ```cpp
  * distributed::Matrix *A;       // distributed matrix
  * distributed::Vector *b, *x;   // distributed multi-vectors
- * matrix::MultiVector *alpha, *beta;  // scalars of dimension 1x1
+ * MultiVector *alpha, *beta;                  // scalars of dimension 1x1
  *
  * // Applying to distributed multi-vectors computes an SpMV/SpMM product
  * A->apply(b, x)              // x = A*b

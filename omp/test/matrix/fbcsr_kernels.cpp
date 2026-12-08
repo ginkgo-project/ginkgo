@@ -13,10 +13,10 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/test/matrix/fbcsr_sample.hpp"
@@ -33,7 +33,7 @@ protected:
     using index_type = int;
     using Arr = gko::array<index_type>;
     using Mtx = gko::matrix::Fbcsr<real_type, index_type>;
-    using Vec = gko::matrix::MultiVector<real_type>;
+    using Vec = gko::MultiVector<real_type>;
     using ComplexMtx = gko::matrix::Fbcsr<std::complex<real_type>>;
 
     Fbcsr() : rand_engine(42) {}

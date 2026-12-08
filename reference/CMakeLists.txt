@@ -6,6 +6,7 @@ target_sources(
         base/device_matrix_data_kernels.cpp
         base/event_kernels.cpp
         base/index_set_kernels.cpp
+        base/multivector_kernels.cpp
         base/scoped_device_id.cpp
         base/version.cpp
         components/absolute_array_kernels.cpp
@@ -43,7 +44,6 @@ target_sources(
         matrix/fbcsr_kernels.cpp
         matrix/fft_kernels.cpp
         matrix/hybrid_kernels.cpp
-        matrix/multivector_kernels.cpp
         matrix/permutation_kernels.cpp
         matrix/scaled_permutation_kernels.cpp
         matrix/sellp_kernels.cpp

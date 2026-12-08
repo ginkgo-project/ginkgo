@@ -25,7 +25,7 @@ class MatrixUtils : public ::testing::Test {
 protected:
     using value_type = T;
     using real_type = gko::remove_complex<T>;
-    using mtx_type = gko::matrix::MultiVector<T>;
+    using mtx_type = gko::MultiVector<T>;
     using mtx_data = gko::matrix_data<value_type, int>;
 
     MatrixUtils()

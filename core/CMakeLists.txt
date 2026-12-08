@@ -34,6 +34,7 @@ target_sources(
     PRIVATE
         ../third_party/SuiteSparse/wrapper32.cpp
         ../third_party/SuiteSparse/wrapper64.cpp
+        base/abstract_multivector.cpp
         base/array.cpp
         base/batch_multi_vector.cpp
         base/block_operator.cpp
@@ -98,7 +99,6 @@ target_sources(
         matrix/fft.cpp
         matrix/hybrid.cpp
         matrix/identity.cpp
-        matrix/multivector.cpp
         matrix/permutation.cpp
         matrix/row_gatherer.cpp
         matrix/scaled_permutation.cpp

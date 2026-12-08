@@ -9,7 +9,7 @@
 #include <deque>
 #include <memory>
 
-#include <ginkgo/core/base/multivector.hpp>
+#include <ginkgo/core/base/abstract_multivector.hpp>
 #include <ginkgo/core/log/logger.hpp>
 #include <ginkgo/core/stop/criterion.hpp>
 

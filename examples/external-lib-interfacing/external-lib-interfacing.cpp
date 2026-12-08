@@ -829,7 +829,7 @@ void AdvectionProblem<dim>::solve()
     // Some shortcuts: A vector is a MultiVector with co-dimension 1.
     // The matrix is setup in CSR. But various formats can be used. Look at
     // Ginkgo's documentation.
-    using vec = gko::matrix::MultiVector<>;
+    using vec = gko::MultiVector<>;
     using mtx = gko::matrix::Csr<>;
     using bicgstab = gko::solver::Bicgstab<>;
     using bj = gko::preconditioner::Jacobi<>;

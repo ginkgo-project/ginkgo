@@ -217,11 +217,11 @@ inline std::unique_ptr<MatrixType> read_generic(StreamType&& is,
 }
 
 
-namespace matrix {
-
-
 template <typename ValueType>
 class MultiVector;
+
+
+namespace matrix {
 
 
 class Fft;
@@ -255,7 +255,7 @@ struct mtx_io_traits {
 
 
 template <typename ValueType>
-struct mtx_io_traits<gko::matrix::MultiVector<ValueType>> {
+struct mtx_io_traits<gko::MultiVector<ValueType>> {
     static constexpr auto default_layout = layout_type::array;
 };
 

@@ -40,7 +40,7 @@ protected:
     using value_type = T;
     using real = gko::remove_complex<T>;
     using Csr = gko::matrix::Csr<value_type, int>;
-    using vec = gko::matrix::MultiVector<value_type>;
+    using vec = gko::MultiVector<value_type>;
     using Nullspace = gko::solver::Nullspace<value_type>;
 
     NullspaceSolvers()

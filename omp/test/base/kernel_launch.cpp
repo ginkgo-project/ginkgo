@@ -13,8 +13,8 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/base/types.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "common/unified/base/kernel_launch_solver.hpp"
@@ -109,11 +109,10 @@ protected:
           zero_array(exec, 16),
           iota_array(exec, 16),
           iota_transp_array(exec, 16),
-          iota_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4})),
-          zero_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4}, 6)),
-          zero_dense2(
-              gko::matrix::MultiVector<>::create(exec, dim<2>{4, 4}, 5)),
-          vec_dense(gko::matrix::MultiVector<>::create(exec, dim<2>{1, 4}))
+          iota_dense(gko::MultiVector<>::create(exec, dim<2>{4, 4})),
+          zero_dense(gko::MultiVector<>::create(exec, dim<2>{4, 4}, 6)),
+          zero_dense2(gko::MultiVector<>::create(exec, dim<2>{4, 4}, 5)),
+          vec_dense(gko::MultiVector<>::create(exec, dim<2>{1, 4}))
     {
         for (int i = 0; i < 16; i++) {
             zero_array.get_data()[i] = 0;
@@ -129,10 +128,10 @@ protected:
     gko::array<int> zero_array;
     gko::array<int> iota_array;
     gko::array<int> iota_transp_array;
-    std::unique_ptr<gko::matrix::MultiVector<>> iota_dense;
-    std::unique_ptr<gko::matrix::MultiVector<>> zero_dense;
-    std::unique_ptr<gko::matrix::MultiVector<>> zero_dense2;
-    std::unique_ptr<gko::matrix::MultiVector<>> vec_dense;
+    std::unique_ptr<gko::MultiVector<>> iota_dense;
+    std::unique_ptr<gko::MultiVector<>> zero_dense;
+    std::unique_ptr<gko::MultiVector<>> zero_dense2;
+    std::unique_ptr<gko::MultiVector<>> vec_dense;
 };
 
 
@@ -200,7 +199,7 @@ TEST_F(KernelLaunch, Runs1DMultiVector)
             }
         },
         16, zero_dense2->get_device_view(),
-        static_cast<const gko::matrix::MultiVector<>*>(zero_dense2.get())
+        static_cast<const gko::MultiVector<>*>(zero_dense2.get())
             ->get_const_device_view(),
         zero_dense2->get_const_values(), move_only_val);
 
@@ -282,7 +281,7 @@ TEST_F(KernelLaunch, Runs2DMultiVector)
             }
         },
         dim<2>{4, 4}, zero_dense->get_stride(), zero_dense2->get_device_view(),
-        static_cast<const gko::matrix::MultiVector<>*>(zero_dense2.get())
+        static_cast<const gko::MultiVector<>*>(zero_dense2.get())
             ->get_const_device_view(),
         zero_dense2->get_const_values(),
         gko::kernels::omp::default_stride(zero_dense->get_device_view()),

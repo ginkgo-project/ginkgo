@@ -7,7 +7,7 @@ set(GINKGO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
 include(${PROJECT_SOURCE_DIR}/cmake/template_instantiation.cmake)
 add_instantiation_files(
     ${PROJECT_SOURCE_DIR}/common/unified
-    matrix/multivector_kernels.instantiate.cpp
+    base/multivector_kernels.instantiate.cpp
     DENSE_INSTANTIATE
 )
 add_instantiation_files(
@@ -34,6 +34,7 @@ target_sources(
         base/executor.dp.cpp
         base/helper.dp.cpp
         base/index_set_kernels.dp.cpp
+        base/multivector_kernels.dp.cpp
         base/scoped_device_id.dp.cpp
         base/timer.dp.cpp
         base/version.dp.cpp
@@ -69,7 +70,6 @@ target_sources(
         matrix/ell_kernels.dp.cpp
         matrix/fbcsr_kernels.dp.cpp
         matrix/fft_kernels.dp.cpp
-        matrix/multivector_kernels.dp.cpp
         matrix/sellp_kernels.dp.cpp
         matrix/sparsity_csr_kernels.dp.cpp
         multigrid/pgm_kernels.dp.cpp

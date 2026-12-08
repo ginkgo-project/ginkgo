@@ -13,11 +13,11 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/fbcsr.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/matrix/sparsity_csr.hpp>
 
 #include "core/matrix/csr_kernels.hpp"
@@ -39,10 +39,10 @@ protected:
     using Mtx = gko::matrix::Fbcsr<value_type, index_type>;
     using Csr = gko::matrix::Csr<value_type, index_type>;
     using Dense = gko::matrix::Dense<value_type>;
-    using MultiVector = gko::matrix::MultiVector<value_type>;
+    using MultiVector = gko::MultiVector<value_type>;
     using SparCsr = gko::matrix::SparsityCsr<value_type, index_type>;
     using Diag = gko::matrix::Diagonal<value_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
 
     Fbcsr()
         : exec(gko::ReferenceExecutor::create()),
@@ -110,7 +110,7 @@ TYPED_TEST_SUITE(Fbcsr, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
 
 
 template <typename T>
-std::unique_ptr<gko::matrix::MultiVector<T>> get_some_vectors(
+std::unique_ptr<gko::MultiVector<T>> get_some_vectors(
     std::shared_ptr<const gko::Executor> exec, const size_t nrows,
     const size_t nrhs)
 {
@@ -118,7 +118,7 @@ std::unique_ptr<gko::matrix::MultiVector<T>> get_some_vectors(
     std::default_random_engine engine(39);
     std::normal_distribution<> dist(0.0, 5.0);
     std::uniform_int_distribution<> nnzdist(1, nrhs);
-    return gko::test::generate_random_matrix<gko::matrix::MultiVector<T>>(
+    return gko::test::generate_random_matrix<gko::MultiVector<T>>(
         nrows, nrhs, nnzdist, dist, engine, exec);
 }
 

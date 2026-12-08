@@ -70,8 +70,8 @@ void run_solver(std::atomic<bool>* stop_iteration_process,
     using IndexType = int;
 
     using mtx = gko::matrix::Csr<ValueType, IndexType>;
-    using vec = gko::matrix::MultiVector<ValueType>;
-    using real_vec = gko::matrix::MultiVector<RealValueType>;
+    using vec = gko::MultiVector<ValueType>;
+    using real_vec = gko::MultiVector<RealValueType>;
     using bicg = gko::solver::Bicgstab<ValueType>;
 
     // Read Data

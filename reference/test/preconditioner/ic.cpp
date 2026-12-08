@@ -9,10 +9,10 @@
 #include <ginkgo/core/base/composition.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/multivector.hpp>
 #include <ginkgo/core/factorization/par_ic.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/ic.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
 
@@ -30,7 +30,7 @@ protected:
     using index_type =
         typename std::tuple_element<1, decltype(ValueIndexType())>::type;
     using Mtx = gko::matrix::Csr<value_type, index_type>;
-    using Vec = gko::matrix::MultiVector<value_type>;
+    using Vec = gko::MultiVector<value_type>;
     using lower_trs = gko::solver::LowerTrs<value_type, index_type>;
     using isai_type = gko::preconditioner::LowerIsai<value_type, index_type>;
     using ic_type = gko::preconditioner::Ic<value_type, index_type>;
@@ -223,7 +223,7 @@ TYPED_TEST(Ic, SolvesSingleRhsMixed)
 {
     using ic_prec_type = typename TestFixture::ic_type;
     using T = typename TestFixture::value_type;
-    using Vec = gko::matrix::MultiVector<gko::next_precision<T>>;
+    using Vec = gko::MultiVector<gko::next_precision<T>>;
     const auto b = gko::initialize<Vec>({1.0, 3.0, 6.0}, this->exec);
     auto x = Vec::create(this->exec, gko::dim<2>{3, 1});
     auto preconditioner =
@@ -256,7 +256,7 @@ TYPED_TEST(Ic, AdvancedSolvesSingleRhsMixed)
 {
     using ic_prec_type = typename TestFixture::ic_type;
     using T = typename TestFixture::value_type;
-    using Vec = gko::matrix::MultiVector<gko::next_precision<T>>;
+    using Vec = gko::MultiVector<gko::next_precision<T>>;
     const auto b = gko::initialize<Vec>({1.0, 3.0, 6.0}, this->exec);
     const auto alpha = gko::initialize<Vec>({2.0}, this->exec);
     const auto beta = gko::initialize<Vec>({-1.0}, this->exec);

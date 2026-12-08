@@ -105,8 +105,8 @@ protected:
     void apply_impl(const gko::AbstractMultiVector* b,
                     gko::AbstractMultiVector* x) const override
     {
-        auto dense_b = gko::as<gko::matrix::MultiVector<ValueType>>(b);
-        auto dense_x = gko::as<gko::matrix::MultiVector<ValueType>>(x);
+        auto dense_b = gko::as<gko::MultiVector<ValueType>>(b);
+        auto dense_x = gko::as<gko::MultiVector<ValueType>>(x);
         auto db = dense_b->get_const_values();
         auto dx = dense_x->get_values();
 
@@ -180,8 +180,8 @@ protected:
     void apply_impl(const gko::AbstractMultiVector* b,
                     gko::AbstractMultiVector* x) const override
     {
-        auto dense_b = gko::as<gko::matrix::MultiVector<ValueType>>(b);
-        auto dense_x = gko::as<gko::matrix::MultiVector<ValueType>>(x);
+        auto dense_b = gko::as<gko::MultiVector<ValueType>>(b);
+        auto dense_x = gko::as<gko::MultiVector<ValueType>>(x);
         auto db = dense_b->get_const_values();
         auto dx = dense_x->get_values();
 
@@ -274,8 +274,8 @@ protected:
     void apply_impl(const gko::AbstractMultiVector* b,
                     gko::AbstractMultiVector* x) const override
     {
-        auto dense_b = gko::as<gko::matrix::MultiVector<ValueType>>(b);
-        auto dense_x = gko::as<gko::matrix::MultiVector<ValueType>>(x);
+        auto dense_b = gko::as<gko::MultiVector<ValueType>>(b);
+        auto dense_x = gko::as<gko::MultiVector<ValueType>>(x);
         auto db = dense_b->get_const_values();
         auto dx = dense_x->get_values();
 
