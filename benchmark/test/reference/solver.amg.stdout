@@ -289,7 +289,7 @@
                         "copy": 1.0,
                         "free": 1.0,
                         "csr::sort_by_column_index": 1.0,
-                        "pmis::compute_row_maxabs": 1.0,
+                        "pmis::compute_row_scales": 1.0,
                         "pmis::compute_strong_dep_row": 1.0,
                         "components::prefix_sum_nonnegative": 1.0,
                         "pmis::compute_strong_dep": 1.0,
@@ -404,6 +404,9 @@
                         "max_levels": 10,
                         "mg_level": [
                             {
+                                "interpolation": "direct",
+                                "max_row_sum": 0.9,
+                                "p_max_elmts": 0,
                                 "skip_sorting": false,
                                 "strength_threshold": 0.25,
                                 "type": "multigrid::Pmis",

@@ -21,6 +21,24 @@ namespace multigrid {
 
 
 /**
+ * Selects how a Pmis level builds its prolongation from the C/F splitting.
+ *
+ * - `direct`: each F-point interpolates from its strong C-neighbours only.
+ * - `classical`: Ruge-Stueben interpolation, which also distributes each strong
+ *   F-neighbour's coupling over the C-points the two rows share. A row whose
+ *   denominator is numerically unsafe falls back to the direct formula. Not
+ *   available for distributed matrices.
+ * - `ext_i`: extended+i interpolation, which interpolates from the strong
+ *   C-neighbours of the row and of its strong F-neighbours, so it does not
+ *   need common C-points. A row whose denominator is numerically unsafe falls
+ *   back to the direct formula. On a distributed matrix, C-points two hops
+ *   away on another rank are left out, so the result can depend on the
+ *   partition.
+ */
+enum class interpolation_type { direct, classical, ext_i };
+
+
+/**
  * Parallel modified independent set (Pmis) is the classical coarsening method
  * introduced in the paper H. De Sterck et al., "Reducing complexity in parallel
  * algebraic multigrid preconditioners".
@@ -32,6 +50,10 @@ namespace multigrid {
  *       product \f$P^T A P\f$, which assumes a symmetric positive definite
  *       system. Non-symmetric systems still coarsen, but without a
  *       convergence guarantee.
+ *
+ * @note If no coarse point is selected, for example because every row is
+ *       fully summed, the level uses the identity as prolongation and
+ *       restriction and does not reduce the size. `Multigrid` stops there.
  *
  * @tparam ValueType  precision of matrix elements
  * @tparam IndexType  precision of matrix indices
@@ -63,13 +85,30 @@ public:
     {
         /**
          * strength_threshold gives the threshold to decide which elements
-         * strongly depends on another element. if |mtx(i, j)| >=
-         * strength_threshold * max (k!=i) abs(mtx(i, k)), i strongly depends on
-         * j. This value is usually chosen between 0.25 and 0.5. We use the same
-         * default value 0.25 as HYPRE.
+         * strongly depend on another element: i strongly depends on j if
+         * -s_i real(mtx(i, j)) > strength_threshold * max(0, max (k!=i)
+         * -s_i real(mtx(i, k))), where s_i is the sign of real(mtx(i, i)),
+         * taken as 1 for a zero diagonal. So only an off-diagonal whose sign
+         * opposes the diagonal's can be strong, and a negative definite matrix
+         * coarsens like its negation. This value is usually chosen between
+         * 0.25 and 0.5.
          */
         remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
             strength_threshold, remove_complex<ValueType>{0.25});
+
+        /**
+         * A row i with |sum_j mtx(i, j)| > max_row_sum * |mtx(i, i)| has no
+         * strong dependency. It has to be in (0, 1], and 1 disables the filter.
+         */
+        remove_complex<ValueType> GKO_FACTORY_PARAMETER_SCALAR(
+            max_row_sum, remove_complex<ValueType>{0.9});
+
+        /**
+         * If p_max_elmts > 0, each row of the prolongation keeps only its
+         * p_max_elmts entries of largest magnitude, rescaled to the row's
+         * original sum unless the kept entries sum to zero. 0 disables it.
+         */
+        size_type GKO_FACTORY_PARAMETER_SCALAR(p_max_elmts, size_type{0});
 
 
         /**
@@ -83,6 +122,10 @@ public:
          * incorrect.
          */
         bool GKO_FACTORY_PARAMETER_SCALAR(skip_sorting, false);
+
+        /** The interpolation scheme used to build the prolongation. */
+        interpolation_type GKO_FACTORY_PARAMETER_SCALAR(
+            interpolation, interpolation_type::direct);
     };
     GKO_ENABLE_LIN_OP_FACTORY(Pmis, parameters, Factory);
     GKO_ENABLE_BUILD_METHOD(Factory);
