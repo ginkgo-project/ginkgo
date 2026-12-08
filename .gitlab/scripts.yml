@@ -126,8 +126,8 @@
   extends:
     - .before_script_tum_template
   variables:
-    # googletest needs the libstdc++ of gcc 11+, jobs with older gcc leave it out
-    THIRD_PARTY_MODULE_LOAD: "googletest/1.14.0 gflags/2.2.2 nlohmann-json/3.11.3"
+    # googletest and yaml-cpp need the libstdc++ of gcc 11+, jobs with older gcc leave them out
+    THIRD_PARTY_MODULE_LOAD: "googletest/1.14.0 gflags/2.2.2 nlohmann-json/3.11.3 yaml-cpp/0.8.0"
   script:
     - mkdir -p build/${CI_JOB_NAME} && cd build/${CI_JOB_NAME}
     - mkdir install_prefix
