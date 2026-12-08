@@ -375,14 +375,13 @@ build/sycl/nompi/icpx202521/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables
-    - .disable_job_condition
+    - .quick_test_condition
     - .use_tum-intel
   variables:
     CXX_COMPILER: "icpx"
     CXX_FLAGS: "-Wpedantic -ffp-model=precise -Wno-deprecated-declarations"
     BUILD_SYCL: "ON"
     BUILD_OMP: "OFF"
-    BUILD_HWLOC: "OFF"
     BUILD_TYPE: "Release"
     ENABLE_HALF: "ON"
     ENABLE_BFLOAT16: "ON"
