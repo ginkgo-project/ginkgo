@@ -2439,6 +2439,32 @@ void advanced_spmv(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
+#ifdef GKO_COMPILING_CUDA
+
+
+namespace {
+
+
+// Algorithm used if the default cuSPARSE SpGEMM algorithm fails with
+// CUSPARSE_STATUS_INSUFFICIENT_RESOURCES.
+// ALG2 is the faster choice, but before CUDA 13 it fails on the same inputs as
+// the default algorithm, so ALG3 is used there.
+// For more information, see https://github.com/ginkgo-project/ginkgo/pull/2190
+#if CUDA_VERSION >= 13000
+constexpr auto spgemm_fallback_alg = CUSPARSE_SPGEMM_ALG2;
+constexpr float spgemm_fallback_chunk_fraction = 1.0f;
+#else  // CUDA_VERSION < 13000
+constexpr auto spgemm_fallback_alg = CUSPARSE_SPGEMM_ALG3;
+constexpr float spgemm_fallback_chunk_fraction = 0.25f;
+#endif
+
+
+}  // namespace
+
+
+#endif  // GKO_COMPILING_CUDA
+
+
 template <typename ValueType, typename IndexType>
 void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             matrix::view::csr<const ValueType, const IndexType> a,
@@ -2545,26 +2571,64 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
     // CUDA 12.2 requires non-null row_ptrs
     auto c_descr = sparselib::create_csr(m, n, zero_nnz, c_row_ptrs, null_index,
                                          null_value);
+    auto spgemm_alg = CUSPARSE_SPGEMM_DEFAULT;
 
-    // estimate work
     size_type buffer1_size{};
-    sparselib::spgemm_work_estimation(handle, &alpha, a_descr, b_descr, &beta,
-                                      c_descr, spgemm_descr, buffer1_size,
-                                      nullptr);
-    array<char> buffer1{exec, buffer1_size};
-    sparselib::spgemm_work_estimation(handle, &alpha, a_descr, b_descr, &beta,
-                                      c_descr, spgemm_descr, buffer1_size,
-                                      buffer1.get_data());
-
-    // compute spgemm
     size_type buffer2_size{};
-    sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta, c_descr,
-                              spgemm_descr, buffer1.get_data(), buffer2_size,
-                              nullptr);
-    array<char> buffer2{exec, buffer2_size};
-    sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta, c_descr,
-                              spgemm_descr, buffer1.get_data(), buffer2_size,
-                              buffer2.get_data());
+    array<char> buffer1{exec};
+    array<char> buffer2{exec};
+
+    // Try the default algorithm first as it is fastest for small matrices
+    try {
+        // Memory estimate for the default algorithm
+        sparselib::spgemm_work_estimation(handle, &alpha, a_descr, b_descr,
+                                          &beta, c_descr, spgemm_descr,
+                                          spgemm_alg, buffer1_size, nullptr);
+        buffer1.resize_and_reset(buffer1_size);
+        sparselib::spgemm_work_estimation(
+            handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+            spgemm_alg, buffer1_size, buffer1.get_data());
+        sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta,
+                                  c_descr, spgemm_descr, spgemm_alg,
+                                  buffer1.get_data(), buffer2_size, nullptr);
+        // compute spgemm
+        buffer2.resize_and_reset(buffer2_size);
+        sparselib::spgemm_compute(
+            handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+            spgemm_alg, buffer1.get_data(), buffer2_size, buffer2.get_data());
+    } catch (const CusparseError& cse) {
+        if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
+            buffer1.clear();
+            buffer2.clear();
+            spgemm_alg = spgemm_fallback_alg;
+            sparselib::spgemm_work_estimation(
+                handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+                spgemm_alg, buffer1_size, nullptr);
+            buffer1.resize_and_reset(buffer1_size);
+            sparselib::spgemm_work_estimation(
+                handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+                spgemm_alg, buffer1_size, buffer1.get_data());
+            size_type buffer3_size{};
+            sparselib::spgemm_estimate_memory(
+                handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+                spgemm_alg, spgemm_fallback_chunk_fraction, buffer3_size,
+                nullptr, nullptr);
+            array<char> buffer3{exec, buffer3_size};
+            sparselib::spgemm_estimate_memory(
+                handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
+                spgemm_alg, spgemm_fallback_chunk_fraction, buffer3_size,
+                buffer3.get_data(), &buffer2_size);
+            buffer3.clear();
+            buffer2.resize_and_reset(buffer2_size);
+            // compute spgemm
+            sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta,
+                                      c_descr, spgemm_descr, spgemm_alg,
+                                      buffer1.get_data(), buffer2_size,
+                                      buffer2.get_data());
+        } else {
+            throw;
+        }
+    }
 
     // copy data to result
     auto c_nnz = sparselib::sparse_matrix_nnz(c_descr);
@@ -2575,7 +2639,7 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                 c_vals_array.get_data());
 
     sparselib::spgemm_copy(handle, &alpha, a_descr, b_descr, &beta, c_descr,
-                           spgemm_descr);
+                           spgemm_descr, spgemm_alg);
 
     sparselib::destroy(c_descr);
     sparselib::destroy(b_descr);
@@ -2710,26 +2774,65 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
     auto c_descr =
         sparselib::create_csr(m, n, zero_nnz, c_tmp_row_ptrs_array.get_data(),
                               null_index, null_value);
+    auto spgemm_alg = CUSPARSE_SPGEMM_DEFAULT;
 
-    // estimate work
     size_type buffer1_size{};
-    sparselib::spgemm_work_estimation(handle, &one_val, a_descr, b_descr,
-                                      &zero_val, c_descr, spgemm_descr,
-                                      buffer1_size, nullptr);
-    array<char> buffer1{exec, buffer1_size};
-    sparselib::spgemm_work_estimation(handle, &one_val, a_descr, b_descr,
-                                      &zero_val, c_descr, spgemm_descr,
-                                      buffer1_size, buffer1.get_data());
-
-    // compute spgemm
     size_type buffer2_size{};
-    sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr, &zero_val,
-                              c_descr, spgemm_descr, buffer1.get_data(),
-                              buffer2_size, nullptr);
-    array<char> buffer2{exec, buffer2_size};
-    sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr, &zero_val,
-                              c_descr, spgemm_descr, buffer1.get_data(),
-                              buffer2_size, buffer2.get_data());
+    array<char> buffer1{exec};
+    array<char> buffer2{exec};
+
+    // Try the default algorithm first as it is fastest for small matrices
+    try {
+        // Memory estimate for the default algorithm
+        sparselib::spgemm_work_estimation(handle, &one_val, a_descr, b_descr,
+                                          &zero_val, c_descr, spgemm_descr,
+                                          spgemm_alg, buffer1_size, nullptr);
+        buffer1.resize_and_reset(buffer1_size);
+        sparselib::spgemm_work_estimation(
+            handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
+            spgemm_descr, spgemm_alg, buffer1_size, buffer1.get_data());
+        sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr, &zero_val,
+                                  c_descr, spgemm_descr, spgemm_alg,
+                                  buffer1.get_data(), buffer2_size, nullptr);
+        // compute spgemm
+        buffer2.resize_and_reset(buffer2_size);
+        sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr, &zero_val,
+                                  c_descr, spgemm_descr, spgemm_alg,
+                                  buffer1.get_data(), buffer2_size,
+                                  buffer2.get_data());
+    } catch (const CusparseError& cse) {
+        if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
+            buffer1.clear();
+            buffer2.clear();
+            spgemm_alg = spgemm_fallback_alg;
+            sparselib::spgemm_work_estimation(
+                handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
+                spgemm_descr, spgemm_alg, buffer1_size, nullptr);
+            buffer1.resize_and_reset(buffer1_size);
+            sparselib::spgemm_work_estimation(
+                handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
+                spgemm_descr, spgemm_alg, buffer1_size, buffer1.get_data());
+            size_type buffer3_size{};
+            sparselib::spgemm_estimate_memory(
+                handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
+                spgemm_descr, spgemm_alg, spgemm_fallback_chunk_fraction,
+                buffer3_size, nullptr, nullptr);
+            array<char> buffer3{exec, buffer3_size};
+            sparselib::spgemm_estimate_memory(
+                handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
+                spgemm_descr, spgemm_alg, spgemm_fallback_chunk_fraction,
+                buffer3_size, buffer3.get_data(), &buffer2_size);
+            buffer3.clear();
+            buffer2.resize_and_reset(buffer2_size);
+            // compute spgemm
+            sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr,
+                                      &zero_val, c_descr, spgemm_descr,
+                                      spgemm_alg, buffer1.get_data(),
+                                      buffer2_size, buffer2.get_data());
+        } else {
+            throw;
+        }
+    }
 
     // write result to temporary storage
     auto c_tmp_nnz = sparselib::sparse_matrix_nnz(c_descr);
@@ -2740,7 +2843,7 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                 c_tmp_vals_array.get_data());
 
     sparselib::spgemm_copy(handle, &one_val, a_descr, b_descr, &zero_val,
-                           c_descr, spgemm_descr);
+                           c_descr, spgemm_descr, spgemm_alg);
 
     sparselib::destroy(c_descr);
     sparselib::destroy(b_descr);
