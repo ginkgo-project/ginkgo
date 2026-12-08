@@ -39,7 +39,7 @@ void spmv(std::shared_ptr<const ReferenceExecutor> exec,
             for (size_type j = 0; j < c.size[1]; j++) {
                 c(global_row, j) = zero<ValueType>();
             }
-            for (size_type i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
+            for (int64 i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
                  i++) {
                 auto val = a.val_at(row, slice_sets[slice], i);
                 auto col = a.col_at(row, slice_sets[slice], i);
@@ -82,7 +82,7 @@ void advanced_spmv(std::shared_ptr<const ReferenceExecutor> exec,
                     c(global_row, j) = zero<ValueType>();
                 }
             }
-            for (size_type i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
+            for (int64 i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
                  i++) {
                 auto val = a.val_at(row, slice_sets[slice], i);
                 auto col = a.col_at(row, slice_sets[slice], i);
@@ -103,19 +103,19 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 template <typename IndexType>
 void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                         const array<IndexType>& row_ptrs, size_type slice_size,
-                        size_type stride_factor, size_type* slice_sets)
+                        size_type stride_factor, int64* slice_sets)
 {
     const auto num_rows = row_ptrs.get_size() - 1;
     const auto num_slices = ceildiv(num_rows, slice_size);
     const auto row_ptrs_ptr = row_ptrs.get_const_data();
     for (size_type slice = 0; slice < num_slices; slice++) {
-        size_type slice_length = 0;
+        int64 slice_length = 0;
         for (size_type local_row = 0; local_row < slice_size; local_row++) {
             const auto row = slice * slice_size + local_row;
             const auto row_length =
                 row < num_rows ? row_ptrs_ptr[row + 1] - row_ptrs_ptr[row]
                                : IndexType{};
-            slice_length = std::max<size_type>(
+            slice_length = std::max<int64>(
                 slice_length,
                 ceildiv(row_length, stride_factor) * stride_factor);
         }
@@ -182,8 +182,7 @@ void fill_in_dense(std::shared_ptr<const ReferenceExecutor> exec,
             if (global_row >= num_rows) {
                 break;
             }
-            for (size_type i = slice_sets[slice]; i < slice_sets[slice + 1];
-                 i++) {
+            for (int64 i = slice_sets[slice]; i < slice_sets[slice + 1]; i++) {
                 const auto col = col_idxs[row + i * slice_size];
                 if (col != invalid_index<IndexType>()) {
                     result(global_row, col) = vals[row + i * slice_size];
@@ -297,7 +296,7 @@ void extract_diagonal(
             if (global_row >= diag_size) {
                 break;
             }
-            for (size_type i = 0;
+            for (int64 i = 0;
                  i < orig_slice_sets[slice + 1] - orig_slice_sets[slice]; i++) {
                 if (orig.col_at(row, orig_slice_sets[slice], i) == global_row) {
                     diag_values[global_row] =

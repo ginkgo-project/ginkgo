@@ -43,7 +43,7 @@ namespace kernels {
     void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,   \
                             const array<IndexType>& row_ptrs,              \
                             size_type slice_size, size_type stride_factor, \
-                            size_type* slice_sets)
+                            int64* slice_sets)
 
 #define GKO_DECLARE_SELLP_FILL_IN_DENSE_KERNEL(ValueType, IndexType)  \
     void fill_in_dense(                                               \

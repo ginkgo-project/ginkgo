@@ -237,7 +237,7 @@ TYPED_TEST(SellpView, AccessWorks)
     using index_type = typename TestFixture::index_type;
     std::vector<value_type> values(21);
     std::vector<index_type> col_idxs(21);
-    std::vector<gko::size_type> slice_sets{0, 3, 7};
+    std::vector<gko::int64> slice_sets{0, 3, 7};
     gko::matrix::view::sellp<value_type, index_type> view{
         gko::dim<2>{3, 5}, 2, 3, 7, values.data(), col_idxs.data(),
         slice_sets.data()};
@@ -282,7 +282,7 @@ TYPED_TEST(SellpView, AssertTriggersOnOutOfBoundsDeathTest)
     using index_type = typename TestFixture::index_type;
     std::vector<value_type> values(21);
     std::vector<index_type> col_idxs(21);
-    std::vector<gko::size_type> slice_sets{0, 3, 7};
+    std::vector<gko::int64> slice_sets{0, 3, 7};
     gko::matrix::view::sellp<value_type, index_type> view{
         gko::dim<2>{3, 5}, 2, 3, 7, values.data(), col_idxs.data(),
         slice_sets.data()};

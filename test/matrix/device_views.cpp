@@ -226,7 +226,7 @@ void assert_sellp_view(std::shared_ptr<const gko::EXEC_TYPE> exec)
     gko::array<bool> correct{exec, {false}};
     gko::array<ValueType> values{exec, 21};
     gko::array<IndexType> col_idxs{exec, 21};
-    gko::array<gko::size_type> slice_sets{exec, {0, 3, 7}};
+    gko::array<gko::int64> slice_sets{exec, {0, 3, 7}};
     values.fill(gko::one<ValueType>());
     col_idxs.fill(gko::zero<IndexType>());
     gko::kernels::GKO_DEVICE_NAMESPACE::run_kernel(

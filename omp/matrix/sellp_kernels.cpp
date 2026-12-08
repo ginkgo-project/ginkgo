@@ -38,8 +38,8 @@ void spmv_small_rhs(std::shared_ptr<const OmpExecutor> exec,
             if (global_row < a.size[0]) {
                 std::array<ValueType, num_rhs> partial_sum;
                 partial_sum.fill(zero<ValueType>());
-                for (size_type i = 0;
-                     i < slice_sets[slice + 1] - slice_sets[slice]; i++) {
+                for (int64 i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
+                     i++) {
                     auto val = a.val_at(row, slice_sets[slice], i);
                     auto col = a.col_at(row, slice_sets[slice], i);
                     if (col != invalid_index<IndexType>()) {
@@ -82,7 +82,7 @@ void spmv_blocked(std::shared_ptr<const OmpExecutor> exec,
                 for (size_type rhs_base = 0; rhs_base < rounded_rhs;
                      rhs_base += block_size) {
                     partial_sum.fill(zero<ValueType>());
-                    for (size_type i = 0;
+                    for (int64 i = 0;
                          i < slice_sets[slice + 1] - slice_sets[slice]; i++) {
                         auto val = a.val_at(row, slice_sets[slice], i);
                         auto col = a.col_at(row, slice_sets[slice], i);
@@ -102,8 +102,8 @@ void spmv_blocked(std::shared_ptr<const OmpExecutor> exec,
                     }
                 }
                 partial_sum.fill(zero<ValueType>());
-                for (size_type i = 0;
-                     i < slice_sets[slice + 1] - slice_sets[slice]; i++) {
+                for (int64 i = 0; i < slice_sets[slice + 1] - slice_sets[slice];
+                     i++) {
                     auto val = a.val_at(row, slice_sets[slice], i);
                     auto col = a.col_at(row, slice_sets[slice], i);
                     if (col != invalid_index<IndexType>()) {

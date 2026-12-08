@@ -38,7 +38,7 @@ template <typename ValueType>
 void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                         matrix::view::dense<const ValueType> source,
                         size_type slice_size, size_type stride_factor,
-                        size_type* slice_sets)
+                        int64* slice_sets)
 {
     const auto num_rows = source.size[0];
     array<size_type> row_nnz{exec, num_rows};
@@ -50,12 +50,12 @@ void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
         [] GKO_KERNEL(auto slice, auto local_row, auto row_nnz, auto slice_size,
                       auto stride_factor, auto num_rows) {
             const auto row = slice * slice_size + local_row;
-            return row < num_rows ? static_cast<size_type>(
+            return row < num_rows ? static_cast<int64>(
                                         ceildiv(row_nnz[row], stride_factor) *
                                         stride_factor)
-                                  : size_type{};
+                                  : int64{};
         },
-        GKO_KERNEL_REDUCE_MAX(size_type), slice_sets, 1,
+        GKO_KERNEL_REDUCE_MAX(int64), slice_sets, 1,
         gko::dim<2>{num_slices, slice_size}, row_nnz, slice_size, stride_factor,
         num_rows);
     components::prefix_sum_nonnegative(exec, slice_sets, num_slices + 1);

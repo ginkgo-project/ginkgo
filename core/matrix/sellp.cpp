@@ -359,7 +359,7 @@ void Sellp<ValueType, IndexType>::write(mat_data& data) const
             if (row < tmp->get_size()[0]) {
                 const auto slice_offset = tmp->get_const_slice_sets()[slice];
                 const auto slice_end = tmp->get_const_slice_sets()[slice + 1];
-                for (size_type i = 0; i < slice_end - slice_offset; i++) {
+                for (int64 i = 0; i < slice_end - slice_offset; i++) {
                     const auto col = tmp->col_at(row_in_slice, slice_offset, i);
                     const auto val = tmp->val_at(row_in_slice, slice_offset, i);
                     if (col != invalid_index<IndexType>()) {

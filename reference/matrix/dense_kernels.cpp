@@ -351,13 +351,13 @@ template <typename ValueType>
 void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                         matrix::view::dense<const ValueType> source,
                         size_type slice_size, size_type stride_factor,
-                        size_type* slice_sets)
+                        int64* slice_sets)
 {
     const auto num_rows = source.size[0];
     const auto num_cols = source.size[1];
     const auto num_slices = ceildiv(num_rows, slice_size);
     for (size_type slice = 0; slice < num_slices; slice++) {
-        size_type slice_length = 0;
+        int64 slice_length = 0;
         for (size_type local_row = 0; local_row < slice_size; local_row++) {
             const auto row = slice * slice_size + local_row;
             size_type row_nnz{};
@@ -366,7 +366,7 @@ void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                     row_nnz += is_nonzero(source(row, col));
                 }
             }
-            slice_length = std::max<size_type>(
+            slice_length = std::max<int64>(
                 slice_length, ceildiv(row_nnz, stride_factor) * stride_factor);
         }
         slice_sets[slice] = slice_length;

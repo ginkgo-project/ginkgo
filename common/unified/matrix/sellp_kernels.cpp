@@ -24,7 +24,7 @@ namespace sellp {
 template <typename IndexType>
 void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                         const array<IndexType>& row_ptrs, size_type slice_size,
-                        size_type stride_factor, size_type* slice_sets)
+                        size_type stride_factor, int64* slice_sets)
 {
     const auto num_rows = row_ptrs.get_size() - 1;
     const auto num_slices =
@@ -35,13 +35,13 @@ void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                       auto slice_size, auto stride_factor, auto num_rows) {
             const auto row = slice * slice_size + local_row;
             return row < num_rows
-                       ? static_cast<size_type>(
+                       ? static_cast<int64>(
                              ceildiv(row_ptrs[row + 1] - row_ptrs[row],
                                      stride_factor) *
                              stride_factor)
-                       : size_type{};
+                       : int64{};
         },
-        GKO_KERNEL_REDUCE_MAX(size_type), slice_sets, 1,
+        GKO_KERNEL_REDUCE_MAX(int64), slice_sets, 1,
         gko::dim<2>{num_slices, slice_size}, row_ptrs, slice_size,
         stride_factor, num_rows);
     components::prefix_sum_nonnegative(exec, slice_sets, num_slices + 1);

@@ -389,7 +389,7 @@ template <typename ValueType, typename IndexType>
 __global__ __launch_bounds__(default_block_size) void fill_in_sellp(
     size_type num_rows, size_type num_cols, size_type slice_size,
     size_type stride, const ValueType* __restrict__ source,
-    size_type* __restrict__ slice_sets, IndexType* __restrict__ col_idxs,
+    int64* __restrict__ slice_sets, IndexType* __restrict__ col_idxs,
     ValueType* __restrict__ values)
 {
     const auto row = thread::get_subwarp_id_flat<config::warp_size>();
