@@ -289,7 +289,8 @@ namespace gko {
 __device__ __forceinline__ bool is_nan(const __half& val)
 {
     // from the cuda_fp16.hpp
-#if GINKGO_HIP_PLATFORM_HCC || (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
+#if defined(GKO_COMPILING_HIP) || \
+    (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
     return __hisnan(val);
 #else
     return isnan(static_cast<float>(val));
@@ -304,7 +305,8 @@ __device__ __forceinline__ bool is_nan(const thrust::complex<__half>& val)
 
 __device__ __forceinline__ __half abs(const __half& val)
 {
-#if GINKGO_HIP_PLATFORM_HCC || (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
+#if defined(GKO_COMPILING_HIP) || \
+    (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
     return __habs(val);
 #else
     return abs(static_cast<float>(val));
@@ -313,7 +315,8 @@ __device__ __forceinline__ __half abs(const __half& val)
 
 __device__ __forceinline__ __half sqrt(const __half& val)
 {
-#if GINKGO_HIP_PLATFORM_HCC || (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
+#if defined(GKO_COMPILING_HIP) || \
+    (defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 530)
     return hsqrt(val);
 #else
     return sqrt(static_cast<float>(val));
