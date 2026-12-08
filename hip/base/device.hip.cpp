@@ -24,7 +24,7 @@ void reset_device(int device_id)
 }
 
 
-void destroy_event(GKO_HIP_EVENT_STRUCT* event)
+void destroy_event(ihipEvent_t* event)
 {
     // called from the time_point destructor, which must not throw, and failing
     // to destroy the event only leaks it
