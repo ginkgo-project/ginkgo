@@ -198,9 +198,10 @@
     - awk '!/^#/ { print ($2 - $1)/1000 " " $4 }' .ninja_log | sort -nr
     - CTEST_JUNIT_DIR=${CI_PROJECT_DIR}/test-results bash ${CI_PROJECT_DIR}/.gitlab/run-ctest.sh
     - ninja test_exportbuild
-    # cuda module from spack does not add LD_LIBRARY_PATH
+    # the cuda and nvhpc modules from spack do not add the CUDA libraries to LD_LIBRARY_PATH,
+    # and nvhpc keeps cudart and cublas in different directories
     - if [[ "${BUILD_CUDA}" == "ON" ]]; then
-      export LD_LIBRARY_PATH=${CUDA_HOME}/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};
+      export LD_LIBRARY_PATH=$(grep -E '^(CUDA_CUDART|CUDA_cublas_LIBRARY):' CMakeCache.txt | cut -d= -f2 | xargs -n1 dirname | sort -u | paste -sd:)${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};
       fi
     - ninja test_install
     - pushd test/test_install
