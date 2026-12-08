@@ -26,13 +26,16 @@
 # ``ROCTX_FOUND``
 #   If false, do not try to use the ROCTX library.
 
-if(NOT DEFINED ROCTRACER_PATH)
-    set(ROCTRACER_PATH "")
+set(ROCTX_INCLUDE_HINTS "")
+set(ROCTX_LIBRARY_HINTS "")
+if(DEFINED ROCTRACER_PATH)
+    set(ROCTX_INCLUDE_HINTS ${ROCTRACER_PATH}/include)
+    set(ROCTX_LIBRARY_HINTS ${ROCTRACER_PATH}/lib)
 endif()
 find_path(
     ROCTX_INCLUDE_DIR
     NAMES roctx.h
-    HINTS ${ROCTRACER_PATH}/include ${ROCM_PATH}/include/roctracer
+    HINTS ${ROCTX_INCLUDE_HINTS} ${ROCM_PATH}/include/roctracer
 )
 mark_as_advanced(ROCTX_INCLUDE_DIR)
 
@@ -40,7 +43,7 @@ if(NOT ROCTX_LIBRARY)
     find_library(
         ROCTX_LIBRARY
         NAMES roctx64
-        HINTS ${ROCTRACER_PATH}/lib ${ROCM_PATH}/lib
+        HINTS ${ROCTX_LIBRARY_HINTS} ${ROCM_PATH}/lib
     )
 endif()
 
