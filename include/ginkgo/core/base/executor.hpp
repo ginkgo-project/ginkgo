@@ -1762,13 +1762,13 @@ public:
     static std::shared_ptr<HipExecutor> create(
         int device_id, std::shared_ptr<Executor> master, bool device_reset,
         allocation_mode alloc_mode = default_hip_alloc_mode,
-        GKO_HIP_STREAM_STRUCT* stream = nullptr);
+        ihipStream_t* stream = nullptr);
 
     static std::shared_ptr<HipExecutor> create(
         int device_id, std::shared_ptr<Executor> master,
         std::shared_ptr<HipAllocatorBase> alloc =
             std::make_shared<HipAllocator>(),
-        GKO_HIP_STREAM_STRUCT* stream = nullptr);
+        ihipStream_t* stream = nullptr);
 
     std::shared_ptr<Executor> get_master() noexcept override;
 
@@ -1874,7 +1874,7 @@ public:
         return hipsparse_handle_.get();
     }
 
-    GKO_HIP_STREAM_STRUCT* get_stream() const { return stream_; }
+    ihipStream_t* get_stream() const { return stream_; }
 
 protected:
     void set_gpu_property();
@@ -1882,8 +1882,7 @@ protected:
     void init_handles();
 
     HipExecutor(int device_id, std::shared_ptr<Executor> master,
-                std::shared_ptr<HipAllocatorBase> alloc,
-                GKO_HIP_STREAM_STRUCT* stream)
+                std::shared_ptr<HipAllocatorBase> alloc, ihipStream_t* stream)
         : master_{std::move(master)}, alloc_{std::move(alloc)}, stream_{stream}
     {
         this->get_exec_info().device_id = device_id;
@@ -1920,7 +1919,7 @@ private:
     handle_manager<hipblasContext> hipblas_handle_;
     handle_manager<hipsparseContext> hipsparse_handle_;
     std::shared_ptr<HipAllocatorBase> alloc_;
-    GKO_HIP_STREAM_STRUCT* stream_;
+    ihipStream_t* stream_;
 };
 
 

@@ -25,9 +25,6 @@ struct ihipStream_t;
 
 struct ihipEvent_t;
 
-#define GKO_HIP_STREAM_STRUCT ihipStream_t
-#define GKO_HIP_EVENT_STRUCT ihipEvent_t
-
 
 namespace sycl {
 inline namespace _V1 {
