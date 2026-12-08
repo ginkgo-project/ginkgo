@@ -116,10 +116,10 @@ index_map<LocalIndexType, GlobalIndexType>::map_to_global(
 template <typename LocalIndexType, typename GlobalIndexType>
 index_map<LocalIndexType, GlobalIndexType>::index_map(
     std::shared_ptr<const Executor> exec,
-    std::shared_ptr<const partition_type> partition, comm_index_type rank,
+    std::shared_ptr<const partition_type> part, comm_index_type rank,
     const array<GlobalIndexType>& recv_connections)
     : exec_(std::move(exec)),
-      partition_(std::move(partition)),
+      partition_(std::move(part)),
       rank_(rank),
       remote_target_ids_(exec_),
       remote_local_idxs_(exec_),

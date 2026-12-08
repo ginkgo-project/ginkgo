@@ -108,16 +108,16 @@ public:
      *        by the process. Entries for those rows are discarded.
      *
      * @param data  The device_matrix_data structure
-     * @param partition  The global row partition
+     * @param part  The global row partition
      */
     void read_distributed(const device_matrix_data<ValueType, int64>& data,
-                          ptr_param<const partition<int64, int64>> partition);
+                          ptr_param<const partition<int64, int64>> part);
 
     void read_distributed(const device_matrix_data<ValueType, int64>& data,
-                          ptr_param<const partition<int32, int64>> partition);
+                          ptr_param<const partition<int32, int64>> part);
 
     void read_distributed(const device_matrix_data<ValueType, int32>& data,
-                          ptr_param<const partition<int32, int32>> partition);
+                          ptr_param<const partition<int32, int32>> part);
 
     /**
      * Reads a vector from the matrix_data structure and a global row
@@ -129,13 +129,13 @@ public:
      * overload.
      */
     void read_distributed(const matrix_data<ValueType, int64>& data,
-                          ptr_param<const partition<int64, int64>> partition);
+                          ptr_param<const partition<int64, int64>> part);
 
     void read_distributed(const matrix_data<ValueType, int64>& data,
-                          ptr_param<const partition<int32, int64>> partition);
+                          ptr_param<const partition<int32, int64>> part);
 
     void read_distributed(const matrix_data<ValueType, int32>& data,
-                          ptr_param<const partition<int32, int32>> partition);
+                          ptr_param<const partition<int32, int32>> part);
 
     void convert_to(Vector<next_precision<ValueType>>* result) const override;
 
@@ -412,7 +412,7 @@ protected:
     template <typename LocalIndexType, typename GlobalIndexType>
     void read_distributed_impl(
         const device_matrix_data<ValueType, GlobalIndexType>& data,
-        const partition<LocalIndexType, GlobalIndexType>* partition);
+        const partition<LocalIndexType, GlobalIndexType>* part);
 
     void compute_absolute_inplace_impl() override;
 

@@ -34,7 +34,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    ptr_param<const partition<LocalIndexType, GlobalIndexType>> partition)
+    ptr_param<const partition<LocalIndexType, GlobalIndexType>> part)
 {
     auto exec = input.get_executor();
     size_type num_entries = input.get_num_stored_elements();
@@ -47,7 +47,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     array<GlobalIndexType> original_positions{exec, num_entries};
     send_sizes.fill(zero<comm_index_type>());
     exec->run(assembly::make_count_non_owning_entries(
-        input, partition.get(), local_part, send_sizes, send_positions,
+        input, part.get(), local_part, send_sizes, send_positions,
         original_positions));
 
     send_sizes.set_executor(exec->get_host());
@@ -87,7 +87,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     array<GlobalIndexType> recv_col_idxs{exec, n_recv};
     array<ValueType> recv_values{exec, n_recv};
     exec->run(assembly::make_fill_send_buffers(
-        input, partition.get(), local_part, send_positions, original_positions,
+        input, part.get(), local_part, send_positions, original_positions,
         send_row_idxs, send_col_idxs, send_values));
     // GPU-aware MPI reads the send buffers directly, so they have to be filled
     // before the communication starts
@@ -162,7 +162,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     assemble_rows_from_neighbors(                                          \
         mpi::communicator comm,                                            \
         const device_matrix_data<_value_type, _global_type>& input,        \
-        ptr_param<const partition<_local_type, _global_type>> partition)
+        ptr_param<const partition<_local_type, _global_type>> part)
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE(
     GKO_DECLARE_ASSEMBLE_ROWS_FROM_NEIGHBORS);
 

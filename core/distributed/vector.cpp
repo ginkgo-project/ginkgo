@@ -153,20 +153,19 @@ template <typename ValueType>
 template <typename LocalIndexType, typename GlobalIndexType>
 void Vector<ValueType>::read_distributed_impl(
     const device_matrix_data<ValueType, GlobalIndexType>& data,
-    const partition<LocalIndexType, GlobalIndexType>* partition)
+    const partition<LocalIndexType, GlobalIndexType>* part)
 {
     auto exec = this->get_executor();
     auto global_cols = data.get_size()[1];
-    this->resize(
-        dim<2>(partition->get_size(), global_cols),
-        dim<2>(partition->get_part_size(this->get_communicator().rank()),
-               global_cols));
+    this->resize(dim<2>(part->get_size(), global_cols),
+                 dim<2>(part->get_part_size(this->get_communicator().rank()),
+                        global_cols));
 
     auto rank = this->get_communicator().rank();
     local_.fill(zero<ValueType>());
-    exec->run(vector::make_build_local(
-        data, make_temporary_clone(exec, partition).get(), rank,
-        local_.get_device_view()));
+    exec->run(vector::make_build_local(data,
+                                       make_temporary_clone(exec, part).get(),
+                                       rank, local_.get_device_view()));
 }
 
 
@@ -477,63 +476,63 @@ Vector<ValueType>::get_const_local_device_view_impl() const
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const device_matrix_data<ValueType, int64>& data,
-    ptr_param<const partition<int64, int64>> partition)
+    ptr_param<const partition<int64, int64>> part)
 {
-    this->read_distributed_impl(data, partition.get());
+    this->read_distributed_impl(data, part.get());
 }
 
 
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const device_matrix_data<ValueType, int64>& data,
-    ptr_param<const partition<int32, int64>> partition)
+    ptr_param<const partition<int32, int64>> part)
 {
-    this->read_distributed_impl(data, partition.get());
+    this->read_distributed_impl(data, part.get());
 }
 
 
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const device_matrix_data<ValueType, int32>& data,
-    ptr_param<const partition<int32, int32>> partition)
+    ptr_param<const partition<int32, int32>> part)
 {
-    this->read_distributed_impl(data, partition.get());
+    this->read_distributed_impl(data, part.get());
 }
 
 
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const matrix_data<ValueType, int64>& data,
-    ptr_param<const partition<int64, int64>> partition)
+    ptr_param<const partition<int64, int64>> part)
 {
     this->read_distributed(
         device_matrix_data<value_type, int64>::create_from_host(
             this->get_executor(), data),
-        partition);
+        part);
 }
 
 
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const matrix_data<ValueType, int64>& data,
-    ptr_param<const partition<int32, int64>> partition)
+    ptr_param<const partition<int32, int64>> part)
 {
     this->read_distributed(
         device_matrix_data<value_type, int64>::create_from_host(
             this->get_executor(), data),
-        partition);
+        part);
 }
 
 
 template <typename ValueType>
 void Vector<ValueType>::read_distributed(
     const matrix_data<ValueType, int32>& data,
-    ptr_param<const partition<int32, int32>> partition)
+    ptr_param<const partition<int32, int32>> part)
 {
     this->read_distributed(
         device_matrix_data<value_type, int32>::create_from_host(
             this->get_executor(), data),
-        partition);
+        part);
 }
 
 

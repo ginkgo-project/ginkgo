@@ -119,11 +119,11 @@ Matrix<ValueType, LocalIndexType, GlobalIndexType>::Matrix(
           exec, dim<2>{diag_linop->get_size()[0], 0}))
 {
     this->set_size(size);
-    auto partition =
+    auto part =
         share(build_partition_from_local_size<LocalIndexType, GlobalIndexType>(
             exec, comm, diag_linop->get_size()[0]));
     imap_ = index_map<local_index_type, global_index_type>(
-        exec, partition, comm.rank(), array<global_index_type>{exec});
+        exec, part, comm.rank(), array<global_index_type>{exec});
     diag_mtx_ = std::move(diag_linop);
 }
 
@@ -438,25 +438,23 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const matrix_data<ValueType, global_index_type>& data,
-    std::shared_ptr<const partition<local_index_type, global_index_type>>
-        partition,
+    std::shared_ptr<const partition<local_index_type, global_index_type>> part,
     assembly_mode assembly_type)
 {
     return this->read_distributed(
         device_matrix_data<value_type, global_index_type>::create_from_host(
             this->get_executor(), data),
-        partition, partition, assembly_type);
+        part, part, assembly_type);
 }
 
 
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::read_distributed(
     const device_matrix_data<value_type, global_index_type>& data,
-    std::shared_ptr<const partition<local_index_type, global_index_type>>
-        partition,
+    std::shared_ptr<const partition<local_index_type, global_index_type>> part,
     assembly_mode assembly_type)
 {
-    return this->read_distributed(data, partition, partition, assembly_type);
+    return this->read_distributed(data, part, part, assembly_type);
 }
 
 

@@ -355,7 +355,7 @@ public:
      *       by the process. Entries for those rows are discarded.
      *
      * @param data  The device_matrix_data structure.
-     * @param partition  The global row and column partition.
+     * @param part  The global row and column partition.
      * @param assembly_type  The mode of assembly.
      *
      * @return the index_map induced by the partitions and the matrix structure
@@ -363,7 +363,7 @@ public:
     void read_distributed(
         const device_matrix_data<value_type, global_index_type>& data,
         std::shared_ptr<const partition<local_index_type, global_index_type>>
-            partition,
+            part,
         assembly_mode assembly_type = assembly_mode::local_only);
 
     /**
@@ -378,7 +378,7 @@ public:
     void read_distributed(
         const matrix_data<value_type, global_index_type>& data,
         std::shared_ptr<const partition<local_index_type, global_index_type>>
-            partition,
+            part,
         assembly_mode assembly_type = assembly_mode::local_only);
 
     /**
