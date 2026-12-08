@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,15 +21,12 @@ struct hipblasContext;
 
 struct hipsparseContext;
 
-#if GINKGO_HIP_PLATFORM_HCC
 struct ihipStream_t;
+
 struct ihipEvent_t;
+
 #define GKO_HIP_STREAM_STRUCT ihipStream_t
 #define GKO_HIP_EVENT_STRUCT ihipEvent_t
-#else
-#define GKO_HIP_STREAM_STRUCT CUstream_st
-#define GKO_HIP_EVENT_STRUCT CUevent_st
-#endif
 
 
 namespace sycl {
