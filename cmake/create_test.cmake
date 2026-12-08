@@ -106,11 +106,17 @@ function(ginkgo_add_resource_requirement test_name)
         "${gko_test_single_args}"
         ""
     )
-    if(add_rr_NO_RESOURCES OR (NOT add_rr_RESOURCE_TYPE))
+    if(
+        add_rr_NO_RESOURCES
+        OR (NOT add_rr_RESOURCE_TYPE AND NOT add_rr_MPI_SIZE)
+    )
         return()
     endif()
 
-    if(add_rr_RESOURCE_TYPE STREQUAL "cpu")
+    # each MPI rank occupies at least one core
+    if(NOT add_rr_RESOURCE_TYPE)
+        set(single_resource "cpu:1")
+    elseif(add_rr_RESOURCE_TYPE STREQUAL "cpu")
         if(NOT add_rr_RESOURCE_LOCAL_CORES)
             set(add_rr_RESOURCE_LOCAL_CORES ${GINKGO_CI_TEST_OMP_PARALLELISM})
         endif()
@@ -124,6 +130,9 @@ function(ginkgo_add_resource_requirement test_name)
         set(single_resource "cpu:${add_rr_RESOURCE_LOCAL_CORES}")
     elseif(add_rr_RESOURCE_TYPE MATCHES "^(cudagpu|hipgpu|sycl)$")
         set(single_resource "${add_rr_RESOURCE_TYPE}:1")
+        if(add_rr_MPI_SIZE)
+            string(APPEND single_resource ",cpu:1")
+        endif()
     else()
         message(
             FATAL_ERROR

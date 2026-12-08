@@ -6,8 +6,8 @@
 # specification from `test/tools/resource_file_generator` makes sure that
 # OpenMP tests get their own CPU cores and device tests their own GPU.
 # Tests with the `distributed` label (this includes all MPI tests) run
-# afterwards one at a time, since concurrent mpiexec calls can bind their
-# ranks to the same cores.
+# afterwards, one at a time unless CTEST_EXTRA_ARGS passes -j and a resource
+# specification. Each MPI rank reserves one CPU slot there.
 #
 # Optional environment variables:
 # - CTEST_JOBS: maximum number of tests running at the same time
