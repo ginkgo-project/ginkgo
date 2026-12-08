@@ -30,7 +30,7 @@
   extends:
     - .before_script_template
   script:
-    - mkdir -p ${CI_JOB_NAME} && cd ${CI_JOB_NAME}
+    - mkdir -p build/${CI_JOB_NAME} && cd build/${CI_JOB_NAME}
     - mkdir install_prefix
     - export INSTALL_PREFIX=`pwd`/install_prefix
     - if [ -n "${CUDA_ARCH}" ]; then
@@ -70,7 +70,7 @@
   extends:
     - .before_script_template
   script:
-    - mkdir -p ${CI_JOB_NAME} && cd ${CI_JOB_NAME}
+    - mkdir -p build/${CI_JOB_NAME} && cd build/${CI_JOB_NAME}
     - mkdir install_prefix
     - export INSTALL_PREFIX=`pwd`/install_prefix
     - if [ -n "${CUDA_ARCH}" ]; then
@@ -129,7 +129,7 @@
     # googletest needs the libstdc++ of gcc 11+, jobs with older gcc leave it out
     THIRD_PARTY_MODULE_LOAD: "googletest/1.14.0 gflags/2.2.2 nlohmann-json/3.11.3"
   script:
-    - mkdir -p ${CI_JOB_NAME} && cd ${CI_JOB_NAME}
+    - mkdir -p build/${CI_JOB_NAME} && cd build/${CI_JOB_NAME}
     - mkdir install_prefix
     - export INSTALL_PREFIX=`pwd`/install_prefix
     # get system version before loading module
