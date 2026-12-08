@@ -165,7 +165,11 @@
           echo "CURRENT ${CURRENT_VERSION} > SYSTEM ${SYSTEM_VERSION}, so we add path to LD_LIBRARY_PATH"
           export LD_LIBRARY_PATH=${CXX_SOURCE}/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
         fi
-      fi 
+      fi
+    # the llvm module from spack does not add libomp to LD_LIBRARY_PATH
+    - if [[ "${CXX_COMPILER}" == "clang++" && "${BUILD_OMP}" == "ON" ]]; then
+      export LD_LIBRARY_PATH=$(dirname $(${CXX_COMPILER} -print-file-name=libomp.so))${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH};
+      fi
     # RPATH_USE_LINK_PATH helps loading newer g++ than system's
     - cmake ${CI_PROJECT_DIR}${CI_PROJECT_DIR_SUFFIX}
         -GNinja -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
