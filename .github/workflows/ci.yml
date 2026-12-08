@@ -83,8 +83,6 @@ jobs:
     needs: select
     if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.mode == 'full')
     uses: ./.github/workflows/osx.yml
-    with:
-      full: ${{ needs.select.outputs.mode == 'full' }}
 
   windows-msvc:
     needs: select
@@ -109,15 +107,15 @@ jobs:
     if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/linux-clang.yml
 
-  # pull requests from the main repository get these GPU builds from the TUM pipeline
+  # only for forks, everything else gets GPU builds and tests from the TUM pipeline
   linux-gcc-cuda:
     needs: select
-    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.fork == 'true')
+    if: needs.select.outputs.mode != 'skip' && needs.select.outputs.fork == 'true'
     uses: ./.github/workflows/linux-gcc-cuda.yml
 
   linux-gcc-hip:
     needs: select
-    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.fork == 'true')
+    if: needs.select.outputs.mode != 'skip' && needs.select.outputs.fork == 'true'
     uses: ./.github/workflows/linux-gcc-hip.yml
 
   coverage:

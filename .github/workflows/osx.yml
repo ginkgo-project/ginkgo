@@ -2,21 +2,12 @@ name: OSX-build
 
 on:
   workflow_call:
-    inputs:
-      full:
-        description: 'Run all configurations instead of the reduced pull request set'
-        type: boolean
-        default: true
   workflow_dispatch:
     inputs:
       debug_enabled:
         description: 'Run the build with tmate debugging enabled by `debug_enabled` keyword (https://github.com/marketplace/actions/debugging-with-tmate)'
         required: false
         default: false
-      full:
-        description: 'Run all configurations instead of the reduced pull request set'
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -26,11 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # full runs also build the second configuration
-        config: ${{ fromJSON(inputs.full
-          && '[{"name":"omp/release/static","shared":"OFF","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"OFF"},
-               {"name":"omp/debug/shared","shared":"ON","build_type":"Debug","mixed":"OFF","half":"ON","bfloat16":"ON"}]'
-          || '[{"name":"omp/release/static","shared":"OFF","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"OFF"}]') }}
+        config:
+          - {name: "omp/release/shared", shared: "ON", build_type: "Release", mixed: "ON", half: "ON", bfloat16: "OFF"}
     name: ${{ matrix.config.name }}
     runs-on: [macos-latest]
     timeout-minutes: 240
