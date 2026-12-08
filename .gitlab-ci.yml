@@ -113,8 +113,9 @@ tum/cuda123-omp/nompi/nvhpc241/debug/shared:
     # disable spurious unused argument warning
     EXTRA_CMAKE_FLAGS: "-DCMAKE_CUDA_FLAGS=-diag-suppress=177"
 
-# NVHPC 25.9 and newer default to CUDA 13, which cannot target the P100
-tum/cuda129-omp/nompi/nvhpc2611/release/shared:
+# NVHPC 26.11 uses CUDA 13.4 where the driver supports it, which cannot target
+# the P100
+tum/cuda134-omp/nompi/nvhpc2611/release/shared:
   extends:
     - .build_and_test_tum_template
     - .default_variables

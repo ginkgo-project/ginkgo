@@ -195,7 +195,8 @@ GKO_BIND_ATOMIC_ADD(__half2);
 #endif  // !(defined(__CUDA_ARCH__) && (__CUDA_ARCH__ < 600))
 
 // CUDA 12.2+ supports 32-bit __nv_bfloat162 floating-point atomicAdd on all
-// devices, natively on compute capability 8.x and higher. note: The atomicity
+// devices, natively on compute capability 9.0 and higher and as a
+// compare-and-swap loop below that. note: The atomicity
 // of the __nv_bfloat162 add operation is guaranteed separately for each of the
 // two __nv_bfloat16 elements; the entire __nv_bfloat162 is not guaranteed to be
 // atomic as a single 32-bit access.
