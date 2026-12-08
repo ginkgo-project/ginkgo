@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![License](https://img.shields.io/github/license/ginkgo-project/ginkgo.svg)](./LICENSE)|[![c++ standard](https://img.shields.io/badge/c%2B%2B-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B#Standardization)|[![Documentation](https://img.shields.io/badge/Documentation-latest-blue.svg)](https://ginkgo-project.github.io/ginkgo-generated-documentation/doc/develop/)|[![DOI](https://joss.theoj.org/papers/10.21105/joss.02260/status.svg)](https://doi.org/10.21105/joss.02260)|[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/8037/badge)](https://www.bestpractices.dev/projects/8037)|[![pyGinkgo](https://img.shields.io/pypi/v/pyginkgo.svg?label=pyGinkgo)](https://pypi.org/project/pyginkgo/)
+[![License](https://img.shields.io/github/license/ginkgo-project/ginkgo.svg)](./LICENSE)|[![c++ standard](https://img.shields.io/badge/c%2B%2B-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B#Standardization)|[![Documentation](https://img.shields.io/badge/Documentation-latest-blue.svg)](https://gko-project.org)|[![DOI](https://joss.theoj.org/papers/10.21105/joss.02260/status.svg)](https://doi.org/10.21105/joss.02260)|[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/8037/badge)](https://www.bestpractices.dev/projects/8037)|[![pyGinkgo](https://img.shields.io/pypi/v/pyginkgo.svg?label=pyGinkgo)](https://pypi.org/project/pyginkgo/)
 |:-:|:-:|:-:|:-:|:-:|:-:|
 
 
@@ -77,7 +77,7 @@ To run it on other hardware, change only the executor: `ReferenceExecutor`
 (sequential CPU), `OmpExecutor` (multicore CPU), `CudaExecutor` (NVIDIA GPU),
 `HipExecutor` (AMD GPU) or `DpcppExecutor` (Intel GPU). The
 [`examples/`](examples) folder has complete programs, and the [online
-documentation](https://ginkgo-project.github.io/ginkgo-generated-documentation/doc/develop/Examples.html)
+documentation](https://gko-project.org/examples/)
 explains them.
 
 # Getting started
@@ -92,11 +92,10 @@ After installing, add Ginkgo to your CMake project with `find_package(Ginkgo)`
 and link against the `Ginkgo::ginkgo` target, as
 [`test_install`](test/test_install/CMakeLists.txt) does. [INSTALL.md](INSTALL.md)
 lists the requirements and all build options, and [TESTING.md](TESTING.md) and
-[BENCHMARKING.md](BENCHMARKING.md) cover the tests and the benchmarks, whose
-results you can view in the [Ginkgo Performance
-Explorer](https://ginkgo-project.github.io/gpe/). The
-[documentation](https://ginkgo-project.github.io/ginkgo-generated-documentation/doc/develop/)
-has tutorials and the API reference.
+[BENCHMARKING.md](BENCHMARKING.md) cover the tests and the benchmarks. The
+[benchmark dashboard](https://cb.gko-project.org) shows Ginkgo's benchmark
+results on the CSCS machines and how they change between commits. The
+[documentation](https://gko-project.org) has tutorials and the API reference.
 
 Ginkgo can also be used from Python through
 [pyGinkgo](https://github.com/Helmholtz-AI-Energy/pyGinkgo)

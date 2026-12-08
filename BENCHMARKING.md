@@ -32,7 +32,7 @@ Here is a short description of the content of this file:
 2. [Using ssget to fetch the matrices](#2-using-ssget-to-fetch-the-matrices)
 3. [Running benchmarks manually](#3-running-benchmarks-manually)
 4. [Benchmarking with `make benchmark` or `run_all_benchmarks.sh`](#4-benchmarking-with-make-benchmark-or-run_all_benchmarkssh)
-5. [Publishing the results on Github and analyze the results with the GPE (optional)](#5-publishing-the-results-on-github-and-analyze-the-results-with-the-gpe-optional)
+5. [Analyzing the results](#5-analyzing-the-results)
 6. [Detailed performance analysis and debugging](#6-detailed-performance-analysis-and-debugging)
 7. [Available benchmark options](#7-available-benchmark-options)
 
@@ -271,59 +271,19 @@ Here are the most important options:
     thermal2
     ```
 
-### 5: Publishing the results on Github and analyze the results with the GPE (optional)
+### 5: Analyzing the results
 
 The previous experiments generated json files for each matrices, each containing
 timing, iteration count, achieved precision, ... depending on the type of
 benchmark run. These files are available in the directory
 `${ginkgo_build_dir}/benchmark/results/`. These files can be analyzed and
-processed through any tool (e.g. python). In this section, we describe how to
-generate the plots by using Ginkgo's
-[GPE](https://ginkgo-project.github.io/gpe/) tool. First, we need to publish the
-experiments into a Github repository which will be then linked as source input
-to the GPE. For this, we can simply fork the ginkgo-data repository. To do so,
-we can go to the github repository and use the forking interface:
-https://github.com/ginkgo-project/ginkgo-data/
+processed through any tool (e.g. python).
 
-Once it's done, we want to clone the repository locally, put all
-results online and access the GPE for plotting the results. Here are the
-detailed steps:
-
-```bash
-git clone https://github.com/<username>/ginkgo-data.git $HOME/ginkgo_benchmark/ginkgo-data
-# send the benchmarked data to the ginkgo-data repository
-# If needed, remove the old data so that no previous data is left.
-# rm -r ${HOME}/ginkgo_benchmark/ginkgo-data/data/${SYSTEM_NAME}
-rsync -rtv ${ginkgo_build_dir}/benchmark/results/ $HOME/ginkgo_benchmark/ginkgo-data/data/
-cd ${HOME}/ginkgo_benchmark/ginkgo-data/data/
-# The following updates the main `.json` files with the list of data.
-# Ensure a python 3 installation is available.
-./build-list . > list.json
-./agregate < list.json > agregate.json
-./represent . > represent.json
-git config --local user.name "<Name>"
-git config --local user.email "<email>"
-git commit -am "Ginkgo benchmark ${BENCHMARK} of ${SYSTEM_NAME}..."
-git push
-```
-
-Note that depending on what data is of interest, you may need to update the
-scripts `build-list` or `agregate` to change which files you want to agglomerate
-and summarize (depending on the system name), or which data you want to select
-(solver results, spmv results, ...).
-
-For the generating the plots in the GPE, here are the steps to go through:
-1. Access the GPE: https://ginkgo-project.github.io/gpe/
-2. Update data root URL, from
-   `https://raw.githubusercontent.com/ginkgo-project/ginkgo-data/master/data` to
-   `https://raw.githubusercontent.com/<username>/ginkgo-data/<branch>/data`
-3. Click on the arrow to load the data, select the `Result Summary` entry above.
-4. Click on `select an example` to choose a plotting script. Multiple scripts
-   are available by default in different branches. You can use the `jsonata` and
-   `chartjs` languages to develop your own as well.
-5. The results should be available in the tab "plot" on the right side. Other
-   tabs allow to access the result of the processed data after invoking the
-   processing script.
+The [benchmark dashboard](https://cb.gko-project.org) shows benchmark results of
+Ginkgo on the CSCS machines and how they change between commits. It is built
+from the runs committed to the
+[cb-dashboard](https://github.com/ginkgo-project/cb-dashboard) repository, which
+also has the scripts that run these benchmarks.
 
 ### 6: Detailed performance analysis and debugging
 
