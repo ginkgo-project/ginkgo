@@ -213,16 +213,7 @@ gko_rename_cache(
 # load executor-specific configuration
 if(GINKGO_BUILD_CUDA)
     include(cmake/cuda.cmake)
-    if(CUDAToolkit_VERSION VERSION_LESS 11.6)
-        message(
-            STATUS
-            "Disable custom thrust namespace for cuda before 11.6 because it has no effect in the thrust shipped by cuda before 11.6"
-        )
-        set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE OFF)
-    else()
-        message(STATUS "Enable custom thrust namespace for cuda")
-        set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE ON)
-    endif()
+    set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE ON)
 endif()
 if(GINKGO_BUILD_HIP)
     include(cmake/hip.cmake)

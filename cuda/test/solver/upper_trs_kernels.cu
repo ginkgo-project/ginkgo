@@ -145,22 +145,10 @@ TEST_F(UpperTrs, CudaMultipleRhsApplySyncfreeIsEquivalentToRef)
 TEST_F(UpperTrs, CudaMultipleRhsApplyIsEquivalentToRef)
 {
     initialize_data(50, 3);
-#if CUDA_VERSION >= 11031
-#if CUDA_VERSION < 12000
-    // The cuSPARSE Generic SpSM implementation uses the wrong stride here
-    // so the input and output stride need to match
-    auto in_stride = 4;
-    auto out_stride = 4;
-#else
-    // The cuSPARSE 12 solver is even worse: It only works if the stride is
-    // equal to the number of columns.
+    // The cuSPARSE generic SpSM only works if the stride is equal to the
+    // number of columns.
     auto in_stride = 3;
     auto out_stride = 3;
-#endif
-#else
-    auto in_stride = 4;
-    auto out_stride = 5;
-#endif
     auto upper_trs_factory =
         gko::solver::UpperTrs<>::build().with_num_rhs(3u).on(ref);
     auto d_upper_trs_factory =
