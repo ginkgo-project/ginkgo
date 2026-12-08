@@ -117,7 +117,7 @@ public:
     profiling_scope_guard(const char* name)
         : log::profiling_scope_guard{name,
                                      log::profile_event_category::internal,
-                                     log::begin_roctx, log::end_nvtx}
+                                     log::begin_roctx, log::end_roctx}
     {}
 };
 
