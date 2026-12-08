@@ -140,7 +140,7 @@ set(GINKGO_VERBOSE_LEVEL
 set(GINKGO_CUDA_ARCHITECTURES
     "Auto"
     CACHE STRING
-    "A list of target NVIDIA GPU architectures. See README.md for more detail."
+    "A list of target NVIDIA GPU architectures. See INSTALL.md for more detail."
 )
 # the details of fine/coarse grain memory and unsafe atomic are available https://docs.olcf.ornl.gov/systems/crusher_quick_start_guide.html#floating-point-fp-atomic-operations-and-coarse-fine-grained-memory-allocations
 option(

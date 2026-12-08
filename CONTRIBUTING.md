@@ -7,6 +7,8 @@ look at our coding guidelines before proposing a pull request.
 
 [Most Important stuff](#most-important-stuff-a-tldr)
 
+[Adding yourself as a contributor](#adding-yourself-as-a-contributor)
+
 [Project Structure](#project-structure)
  * [Extended header files](#extended-header-files)
  * [Using library classes](#using-library-classes)
@@ -62,6 +64,24 @@ look at our coding guidelines before proposing a pull request.
 * See [Creating, Reviewing and Merging Pull
   Requests](#creating-reviewing-and-merging-pull-requests) on how to create a
   Pull request.
+
+
+## Adding yourself as a contributor
+
+If you are contributing for the first time, please add yourself to the list of external contributors with the following info
+
+``` text
+Name Surname <email@domain> Institution(s)
+```
+
+### Declaration
+
+Ginkgo's source is distributed with a BSD-3 clause license. By contributing to Ginkgo and adding yourself to the contributors list, you agree to the following statement (also in [contributors.txt](contributors.txt)):
+
+``` text
+I hereby place all my contributions in this codebase under a BSD-3-Clause
+license, as specified in the repository's LICENSE file.
+```
 
 
 ## Project structure

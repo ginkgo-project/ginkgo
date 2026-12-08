@@ -1,5 +1,76 @@
 Installation Instructions                      {#install_ginkgo}
 -------------------------------------
+### Requirements
+
+#### Linux and macOS
+
+For Ginkgo core library:
+
+*   _cmake 3.22+_
+*   C++17 compliant compiler, one of:
+    *   _gcc 9+_
+    *   _clang 8+_
+    *   _Apple Clang_ from the newest Xcode is tested. Earlier versions might also work.
+    *   _NVHPC Compiler 24.1+_
+*   _libstdc++ 9+_ (the C++ standard library of gcc 9+), if the compiler uses it.
+    On Linux, clang and NVHPC use the libstdc++ of an installed gcc.
+
+The Ginkgo CUDA module has the following __additional__ requirements:
+
+*   _CUDA 12.2+_ or _NVHPC Package 24.1+_
+*   Any host compiler restrictions your version of CUDA may impose also apply
+    here. For the newest CUDA version, this information can be found in the
+    [CUDA installation guide for Linux](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html)
+    or [CUDA installation guide for Mac Os X](https://docs.nvidia.com/cuda/cuda-installation-guide-mac-os-x/index.html)
+
+The Ginkgo HIP module has the following __additional__ requirements:
+
+* _ROCm 6.2.0+_
+* the HIP, hipBLAS, hipSPARSE, hip/rocRAND and rocThrust packages compiled with the ROCm backend
+* if the hipFFT package is available, it is used to implement the FFT LinOps.
+
+The Ginkgo DPC++(SYCL) module has the following __additional__ requirements:
+
+* _oneAPI 2024.2.1+_
+* Set `dpcpp` or `icpx` as the `CMAKE_CXX_COMPILER`
+* The following oneAPI packages should be available:
+    * oneMKL
+    * oneDPL
+
+The Ginkgo MPI module has the following __additional__ requirements:
+
+* MPI 3.1+, ideally GPU-Aware, for best performance
+
+In addition, if you want to contribute code to Ginkgo, you will also need the
+following:
+
+*   _clang-format 14_ (downloaded automatically by `pre-commit`)
+*   _clang-tidy_ (optional, when setting the flag `-DGINKGO_WITH_CLANG_TIDY=ON`)
+*   _iwyu_ (Include What You Use, optional, when setting the flag `-DGINKGO_WITH_IWYU=ON`)
+
+#### Windows
+
+*   _cmake 3.22+_
+*   C++17 compliant 64-bit compiler:
+    *   _MinGW : gcc 9+_
+    *   _Microsoft Visual Studio : VS 2019+_
+
+The Ginkgo CUDA module has the following __additional__ requirements:
+
+*   _CUDA 12.2+_
+*   _Microsoft Visual Studio_
+*   Any host compiler restrictions your version of CUDA may impose also apply
+    here. For the newest CUDA version, this information can be found in the
+    [CUDA installation guide for Windows](https://docs.nvidia.com/cuda/cuda-installation-guide-microsoft-windows/index.html)
+
+The Ginkgo OMP module has the following __additional__ requirements:
+*  _MinGW_
+
+In these environments, two problems can be encountered, the solution for which is described in the
+[Building Ginkgo in Windows](#building-ginkgo-in-windows) section below:
+* `ld: error: export ordinal too large` needs the compilation flag `-O1`
+* `cc1plus.exe: out of memory allocating 65536 bytes` requires a modification of the environment
+
 ### Building
 
 Use the standard CMake build procedure:
