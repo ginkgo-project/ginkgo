@@ -2598,6 +2598,8 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
             spgemm_alg, buffer1.get_data(), buffer2_size, buffer2.get_data());
     } catch (const CusparseError& cse) {
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
+            buffer1.clear();
+            buffer2.clear();
             spgemm_alg = spgemm_fallback_alg;
             sparselib::spgemm_work_estimation(
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
@@ -2616,6 +2618,7 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
                 handle, &alpha, a_descr, b_descr, &beta, c_descr, spgemm_descr,
                 spgemm_alg, spgemm_fallback_chunk_fraction, buffer3_size,
                 buffer3.get_data(), &buffer2_size);
+            buffer3.clear();
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
             sparselib::spgemm_compute(handle, &alpha, a_descr, b_descr, &beta,
@@ -2799,6 +2802,8 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                                   buffer2.get_data());
     } catch (const CusparseError& cse) {
         if (cse.get_error_code() == CUSPARSE_STATUS_INSUFFICIENT_RESOURCES) {
+            buffer1.clear();
+            buffer2.clear();
             spgemm_alg = spgemm_fallback_alg;
             sparselib::spgemm_work_estimation(
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
@@ -2817,6 +2822,7 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
                 handle, &one_val, a_descr, b_descr, &zero_val, c_descr,
                 spgemm_descr, spgemm_alg, spgemm_fallback_chunk_fraction,
                 buffer3_size, buffer3.get_data(), &buffer2_size);
+            buffer3.clear();
             buffer2.resize_and_reset(buffer2_size);
             // compute spgemm
             sparselib::spgemm_compute(handle, &one_val, a_descr, b_descr,
