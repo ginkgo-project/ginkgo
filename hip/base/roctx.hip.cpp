@@ -7,7 +7,7 @@
 #include "common/cuda_hip/base/runtime.hpp"
 
 
-#if GINKGO_HIP_PLATFORM_HCC && GKO_HAVE_ROCTX
+#if GKO_HAVE_ROCTX
 #include <roctracer/roctx.h>
 #endif
 
@@ -20,7 +20,7 @@ namespace gko {
 namespace log {
 
 
-#if GINKGO_HIP_PLATFORM_HCC && GKO_HAVE_ROCTX
+#if GKO_HAVE_ROCTX
 
 void begin_roctx(const char* name, profile_event_category)
 {

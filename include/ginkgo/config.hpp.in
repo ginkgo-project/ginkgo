@@ -53,7 +53,8 @@
 #cmakedefine GINKGO_MIXED_PRECISION
 
 
-/* What is HIP compiled for, hcc or nvcc? */
+/* Is the HIP backend built? It only targets AMD GPUs, so
+ * GINKGO_HIP_PLATFORM_NVCC is always 0. */
 // clang-format off
 #cmakedefine01 GINKGO_HIP_PLATFORM_HCC
 

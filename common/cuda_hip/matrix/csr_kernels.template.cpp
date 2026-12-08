@@ -2010,7 +2010,7 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_merge_path_spmv, merge_path_spmv);
 template <typename ValueType, typename IndexType>
 int compute_items_per_thread(std::shared_ptr<const DefaultExecutor> exec)
 {
-#if defined(GKO_COMPILING_CUDA) || GINKGO_HIP_PLATFORM_NVCC
+#if defined(GKO_COMPILING_CUDA)
 
 
     const int version =
@@ -2054,7 +2054,7 @@ int compute_items_per_thread(std::shared_ptr<const DefaultExecutor> exec)
     int num_item = 6;
 
 
-#endif  // GINKGO_HIP_PLATFORM_NVCC
+#endif  // defined(GKO_COMPILING_CUDA)
 
 
     // Ensure that the following is satisfied:

@@ -53,11 +53,7 @@ option(
     ${GINKGO_HAS_SYCL}
 )
 option(GINKGO_BUILD_CUDA "Compile kernels for NVIDIA GPUs" ${GINKGO_HAS_CUDA})
-option(
-    GINKGO_BUILD_HIP
-    "Compile kernels for AMD or NVIDIA GPUs"
-    ${GINKGO_HAS_HIP}
-)
+option(GINKGO_BUILD_HIP "Compile kernels for AMD GPUs" ${GINKGO_HAS_HIP})
 option(GINKGO_BUILD_UMPIRE "Enable Umpire-backed allocators" OFF)
 option(GINKGO_BUILD_DOC "Generate documentation" OFF)
 option(
@@ -217,7 +213,7 @@ if(GINKGO_BUILD_CUDA)
 endif()
 if(GINKGO_BUILD_HIP)
     include(cmake/hip.cmake)
-    if(GINKGO_HIP_PLATFORM_AMD AND GINKGO_HIP_VERSION VERSION_GREATER_EQUAL 7.1)
+    if(GINKGO_HIP_VERSION VERSION_GREATER_EQUAL 7.1)
         # track this issue by https://github.com/ROCm/rocm-libraries/issues/6309 
         # HIP VERSION does not use the exact version number as ROCm. Need to wait for ROCm 7.1.1 to set proper range for ROCm 7.1.0
         message(
@@ -527,7 +523,7 @@ if(GINKGO_BUILD_REFERENCE)
     add_subdirectory(reference) # Reference kernel implementations
 endif()
 if(GINKGO_BUILD_HIP)
-    add_subdirectory(hip) # High-performance kernels for AMD or NVIDIA GPUs
+    add_subdirectory(hip) # High-performance kernels for AMD GPUs
 endif()
 if(GINKGO_BUILD_SYCL)
     add_subdirectory(dpcpp) # High-performance DPC++ kernels
