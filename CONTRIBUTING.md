@@ -10,6 +10,7 @@ look at our coding guidelines before proposing a pull request.
 [Adding yourself as a contributor](#adding-yourself-as-a-contributor)
 
 [Project Structure](#project-structure)
+ * [Adding kernels](#adding-kernels)
  * [Extended header files](#extended-header-files)
  * [Using library classes](#using-library-classes)
 
@@ -50,13 +51,10 @@ look at our coding guidelines before proposing a pull request.
 
 ## Most important stuff (A TL;DR)
 
-* `GINKGO_DEVEL_TOOLS` needs to be set to `on` to commit. This requires
-  `clang-format` to be installed. See [Automatic code
-  formatting](#automatic-code-formatting) for more details. Once installed, you
-  can run `make format` in your `build/` folder to automatically format your
-  modified files. As `make format` unstages your files post-formatting, you must
-  stage the files again once you have verified that `make format` has done the
-  appropriate formatting, before committing the files.
+* Install [pre-commit](https://pre-commit.com/) and configure Ginkgo with
+  `-DGINKGO_DEVEL_TOOLS=ON`, which installs the git hooks that format your
+  changes when you commit. See [Automatic code
+  formatting](#automatic-code-formatting) for more details.
 
 * See [Our git workflow](#our-git-workflow) to get a quick overview of our
   workflow.
@@ -68,10 +66,12 @@ look at our coding guidelines before proposing a pull request.
 
 ## Adding yourself as a contributor
 
-If you are contributing for the first time, please add yourself to the list of external contributors with the following info
+If you are contributing for the first time, please add yourself to the list of
+contributors in [contributors.txt](contributors.txt), in alphabetical order, with
+the following info
 
 ``` text
-Name Surname <email@domain> Institution(s)
+Surname Name <email@domain> Institution(s)
 ```
 
 ### Declaration
@@ -87,17 +87,51 @@ license, as specified in the repository's LICENSE file.
 ## Project structure
 
 Ginkgo is divided into a `core` module with common functionalities independent
-of the architecture, and several kernel modules (`reference`, `omp`, `cuda`,
-`hip`, `dpcpp`) which contain low-level computational routines for each
-supported architecture.
+of the architecture, and several kernel modules which contain low-level
+computational routines for each supported architecture:
+
+* `include/ginkgo`: the public headers.
+* `core`: the architecture-independent part of the library, the kernel
+  declarations (`*_kernels.hpp`) and the unit tests of the core classes.
+* `reference`: sequential reference kernels, which the kernels of all other
+  backends are tested against.
+* `omp`, `cuda`, `hip`, `dpcpp`: the kernels for OpenMP, CUDA, HIP and SYCL.
+* `common/unified`: kernels written once for OpenMP, CUDA, HIP and SYCL.
+* `common/cuda_hip`: kernels shared by CUDA and HIP. Most CUDA and HIP kernels
+  live here.
+* `devices`: the executor functions that need no backend compiler, in a small
+  library per backend.
+* `test`: the kernel tests that are built for every backend.
+* `extensions`: optional integrations, such as Kokkos, the JSON and YAML
+  configuration readers, and the cuDSS solver.
+* `benchmark`, `examples`, `doc`: the benchmarks, the examples and the
+  documentation.
+
+### Adding kernels
+
+The CG solver is a good model for the parts a new kernel consists of:
+
+* `core/solver/cg_kernels.hpp` declares the kernels with `GKO_DECLARE_*` macros
+  and `GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES`.
+* `core/solver/cg.cpp` registers them with `GKO_REGISTER_OPERATION` and calls
+  them through the executor.
+* `reference/solver/cg_kernels.cpp` has the reference implementation, and
+  `common/unified/solver/cg_kernels.cpp` the implementation for all other
+  backends, in the `GKO_DEVICE_NAMESPACE` namespace.
+* `core/device_hooks/common_kernels.inc.cpp` has stubs for the kernels, used
+  when a backend is not built.
+* `core/test/solver/cg.cpp`, `reference/test/solver/cg_kernels.cpp` and
+  `test/solver/cg_kernels.cpp` test the class, the reference kernels and the
+  device kernels.
 
 ### Extended header files
 
 Some header files from the core module have to be extended to include special
 functionality for specific architectures. An example of this is
-`core/base/math.hpp`, which has a GPU counterpart in `cuda/base/math.hpp`. For
-such files you should always include the version from the module you are working
-on, and this file will internally include its `core` counterpart.
+`core/base/batch_struct.hpp`, which has a CUDA and HIP counterpart in
+`common/cuda_hip/base/batch_struct.hpp`. For such files you should always
+include the version from the module you are working on, and this file will
+internally include its `core` counterpart.
 
 ### Using library classes
 
@@ -129,10 +163,11 @@ and coordinate work among its developers. A general guide to git can be found in
 ### Our git workflow
 
 In Ginkgo, we prioritize keeping a clean history over accurate tracking of
-commits. `git rebase` is hence our command of choice to make sure that we have a
-nice and linear history, especially for pulling the latest changes from the
-`develop` branch. More importantly, rebasing upon develop is **required** before
-the commits of the PR are merged into the `develop` branch.
+commits. `git rebase` is hence our command of choice for pulling the latest
+changes from the `develop` branch. More importantly, rebasing upon develop is
+**required** before the commits of the PR are merged into the `develop` branch.
+The PR is then merged with a merge commit named `Merge (#<PR number>): <PR
+title>`.
 
 ### Writing good commit messages
 
@@ -175,26 +210,36 @@ improvements from code reviews.
   the `main` to create new releases of Ginkgo. Therefore, all pull requests
   must be merged into `develop`.
 * Please have a look at the labels and make sure to add the relevant labels.
-* You can mark the PR as a `WIP` if you are still working on it, `Ready for
-  Review` when it is ready for others to review it.
-* Assignees to the PR should be the ones responsible for merging that PR.
-  Currently, it is only possible to assign members within the `ginkgo-project`.
-* Each pull request requires at least two approvals before merging.
-* PR's created from within the repository will automatically trigger two CI
-  pipelines on pushing to the branch from the which the PR has been created. The
-  Github Actions pipeline tests our framework on Mac OSX and on Windows
-  platforms. Another comprehensive Linux based pipeline is run from a [mirror on
+  The `mod:`, `reg:` and `type:` labels are added automatically from the
+  changed files.
+* Every push to a PR runs two CI pipelines. The Github Actions pipeline
+  builds and tests Ginkgo on Linux, ARM, macOS and Windows, and runs
+  clang-tidy and the coverage job. The second pipeline runs from a [mirror on
   gitlab](https://gitlab.com/ginkgo-project/ginkgo-public-ci/pipelines) and
-  contains additional checks like static analysis and test coverage.
+  builds and tests the GPU backends and many compiler versions on dedicated
+  machines. PRs from forks are not mirrored to GitLab; their CUDA and HIP
+  builds run in GitHub Actions instead.
 * By default, the Github Actions pipeline only runs a reduced set of jobs on
   pull requests. While the label `1:ST:run-full-test` or `1:ST:ready-to-merge`
   is present, every push to the branch runs the full set of jobs. Adding the
   label alone starts nothing: push again, or use "Re-run all jobs" on the latest
-  CI run ("Re-run failed jobs" keeps the set of jobs the run started with).
+  CI run ("Re-run failed jobs" keeps the set of jobs the run started with). The
+  label `1:ST:SKIP_ALL_CI` skips the Github Actions pipeline.
+* The GitLab pipeline only runs a few quick jobs on every push. Its
+  `trigger_pipeline` job starts the full pipeline if the PR has the label
+  `1:ST:run-full-test` or `1:ST:ready-to-merge`, and skips it if the PR has the
+  label `1:ST:skip-full-test`. Without any of these labels, its status check
+  fails on purpose. After changing the labels, rerun that job or push again.
+* PRs are also checked for spelling (typos), formatting and ABI changes, and
+  need an entry in the [Changelog wiki
+  page](https://github.com/ginkgo-project/ginkgo/wiki/Changelog) unless they
+  have the label `1:ST:no-changelog-entry`. Members of the project can comment
+  `format!` on a PR to have the formatting applied by a bot, and `label!` to
+  update the automatic labels.
 * Once a PR has been approved and the build has passed, one of the reviewers can
-  mark the PR as `READY TO MERGE`. At this point the creator/assignee of the PR
-  *needs to* verify that the branch is up to date with `develop` and rebase it
-  on `develop` if it is not.
+  add the label `1:ST:ready-to-merge`. At this point the creator/assignee of the
+  PR *needs to* verify that the branch is up to date with `develop` and rebase
+  it on `develop` if it is not.
 
 
 ## Code style
@@ -202,15 +247,28 @@ improvements from code reviews.
 ### Automatic code formatting
 
 Ginkgo uses [pre-commit](https://pre-commit.com/) to automatically apply
-code formatting when committing changes to git. What formatting is applied
-is managed through [ClangFormat](https://clang.llvm.org/docs/ClangFormat.html)
-with a custom `.clang-format` configuration file (mostly based on ClangFormat's
-_Google_ style). __Make sure you have pre-commit set up and running properly__
-before committing anything that will end up in a pull request against
-`ginkgo-project/ginkgo` repository. In addition, you should __never__ modify the
-`.clang-format` configuration file shipped with Ginkgo. E.g. if ClangFormat has
-trouble reading this file on your system, you should install a newer version of
-ClangFormat, and avoid commenting out parts of the configuration file.
+code formatting when committing changes to git. The hooks are listed in
+`.pre-commit-config.yaml`: C++ files are formatted by
+[ClangFormat](https://clang.llvm.org/docs/ClangFormat.html) with a custom
+`.clang-format` configuration file (mostly based on ClangFormat's _Google_
+style), CMake files by [gersemi](https://github.com/BlankSpruce/gersemi), and
+the license headers are added or updated by
+[reuse](https://reuse.software/). pre-commit installs the pinned version of
+each tool itself, so the result does not depend on the tools installed on your
+system. __Make sure you have pre-commit set up and running properly__ before
+committing anything that will end up in a pull request against
+`ginkgo-project/ginkgo` repository.
+
+Configuring Ginkgo with `-DGINKGO_DEVEL_TOOLS=ON` runs `pre-commit install`,
+which installs the git hooks, and adds a `format` target that runs the hooks
+on the staged files. To format all changes of your branch, run
+
+```sh
+pre-commit run --from-ref origin/develop --to-ref HEAD
+```
+
+In addition, you should __never__ modify the `.clang-format` configuration
+file shipped with Ginkgo.
 
 ClangFormat is the primary tool that helps us achieve a uniform look of Ginkgo's
 codebase, while reducing the learning curve of potential contributors. However,
@@ -233,7 +291,12 @@ Filenames use `snake_case` and use the following extensions:
 *   CUDA header files: `.cuh`
 *   HIP source files: `.hip.cpp`
 *   HIP header files: `.hip.hpp`
-*   Common source files used by both CUDA and HIP: `.hpp.inc`
+*   SYCL source files: `.dp.cpp`
+*   SYCL header files: `.dp.hpp`
+*   Source and header files in `common/cuda_hip`, which are compiled for both
+    CUDA and HIP: `.cpp` and `.hpp`
+*   Kernel templates and their explicit instantiations, which CMake can split
+    into several files: `.template.cpp` and `.instantiate.cpp`
 *   CMake utility files: `.cmake`
 *   Shell scripts: `.sh`
 
@@ -322,7 +385,7 @@ Thus, contributors should be aware of the following rules for blank lines:
         ```
 
     2.  _exception_: in header files whose only purpose is to _declare_ a bunch
-        of functions (e.g. the `*_kernel.hpp` files) these declarations can be
+        of functions (e.g. the `*_kernels.hpp` files) these declarations can be
         separated by only 1 blank line (note: standard rules apply for all other
         statements that might be present in that file)
     3.  _exception_: "related" statement can have 1 blank line between them.
@@ -447,7 +510,8 @@ own _type-specifier_.
 
 #### Whitespaces
 
-All alignment in CMake files should use four spaces.
+All alignment in CMake files should use four spaces. The gersemi pre-commit
+hook formats CMake files.
 
 #### Use of macros vs functions
 
@@ -472,11 +536,12 @@ developers with a few helper scripts.
 
 ### Create a new algorithm
 
-A `create_new_algorithm.sh` script is available for developers to facilitate
-easy addition of new algorithms. The options it provides can be queried with
+A `create_new_algorithm.sh` script in `dev_tools/scripts/` is available for
+developers to facilitate easy addition of new algorithms. The options it
+provides can be queried with
 
 ```sh
-./create_new_algorithm.sh --help
+dev_tools/scripts/create_new_algorithm.sh --help
 ```
 The main objective of this script is to add files and boiler plate code for the
 new algorithm using a model and an instance of that model. For example, models
@@ -489,12 +554,21 @@ are marked as `GKO_NOT_IMPLEMENTED`. For easy navigation and `.txt` file is crea
 in the folder where the script is run, which lists all the TODO's. These TODO's can
 also be found in the corresponding files.
 
+The script only copies the files of the model from `core`, `reference`, `omp`,
+`cuda`, `hip` and `dpcpp`. Kernels and tests in `common/` and `test/` (for
+`gmres`, `common/unified/solver/gmres_kernels.cpp` and
+`test/solver/gmres_kernels.cpp`) have to be copied by hand.
+
 ### Converting CUDA code to HIP code
-We provide a `cuda2hip` script that converts `cuda` kernel code into `hip` kernel code.
-Internally, this script calls the [`hipify` script](https://github.com/ROCm-Developer-Tools/HIPIFY) provided by HIP, converting the CUDA syntax
+Most kernels for CUDA and HIP are shared in `common/cuda_hip`, so they need no
+conversion. For the remaining CUDA-only code, we provide a `cuda2hip` script
+that converts `cuda` kernel code into `hip` kernel code.
+Internally, this script calls the [`hipify` script](https://github.com/ROCm/HIPIFY) provided by HIP, converting the CUDA syntax
 to HIP syntax. Additionally, it also automatically replaces the instances of
 CUDA with HIP as appropriate. Hence, this script can be called on a Ginkgo CUDA
-file. You can find this script in the `dev_tools/scripts/` folder.
+file. You can find this script in the `dev_tools/scripts/` folder. It expects
+`hipify-perl` at `/opt/rocm/hip/bin/hipify-perl`; change `HIPIFY` at the top of
+the script if it is installed elsewhere.
 
 
 ## Writing Tests
@@ -502,17 +576,25 @@ file. You can find this script in the `dev_tools/scripts/` folder.
 Ginkgo uses the [GTest framework](https://github.com/google/googletest) for the
 unit test framework within Ginkgo. Writing good tests are extremely important to
 verify the functionality of the new code and to make sure that none of the
-existing code has been broken.
+existing code has been broken. [TESTING.md](TESTING.md) describes how to run
+the tests.
 
 ### Testing know-how
 
 * GTest provides a [comprehensive
-  documentation](https://github.com/google/googletest/blob/master/googletest/docs/primer.md)
+  documentation](https://google.github.io/googletest/primer.html)
   of the functionality available within Gtest.
 * Reduce code duplication with [Testing Fixtures,
-  `TEST_F`](https://github.com/google/googletest/blob/master/googletest/docs/primer.md#test-fixtures-using-the-same-data-configuration-for-multiple-tests-same-data-multiple-tests)
+  `TEST_F`](https://google.github.io/googletest/primer.html#same-data-multiple-tests)
 * Write templated tests using
-  [`TYPED_TEST`](https://github.com/google/googletest/blob/master/googletest/docs/advanced.md#typed-tests).
+  [`TYPED_TEST`](https://google.github.io/googletest/advanced.html#typed-tests).
+* `core/test/utils/assertions.hpp` has assertions for Ginkgo objects, such as
+  `GKO_ASSERT_MTX_NEAR`, `GKO_ASSERT_MTX_EQ_SPARSITY` and
+  `GKO_ASSERT_ARRAY_EQ`, and `core/test/utils/matrix_generator.hpp` generates
+  random matrices.
+* In CMake, `ginkgo_create_test` adds a plain C++ test, as used in `core` and
+  `reference`, and `ginkgo_create_common_test` adds a test in `test/` for every
+  backend that is built.
 
 ### Some general rules.
 
@@ -529,11 +611,14 @@ existing code has been broken.
   matrices lesser than 5x5 are acceptable. This allows the reviewers to verify
   the results for exactness with tools such as MATLAB.
 * OpenMP, CUDA, HIP and DPC++ kernels have to be tested against the reference
-  kernels. Hence data for the tests of these kernels can be generated in the
-  test files using helper functions or by using external files to be read
-  through the standard input. In particular for CUDA, HIP and DPC++ the data
-  size should be at least bigger than the architecture's warp size to ensure
-  there is no corner case in the kernels.
+  kernels. These tests live in `test/` and use the `CommonTestFixture` from
+  `test/utils/common_fixture.hpp`, which provides the reference executor and
+  the executor of the backend. Data for the tests of these kernels can be
+  generated in the test files using helper functions or read from the matrix
+  files in `matrices/test` (through the `gko::matrices::location_*` paths). In
+  particular for CUDA, HIP and DPC++ the data size should be at least bigger
+  than the architecture's warp size to ensure there is no corner case in the
+  kernels.
 
 
 ## Documentation style
@@ -578,9 +663,10 @@ There are two main steps:
 + In `results.dox`: Run the example and write the output you get.
 + In `kind`: The kind of the example. For different kinds see [the
   documentation](https://gko-project.org/examples/).
-  Examples can be of `basic`, `techniques`, `logging`, `stopping_criteria` or
-  `preconditioners`. If your example does not fit any of these categories, feel
-  free to create one.
+  Examples can be of `basic`, `techniques`, `logging`, `stopping-criteria`,
+  `preconditioners`, `mixed-precision`, `distributed` or
+  `batched-functionality`. If your example does not fit any of these
+  categories, feel free to create one.
 + In `intro.dox`: You write an explanation of your code with some introduction
   similar to what you see in an existing example most relevant to you.
 + In `builds-on`: You write the examples it builds on.
@@ -589,6 +675,11 @@ There are two main steps:
    [examples.hpp.in](https://github.com/ginkgo-project/ginkgo/blob/develop/doc/examples/examples.hpp.in)
    file. You add the name of the example in the main section and in the section
    that you specified in the `doc/kind` file in the example documentation.
+
+3. Add the example to `EXAMPLES_LIST` in `examples/CMakeLists.txt`, or to
+   `EXAMPLES_EXEC_LIST` if it runs without arguments. The examples in
+   `EXAMPLES_EXEC_LIST` are also run as tests, which compare their output with
+   the output in `results.dox`, ignoring all numbers.
 
 
 ## Other programming comments
@@ -605,20 +696,14 @@ files.
 
 ### Warnings
 
-By default, the `-DCMAKE_CXX_FLAGS` should be set to `-Wpedantic` to emit
-pedantic warnings by default. The CI system additionally also has a step
-where it compiles for pedantic warnings to be errors.
+Configure Ginkgo with `-DCMAKE_CXX_FLAGS=-Wpedantic` to see the pedantic
+warnings, as most CI jobs do, and avoid adding new warnings.
 
 ### Avoiding circular dependencies
 
 To facilitate finding circular dependencies issues (see [Using library
-classes](#using-library-classes) for more details), a CI step `no-circular-deps`
-was created. For more details on its usage, see [this
-pipeline](https://gitlab.com/ginkgo-project/ginkgo-public-ci/pipelines/52941979),
-where Ginkgo did not abide to this policy and [PR
-#278](https://github.com/ginkgo-project/ginkgo/pull/278) which fixed this. Note
-that doing so is not enough to guarantee with 100% accuracy that no circular
-dependency is present. For an example of such a case, take a look at [this
-pipeline](https://gitlab.com/ginkgo-project/ginkgo-public-ci/pipelines/53006772)
-where one of the compiler setups detected an incorrect dependency of the `cuda`
-module (due to jacobi) on the `core` module.
+classes](#using-library-classes) for more details), the GitLab CI job
+`no-circular-deps` builds Ginkgo with `-DGINKGO_CHECK_CIRCULAR_DEPS=ON`. Note
+that this is not enough to guarantee with 100% accuracy that no circular
+dependency is present, as some incorrect dependencies only show up with
+specific compilers.
