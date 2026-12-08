@@ -14,7 +14,6 @@ if(CMAKE_HIP_COMPILER_ID STREQUAL "NVIDIA")
     )
 endif()
 set(GINKGO_HIP_PLATFORM "amd")
-set(GINKGO_HIP_PLATFORM_HCC 1)
 
 ginkgo_find_hip_version()
 
