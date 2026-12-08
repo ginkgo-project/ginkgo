@@ -200,21 +200,18 @@ struct sellp {
                   "ValueType and IndexType must share the same constness");
     using adapt_size_type = std::conditional_t<std::is_const_v<ValueType>,
                                                const size_type, size_type>;
-    adapt_size_type* slice_lengths;
     adapt_size_type* slice_sets;
 
     /** Constructs a sellp view */
     constexpr sellp(dim<2> size, size_type slice_size, size_type stride_factor,
                     size_type total_cols, ValueType* values,
-                    IndexType* col_idxs, adapt_size_type* slice_lengths,
-                    adapt_size_type* slice_sets)
+                    IndexType* col_idxs, adapt_size_type* slice_sets)
         : size{size},
           slice_size{slice_size},
           stride_factor{stride_factor},
           total_cols{total_cols},
           values{values},
           col_idxs{col_idxs},
-          slice_lengths{slice_lengths},
           slice_sets{slice_sets}
     {}
 
@@ -223,7 +220,7 @@ struct sellp {
     {
         return sellp<const ValueType, const IndexType>{
             size,   slice_size, stride_factor, total_cols,
-            values, col_idxs,   slice_lengths, slice_sets};
+            values, col_idxs,   slice_sets};
     }
 
     /** accessing the value of the idx-th element within the given row */

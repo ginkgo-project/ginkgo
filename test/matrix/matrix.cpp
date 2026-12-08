@@ -318,7 +318,6 @@ struct SellpBase
         ASSERT_EQ(
             mtx->get_executor()->copy_val_to_host(mtx->get_const_slice_sets()),
             0);
-        ASSERT_EQ(mtx->get_const_slice_lengths(), nullptr);
         ASSERT_EQ(mtx->get_const_col_idxs(), nullptr);
         ASSERT_EQ(mtx->get_const_values(), nullptr);
     }

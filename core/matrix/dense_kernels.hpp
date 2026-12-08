@@ -83,7 +83,7 @@ namespace kernels {
     void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,   \
                             matrix::view::dense<const ValueType> source,   \
                             size_type slice_size, size_type stride_factor, \
-                            size_type* slice_sets, size_type* slice_lengths)
+                            size_type* slice_sets)
 
 #define GKO_DECLARE_DENSE_COUNT_NONZEROS_PER_ROW_KERNEL(ValueType, IndexType) \
     void count_nonzeros_per_row(std::shared_ptr<const DefaultExecutor> exec,  \

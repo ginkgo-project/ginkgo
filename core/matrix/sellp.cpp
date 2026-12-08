@@ -58,7 +58,6 @@ void Sellp<ValueType, IndexType>::convert_to(Sellp* result) const
         result->set_size(this->get_size());
         result->values_ = this->values_;
         result->col_idxs_ = this->col_idxs_;
-        result->slice_lengths_ = this->slice_lengths_;
         result->slice_sets_ = this->slice_sets_;
         result->slice_size_ = this->slice_size_;
         result->stride_factor_ = this->stride_factor_;
@@ -74,7 +73,6 @@ void Sellp<ValueType, IndexType>::move_to(Sellp* result)
         this->set_size({});
         result->values_ = std::move(this->values_);
         result->col_idxs_ = std::move(this->col_idxs_);
-        result->slice_lengths_ = std::move(this->slice_lengths_);
         result->slice_sets_ = std::move(this->slice_sets_);
         // slice_size and stride_factor are immutable
         result->slice_size_ = this->slice_size_;
@@ -102,13 +100,11 @@ Sellp<ValueType, IndexType>::Sellp(std::shared_ptr<const Executor> exec,
     : LinOp(exec, size),
       values_(exec, slice_size * total_cols),
       col_idxs_(exec, slice_size * total_cols),
-      slice_lengths_(exec, ceildiv(size[0], slice_size)),
       slice_sets_(exec, ceildiv(size[0], slice_size) + 1),
       slice_size_(slice_size),
       stride_factor_(stride_factor)
 {
     slice_sets_.fill(0);
-    slice_lengths_.fill(0);
 }
 
 
@@ -140,7 +136,7 @@ auto Sellp<ValueType, IndexType>::get_device_view() -> device_view
     return device_view{this->get_size(),          this->get_slice_size(),
                        this->get_stride_factor(), this->get_total_cols(),
                        this->get_values(),        this->get_col_idxs(),
-                       this->get_slice_lengths(), this->get_slice_sets()};
+                       this->get_slice_sets()};
 }
 
 
@@ -155,7 +151,6 @@ auto Sellp<ValueType, IndexType>::get_const_device_view() const
                              this->get_total_cols(),
                              this->get_const_values(),
                              this->get_const_col_idxs(),
-                             this->get_const_slice_lengths(),
                              this->get_const_slice_sets()};
 }
 
@@ -196,7 +191,6 @@ void Sellp<ValueType, IndexType>::convert_to(
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
     result->slice_sets_ = this->slice_sets_;
     result->slice_size_ = this->slice_size_;
     result->stride_factor_ = this->stride_factor_;
@@ -219,7 +213,6 @@ void Sellp<ValueType, IndexType>::convert_to(
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
     result->slice_sets_ = this->slice_sets_;
     result->slice_size_ = this->slice_size_;
     result->stride_factor_ = this->stride_factor_;
@@ -243,7 +236,6 @@ void Sellp<ValueType, IndexType>::convert_to(
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
-    result->slice_lengths_ = this->slice_lengths_;
     result->slice_sets_ = this->slice_sets_;
     result->slice_size_ = this->slice_size_;
     result->stride_factor_ = this->stride_factor_;
@@ -316,7 +308,6 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
 {
     auto exec = this->get_executor();
     const auto size = data.get_size();
-    slice_lengths_.resize_and_reset(ceildiv(size[0], slice_size_));
     slice_sets_.resize_and_reset(ceildiv(size[0], slice_size_) + 1);
     this->set_size(size);
     array<int64> row_ptrs{exec, size[0] + 1};
@@ -324,9 +315,9 @@ void Sellp<ValueType, IndexType>::read(const device_mat_data& data)
     exec->run(sellp::make_convert_idxs_to_ptrs(
         local_data->get_const_row_idxs(), local_data->get_num_stored_elements(),
         size[0], row_ptrs.get_data()));
-    exec->run(sellp::make_compute_slice_sets(
-        row_ptrs, this->get_slice_size(), this->get_stride_factor(),
-        slice_sets_.get_data(), slice_lengths_.get_data()));
+    exec->run(sellp::make_compute_slice_sets(row_ptrs, this->get_slice_size(),
+                                             this->get_stride_factor(),
+                                             slice_sets_.get_data()));
     const auto total_cols =
         get_element(slice_sets_, slice_sets_.get_size() - 1);
     values_.resize_and_reset(total_cols * slice_size_);
@@ -366,9 +357,9 @@ void Sellp<ValueType, IndexType>::write(mat_data& data) const
              row_in_slice++) {
             auto row = slice * slice_size + row_in_slice;
             if (row < tmp->get_size()[0]) {
-                const auto slice_len = tmp->get_const_slice_lengths()[slice];
                 const auto slice_offset = tmp->get_const_slice_sets()[slice];
-                for (size_type i = 0; i < slice_len; i++) {
+                const auto slice_end = tmp->get_const_slice_sets()[slice + 1];
+                for (size_type i = 0; i < slice_end - slice_offset; i++) {
                     const auto col = tmp->col_at(row_in_slice, slice_offset, i);
                     const auto val = tmp->val_at(row_in_slice, slice_offset, i);
                     if (col != invalid_index<IndexType>()) {
@@ -418,7 +409,6 @@ Sellp<ValueType, IndexType>::compute_absolute() const
         this->get_stride_factor(), this->get_total_cols());
 
     abs_sellp->col_idxs_ = col_idxs_;
-    abs_sellp->slice_lengths_ = slice_lengths_;
     abs_sellp->slice_sets_ = slice_sets_;
     exec->run(sellp::make_outplace_absolute_array(
         this->get_const_values(), this->get_num_stored_elements(),

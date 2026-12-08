@@ -218,7 +218,6 @@ protected:
         auto v = m->get_const_values();
         auto c = m->get_const_col_idxs();
         auto slice_sets = m->get_const_slice_sets();
-        auto slice_lengths = m->get_const_slice_lengths();
         auto stride_factor = m->get_stride_factor();
         auto slice_size = m->get_slice_size();
 
@@ -226,7 +225,7 @@ protected:
         ASSERT_EQ(stride_factor, 1);
         ASSERT_EQ(slice_size, 64);
         EXPECT_EQ(slice_sets[0], 0);
-        EXPECT_EQ(slice_lengths[0], 3);
+        EXPECT_EQ(slice_sets[1], 3);
         EXPECT_EQ(c[0], 0);
         EXPECT_EQ(c[1], 1);
         EXPECT_EQ(c[64], 1);
