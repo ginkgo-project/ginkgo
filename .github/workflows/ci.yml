@@ -78,9 +78,10 @@ jobs:
     with:
       full: ${{ needs.select.outputs.mode == 'full' }}
 
+  # GitHub's macOS runners are often unavailable, so pull requests only run them in the full set
   osx:
     needs: select
-    if: needs.select.outputs.mode != 'skip'
+    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.mode == 'full')
     uses: ./.github/workflows/osx.yml
     with:
       full: ${{ needs.select.outputs.mode == 'full' }}
@@ -101,6 +102,12 @@ jobs:
     needs: select
     if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/linux-gcc.yml
+
+  # catches most of the libc++ issues the macOS builds would find
+  linux-clang:
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
+    uses: ./.github/workflows/linux-clang.yml
 
   # pull requests from the main repository get these GPU builds from the TUM pipeline
   linux-gcc-cuda:

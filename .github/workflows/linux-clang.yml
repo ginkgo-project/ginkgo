@@ -1,0 +1,81 @@
+name: Linux-Clang
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      debug_enabled:
+        description: 'Run the build with tmate debugging enabled by `debug_enabled` keyword (https://github.com/marketplace/actions/debugging-with-tmate)'
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  linux-clang-libcxx:
+    name: linux/clang/libc++/omp/release/static
+    runs-on: [ubuntu-24.04]
+    timeout-minutes: 300
+    env:
+      CC: clang-18
+      CXX: clang++-18
+      # compiled objects are cached between runs, see the ccache steps
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 500M
+
+    steps:
+      - name: Checkout the latest code (shallow clone)
+        uses: actions/checkout@v7
+
+      - name: setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache clang-18 libc++-18-dev libc++abi-18-dev libomp-18-dev
+
+      - name: info
+        run: |
+          clang++-18 -v
+          cmake --version
+
+      # restores the cache of this branch or, as a fallback, of any branch
+      # (e.g. develop for a new pull request)
+      - name: restore ccache
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-linux-clang-libcxx-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-linux-clang-libcxx-${{ github.ref_name }}-
+            ccache-linux-clang-libcxx-
+
+      - name: Debug over SSH (tmate)
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.debug_enabled }}
+
+      - name: configure
+        run: |
+          mkdir build
+          mkdir install
+          INSTALL_PREFIX="${PWD}/install"
+          cd build
+          cmake .. -G Ninja -DCMAKE_CXX_FLAGS="-stdlib=libc++ -Wpedantic" -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" -DCMAKE_BUILD_TYPE=Release -DGINKGO_BUILD_OMP=ON -DGINKGO_MIXED_PRECISION=ON -DGINKGO_ENABLE_HALF=ON -DGINKGO_FAST_TESTS=ON
+          ccache --zero-stats
+          ninja -j4
+          ccache --show-stats
+          ctest -j4 --output-on-failure
+
+      - name: install
+        run: |
+          cd build
+          ninja install
+          ninja test_install
+
+      # saved even if the build fails or times out, so the next run is faster
+      - name: save ccache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-linux-clang-libcxx-${{ github.ref_name }}-${{ github.run_id }}

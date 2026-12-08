@@ -220,7 +220,7 @@ improvements from code reviews.
   machines. PRs from forks are not mirrored to GitLab; their CUDA and HIP
   builds run in GitHub Actions instead.
 * By default, the Github Actions pipeline only runs a reduced set of jobs on
-  pull requests. While the label `1:ST:run-full-test` or `1:ST:ready-to-merge`
+  pull requests, without the macOS builds. While the label `1:ST:run-full-test` or `1:ST:ready-to-merge`
   is present, every push to the branch runs the full set of jobs. Adding the
   label alone starts nothing: push again, or use "Re-run all jobs" on the latest
   CI run ("Re-run failed jobs" keeps the set of jobs the run started with). The
