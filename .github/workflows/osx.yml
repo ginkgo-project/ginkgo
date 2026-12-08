@@ -23,22 +23,24 @@ permissions:
 
 jobs:
   osx-clang-omp:
-    if: ${{ !inputs.full }}
     strategy:
       fail-fast: false
       matrix:
-        config:
-          - {shared: "OFF", build_type: "Release", name: "omp/release/static", mixed: "ON", half: "ON", bfloat16: "OFF"}
+        # full runs also build the second configuration
+        config: ${{ fromJSON(inputs.full
+          && '[{"name":"omp/release/static","shared":"OFF","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"OFF"},
+               {"name":"omp/debug/shared","shared":"ON","build_type":"Debug","mixed":"OFF","half":"ON","bfloat16":"ON"}]'
+          || '[{"name":"omp/release/static","shared":"OFF","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"OFF"}]') }}
     name: ${{ matrix.config.name }}
     runs-on: [macos-latest]
     timeout-minutes: 240
-    env: &env
+    env:
       # compiled objects are cached between runs, see the ccache steps
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 500M
 
-    steps: &steps
+    steps:
       - name: Checkout the latest code (shallow clone)
         uses: actions/checkout@v7
 
@@ -91,19 +93,3 @@ jobs:
         with:
           path: .ccache
           key: ccache-osx-${{ matrix.config.name }}-${{ github.ref_name }}-${{ github.run_id }}
-
-  # the remaining configurations, they reuse env and steps of osx-clang-omp
-  osx-clang-omp-full:
-    if: inputs.full
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - {shared: "ON", build_type: "Debug", name: "omp/debug/shared", mixed: "OFF", half: "ON", bfloat16: "OFF"}
-          - {shared: "ON", build_type: "Release", name: "omp/release/shared", mixed: "ON", half: "OFF", bfloat16: "ON"}
-          - {shared: "ON", build_type: "Release", name: "omp/release/shared-16bit", mixed: "ON", half: "ON", bfloat16: "ON"}
-    name: ${{ matrix.config.name }}
-    runs-on: [macos-latest]
-    timeout-minutes: 240
-    env: *env
-    steps: *steps

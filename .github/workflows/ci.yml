@@ -19,10 +19,13 @@ on:
         description: 'Run the build with tmate debugging enabled by `debug_enabled` keyword (https://github.com/marketplace/actions/debugging-with-tmate)'
         required: false
         default: false
+      full:
+        description: 'Run all configurations instead of the reduced pull request set'
+        type: boolean
+        default: false
 
 concurrency:
-  # runs for labels that don't start the full test get their own group,
-  # so that they don't cancel running builds
+  # a new push to a pull request cancels its older runs; other runs never cancel each other
   group: ${{ github.workflow }}-${{ (github.head_ref && github.ref) || github.run_id }}
   cancel-in-progress: true
 
@@ -30,36 +33,95 @@ permissions:
   contents: read
 
 jobs:
+  # reads the labels when it runs, so that "Re-run all jobs" sees labels added after the push
+  select:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      fork: ${{ steps.mode.outputs.fork }}
+    steps:
+      - id: mode
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          DISPATCH_FULL: ${{ inputs.full }}
+        run: |
+          mode=quick
+          fork=false
+          if [[ "${EVENT_NAME}" == pull_request ]]; then
+            labels=$(gh pr view "${PR_NUMBER}" --json labels --jq '.labels[].name')
+            if grep -qxF '1:ST:SKIP_ALL_CI' <<< "${labels}"; then
+              mode=skip
+            elif grep -qxE '1:ST:(run-full-test|ready-to-merge)' <<< "${labels}"; then
+              mode=full
+            fi
+            if [[ "${HEAD_REPO}" != "${GH_REPO}" ]]; then
+              fork=true
+            fi
+          elif [[ "${EVENT_NAME}" == workflow_dispatch && "${DISPATCH_FULL}" == true ]]; then
+            mode=full
+          fi
+          echo "mode=${mode}" >> "${GITHUB_OUTPUT}"
+          echo "fork=${fork}" >> "${GITHUB_OUTPUT}"
+          echo "mode: ${mode}, fork: ${fork}"
+
   arm:
-    if: &run >-
-      ${{ !contains(github.event.pull_request.labels.*.name, '1:ST:SKIP_ALL_CI') }}
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/arm.yml
-    with: &with
-      full: false
+    with:
+      full: ${{ needs.select.outputs.mode == 'full' }}
 
   osx:
-    if: *run
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/osx.yml
-    with: *with
+    with:
+      full: ${{ needs.select.outputs.mode == 'full' }}
 
   windows-msvc:
-    if: *run
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/windows-msvc.yml
-    with: *with
+    with:
+      full: false
+
+  windows-msvc-cuda:
+    needs: select
+    if: needs.select.outputs.mode == 'full' && needs.select.outputs.fork != 'true'
+    uses: ./.github/workflows/windows-msvc-cuda.yml
 
   linux-gcc:
-    if: *run
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/linux-gcc.yml
 
+  # pull requests from the main repository get these GPU builds from the TUM pipeline
   linux-gcc-cuda:
-    if: *run
+    needs: select
+    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.fork == 'true')
     uses: ./.github/workflows/linux-gcc-cuda.yml
 
   linux-gcc-hip:
-    if: *run
+    needs: select
+    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.fork == 'true')
     uses: ./.github/workflows/linux-gcc-hip.yml
 
+  coverage:
+    needs: select
+    if: needs.select.outputs.mode != 'skip' && (github.event_name != 'pull_request' || needs.select.outputs.mode == 'full')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/coverage.yml
+
   clang-tidy:
-    if: >-
-      ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, '1:ST:SKIP_ALL_CI') }}
+    needs: select
+    if: github.event_name == 'pull_request' && needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/clang-tidy.yml

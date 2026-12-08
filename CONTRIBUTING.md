@@ -187,9 +187,10 @@ improvements from code reviews.
   gitlab](https://gitlab.com/ginkgo-project/ginkgo-public-ci/pipelines) and
   contains additional checks like static analysis and test coverage.
 * By default, the Github Actions pipeline only runs a reduced set of jobs on
-  pull requests. Adding the label `1:ST:run-full-test` or
-  `1:ST:ready-to-merge` starts the full set of jobs, as does every following
-  push to the branch while one of these labels is present.
+  pull requests. While the label `1:ST:run-full-test` or `1:ST:ready-to-merge`
+  is present, every push to the branch runs the full set of jobs. Adding the
+  label alone starts nothing: push again, or use "Re-run all jobs" on the latest
+  CI run ("Re-run failed jobs" keeps the set of jobs the run started with).
 * Once a PR has been approved and the build has passed, one of the reviewers can
   mark the PR as `READY TO MERGE`. At this point the creator/assignee of the PR
   *needs to* verify that the branch is up to date with `develop` and rebase it
