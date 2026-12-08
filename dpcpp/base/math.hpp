@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -8,12 +8,6 @@
 #include <climits>
 #include <cmath>
 
-#if GINKGO_DPCPP_MAJOR_VERSION < 7 || \
-    (GINKGO_DPCPP_MAJOR_VERSION == 7 && GINKGO_DPCPP_MINOR_VERSION < 1)
-// bit_cast.hpp became self-contained during SYCL 7.0
-// ref: https://github.com/intel/llvm/pull/9684
-#include <sycl/detail/defines_elementary.hpp>
-#endif
 #include <sycl/bit_cast.hpp>
 #include <sycl/half_type.hpp>
 

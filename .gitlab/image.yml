@@ -28,13 +28,6 @@
     - intel-gpus
     - tum
 
-# the image is focal which seems not to support A770
-.use_gko-oneapi20231-gpu:
-  image: ginkgohub/spack-oneapi:20231-openmpi
-  tags:
-    - intel-gpus
-    - tum
-
 
 # contains "s" so it uses tum now
 .use_tum-nvidia:
