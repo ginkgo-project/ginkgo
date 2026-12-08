@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,25 +21,17 @@ struct config {
     /**
      * The type containing a bitmask over all lanes of a warp.
      */
-#if GINKGO_HIP_PLATFORM_HCC
     using lane_mask_type = uint64;
-#else  // GINKGO_HIP_PLATFORM_NVCC
-    using lane_mask_type = uint32;
-#endif
 
     /**
      * The number of threads within a HIP warp. Here, we use the definition from
      * `device_functions.h`.
      */
-#if GINKGO_HIP_PLATFORM_HCC
     // workaround for ROCm >= 7, which does not give warpSize in compile time.
     // We can not define warpSize via compiler because amd_warp_functions.h
     // defines a struct variable called warpSize, too. No support for 32 on AMD
     // GPU yet.
     static constexpr uint32 warp_size = 64;
-#else  // GINKGO_HIP_PLATFORM_NVCC
-    static constexpr uint32 warp_size = 32;
-#endif
 
     /**
      * The bitmask of the entire warp.

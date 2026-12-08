@@ -107,7 +107,7 @@ TYPED_TEST(Fft, Apply1DIsEqualToReference)
 
 TYPED_TEST(Fft, ApplyStrided1DIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT has a bug related to strided 1D FFT";
 #endif
     using T = typename TestFixture::value_type;
@@ -132,7 +132,7 @@ TYPED_TEST(Fft, Apply1DInverseIsEqualToReference)
 
 TYPED_TEST(Fft, ApplyStrided1DInverseIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT has a bug related to strided 1D FFT";
 #endif
     using T = typename TestFixture::value_type;
@@ -146,7 +146,7 @@ TYPED_TEST(Fft, ApplyStrided1DInverseIsEqualToReference)
 
 TYPED_TEST(Fft, Apply2DIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT 5.1 has a bug related to 2D FFT";
 #endif
     using T = typename TestFixture::value_type;
@@ -160,7 +160,7 @@ TYPED_TEST(Fft, Apply2DIsEqualToReference)
 
 TYPED_TEST(Fft, ApplyStrided2DIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT 5.1 has a bug related to 2D FFT";
 #endif
     using T = typename TestFixture::value_type;
@@ -174,7 +174,7 @@ TYPED_TEST(Fft, ApplyStrided2DIsEqualToReference)
 
 TYPED_TEST(Fft, Apply2DInverseIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT 5.1 has a bug related to 2D FFT";
 #endif
     using T = typename TestFixture::value_type;
@@ -188,7 +188,7 @@ TYPED_TEST(Fft, Apply2DInverseIsEqualToReference)
 
 TYPED_TEST(Fft, ApplyStrided2DInverseIsEqualToReference)
 {
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
     GTEST_SKIP() << "rocFFT 5.1 has a bug related to 2D FFT";
 #endif
     using T = typename TestFixture::value_type;

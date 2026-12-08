@@ -6,21 +6,15 @@ check_language(HIP)
 
 enable_language(HIP)
 
-# We keep using NVCC/HCC for consistency with previous releases even if AMD
-# updated everything to use NVIDIA/AMD in ROCM 4.1
-set(GINKGO_HIP_PLATFORM_NVCC 0)
-set(GINKGO_HIP_PLATFORM_HCC 0)
 if(CMAKE_HIP_COMPILER_ID STREQUAL "NVIDIA")
-    set(GINKGO_HIP_PLATFORM "nvidia")
-    set(GINKGO_HIP_PLATFORM_NVIDIA ON)
-    set(GINKGO_HIP_PLATFORM_AMD OFF)
-    set(GINKGO_HIP_PLATFORM_NVCC 1)
-else()
-    set(GINKGO_HIP_PLATFORM "amd")
-    set(GINKGO_HIP_PLATFORM_NVIDIA OFF)
-    set(GINKGO_HIP_PLATFORM_AMD ON)
-    set(GINKGO_HIP_PLATFORM_HCC 1)
+    message(
+        FATAL_ERROR
+        "The HIP backend only supports AMD GPUs. "
+        "Use GINKGO_BUILD_CUDA for NVIDIA GPUs."
+    )
 endif()
+set(GINKGO_HIP_PLATFORM "amd")
+set(GINKGO_HIP_PLATFORM_HCC 1)
 
 ginkgo_find_hip_version()
 

@@ -19,15 +19,6 @@ namespace kernels {
 namespace hip {
 
 
-#if GINKGO_HIP_PLATFORM_NVCC
-
-
-#include "common/cuda_hip/components/memory.nvidia.hpp.inc"
-
-
-#else
-
-
 /**
  * Used to map primitive types to an equivalently-sized/aligned type that can be
  * used in atomic intrinsics.
@@ -320,9 +311,6 @@ __device__ __forceinline__ void store_relaxed_local(
 #undef HIP_ATOMIC_STORE
 #undef HIP_SCOPE_GPU
 #undef HIP_SCOPE_THREADBLOCK
-
-
-#endif  // !GINKGO_HIP_PLATFORM_NVCC
 
 
 }  // namespace hip

@@ -26,9 +26,9 @@ namespace jacobi {
 
 
 // a total of 32/16 warps (1024 threads)
-#if defined(GKO_COMPILING_HIP) && GINKGO_HIP_PLATFORM_HCC
+#if defined(GKO_COMPILING_HIP)
 constexpr int default_num_warps = 16;
-#else  // !defined(GKO_COMPILING_HIP) || GINKGO_HIP_PLATFORM_NVCC
+#else  // !defined(GKO_COMPILING_HIP)
 constexpr int default_num_warps = 32;
 #endif
 // with current architectures, at most 32 warps can be scheduled per SM (and

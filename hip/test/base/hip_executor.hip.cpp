@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -17,7 +17,6 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 
-#include "common/cuda_hip/base/executor.hpp.inc"
 #include "hip/base/scoped_device_id.hip.hpp"
 #include "hip/test/utils.hip.hpp"
 
@@ -68,8 +67,7 @@ protected:
 #endif
           ref(gko::ReferenceExecutor::create()),
           hip(nullptr),
-          hip2(nullptr),
-          hip3(nullptr)
+          hip2(nullptr)
     {}
 
     void SetUp()
@@ -81,15 +79,10 @@ protected:
         hip2 = gko::HipExecutor::create(
             gko::HipExecutor::get_num_devices() - 1, ref,
             std::make_shared<gko::HipAllocator>(), other_stream.get());
-        hip3 = gko::HipExecutor::create(
-            0, ref, std::make_shared<gko::HipUnifiedAllocator>(0),
-            stream.get());
 #else
         hip = gko::HipExecutor::create(0, ref);
         hip2 = gko::HipExecutor::create(gko::HipExecutor::get_num_devices() - 1,
                                         ref);
-        hip3 = gko::HipExecutor::create(
-            0, ref, std::make_shared<gko::HipUnifiedAllocator>(0));
 #endif
     }
 
@@ -108,7 +101,6 @@ protected:
     std::shared_ptr<gko::ReferenceExecutor> ref;
     std::shared_ptr<gko::HipExecutor> hip;
     std::shared_ptr<gko::HipExecutor> hip2;
-    std::shared_ptr<gko::HipExecutor> hip3;
 };
 
 
@@ -167,11 +159,7 @@ TEST_F(HipExecutor, FailsWhenOverallocating)
 __global__ void check_data(int* data)
 {
     if (data[0] != 3 || data[1] != 8) {
-#if GINKGO_HIP_PLATFORM_HCC
         asm("s_trap 0x02;");
-#else  // GINKGO_HIP_PLATFORM_NVCC
-        asm("trap;");
-#endif
     }
 }
 
@@ -186,39 +174,6 @@ TEST_F(HipExecutor, CopiesDataToHip)
     ASSERT_NO_THROW(hip->synchronize());
     hip->free(copy);
 }
-
-
-__global__ void check_data2(int* data)
-{
-    if (data[0] != 4 || data[1] != 8) {
-#if GINKGO_HIP_PLATFORM_HCC
-        asm("s_trap 0x02;");
-#else  // GINKGO_HIP_PLATFORM_NVCC
-        asm("trap;");
-#endif
-    }
-}
-
-
-#if GINKGO_HIP_PLATFORM_NVCC
-
-
-TEST_F(HipExecutor, CanAllocateOnUnifiedMemory)
-{
-    int orig[] = {3, 8};
-    auto* copy = hip3->alloc<int>(2);
-
-    hip3->copy_from(ref, 2, orig, copy);
-
-    check_data<<<1, 1, 0, hip3->get_stream()>>>(copy);
-    ASSERT_NO_THROW(hip3->synchronize());
-    copy[0] = 4;
-    check_data2<<<1, 1, 0, hip3->get_stream()>>>(copy);
-    hip3->free(copy);
-}
-
-
-#endif
 
 
 __global__ void init_data(int* data)
@@ -319,11 +274,7 @@ TEST_F(HipExecutor, ExecInfoSetsCorrectProperties)
         &max_threads_per_block, hipDeviceAttributeMaxThreadsPerBlock, dev_id));
     GKO_ASSERT_NO_HIP_ERRORS(
         hipDeviceGetAttribute(&warp_size, hipDeviceAttributeWarpSize, dev_id));
-#if GINKGO_HIP_PLATFORM_NVCC
-    auto num_cores = convert_sm_ver_to_cores(major, minor);
-#else
     auto num_cores = warp_size * 4;
-#endif
 
     ASSERT_EQ(hip->get_major_version(), major);
     ASSERT_EQ(hip->get_minor_version(), minor);

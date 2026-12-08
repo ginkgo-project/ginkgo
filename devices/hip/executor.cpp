@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -25,11 +25,7 @@ bool HipExecutor::verify_memory_to(const HipExecutor* dest_exec) const
 
 bool HipExecutor::verify_memory_to(const CudaExecutor* dest_exec) const
 {
-#if GINKGO_HIP_PLATFORM_NVCC
-    return this->get_device_id() == dest_exec->get_device_id();
-#else
     return false;
-#endif
 }
 
 

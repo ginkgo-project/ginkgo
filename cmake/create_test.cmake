@@ -208,11 +208,7 @@ function(ginkgo_add_test test_name test_target_name)
             $<TARGET_FILE:identify_stream_usage_cuda>:${test_preload}
         )
     endif()
-    if(
-        GINKGO_TEST_NONDEFAULT_STREAM
-        AND GINKGO_BUILD_HIP
-        AND GINKGO_HIP_PLATFORM_AMD
-    )
+    if(GINKGO_TEST_NONDEFAULT_STREAM AND GINKGO_BUILD_HIP)
         set(test_preload
             $<TARGET_FILE:identify_stream_usage_hip>:${test_preload}
         )

@@ -66,28 +66,16 @@ enum class allocation_mode { device, unified_global, unified_host };
 // When in release, prefer device allocations
 constexpr allocation_mode default_cuda_alloc_mode = allocation_mode::device;
 
-constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
 #else
 
 // When in debug, always UM allocations.
 constexpr allocation_mode default_cuda_alloc_mode =
     allocation_mode::unified_global;
 
-#if (GINKGO_HIP_PLATFORM_HCC == 1)
+#endif
 
 // HIP on AMD GPUs does not support UM, so always prefer device allocations.
 constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
-#else
-
-// HIP on NVIDIA GPUs supports UM, so prefer UM allocations.
-constexpr allocation_mode default_hip_alloc_mode =
-    allocation_mode::unified_global;
-
-#endif
-
-#endif
 
 
 }  // namespace gko
@@ -538,7 +526,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * +    CudaExecutor specifies that the data should be stored and the
  *      operations executed on the NVIDIA GPU accelerator;
  * +    HipExecutor specifies that the data should be stored and the
- *      operations executed on either an NVIDIA or AMD GPU accelerator;
+ *      operations executed on the AMD GPU accelerator;
  * +    DpcppExecutor specifies that the data should be stored and the
  *      operations executed on an hardware supporting DPC++;
  * +    ReferenceExecutor executes a non-optimized reference implementation,
