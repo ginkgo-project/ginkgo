@@ -29,11 +29,11 @@
 # ``VTune_FOUND``
 #   If false, do not try to use the VTune library.
 
-find_program(
-    VTune_EXECUTABLE
-    vtune
-    HINTS ${VTune_PATH}/bin64 ${VTune_PATH}/bin32
-)
+set(VTune_EXECUTABLE_HINTS "")
+if(DEFINED VTune_PATH)
+    set(VTune_EXECUTABLE_HINTS ${VTune_PATH}/bin64 ${VTune_PATH}/bin32)
+endif()
+find_program(VTune_EXECUTABLE vtune HINTS ${VTune_EXECUTABLE_HINTS})
 get_filename_component(VTune_EXECUTABLE_DIR "${VTune_EXECUTABLE}" DIRECTORY)
 set(VTune_PATH ${VTune_EXECUTABLE_DIR}/..)
 find_path(VTune_INCLUDE_DIR NAMES ittnotify.h HINTS ${VTune_PATH}/include)

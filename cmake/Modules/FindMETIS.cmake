@@ -29,10 +29,14 @@
 # ``METIS_FOUND``
 #   If false, do not try to use the METIS library.
 
+set(METIS_HINTS "")
+if(DEFINED METIS_DIR)
+    set(METIS_HINTS ${METIS_DIR})
+endif()
 find_path(
     METIS_INCLUDE_DIR
     NAMES metis64.h metis.h
-    HINTS ${METIS_DIR}
+    HINTS ${METIS_HINTS}
     ENV METIS_DIR
     PATH_SUFFIXES include
 )
@@ -75,7 +79,7 @@ if(METIS_INCLUDE_DIR)
     find_library(
         METIS_LIBRARY
         ${METIS_LIB_NAME}
-        HINTS ${METIS_DIR}
+        HINTS ${METIS_HINTS}
         ENV METIS_DIR
         PATH_SUFFIXES lib lib64
     )
@@ -89,7 +93,7 @@ if(METIS_INCLUDE_DIR)
             find_library(
                 METIS_GKLIB_LIBRARY
                 GKlib
-                HINTS ${METIS_DIR}
+                HINTS ${METIS_HINTS}
                 ENV METIS_DIR
                 PATH_SUFFIXES lib lib64
             )
