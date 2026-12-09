@@ -19,8 +19,8 @@
 #include "core/test/utils.hpp"
 #include "core/test/utils/dummy_vector.hpp"
 
-#ifdef __APPLE__
-// APPLE has different name for the dense<std::complex<>>
+#ifdef _LIBCPP_VERSION
+// libc++ has a different name for the dense<std::complex<>>
 const std::string dense_complex_double =
     "gko::matrix::MultiVector<std::__1::complex<double>>";
 #else
