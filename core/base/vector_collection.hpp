@@ -16,6 +16,14 @@
 namespace gko {
 
 
+/**
+ * A class representing a collection of vectors.
+ *
+ * The vectors are stored non-overlapping. The storage of each vector is
+ * fully distinct from any other vector's storage.
+ *
+ * @tparam ValueType ValueType of the vectors in the collection.
+ */
 template <typename ValueType>
 class VectorCollection : public PolymorphicObject,
                          public EnableCloneable<VectorCollection<ValueType>> {
@@ -28,6 +36,7 @@ public:
     using ConvertibleTo<VectorCollection>::convert_to;
     using ConvertibleTo<VectorCollection>::move_to;
 
+    /** Copies the vectors from this collection to the given collection. */
     void convert_to(VectorCollection* result) const override
     {
         if (this == result) {
@@ -55,6 +64,7 @@ public:
                                                   result_vectors_ptrs.end());
     }
 
+    /** Moves the vectors from this collection to the given collection. */
     void move_to(VectorCollection* result) override
     {
         if (this == result) {
@@ -71,6 +81,7 @@ public:
         result->vectors_ptrs_ = std::move(vectors_ptrs_);
     }
 
+    /** Creates an empty collection. */
     static auto create(std::shared_ptr<const Executor> exec)
         -> std::unique_ptr<VectorCollection>
     {
@@ -78,6 +89,15 @@ public:
             new VectorCollection(std::move(exec)));
     }
 
+    /**
+     * Creates a collection of vectors with the same configuration as the given
+     * vector.
+     *
+     * @param blueprint The vector whose configuration is used for all vectors
+     *                  in the collection.
+     * @param collection_size The number of vectors in the collection.
+     * @return A unique pointer to the created collection.
+     */
     static auto create_with_config_of(
         ptr_param<const AbstractMultiVector> blueprint,
         size_type collection_size) -> std::unique_ptr<VectorCollection>
@@ -86,6 +106,13 @@ public:
             new VectorCollection(blueprint, collection_size));
     }
 
+    /**
+     * Creates a subcollection view of vectors from this collection.
+     *
+     * @param selection The contiguous span of vectors to include in the
+     *                  subcollection.
+     * @return A unique pointer to the created subcollection.
+     */
     auto create_subcollection(span selection)
         -> std::unique_ptr<VectorCollection>
     {
@@ -107,20 +134,25 @@ public:
         return subcollection;
     }
 
+    /** Returns the vector at the given index. */
     auto at(size_type index) -> AbstractMultiVector*
     {
         return vectors_.at(index).get();
     }
 
+    /** @copydoc at(size_type) */
     auto at(size_type index) const -> const AbstractMultiVector*
     {
         return vectors_.at(index).get();
     }
 
+    /** Returns the number of vectors in the collection. */
     auto get_size() const -> size_type { return size_; }
 
+    /** Returns the size of each vector in the collection. */
     auto get_element_size() const -> dim<2> { return element_size_; }
 
+    /** Returns a device view of the collection. */
     device_view get_device_view()
     {
         auto stride = size_ > 0
@@ -131,6 +163,7 @@ public:
         return {size_, element_local_size_, stride, vectors_ptrs_.get_data()};
     }
 
+    /** @copydoc get_device_view */
     const_device_view get_const_device_view() const
     {
         auto stride = size_ > 0
