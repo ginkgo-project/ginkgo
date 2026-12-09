@@ -76,12 +76,20 @@ GKO_ATTRIBUTES GKO_INLINE ValueType scale_by_product(ValueType value,
         using std::frexp;
         using std::ldexp;
 #endif
+        // Float mantissas need wider intermediates: rounding their product to
+        // float can overflow a finite result when its exponent is restored.
+        using fallback_type =
+            std::conditional_t<std::is_same<real_type, float>::value, double,
+                               arithmetic_type>;
         int a_exponent;
         int row_exponent;
         int col_exponent;
-        const auto a_mantissa = frexp(a, &a_exponent);
-        const auto row_mantissa = frexp(r, &row_exponent);
-        const auto col_mantissa = frexp(c, &col_exponent);
+        const auto a_mantissa =
+            frexp(static_cast<fallback_type>(a), &a_exponent);
+        const auto row_mantissa =
+            frexp(static_cast<fallback_type>(r), &row_exponent);
+        const auto col_mantissa =
+            frexp(static_cast<fallback_type>(c), &col_exponent);
         const auto mantissa = inverse
                                   ? a_mantissa / (row_mantissa * col_mantissa)
                                   : a_mantissa * row_mantissa * col_mantissa;

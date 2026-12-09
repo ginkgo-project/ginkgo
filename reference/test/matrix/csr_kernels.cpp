@@ -2069,6 +2069,30 @@ TYPED_TEST(Csr, ScaledPermuteUsesOriginalForwardFactors)
 }
 
 
+TEST(CsrScalePermute, HandlesFloatOverflowBoundary)
+{
+    using Mtx = gko::matrix::Csr<float, gko::int32>;
+    using Perm = gko::matrix::ScaledPermutation<float, gko::int32>;
+    using limits = std::numeric_limits<float>;
+    auto exec = gko::ReferenceExecutor::create();
+    auto rows = Perm::create(exec, gko::array<float>{exec, {0x1.00fp64f}},
+                             gko::array<gko::int32>{exec, {0}});
+    auto columns = Perm::create(exec, gko::array<float>{exec, {0x1.fe01dep63f}},
+                                gko::array<gko::int32>{exec, {0}});
+
+    // The second matrix value is one ULP larger and genuinely overflows.
+    for (const auto value : {0x1.001p0f, 0x1.001002p0f}) {
+        auto matrix = gko::initialize<Mtx>({value}, exec);
+        const auto expected =
+            value == 0x1.001p0f ? limits::max() : limits::infinity();
+
+        auto result = matrix->scale_permute(rows, columns);
+
+        EXPECT_EQ(result->get_const_values()[0], expected);
+    }
+}
+
+
 TYPED_TEST(Csr, ScaledPermuteRectangular)
 {
     using gko::matrix::permute_mode;
