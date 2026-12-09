@@ -1,0 +1,26 @@
+.github/workflows/clang-tidy.yml
+  h_0aeb61ed714320 35,39-57,60
+core/test/base/executor.cpp
+  h_0aeb61ed714320 74,171,179,197,215
+cuda/test/base/cuda_executor.cu
+  h_0aeb61ed714320 1,119
+examples/umpire-shared-pool/umpire-shared-pool.cpp
+  h_0aeb61ed714320 105
+hip/test/base/hip_executor.hip.cpp
+  h_0aeb61ed714320 1,124
+examples/batched-solver/batched-solver.cpp
+  h_0aeb61ed714320 356-357,359
+test/mpi/preconditioner/schwarz.cpp
+  h_0aeb61ed714320 462
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed79d76fd20b1cb2c76eab6c6bef216b89eeb638",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
