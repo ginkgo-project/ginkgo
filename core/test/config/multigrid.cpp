@@ -192,7 +192,8 @@ protected:
 };
 
 
-using MultigridLevelTypes = ::testing::Types<::Pgm, ::UniformCoarsening, ::Pmis, ::Rs>;
+using MultigridLevelTypes =
+    ::testing::Types<::Pgm, ::UniformCoarsening, ::Pmis, ::Rs>;
 
 
 TYPED_TEST_SUITE(MultigridLevel, MultigridLevelTypes, TypenameNameGenerator);
