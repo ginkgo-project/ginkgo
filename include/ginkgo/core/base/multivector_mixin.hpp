@@ -269,9 +269,11 @@ public:
     [[nodiscard]] std::unique_ptr<ConcreteType> create_default(
         std::shared_ptr<const Executor> exec) const;
 
+    /** @copydoc AbstractMultiVector::create_column_view(span) */
     [[nodiscard]] std::unique_ptr<ConcreteType> create_column_view(
         span columns);
 
+    /** @copydoc AbstractMultiVector::create_column_view(span) */
     [[nodiscard]] std::unique_ptr<const ConcreteType> create_column_view(
         span columns) const;
 

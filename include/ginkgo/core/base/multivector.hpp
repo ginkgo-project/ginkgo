@@ -533,9 +533,19 @@ public:
     /** @copydoc create_real_view() const */
     [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_real_view();
 
+    /**
+     * Create a view of a selection of columns.
+     *
+     * @param columns The columns to create a view of.
+     *
+     * @throws InvalidStateError if the requested columns are out of bounds.
+     *
+     * @return A multi-vector view of the selected columns.
+     */
     [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_column_view(
         span columns);
 
+    /** @copydoc create_column_view(span) */
     [[nodiscard]] std::unique_ptr<const AbstractMultiVector> create_column_view(
         span columns) const;
 
