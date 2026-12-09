@@ -86,10 +86,6 @@ public:
     /** @copydoc get_device_view */
     const_device_view get_const_device_view() const;
 
-    VectorCollection& operator=(const VectorCollection& other);
-
-    VectorCollection& operator=(VectorCollection&& other);
-
 private:
     VectorCollection(std::shared_ptr<const Executor> exec);
 

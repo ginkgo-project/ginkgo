@@ -170,24 +170,6 @@ VectorCollection<ValueType>::get_const_device_view() const
 
 
 template <typename ValueType>
-VectorCollection<ValueType>& VectorCollection<ValueType>::operator=(
-    const VectorCollection& other)
-{
-    other.convert_to(this);
-    return *this;
-}
-
-
-template <typename ValueType>
-VectorCollection<ValueType>& VectorCollection<ValueType>::operator=(
-    VectorCollection&& other)
-{
-    other.move_to(this);
-    return *this;
-}
-
-
-template <typename ValueType>
 VectorCollection<ValueType>::VectorCollection(
     std::shared_ptr<const Executor> exec)
     : PolymorphicObject(exec),
