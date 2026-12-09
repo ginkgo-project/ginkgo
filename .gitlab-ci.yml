@@ -251,6 +251,7 @@ tum/rocm711/nompi/clang20/release/shared:
     BUILD_MPI: "OFF"
     BUILD_OMP: "OFF"
     BUILD_TYPE: "Release"
+    ENABLE_BFLOAT16: "ON"
     MODULE_LOAD: "cmake/3.29.6 rocm/7.1.1 llvm/20.1.8"
 
 tum/rocm720/nompi/gcc12/release/shared:
@@ -266,18 +267,6 @@ tum/rocm720/nompi/gcc12/release/shared:
     ENABLE_BFLOAT16: "OFF"
     ENABLE_HALF: "OFF"
     MODULE_LOAD: "cmake/3.25.3 rocm/7.2.0 gcc/12.4.0"
-
-tum/rocm1020/nompi/gcc14/release/shared:
-  extends:
-    - .build_and_test_tum_template
-    - .default_variables
-    - .full_test_condition
-    - .use_tum-amd-mi210
-  variables:
-    BUILD_HIP: "ON"
-    BUILD_TYPE: "Release"
-    ENABLE_BFLOAT16: "ON"
-    MODULE_LOAD: "cmake/3.31.6 rocm/10.2.0 gcc/14.3.0"
 
 # The CPU jobs of the full pipeline cover the oldest supported GCC and Clang.
 # Newer GCCs are covered by the GPU jobs, and static, debug and mixed precision
