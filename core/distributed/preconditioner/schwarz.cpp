@@ -17,7 +17,6 @@
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/multigrid/multigrid_level.hpp>
 
@@ -204,8 +203,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
         auto exec = this->get_executor();
 
         using Csr = matrix::Csr<ValueType, LocalIndexType>;
-        auto diag_matrix_csr = Csr::create(exec);
-        as<ConvertibleTo<Csr>>(diag_matrix)->convert_to(diag_matrix_csr);
+        auto diag_matrix_csr =
+            temporary_conversion<const Csr>::create(diag_matrix.get());
 
         auto off_diag_matrix = copy_and_convert_to<Csr>(
             exec, as<Matrix<ValueType, LocalIndexType, GlobalIndexType>>(
@@ -222,15 +221,20 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::generate(
             exec, diag_matrix->get_size()[0], std::move(l1_diag_arr));
         auto l1_diag_csr = Csr::create(exec);
         l1_diag->move_to(l1_diag_csr);
-        auto id = matrix::Identity<ValueType>::create(
-            exec, diag_matrix->get_size()[0]);
         auto one = initialize<matrix::MultiVector<ValueType>>(
             {::gko::one<ValueType>()}, exec);
-        diag_matrix_csr->sort_by_column_index();  // spgeam requires sorting
-                                                  // for some backends
+        // spgeam requires sorted column indices, so sort a copy if needed
+        std::unique_ptr<Csr> sorted_diag_matrix;
+        if (!diag_matrix_csr->is_sorted_by_column_index()) {
+            sorted_diag_matrix = gko::clone(exec, diag_matrix_csr.get());
+            sorted_diag_matrix->sort_by_column_index();
+        }
+        const Csr* diag_matrix_to_add = sorted_diag_matrix
+                                            ? sorted_diag_matrix.get()
+                                            : diag_matrix_csr.get();
 
         this->set_solver(gko::share(parameters_.local_solver->generate(
-            l1_diag_csr->scale_add(one, one, diag_matrix_csr.get()))));
+            l1_diag_csr->scale_add(one, one, diag_matrix_to_add))));
     } else {
         this->set_solver(
             gko::share(parameters_.local_solver->generate(diag_matrix)));

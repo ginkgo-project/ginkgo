@@ -33,7 +33,6 @@
 #include "core/test/utils.hpp"
 #include "core/test/utils/matrix_generator.hpp"
 #include "core/utils/matrix_utils.hpp"
-#include "ginkgo/core/base/math.hpp"
 #include "test/utils/mpi/common_fixture.hpp"
 
 
