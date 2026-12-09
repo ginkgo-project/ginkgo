@@ -506,7 +506,7 @@ std::unique_ptr<LinOp> Mc64<ValueType, IndexType>::generate_impl(
     std::shared_ptr<const LinOp> system_matrix) const
 {
     const auto exec = this->get_executor();
-    const auto host_exec = exec->get_master();
+    const auto host_exec = exec->get_host();
     const auto mtx =
         copy_and_convert_to<matrix_type>(host_exec, system_matrix.get());
     const auto num_rows = mtx->get_size()[0];

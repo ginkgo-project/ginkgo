@@ -75,7 +75,7 @@ TEST(OmpExecutor, IsItsOwnMaster)
 {
     exec_ptr omp = gko::OmpExecutor::create();
 
-    ASSERT_EQ(omp, omp->get_master());
+    ASSERT_EQ(omp, omp->get_host());
 }
 
 
@@ -172,7 +172,7 @@ TEST(ReferenceExecutor, IsItsOwnMaster)
 {
     exec_ptr ref = gko::ReferenceExecutor::create();
 
-    ASSERT_EQ(ref, ref->get_master());
+    ASSERT_EQ(ref, ref->get_host());
 }
 
 
@@ -181,7 +181,7 @@ TEST(CudaExecutor, KnowsItsMaster)
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr cuda = gko::CudaExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, cuda->get_master());
+    ASSERT_EQ(ref, cuda->get_host());
 }
 
 
@@ -199,7 +199,7 @@ TEST(HipExecutor, KnowsItsMaster)
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr hip = gko::HipExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, hip->get_master());
+    ASSERT_EQ(ref, hip->get_host());
 }
 
 
@@ -217,7 +217,7 @@ TEST(DpcppExecutor, KnowsItsMaster)
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr dpcpp = gko::DpcppExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, dpcpp->get_master());
+    ASSERT_EQ(ref, dpcpp->get_host());
 }
 
 

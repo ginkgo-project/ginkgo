@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -88,7 +88,7 @@ sampleselect_bucket<IndexType> sampleselect_find_bucket(
     kernel::find_bucket<<<1, config::warp_size, 0, exec->get_stream()>>>(
         prefix_sum, rank);
     IndexType values[3]{};
-    exec->get_master()->copy_from(exec, 3, prefix_sum, values);
+    exec->get_host()->copy_from(exec, 3, prefix_sum, values);
     return {values[0], values[1], values[2]};
 }
 

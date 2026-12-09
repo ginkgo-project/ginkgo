@@ -153,7 +153,7 @@ public:
 
     gko::size_type get_flops() const override
     {
-        auto host_exec = mtx_->get_executor()->get_master();
+        auto host_exec = mtx_->get_executor()->get_host();
         auto host_mtx = gko::make_temporary_clone(host_exec, mtx_);
         auto host_mtx2 = gko::make_temporary_clone(host_exec, mtx2_);
         // count the individual products a_ik * b_kj
@@ -230,7 +230,7 @@ public:
         auto exec = mtx_->get_executor();
         const auto size = mtx_->get_size();
         // randomly permute n/2 rows with limited distances
-        gko::array<itype> permutation_array(exec->get_master(), size[0]);
+        gko::array<itype> permutation_array(exec->get_host(), size[0]);
         auto permutation = permutation_array.get_data();
         std::iota(permutation, permutation + size[0], 0);
         std::uniform_int_distribution<itype> start_dist(0, size[0] - 1);

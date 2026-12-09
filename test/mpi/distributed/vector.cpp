@@ -22,7 +22,7 @@
 
 bool needs_transfers(std::shared_ptr<const gko::Executor> exec)
 {
-    return exec->get_master() != exec && !gko::mpi::is_gpu_aware();
+    return exec->get_host() != exec && !gko::mpi::is_gpu_aware();
 }
 
 

@@ -209,7 +209,7 @@ std::string CudaExecutor::get_description() const
 {
     return "CudaExecutor on device " + std::to_string(this->get_device_id()) +
            " (" + gko::kernels::cuda::get_device_name(this->get_device_id()) +
-           ") with host " + this->get_master()->get_description();
+           ") with host " + this->get_host()->get_description();
 }
 
 

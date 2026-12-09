@@ -131,7 +131,7 @@ void threshold_select(std::shared_ptr<const DefaultExecutor> exec,
         ++step;
         if (step > 5) {
             array<AbsType> cpu_out_array{
-                exec->get_master(),
+                exec->get_host(),
                 array<AbsType>::view(exec, bucket.size, tmp_out)};
             auto begin = cpu_out_array.get_data();
             auto end = begin + bucket.size;

@@ -677,7 +677,7 @@ void Pgm<ValueType, IndexType>::generate_from(const reuse_data_type& reuse_data)
                                 off_diag_csr.get()));
             int matches = local_matches;
             fine->get_communicator().all_reduce(
-                exec->get_master(), &local_matches, &matches, 1, MPI_MIN);
+                exec->get_host(), &local_matches, &matches, 1, MPI_MIN);
             if (!matches) {
                 throw DimensionMismatch(
                     __FILE__, __LINE__, __func__,

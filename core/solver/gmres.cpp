@@ -427,12 +427,12 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
             // the current ||r_i - A d_i||, both kept on the host.
             std::unique_ptr<NormVector> cycle_start_norm;
             std::unique_ptr<NormVector> host_residual_norm;
-            array<stopping_status> host_stop_status(exec->get_master());
+            array<stopping_status> host_stop_status(exec->get_host());
             if (use_restart_ratio) {
                 cycle_start_norm =
-                    NormVector::create(exec->get_master(), dim<2>{1, num_rhs});
+                    NormVector::create(exec->get_host(), dim<2>{1, num_rhs});
                 host_residual_norm =
-                    NormVector::create(exec->get_master(), dim<2>{1, num_rhs});
+                    NormVector::create(exec->get_host(), dim<2>{1, num_rhs});
                 if (need_host_stop_status) {
                     host_stop_status.resize_and_reset(num_rhs);
                 }

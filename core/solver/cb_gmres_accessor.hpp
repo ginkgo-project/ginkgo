@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -72,7 +72,7 @@ public:
           bases_{exec, krylov_dim[0] * krylov_dim[1] * krylov_dim[2]},
           scale_{exec, krylov_dim[0] * krylov_dim[2]}
     {
-        array<ValueType> h_scale{exec->get_master(),
+        array<ValueType> h_scale{exec->get_host(),
                                  krylov_dim[0] * krylov_dim[2]};
         for (size_type i = 0; i < h_scale.get_size(); ++i) {
             h_scale.get_data()[i] = one<ValueType>();

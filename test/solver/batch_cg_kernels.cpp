@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -189,9 +189,9 @@ TEST_F(BatchCg, CanSolveLargeBatchSizeHpdSystem)
     auto res = gko::test::solve_linear_system(exec, linear_system, solver);
 
     solver->remove_logger(logger);
-    auto iter_counts = gko::make_temporary_clone(exec->get_master(),
+    auto iter_counts = gko::make_temporary_clone(exec->get_host(),
                                                  &logger->get_num_iterations());
-    auto res_norm = gko::make_temporary_clone(exec->get_master(),
+    auto res_norm = gko::make_temporary_clone(exec->get_host(),
                                               &logger->get_residual_norm());
     for (size_t i = 0; i < num_batch_items; i++) {
         auto comp_res_norm = res.host_res_norm->get_const_values()[i] /
@@ -224,9 +224,9 @@ TEST_F(BatchCg, CanSolveLargeMatrixSizeHpdSystem)
     auto res = gko::test::solve_linear_system(exec, linear_system, solver);
 
     solver->remove_logger(logger);
-    auto iter_counts = gko::make_temporary_clone(exec->get_master(),
+    auto iter_counts = gko::make_temporary_clone(exec->get_host(),
                                                  &logger->get_num_iterations());
-    auto res_norm = gko::make_temporary_clone(exec->get_master(),
+    auto res_norm = gko::make_temporary_clone(exec->get_host(),
                                               &logger->get_residual_norm());
     for (size_t i = 0; i < num_batch_items; i++) {
         auto comp_res_norm = res.host_res_norm->get_const_values()[i] /

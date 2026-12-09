@@ -182,7 +182,7 @@ bool Partition<LocalIndexType, GlobalIndexType>::equals(
         return false;
     }
     // The range data may live on a device, so compare it on the host.
-    auto host = this->get_executor()->get_master();
+    auto host = this->get_executor()->get_host();
     auto this_host = make_temporary_clone(host, this);
     auto other_host = make_temporary_clone(host, &other);
     const auto num_ranges = this_host->get_num_ranges();

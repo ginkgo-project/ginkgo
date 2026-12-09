@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -30,7 +30,7 @@ public:
      *              allocate storage.
      */
     explicit disjoint_sets(std::shared_ptr<const Executor> exec, IndexType size)
-        : parents_{static_cast<size_type>(size), -1, exec->get_master()}
+        : parents_{static_cast<size_type>(size), -1, exec->get_host()}
     {}
 
     /**

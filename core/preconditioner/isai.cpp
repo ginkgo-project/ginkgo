@@ -187,10 +187,10 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     }
 
     auto host_excess_block_ptrs_array =
-        array<IndexType>(exec->get_master(), excess_block_ptrs);
+        array<IndexType>(exec->get_host(), excess_block_ptrs);
     auto host_excess_block_ptrs = host_excess_block_ptrs_array.get_const_data();
     auto host_excess_row_ptrs_full_array =
-        array<IndexType>(exec->get_master(), excess_row_ptrs_full);
+        array<IndexType>(exec->get_host(), excess_row_ptrs_full);
     auto host_excess_row_ptrs_full =
         host_excess_row_ptrs_full_array.get_const_data();
     auto total_excess_dim = host_excess_block_ptrs[num_rows];
@@ -227,8 +227,8 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
                 excess_system->get_device_view(), excess_rhs->get_device_view(),
                 excess_start, block));
             // solve it after transposing
-            auto system_copy = gko::clone(exec->get_master(), excess_system);
-            auto rhs_copy = gko::clone(exec->get_master(), excess_rhs);
+            auto system_copy = gko::clone(exec->get_host(), excess_system);
+            auto rhs_copy = gko::clone(exec->get_host(), excess_rhs);
             std::shared_ptr<const LinOpFactory> excess_solver_factory;
             if (parameters_.excess_solver_factory) {
                 excess_solver_factory = parameters_.excess_solver_factory;

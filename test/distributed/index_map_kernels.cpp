@@ -32,7 +32,7 @@ gko::array<GlobalIndexType> generate_connection_idxs(
         partition,
     std::default_random_engine engine, gko::size_type num_connections)
 {
-    auto ref = exec->get_master();
+    auto ref = exec->get_host();
     auto num_parts = partition->get_num_parts();
     auto local_size =
         static_cast<GlobalIndexType>(partition->get_part_size(rank));

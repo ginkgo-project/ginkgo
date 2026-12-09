@@ -238,11 +238,11 @@ void compute_skeleton_tree(std::shared_ptr<const DefaultExecutor> exec,
     // helpers for interacting with worklists
     const auto clear_wl1 = [&] {
         IndexType value{};
-        exec->copy_from(exec->get_master(), 1, &value, wl1_counter);
+        exec->copy_from(exec->get_host(), 1, &value, wl1_counter);
     };
     const auto clear_wl2 = [&] {
         IndexType value{};
-        exec->copy_from(exec->get_master(), 1, &value, wl2_counter);
+        exec->copy_from(exec->get_host(), 1, &value, wl2_counter);
     };
     const auto get_wl1_size = [&] {
         return exec->copy_val_to_host(wl1_counter);

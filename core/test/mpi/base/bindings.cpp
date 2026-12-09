@@ -1252,9 +1252,9 @@ TYPED_TEST(MpiBindings, CanScatterValuesWithDisplacements)
     auto num_ranks = comm.size();
     auto scatter_from_array = gko::array<TypeParam>{this->ref};
     auto scatter_into_array = gko::array<TypeParam>{this->ref};
-    auto s_counts = gko::array<int>{this->ref->get_master(),
+    auto s_counts = gko::array<int>{this->ref->get_host(),
                                     static_cast<gko::size_type>(num_ranks)};
-    auto displacements = gko::array<int>{this->ref->get_master()};
+    auto displacements = gko::array<int>{this->ref->get_host()};
     int nelems;
     if (my_rank == 0) {
         scatter_from_array =
@@ -1303,9 +1303,9 @@ TYPED_TEST(MpiBindings, CanNonBlockingScatterValuesWithDisplacements)
     auto num_ranks = comm.size();
     auto scatter_from_array = gko::array<TypeParam>{this->ref};
     auto scatter_into_array = gko::array<TypeParam>{this->ref};
-    auto s_counts = gko::array<int>{this->ref->get_master(),
+    auto s_counts = gko::array<int>{this->ref->get_host(),
                                     static_cast<gko::size_type>(num_ranks)};
-    auto displacements = gko::array<int>{this->ref->get_master()};
+    auto displacements = gko::array<int>{this->ref->get_host()};
     int nelems;
     if (my_rank == 0) {
         scatter_from_array =

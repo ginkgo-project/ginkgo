@@ -261,7 +261,7 @@ namespace {
 template <typename MatrixType, typename MatrixData>
 inline void write_impl(const MatrixType* mtx, MatrixData& data)
 {
-    auto tmp = make_temporary_clone(mtx->get_executor()->get_master(), mtx);
+    auto tmp = make_temporary_clone(mtx->get_executor()->get_host(), mtx);
 
     data = {tmp->get_size(), {}};
     const auto values = tmp->get_const_values();

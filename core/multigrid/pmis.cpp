@@ -431,7 +431,7 @@ void Pmis<ValueType, IndexType>::generate()
             exec->run(pmis::make_count_unassigned(n_loc, status_ptr,
                                                   &local_unassigned));
             size_type global_unassigned = 0;
-            comm.all_reduce(exec->get_master(), &local_unassigned,
+            comm.all_reduce(exec->get_host(), &local_unassigned,
                             &global_unassigned, 1, MPI_SUM);
             while (global_unassigned != 0) {
                 pmis::classify_round(
@@ -444,7 +444,7 @@ void Pmis<ValueType, IndexType>::generate()
                 exec->run(pmis::make_count_unassigned(n_loc, new_status_ptr,
                                                       &new_local));
                 size_type new_global = 0;
-                comm.all_reduce(exec->get_master(), &new_local, &new_global, 1,
+                comm.all_reduce(exec->get_host(), &new_local, &new_global, 1,
                                 MPI_SUM);
                 GKO_THROW_IF_INVALID(new_global != global_unassigned,
                                      "no progress in Pmis");

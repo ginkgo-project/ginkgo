@@ -14,10 +14,10 @@
 namespace gko {
 
 
-std::shared_ptr<Executor> DpcppExecutor::get_master() noexcept { return host_; }
+std::shared_ptr<Executor> DpcppExecutor::get_host() noexcept { return host_; }
 
 
-std::shared_ptr<const Executor> DpcppExecutor::get_master() const noexcept
+std::shared_ptr<const Executor> DpcppExecutor::get_host() const noexcept
 {
     return host_;
 }

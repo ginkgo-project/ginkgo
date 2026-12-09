@@ -63,7 +63,7 @@ Rcm<ValueType, IndexType>::Rcm(const Factory* factory,
     // The reordering is not supported on DPC++, use the host instead
     const auto is_dpcpp_executor = bool(
         std::dynamic_pointer_cast<const DpcppExecutor>(this->get_executor()));
-    auto work_exec = is_dpcpp_executor ? this->get_executor()->get_master()
+    auto work_exec = is_dpcpp_executor ? this->get_executor()->get_host()
                                        : this->get_executor();
 
     auto adjacency_matrix = SparsityMatrix::create(work_exec);
@@ -152,7 +152,7 @@ std::unique_ptr<LinOp> Rcm<IndexType>::generate_impl(
     // The reordering is not supported on DPC++, use the host instead
     const auto is_dpcpp_executor = bool(
         std::dynamic_pointer_cast<const DpcppExecutor>(this->get_executor()));
-    auto work_exec = is_dpcpp_executor ? this->get_executor()->get_master()
+    auto work_exec = is_dpcpp_executor ? this->get_executor()->get_host()
                                        : this->get_executor();
     const auto num_rows = system_matrix->get_size()[0];
     using sparsity_mtx = matrix::SparsityCsr<float, IndexType>;

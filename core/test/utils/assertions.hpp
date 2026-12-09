@@ -531,7 +531,7 @@ template <typename ValueType>
         // both are empty
         return ::testing::AssertionSuccess();
     }
-    auto exec = first.get_executor()->get_master();
+    auto exec = first.get_executor()->get_host();
     array<ValueType> first_array(exec, first);
     array<ValueType> second_array(exec, second);
     for (size_type i = 0; i < num_elems1; ++i) {
@@ -585,7 +585,7 @@ template <typename ValueType>
         return fail;
     }
 
-    auto exec = first.get_executor()->get_master();
+    auto exec = first.get_executor()->get_host();
     array<ValueType> first_array(exec, first);
     array<ValueType> second_array(exec, second);
     for (size_type i = 0; i < num_elems1; ++i) {
@@ -765,7 +765,7 @@ template <typename Mat1, typename Mat2>
     const std::string& tolerance_expression, const Mat1* first,
     const Mat2* second, double tolerance)
 {
-    auto exec = first->get_executor()->get_master();
+    auto exec = first->get_executor()->get_host();
     using value_type1 = typename Mat1::value_type;
     using value_type2 = typename Mat2::value_type;
 
@@ -801,7 +801,7 @@ template <typename Mat1, typename T>
 {
     auto second_mtx =
         batch::initialize<batch::MultiVector<detail::remove_container<T>>>(
-            second, first->get_executor()->get_master());
+            second, first->get_executor()->get_host());
     return batch_matrices_near(
         first_expression, detail::remove_list_wrapper(second_expression),
         tolerance_expression, first, second_mtx.get(), tolerance);
@@ -838,7 +838,7 @@ template <typename LinOp1, typename LinOp2>
     const std::string& tolerance_expression, const LinOp1* first,
     const LinOp2* second, double tolerance)
 {
-    auto exec = first->get_executor()->get_master();
+    auto exec = first->get_executor()->get_host();
     matrix_data<typename LinOp1::value_type, typename LinOp1::index_type>
         first_data;
     matrix_data<typename LinOp2::value_type, typename LinOp2::index_type>
@@ -865,7 +865,7 @@ template <typename LinOp1, typename T>
 {
     auto second_mtx =
         initialize<matrix::MultiVector<detail::remove_container<T>>>(
-            second, first->get_executor()->get_master());
+            second, first->get_executor()->get_host());
     return matrices_near(
         first_expression, detail::remove_list_wrapper(second_expression),
         tolerance_expression, first, second_mtx.get(), tolerance);
@@ -1106,7 +1106,7 @@ template <typename LinOp1, typename LinOp2>
     const std::string& first_expression, const std::string& second_expression,
     const LinOp1* first, const LinOp2* second)
 {
-    auto exec = first->get_executor()->get_master();
+    auto exec = first->get_executor()->get_host();
     matrix_data<typename LinOp1::value_type, typename LinOp1::index_type>
         first_data;
     matrix_data<typename LinOp2::value_type, typename LinOp2::index_type>
@@ -1139,7 +1139,7 @@ template <typename LinOp1, typename T>
 {
     auto second_mtx =
         initialize<matrix::MultiVector<detail::remove_container<T>>>(
-            second, first->get_executor()->get_master());
+            second, first->get_executor()->get_host());
     return matrices_equal_sparsity(
         first_expression, detail::remove_list_wrapper(second_expression), first,
         second_mtx.get());

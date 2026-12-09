@@ -51,7 +51,7 @@ void RowScatterer<LocalIndexType>::apply_async(
     auto exec = this->get_executor();
     auto use_host_buffer =
         mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator());
-    auto mpi_exec = use_host_buffer ? exec->get_master() : exec;
+    auto mpi_exec = use_host_buffer ? exec->get_host() : exec;
 
     // Dispatch on local_values as a distributed::Vector. It is not cloned to
     // another executor, since a temporary clone would be freed before the
@@ -181,7 +181,7 @@ RowScatterer<LocalIndexType>::RowScatterer(
 
     auto mpi_exec =
         mpi::requires_host_buffer(exec, coll_comm_->get_base_communicator())
-            ? exec->get_master()
+            ? exec->get_host()
             : exec;
     auto temp_remote_local_idxs =
         make_temporary_clone(mpi_exec, &imap.get_remote_local_idxs());

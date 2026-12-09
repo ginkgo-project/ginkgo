@@ -259,7 +259,7 @@ int main(int argc, char* argv[])
     // executor where Ginkgo will perform the computation
     const auto exec = exec_map.at(executor_string)();  // throws if not valid
     // executor used by the application
-    const auto app_exec = exec->get_master();
+    const auto app_exec = exec->get_host();
 
     // problem:
     auto correct_u = [](ValueType x) { return x * x * x; };

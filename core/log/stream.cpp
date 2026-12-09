@@ -27,7 +27,7 @@ std::ostream& operator<<(std::ostream& os,
                          const matrix::MultiVector<ValueType>* mtx)
 {
     auto exec = mtx->get_executor();
-    auto tmp = make_temporary_clone(exec->get_master(), mtx);
+    auto tmp = make_temporary_clone(exec->get_host(), mtx);
     os << "[" << std::endl;
     for (size_type i = 0; i < mtx->get_size()[0]; ++i) {
         for (size_type j = 0; j < mtx->get_size()[1]; ++j) {
@@ -407,8 +407,7 @@ void Stream<ValueType>::on_criterion_check_completed(
          << ", stopped the iteration process " << converged << std::endl;
 
     if (verbose_) {
-        array<stopping_status> tmp(status->get_executor()->get_master(),
-                                   *status);
+        array<stopping_status> tmp(status->get_executor()->get_host(), *status);
         *os_ << tmp.get_const_data();
         if (residual != nullptr) {
             *os_ << demangle_name(residual)
@@ -466,7 +465,7 @@ void Stream<ValueType>::on_iteration_complete(
                  << std::endl;
         }
         if (status != nullptr) {
-            array<stopping_status> tmp(status->get_executor()->get_master(),
+            array<stopping_status> tmp(status->get_executor()->get_host(),
                                        *status);
             *os_ << tmp.get_const_data();
         }

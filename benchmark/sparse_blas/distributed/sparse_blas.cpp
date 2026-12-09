@@ -96,8 +96,7 @@ struct DistributedSparseBlasBenchmark : Benchmark<std::shared_ptr<DistMtx>> {
         // file's (no local size) all of them on every rank.
         gko::int64 nonzeros = data.nonzeros.size();
         if (local_size) {
-            generator.comm.all_reduce(exec->get_master(), &nonzeros, 1,
-                                      MPI_SUM);
+            generator.comm.all_reduce(exec->get_host(), &nonzeros, 1, MPI_SUM);
         }
         if (do_print) {
             std::cerr << "Matrix is of size (" << data.size[0] << ", "
@@ -131,7 +130,7 @@ struct DistributedSparseBlasBenchmark : Benchmark<std::shared_ptr<DistMtx>> {
     {
         // the generator reads A with one partition for its rows and columns
         auto part = mtx->get_row_partition();
-        auto host_part = gko::clone(exec->get_master(), part);
+        auto host_part = gko::clone(exec->get_host(), part);
         const auto size = gko::transpose(mtx->get_size());
         const auto cols = static_cast<global_itype>(size[1]);
         const auto rowlength =
