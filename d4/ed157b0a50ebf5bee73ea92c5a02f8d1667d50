@@ -1,0 +1,14 @@
+examples/batched-solver/batched-solver.cpp
+  h_0aeb61ed714320 356-357,359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d4ed157b0a50ebf5bee73ea92c5a02f8d1667d50",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
