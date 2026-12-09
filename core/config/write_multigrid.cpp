@@ -6,6 +6,7 @@
 #include <ginkgo/core/config/property_tree.hpp>
 #include <ginkgo/core/multigrid/pgm.hpp>
 #include <ginkgo/core/multigrid/pmis.hpp>
+#include <ginkgo/core/multigrid/rs.hpp>
 #include <ginkgo/core/multigrid/uniform_coarsening.hpp>
 #include <ginkgo/core/solver/multigrid.hpp>
 
@@ -71,6 +72,20 @@ pnode parameter_writer<multigrid::Pmis<ValueType, IndexType>>::write(
 }
 
 GKO_INSTANTIATE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::Pmis);
+
+
+template <typename ValueType, typename IndexType>
+pnode parameter_writer<multigrid::Rs<ValueType, IndexType>>::write(
+    const typename multigrid::Rs<ValueType, IndexType>::parameters_type& params)
+{
+    auto map = make_config_map<ValueType>("multigrid::Rs");
+    map["strength_threshold"] = write_value(params.strength_threshold);
+    map["skip_sorting"] = write_value(params.skip_sorting);
+    map["skip_m_matrix_check"] = write_value(params.skip_m_matrix_check);
+    return pnode{map};
+}
+
+GKO_INSTANTIATE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::Rs);
 
 
 template <typename ValueType, typename IndexType>

@@ -12,6 +12,7 @@
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/multigrid/pgm.hpp>
 #include <ginkgo/core/multigrid/pmis.hpp>
+#include <ginkgo/core/multigrid/rs.hpp>
 #include <ginkgo/core/multigrid/uniform_coarsening.hpp>
 #include <ginkgo/core/preconditioner/ic.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
@@ -158,6 +159,7 @@ pnode write_config(const LinOpFactory& factory)
         try_write_value_and_index_type<factorization::Ic>(factory, result) ||
         try_write_value_and_index_type<multigrid::Pgm>(factory, result) ||
         try_write_value_and_index_type<multigrid::Pmis>(factory, result) ||
+        try_write_value_and_index_type<multigrid::Rs>(factory, result) ||
         try_write_value_and_index_type<multigrid::UniformCoarsening>(factory,
                                                                      result)) {
         return result;
