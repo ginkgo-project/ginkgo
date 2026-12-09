@@ -424,9 +424,19 @@ int main()
         auto test = Mtx::create(exec, gko::dim<2>{2, 2});
     }
 
+    // core/multigrid/fixed_coarsening.hpp
+    {
+        auto test = gko::multigrid::FixedCoarsening<>::build().on(exec);
+    }
+
     // core/multigrid/pgm.hpp
     {
         auto test = gko::multigrid::Pgm<>::build().on(exec);
+    }
+
+    // core/multigrid/pmis.hpp
+    {
+        auto test = gko::multigrid::Pmis<>::build().on(exec);
     }
 
     // core/multigrid/rs.hpp
