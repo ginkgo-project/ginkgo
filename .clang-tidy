@@ -30,7 +30,8 @@ Checks: >
   misc-unconventional-assign-operator,
   misc-uniqueptr-reset-release,
   misc-unused-alias-decls,
-  misc-unused-using-decls
+  misc-unused-using-decls,
+  fuchsia-trailing-return
 CheckOptions:
   # executors and other shared objects are passed as shared_ptr by value
   - key: performance-unnecessary-value-param.AllowedTypes
