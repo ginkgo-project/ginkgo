@@ -1,0 +1,22 @@
+reference/test/solver/gcr_kernels.cpp
+  s_53c70bbb832986::t_968df7665a1918 92,94,156-160
+  s_53c70bbb832986::t_a868d008e0e288 191-202
+test/solver/gcr_kernels.cpp
+  s_53c70bbb832986::t_3b5899443d7763 20,29,82-89,93,119-129,142,144,147,155,157,160,213-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3e98f163aab229d9b02236f07d9b9d0233c46cae",
+  "prompts": {},
+  "sessions": {
+    "s_53c70bbb832986": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "39dfdd69-6bab-40c8-b0ff-7e5c019f40b2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
