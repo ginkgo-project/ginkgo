@@ -34,7 +34,7 @@ listed in its section under [Backends](#backends).
 *   _cmake 3.22+_
 *   C++17 compliant 64-bit compiler:
     *   _MinGW : gcc 9+_
-    *   _Microsoft Visual Studio : VS 2019+_
+    *   _Microsoft Visual Studio : VS 2022+_
 
 #### Development tools
 
