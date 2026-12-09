@@ -210,56 +210,73 @@ void compute_interpolation(
             p_col_idxs[p_idx] = fine_to_coarse[i];
             p_vals[p_idx] = one<ValueType>();
         } else {
-            // full classical RS interpolation formula:
-            // w_ij = -(a_ij + sum_{k in F_strong} (a_ik * a_kj / sum_{m in
-            // C_strong} a_im))
-            //        / (a_ii + sum_{k in weak} a_ik)
-
+            // Ruge-Stueben standard interpolation from the strong C-neighbors
+            // C_i of the F-point i, with F_i its strong F-neighbors:
+            // w_ij = -(a_ij + sum_{k in F_i} a_ik a_kj / sum_{m in C_i} a_km)
+            //        / (a_ii + sum_{n weak} a_in)
+            // A k in F_i without couplings into C_i goes into the diagonal.
+            const auto p_begin = p_idx;
             ValueType diag = zero<ValueType>();
             ValueType sum_weak = zero<ValueType>();
-            ValueType sum_strong_c_val = zero<ValueType>();
 
-            // accumulate sums
+            // the strong C-couplings a_ij start the numerators
             for (auto jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
                 auto j = a_col_idxs[jj];
-                if (i == j)
+                if (i == j) {
                     diag = a_vals[jj];
-                else if (!is_strong[jj])
+                } else if (!is_strong[jj]) {
                     sum_weak += a_vals[jj];
-                else if (cf[j] == 1)
-                    sum_strong_c_val += a_vals[jj];
-            }
-
-            ValueType denominator = diag + sum_weak;
-
-            // compute weights for each strong C-neighbor
-            for (auto jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
-                if (is_strong[jj] && cf[a_col_idxs[jj]] == 1) {
-                    auto j = a_col_idxs[jj];
-                    ValueType numerator = a_vals[jj];  // a_ij is right here!
-
-                    // contribution from strong F-neighbors k
-                    for (auto kk = a_row_ptrs[i]; kk < a_row_ptrs[i + 1];
-                         ++kk) {
-                        if (is_strong[kk] && cf[a_col_idxs[kk]] == -1) {
-                            auto k = a_col_idxs[kk];
-                            ValueType a_ik = a_vals[kk];
-                            ValueType a_kj = zero<ValueType>();
-                            // only search for a_kj in row k
-                            for (auto n_kj = a_row_ptrs[k];
-                                 n_kj < a_row_ptrs[k + 1]; ++n_kj) {
-                                if (a_col_idxs[n_kj] == j) {
-                                    a_kj = a_vals[n_kj];
-                                    break;
-                                }
-                            }
-                            numerator += (a_ik * a_kj) / sum_strong_c_val;
-                        }
-                    }
+                } else if (cf[j] == 1) {
                     p_col_idxs[p_idx] = fine_to_coarse[j];
-                    p_vals[p_idx] = -numerator / denominator;
+                    p_vals[p_idx] = a_vals[jj];
                     p_idx++;
                 }
+            }
+            const auto p_end = p_idx;
+            ValueType denominator = diag + sum_weak;
+
+            // distribute each strong F-coupling a_ik over C_i in proportion
+            // to the couplings a_km of k into C_i. m is in C_i if its coarse
+            // index is a column of this row of P.
+            for (auto kk = a_row_ptrs[i]; kk < a_row_ptrs[i + 1]; ++kk) {
+                const auto k = a_col_idxs[kk];
+                if (!is_strong[kk] || cf[k] != -1) {
+                    continue;
+                }
+                const auto a_ik = a_vals[kk];
+                ValueType sum_k_c = zero<ValueType>();
+                for (auto mm = a_row_ptrs[k]; mm < a_row_ptrs[k + 1]; ++mm) {
+                    const auto m = a_col_idxs[mm];
+                    if (cf[m] != 1) {
+                        continue;
+                    }
+                    for (auto p = p_begin; p < p_end; ++p) {
+                        if (p_col_idxs[p] == fine_to_coarse[m]) {
+                            sum_k_c += a_vals[mm];
+                            break;
+                        }
+                    }
+                }
+                if (is_zero(sum_k_c)) {
+                    denominator += a_ik;
+                    continue;
+                }
+                for (auto mm = a_row_ptrs[k]; mm < a_row_ptrs[k + 1]; ++mm) {
+                    const auto m = a_col_idxs[mm];
+                    if (cf[m] != 1) {
+                        continue;
+                    }
+                    for (auto p = p_begin; p < p_end; ++p) {
+                        if (p_col_idxs[p] == fine_to_coarse[m]) {
+                            p_vals[p] += (a_ik * a_vals[mm]) / sum_k_c;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            for (auto p = p_begin; p < p_end; ++p) {
+                p_vals[p] = -p_vals[p] / denominator;
             }
         }
     }
