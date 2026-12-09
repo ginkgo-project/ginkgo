@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -116,7 +116,7 @@ TEST_F(CudaExecutor, CanInstantiateTwoExecutorsOnOneDevice)
 }
 
 
-TEST_F(CudaExecutor, MasterKnowsNumberOfDevices)
+TEST_F(CudaExecutor, HostKnowsNumberOfDevices)
 {
     int count = 0;
     cudaGetDeviceCount(&count);

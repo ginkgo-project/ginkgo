@@ -71,7 +71,7 @@ TEST(OmpExecutor, CopiesData)
 }
 
 
-TEST(OmpExecutor, IsItsOwnMaster)
+TEST(OmpExecutor, IsItsOwnHost)
 {
     exec_ptr omp = gko::OmpExecutor::create();
 
@@ -168,7 +168,7 @@ TEST(ReferenceExecutor, CopiesDataToOmp)
 }
 
 
-TEST(ReferenceExecutor, IsItsOwnMaster)
+TEST(ReferenceExecutor, IsItsOwnHost)
 {
     exec_ptr ref = gko::ReferenceExecutor::create();
 
@@ -176,7 +176,7 @@ TEST(ReferenceExecutor, IsItsOwnMaster)
 }
 
 
-TEST(CudaExecutor, KnowsItsMaster)
+TEST(CudaExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr cuda = gko::CudaExecutor::create(0, ref);
@@ -194,7 +194,7 @@ TEST(CudaExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(HipExecutor, KnowsItsMaster)
+TEST(HipExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr hip = gko::HipExecutor::create(0, ref);
@@ -212,7 +212,7 @@ TEST(HipExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(DpcppExecutor, KnowsItsMaster)
+TEST(DpcppExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr dpcpp = gko::DpcppExecutor::create(0, ref);

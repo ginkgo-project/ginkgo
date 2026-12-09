@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -121,7 +121,7 @@ TEST_F(HipExecutor, CanInstantiateTwoExecutorsOnOneDevice)
 }
 
 
-TEST_F(HipExecutor, MasterKnowsNumberOfDevices)
+TEST_F(HipExecutor, HostKnowsNumberOfDevices)
 {
     int count = 0;
     GKO_ASSERT_NO_HIP_ERRORS(hipGetDeviceCount(&count));
