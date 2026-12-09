@@ -353,11 +353,10 @@ ApplSysData appl_generate_system(const int nrows, const size_type nsystems,
     }
 
     index_type* const row_ptrs = exec->alloc<index_type>(nrows + 1);
-    exec->copy_from(exec->get_host().get(), static_cast<size_type>(nrows + 1),
-                    rowptrs.data(), row_ptrs);
+    exec->copy_from(exec->get_host().get(), nrows + 1, rowptrs.data(),
+                    row_ptrs);
     index_type* const col_idxs = exec->alloc<index_type>(nnz);
-    exec->copy_from(exec->get_host().get(), static_cast<size_type>(nnz),
-                    colidxs.data(), col_idxs);
+    exec->copy_from(exec->get_host().get(), nnz, colidxs.data(), col_idxs);
     value_type* const all_values = exec->alloc<value_type>(nsystems * nnz);
     exec->copy_from(exec->get_host().get(), nsystems * nnz, allvalues.data(),
                     all_values);
