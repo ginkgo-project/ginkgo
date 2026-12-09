@@ -107,22 +107,7 @@ void compute_soc_and_run_rs(
         },
         n, a_row_ptrs, a_col_idxs, a_vals, is_strong_vals);
 
-    /// 2. COMPUTE lambda_i = number of strong nbrs
-    run_kernel(
-        exec,
-        [] GKO_KERNEL(auto i, auto row_ptrs, auto is_strong_vals,
-                      auto lambda_vals) {
-            IndexType count = 0;
-            for (auto jj = row_ptrs[i]; jj < row_ptrs[i + 1]; ++jj) {
-                if (is_strong_vals[jj]) {
-                    count++;
-                }
-            }
-            lambda_vals[i] = count;
-        },
-        n, a_row_ptrs, is_strong_vals, lambda_vals);
-
-    /// 3. RS-COARSENING (on host. inherently sequential algorithm?)
+    /// 2. RS-COARSENING (on host, inherently sequential), also computes lambda
     {
         auto host_exec = exec->get_master();
         const auto nnz = A.num_stored_elements;
@@ -141,7 +126,8 @@ void compute_soc_and_run_rs(
         // for a device executor they always point into the host mirrors above,
         // filled by explicit device-to-host copies; only for a host executor
         // do they alias the original data, and then no copy happens at all.
-        // cf_marker is not copied in either case, the splitting overwrites it.
+        // cf_marker and lambda are not copied in either case, the splitting
+        // overwrites them.
         const IndexType* hr_ptrs{};
         const IndexType* hc_idxs{};
         const bool* h_is_str{};
@@ -154,7 +140,6 @@ void compute_soc_and_run_rs(
             host_exec->copy_from(exec, nnz, a_col_idxs, h_col_idxs.get_data());
             host_exec->copy_from(exec, nnz, is_strong.get_const_data(),
                                  h_is_strong.get_data());
-            host_exec->copy_from(exec, n, lambda_vals, h_lambda.get_data());
 
             hr_ptrs = h_row_ptrs.get_const_data();
             hc_idxs = h_col_idxs.get_const_data();
@@ -169,7 +154,7 @@ void compute_soc_and_run_rs(
             h_cf_v = cf;
         }
 
-        // 0 = undecided, 1 = C, -1 = F
+        // 1 = C, -1 = F
         gko::multigrid::rs::greedy_cf_splitting(host_exec, n, hr_ptrs, hc_idxs,
                                                 h_is_str, h_lam, h_cf_v);
 
@@ -182,7 +167,7 @@ void compute_soc_and_run_rs(
         }
     }
 
-    /// 4. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
+    /// 3. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
     run_kernel(
         exec,
         [] GKO_KERNEL(auto i, auto cf) {
@@ -192,7 +177,7 @@ void compute_soc_and_run_rs(
         },
         cf_marker.get_size(), cf);
 
-    /// 5. COUNT C-POINTS
+    /// 4. COUNT C-POINTS
     array<IndexType> d_coarse_size(exec, 1);
     run_kernel_reduction(
         exec,

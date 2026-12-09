@@ -13,6 +13,8 @@
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 
+#include "core/test/utils.hpp"
+
 
 namespace {
 
@@ -144,6 +146,70 @@ TEST_F(Rs, ComputeInterpolation)
 
     ASSERT_EQ(p_cols[5], 1);
     ASSERT_DOUBLE_EQ(p_vals[5], 0.5);
+}
+
+
+TEST_F(Rs, ComputeSocAndRunRsSplitsLikeRugeStuebenOn1DLaplacian)
+{
+    auto A = csr::create(exec);
+    A->read({{2.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+             {-1.0, 2.0, -1.0, 0.0, 0.0, 0.0, 0.0},
+             {0.0, -1.0, 2.0, -1.0, 0.0, 0.0, 0.0},
+             {0.0, 0.0, -1.0, 2.0, -1.0, 0.0, 0.0},
+             {0.0, 0.0, 0.0, -1.0, 2.0, -1.0, 0.0},
+             {0.0, 0.0, 0.0, 0.0, -1.0, 2.0, -1.0},
+             {0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 2.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 7);
+    gko::array<index_type> cf(exec, 7);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    // every new F-point makes its undecided neighbors more attractive as
+    // C-points, so the C-points alternate with the F-points
+    GKO_ASSERT_ARRAY_EQ(
+        cf, gko::array<index_type>(exec, {-1, 1, -1, 1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 3);
+}
+
+
+TEST_F(Rs, ComputeSocAndRunRsMakesFPointsOfPointsThatDependOnCPoints)
+{
+    // with theta = 0.5, the strength is not symmetric: 0 depends on 1, 1 on 2,
+    // 2 on 3 and 3 on 2. Point 2 has the most points depending on it.
+    auto A = csr::create(exec);
+    A->read({{3.0, -2.0, 0.0, 0.0},
+             {-1.0, 5.0, -3.0, 0.0},
+             {0.0, -1.0, 6.0, -4.0},
+             {0.0, 0.0, -2.0, 3.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 4);
+    gko::array<index_type> cf(exec, 4);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    GKO_ASSERT_ARRAY_EQ(
+        is_strong, gko::array<bool>(exec, {false, true, false, false, true,
+                                           false, false, true, true, false}));
+    GKO_ASSERT_ARRAY_EQ(cf, gko::array<index_type>(exec, {1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 2);
+    // every F-point strongly depends on a C-point, so it can interpolate
+    const auto row_ptrs = A->get_const_row_ptrs();
+    const auto col_idxs = A->get_const_col_idxs();
+    for (index_type row = 0; row < 4; ++row) {
+        if (cf.get_const_data()[row] == -1) {
+            bool has_strong_c_neighbor = false;
+            for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+                has_strong_c_neighbor |= is_strong.get_const_data()[nz] &&
+                                         cf.get_const_data()[col_idxs[nz]] == 1;
+            }
+            EXPECT_TRUE(has_strong_c_neighbor) << "F-point " << row;
+        }
+    }
 }
 
 

@@ -106,27 +106,18 @@ void compute_soc_and_run_rs(
         }
     }
 
-    /// 2. COMPUTE lambda_i = number of strong nbrs
-    for (IndexType i = 0; i < n; ++i) {
-        IndexType count = 0;
-        for (IndexType jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
-            if (is_strong_vals[jj]) count++;
-        }
-        lambda_vals[i] = count;
-    }
-
-    /// 3. RS-COARSENING (0 = undecided, 1 = C-point, -1 = F-point)
+    /// 2. RS-COARSENING (1 = C-point, -1 = F-point), also computes lambda
     gko::multigrid::rs::greedy_cf_splitting(exec, n, a_row_ptrs, a_col_idxs,
                                             is_strong_vals, lambda_vals, cf);
 
-    /// 4. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
+    /// 3. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
     for (size_type i = 0; i < cf_marker.get_size(); ++i) {
         if (cf[i] == 0) {  // undecided
             cf[i] = -1;    // make F
         }
     }
 
-    /// 5. COUNT C-POINTS
+    /// 4. COUNT C-POINTS
     IndexType count = 0;
     for (size_type i = 0; i < cf_marker.get_size(); ++i) {
         if (cf[i] == 1) {
