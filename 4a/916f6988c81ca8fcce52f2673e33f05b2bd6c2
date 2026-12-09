@@ -1,0 +1,14 @@
+test/mpi/preconditioner/schwarz.cpp
+  h_0aeb61ed714320 462
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a916f6988c81ca8fcce52f2673e33f05b2bd6c2",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
