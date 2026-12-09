@@ -20,15 +20,28 @@ namespace rs {
 
 
 /**
- * Runs the greedy Ruge-Stueben C/F splitting on host-resident data.
+ * Runs the first pass of the Ruge-Stueben C/F splitting on host-resident data.
  *
- * Repeatedly picks the undecided row with the largest number of strong
- * neighbors (`lambda`) and turns it into a C-point, turns that row's undecided
- * strong neighbors into F-points, and counts `lambda` down for the still
- * undecided strong neighbors of those new F-points. Ties between rows with
- * equal `lambda` are broken towards the smaller row index.
+ * Row i strongly depends on column j if the entry (i, j) is strong. The
+ * measure of a point starts as the number of points that strongly depend on
+ * it. Then, until no point is undecided:
+ * - the undecided point with the largest measure becomes a C-point c,
+ * - the undecided points that strongly depend on c become F-points,
+ * - each new F-point raises the measure of the undecided points it strongly
+ *   depends on, since it needs one of them as a C-point to interpolate from,
+ * - c lowers the measure of the undecided points it strongly depends on,
+ *   since it no longer needs them.
+ * So the measure of an undecided point is the number of undecided points
+ * that strongly depend on it, plus twice the number of F-points that do, and
+ * every F-point strongly depends on at least one C-point. Points with measure
+ * zero are picked last, so they become C-points unless they became F-points
+ * before. Among points with equal measure, the one whose measure changed last
+ * is picked; before any change, the one with the smallest row index.
  *
  * All the pointers must be accessible on the host.
+ *
+ * Ruge, J. W., & Stueben, K. (1987). Algebraic multigrid, Multigrid Methods
+ * (Vol. 3, pp. 73–130). Society for Industrial and Applied Mathematics.
  *
  * @param host_exec  executor owning the host memory used for scratch space
  * @param num_rows  the number of rows of the system matrix
@@ -36,9 +49,9 @@ namespace rs {
  * @param col_idxs  the column indices of the system matrix
  * @param is_strong  the strength-of-connection mask, one entry per stored
  *                   element of the system matrix
- * @param lambda  the number of strong neighbors per row, counted down in place
- * @param cf_marker  the resulting C/F marker, overwritten with 0 = undecided,
- * 1 = C-point, -1 = F-point
+ * @param lambda  overwritten with the final measure of each point
+ * @param cf_marker  the resulting C/F marker, overwritten with 1 = C-point,
+ *                   -1 = F-point
  */
 template <typename IndexType>
 void greedy_cf_splitting(std::shared_ptr<const Executor> host_exec,
@@ -54,23 +67,50 @@ void greedy_cf_splitting(std::shared_ptr<const Executor> host_exec,
         return;
     }
 
-    // lambda only ever decreases, so its initial maximum bounds every value it
-    // will take and thus the number of buckets
+    // count the points that strongly depend on each point, which is its
+    // initial measure, then list them (the transposed strength pattern)
+    std::fill_n(lambda, num_rows, IndexType{0});
+    for (IndexType nz = 0; nz < row_ptrs[n]; ++nz) {
+        if (is_strong[nz]) {
+            ++lambda[col_idxs[nz]];
+        }
+    }
+    array<IndexType> dependent_ptrs_array(host_exec, num_rows + 1);
+    array<IndexType> fill_positions(host_exec, num_rows);
+    auto dependent_ptrs = dependent_ptrs_array.get_data();
+    auto fill = fill_positions.get_data();
+    dependent_ptrs[0] = 0;
+    for (IndexType row = 0; row < n; ++row) {
+        dependent_ptrs[row + 1] = dependent_ptrs[row] + lambda[row];
+        fill[row] = dependent_ptrs[row];
+    }
+    array<IndexType> dependents_array(
+        host_exec, static_cast<size_type>(dependent_ptrs[n]));
+    auto dependents = dependents_array.get_data();
+    for (IndexType row = 0; row < n; ++row) {
+        for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+            if (is_strong[nz]) {
+                dependents[fill[col_idxs[nz]]++] = row;
+            }
+        }
+    }
+
+    // a measure only grows when a point depending on it becomes an F-point,
+    // and each of these points does so at most once, so no measure exceeds
+    // twice the largest initial measure. Each bucket holds the undecided
+    // points with that measure, as a doubly linked list.
     const auto max_lambda = *std::max_element(lambda, lambda + n);
     array<IndexType> bucket_heads(host_exec,
-                                  static_cast<size_type>(max_lambda) + 1);
+                                  2 * static_cast<size_type>(max_lambda) + 1);
     array<IndexType> next_rows(host_exec, num_rows);
     array<IndexType> prev_rows(host_exec, num_rows);
-    array<IndexType> ordered_rows(host_exec, num_rows);
     auto heads = bucket_heads.get_data();
     auto next = next_rows.get_data();
     auto prev = prev_rows.get_data();
-    auto ordered = ordered_rows.get_data();
     std::fill_n(heads, bucket_heads.get_size(), invalid);
 
-    // a row is linked into bucket lambda[row] exactly while it is undecided
-    // and its lambda is non-negative
-    const auto link = [&](IndexType row, IndexType bucket) {
+    const auto link = [&](IndexType row) {
+        const auto bucket = lambda[row];
         prev[row] = invalid;
         next[row] = heads[bucket];
         if (heads[bucket] != invalid) {
@@ -78,69 +118,66 @@ void greedy_cf_splitting(std::shared_ptr<const Executor> host_exec,
         }
         heads[bucket] = row;
     };
-    const auto unlink = [&](IndexType row, IndexType bucket) {
-        if (prev[row] != invalid)
+    const auto unlink = [&](IndexType row) {
+        if (prev[row] != invalid) {
             next[prev[row]] = next[row];
-        else
-            heads[bucket] = next[row];
+        } else {
+            heads[lambda[row]] = next[row];
+        }
         if (next[row] != invalid) {
             prev[next[row]] = prev[row];
         }
     };
 
-    for (IndexType row = 0; row < n; ++row) {
-        link(row, lambda[row]);
+    // linking from the last row makes each bucket start with its smallest row
+    for (auto row = n - 1; row >= 0; --row) {
+        link(row);
     }
 
-    for (auto bucket = max_lambda; bucket >= 0; --bucket) {
-        // Put the bucket into index order, so that taking its head reproduces
-        // the "smallest index wins" tie-break of the plain argmax scan. Rows
-        // counted down into this bucket arrived in arbitrary order, but no row
-        // is ever added to it again: every row still undecided at this point
-        // has a lambda of at most `bucket`, so counting down can only move
-        // rows to strictly lower buckets. One sort here is therefore enough.
-        IndexType num_candidates{};
-        for (auto row = heads[bucket]; row != invalid; row = next[row]) {
-            ordered[num_candidates++] = row;
+    auto top = max_lambda;
+    while (true) {
+        while (top >= 0 && heads[top] == invalid) {
+            --top;
         }
-        std::sort(ordered, ordered + num_candidates);
-        heads[bucket] = invalid;
-        for (auto i = num_candidates; i > 0; --i) {
-            link(ordered[i - 1], bucket);
+        if (top < 0) {
+            break;
         }
+        const auto c_point = heads[top];
+        unlink(c_point);
+        cf_marker[c_point] = 1;
 
-        while (heads[bucket] != invalid) {
-            const auto c_point = heads[bucket];
-            unlink(c_point, bucket);
-            cf_marker[c_point] = 1;
+        for (auto dep = dependent_ptrs[c_point];
+             dep < dependent_ptrs[c_point + 1]; ++dep) {
+            const auto f_point = dependents[dep];
+            if (cf_marker[f_point] != 0) {
+                continue;
+            }
+            unlink(f_point);
+            cf_marker[f_point] = -1;
 
-            for (auto nz = row_ptrs[c_point]; nz < row_ptrs[c_point + 1];
+            for (auto nz = row_ptrs[f_point]; nz < row_ptrs[f_point + 1];
                  ++nz) {
-                const auto f_point = col_idxs[nz];
-                if (!is_strong[nz] || cf_marker[f_point] != 0) {
+                const auto neighbor = col_idxs[nz];
+                if (!is_strong[nz] || cf_marker[neighbor] != 0) {
                     continue;
                 }
-                if (lambda[f_point] >= 0) {
-                    unlink(f_point, lambda[f_point]);
-                }
-                cf_marker[f_point] = -1;
-
-                // the new F-point no longer counts towards its own undecided
-                // strong neighbors
-                for (auto f_nz = row_ptrs[f_point];
-                     f_nz < row_ptrs[f_point + 1]; ++f_nz) {
-                    const auto neighbor = col_idxs[f_nz];
-                    if (!is_strong[f_nz] || cf_marker[neighbor] != 0) {
-                        continue;
-                    }
-                    if (lambda[neighbor] >= 0) {
-                        unlink(neighbor, lambda[neighbor]);
-                    }
-                    if (--lambda[neighbor] >= 0) {
-                        link(neighbor, lambda[neighbor]);
-                    }
-                }
+                unlink(neighbor);
+                ++lambda[neighbor];
+                link(neighbor);
+                top = std::max(top, lambda[neighbor]);
             }
+        }
+
+        for (auto nz = row_ptrs[c_point]; nz < row_ptrs[c_point + 1]; ++nz) {
+            const auto neighbor = col_idxs[nz];
+            if (!is_strong[nz] || cf_marker[neighbor] != 0) {
+                continue;
+            }
+            // c_point depended on neighbor and was undecided until now, so it
+            // still counted towards its measure, which therefore stays >= 0
+            unlink(neighbor);
+            --lambda[neighbor];
+            link(neighbor);
         }
     }
 }
