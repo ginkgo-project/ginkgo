@@ -167,17 +167,7 @@ void compute_soc_and_run_rs(
         }
     }
 
-    /// 3. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
-    run_kernel(
-        exec,
-        [] GKO_KERNEL(auto i, auto cf) {
-            if (cf[i] == 0) {
-                cf[i] = -1;
-            }
-        },
-        cf_marker.get_size(), cf);
-
-    /// 4. COUNT C-POINTS
+    /// 3. COUNT C-POINTS
     array<IndexType> d_coarse_size(exec, 1);
     run_kernel_reduction(
         exec,

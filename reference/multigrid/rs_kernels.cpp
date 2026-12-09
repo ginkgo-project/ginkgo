@@ -110,14 +110,7 @@ void compute_soc_and_run_rs(
     gko::multigrid::rs::greedy_cf_splitting(exec, n, a_row_ptrs, a_col_idxs,
                                             is_strong_vals, lambda_vals, cf);
 
-    /// 3. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
-    for (size_type i = 0; i < cf_marker.get_size(); ++i) {
-        if (cf[i] == 0) {  // undecided
-            cf[i] = -1;    // make F
-        }
-    }
-
-    /// 4. COUNT C-POINTS
+    /// 3. COUNT C-POINTS
     IndexType count = 0;
     for (size_type i = 0; i < cf_marker.get_size(); ++i) {
         if (cf[i] == 1) {
