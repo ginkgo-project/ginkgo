@@ -1290,6 +1290,24 @@ MultiVector<ValueType>::create_with_same_config_impl() const
 
 template <typename ValueType>
 std::unique_ptr<MultiVector<ValueType>>
+MultiVector<ValueType>::create_column_view_impl(span columns)
+{
+    return this->create_subview(local_span{0, this->get_size()[0]},
+                                local_span{columns});
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const MultiVector<ValueType>>
+MultiVector<ValueType>::create_column_view_impl(span columns) const
+{
+    return this->create_subview(local_span{0, this->get_size()[0]},
+                                local_span{columns});
+}
+
+
+template <typename ValueType>
+std::unique_ptr<MultiVector<ValueType>>
 MultiVector<ValueType>::create_with_type_of_impl(
     std::shared_ptr<const Executor> exec, const dim<2>& global_size,
     const dim<2>& local_size, size_type stride) const

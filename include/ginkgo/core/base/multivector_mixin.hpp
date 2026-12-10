@@ -269,6 +269,14 @@ public:
     [[nodiscard]] std::unique_ptr<ConcreteType> create_default(
         std::shared_ptr<const Executor> exec) const;
 
+    /** @copydoc AbstractMultiVector::create_column_view(span) */
+    [[nodiscard]] std::unique_ptr<ConcreteType> create_column_view(
+        span columns);
+
+    /** @copydoc AbstractMultiVector::create_column_view(span) */
+    [[nodiscard]] std::unique_ptr<const ConcreteType> create_column_view(
+        span columns) const;
+
     /**
      * @copydoc AbstractMultiVector::create_subview(local_span, local_span)
      *
@@ -446,6 +454,12 @@ protected:
     [[nodiscard]] virtual std::unique_ptr<ConcreteType>
     create_with_same_config_impl() const = 0;
 
+    [[nodiscard]] virtual std::unique_ptr<ConcreteType> create_column_view_impl(
+        span columns) = 0;
+
+    [[nodiscard]] virtual std::unique_ptr<const ConcreteType>
+    create_column_view_impl(span columns) const = 0;
+
     [[nodiscard]] virtual std::unique_ptr<ConcreteType>
     create_with_type_of_impl(std::shared_ptr<const Executor> exec,
                              const dim<2>& global_size,
@@ -573,6 +587,12 @@ protected:
 
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     create_generic_with_same_config_impl() const final;
+
+    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
+    create_column_view_generic_impl(span columns) final;
+
+    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
+    create_column_view_generic_impl(span columns) const final;
 
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     create_generic_with_type_of_impl(std::shared_ptr<const Executor> exec,
@@ -740,6 +760,30 @@ std::unique_ptr<ConcreteType> EnableMultiVector<ConcreteType>::create_default(
     std::shared_ptr<const Executor> exec) const
 {
     return as<ConcreteType>(this->create_default_impl(std::move(exec)));
+}
+
+
+template <typename ConcreteType>
+std::unique_ptr<ConcreteType>
+EnableMultiVector<ConcreteType>::create_column_view(span columns)
+{
+    if (!columns.is_valid() || columns.end > this->get_size()[1]) {
+        GKO_INVALID_STATE(
+            "Expected column span to be a subset of the vector's size.");
+    }
+    return this->create_column_view_impl(columns);
+}
+
+
+template <typename ConcreteType>
+std::unique_ptr<const ConcreteType>
+EnableMultiVector<ConcreteType>::create_column_view(span columns) const
+{
+    if (!columns.is_valid() || columns.end > this->get_size()[1]) {
+        GKO_INVALID_STATE(
+            "Expected column span to be a subset of the vector's size.");
+    }
+    return this->create_column_view_impl(columns);
 }
 
 
@@ -956,6 +1000,23 @@ std::unique_ptr<AbstractMultiVector>
 EnableMultiVector<ConcreteType>::create_generic_with_same_config_impl() const
 {
     return this->create_with_same_config_impl();
+}
+
+
+template <typename ConcreteType>
+std::unique_ptr<AbstractMultiVector>
+EnableMultiVector<ConcreteType>::create_column_view_generic_impl(span columns)
+{
+    return this->create_column_view_impl(columns);
+}
+
+
+template <typename ConcreteType>
+std::unique_ptr<const AbstractMultiVector>
+EnableMultiVector<ConcreteType>::create_column_view_generic_impl(
+    span columns) const
+{
+    return this->create_column_view_impl(columns);
 }
 
 

@@ -91,6 +91,12 @@ protected:
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     create_real_view_generic_impl() override GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::unique_ptr<AbstractMultiVector>
+    create_column_view_generic_impl(gko::span columns) override
+        GKO_NOT_IMPLEMENTED;
+    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
+    create_column_view_generic_impl(gko::span columns) const override
+        GKO_NOT_IMPLEMENTED;
+    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
     create_subview_generic_impl(gko::local_span rows, gko::local_span columns)
         override GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
