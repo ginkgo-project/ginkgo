@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.22)
 
 project(
     Ginkgo
@@ -140,7 +140,7 @@ set(GINKGO_VERBOSE_LEVEL
 set(GINKGO_CUDA_ARCHITECTURES
     "Auto"
     CACHE STRING
-    "A list of target NVIDIA GPU architectures. See README.md for more detail."
+    "A list of target NVIDIA GPU architectures. See INSTALL.md for more detail."
 )
 # the details of fine/coarse grain memory and unsafe atomic are available https://docs.olcf.ornl.gov/systems/crusher_quick_start_guide.html#floating-point-fp-atomic-operations-and-coarse-fine-grained-memory-allocations
 option(
@@ -213,16 +213,7 @@ gko_rename_cache(
 # load executor-specific configuration
 if(GINKGO_BUILD_CUDA)
     include(cmake/cuda.cmake)
-    if(CUDAToolkit_VERSION VERSION_LESS 11.6)
-        message(
-            STATUS
-            "Disable custom thrust namespace for cuda before 11.6 because it has no effect in the thrust shipped by cuda before 11.6"
-        )
-        set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE OFF)
-    else()
-        message(STATUS "Enable custom thrust namespace for cuda")
-        set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE ON)
-    endif()
+    set(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE ON)
 endif()
 if(GINKGO_BUILD_HIP)
     include(cmake/hip.cmake)
@@ -244,7 +235,7 @@ if(GINKGO_BUILD_SYCL)
     include(cmake/sycl.cmake)
 endif()
 if(GINKGO_BUILD_OMP)
-    find_package(OpenMP 3.0 REQUIRED)
+    find_package(OpenMP 3.1 REQUIRED)
 endif()
 
 find_package(Threads REQUIRED)
@@ -450,7 +441,7 @@ endif()
 
 # Try to find the third party packages before using our subdirectories
 if(GINKGO_BUILD_TESTS)
-    find_package(GTest 1.10.0) # No need for QUIET as CMake ships FindGTest
+    find_package(GTest 1.12.0) # No need for QUIET as CMake ships FindGTest
 endif()
 if(GINKGO_BUILD_BENCHMARKS)
     find_package(gflags 2.2.2 QUIET)

@@ -190,12 +190,7 @@ void threshold_filter_approx(
     // pick splitters
     for (IndexType i = 0; i < bucket_count - 1; ++i) {
         // shift by one so we get upper bounds for the buckets
-        // NVHPC 23.3 seems to handle assignment index with
-        // optimization wrongly on a custom class when IndexType is long. We set
-        // the index explicitly with volatile to solve it. NVHPC24.1 fixed this
-        // issue. https://godbolt.org/z/srYhGndKn
-        volatile auto index = (i + 1) * sampleselect_oversampling;
-        sample[i] = sample[index];
+        sample[i] = sample[(i + 1) * sampleselect_oversampling];
     }
     // count elements per bucket
     auto histogram = reinterpret_cast<IndexType*>(sample + bucket_count);

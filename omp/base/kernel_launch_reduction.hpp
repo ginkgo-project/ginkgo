@@ -284,8 +284,12 @@ void run_kernel_col_reduction_sized_block_impl(
     ValueType* result, int64 row_begin, int64 row_end, int64 base_col,
     MappedKernelArgs... args)
 {
-    std::array<ValueType, local_cols> partial;
-    partial.fill(identity);
+    // nvc++ 26 at -O2 and above drops the accumulation into a std::array
+    // with one element
+    ValueType partial[local_cols > 0 ? local_cols : 1];
+    for (int64 rel_col = 0; rel_col < local_cols; rel_col++) {
+        partial[rel_col] = identity;
+    }
     for (auto row = row_begin; row < row_end; row++) {
 #pragma unroll
         for (int64 rel_col = 0; rel_col < local_cols; rel_col++) {

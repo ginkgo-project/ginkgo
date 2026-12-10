@@ -43,8 +43,8 @@ void sparselib_ilu(std::shared_ptr<const DefaultExecutor> exec,
                     m.col_idxs, info, SPARSELIB_SOLVE_POLICY_USE_LEVEL,
                     buffer.get_data());
 
-    // CUDA 11.4 has a use-after-free bug on Turing
-#if defined(GKO_COMPILING_CUDA) && (CUDA_VERSION >= 11040)
+    // cuSPARSE has a use-after-free bug on Turing since CUDA 11.4
+#if defined(GKO_COMPILING_CUDA)
     exec->synchronize();
 #endif
 

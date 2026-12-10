@@ -10,7 +10,7 @@ eval $(ssh-agent -s)
 echo "${BOT_KEY}" | tr -d '\r' | ssh-add - >/dev/null
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
-ssh-keyscan -t rsa gitlab.com github.com >>~/.ssh/known_hosts
+ssh-keyscan gitlab.com github.com >>~/.ssh/known_hosts
 
 # Fetch from github
 git fetch fork "$BRANCH_NAME"

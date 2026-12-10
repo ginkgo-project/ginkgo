@@ -112,6 +112,8 @@ set(cas_spec_regex "^([0-9]+)?(\\(([0-9]+)\\))?\$")
 
 # returns a list of GPU architectures supported by the compiler
 function(cas_get_supported_architectures output)
+    # keep CMake's own architecture flags out of the probes
+    set(CMAKE_CUDA_ARCHITECTURES OFF)
     if(DEFINED CAS_SUPPORTED_ARCHITECTURES)
         set(${output} ${CAS_SUPPORTED_ARCHITECTURES} PARENT_SCOPE)
         return()
@@ -187,6 +189,8 @@ endfunction()
 
 # returns a list of GPU architectures present on the system
 function(cas_get_onboard_architectures output)
+    # keep CMake's own architecture flags out of the probes
+    set(CMAKE_CUDA_ARCHITECTURES OFF)
     # Optional argument: disable warning. This is useful when calling this in a
     # function which already prints a warning.
     set(ENABLE_WARNING ON)

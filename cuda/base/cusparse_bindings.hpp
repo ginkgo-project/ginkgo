@@ -110,96 +110,6 @@ inline void spmm(cusparseHandle_t handle, cusparseOperation_t opA,
 }
 
 
-#if defined(CUDA_VERSION) && (CUDA_VERSION < 11021)
-
-
-template <typename ValueType, typename IndexType>
-inline void spmv(cusparseHandle_t handle, cusparseAlgMode_t alg,
-                 cusparseOperation_t transA, IndexType m, IndexType n,
-                 IndexType nnz, const ValueType* alpha,
-                 const cusparseMatDescr_t descrA, const ValueType* csrValA,
-                 const IndexType* csrRowPtrA, const IndexType* csrColIndA,
-                 const ValueType* x, const ValueType* beta, ValueType* y,
-                 void* buffer) GKO_NOT_IMPLEMENTED;
-
-#define GKO_BIND_CUSPARSE_SPMV(ValueType)                                      \
-    template <>                                                                \
-    inline void spmv<ValueType, int32>(                                        \
-        cusparseHandle_t handle, cusparseAlgMode_t alg,                        \
-        cusparseOperation_t transA, int32 m, int32 n, int32 nnz,               \
-        const ValueType* alpha, const cusparseMatDescr_t descrA,               \
-        const ValueType* csrValA, const int32* csrRowPtrA,                     \
-        const int32* csrColIndA, const ValueType* x, const ValueType* beta,    \
-        ValueType* y, void* buffer)                                            \
-    {                                                                          \
-        auto data_type = gko::kernels::cuda::cuda_data_type<ValueType>();      \
-        if (data_type == CUDA_C_8U) {                                          \
-            GKO_NOT_IMPLEMENTED;                                               \
-        }                                                                      \
-        GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseCsrmvEx(                         \
-            handle, alg, transA, m, n, nnz, alpha, data_type, descrA, csrValA, \
-            data_type, csrRowPtrA, csrColIndA, x, data_type, beta, data_type,  \
-            y, data_type, data_type, buffer));                                 \
-    }                                                                          \
-    static_assert(true,                                                        \
-                  "This assert is used to counter the false positive extra "   \
-                  "semi-colon warnings")
-
-GKO_BIND_CUSPARSE_SPMV(float);
-GKO_BIND_CUSPARSE_SPMV(double);
-GKO_BIND_CUSPARSE_SPMV(std::complex<float>);
-GKO_BIND_CUSPARSE_SPMV(std::complex<double>);
-
-
-#undef GKO_BIND_CUSPARSE_SPMV
-
-
-template <typename ValueType, typename IndexType>
-inline void spmv_buffersize(cusparseHandle_t handle, cusparseAlgMode_t alg,
-                            cusparseOperation_t transA, IndexType m,
-                            IndexType n, IndexType nnz, const ValueType* alpha,
-                            const cusparseMatDescr_t descrA,
-                            const ValueType* csrValA,
-                            const IndexType* csrRowPtrA,
-                            const IndexType* csrColIndA, const ValueType* x,
-                            const ValueType* beta, ValueType* y,
-                            size_type* bufferSizeInBytes) GKO_NOT_IMPLEMENTED;
-
-#define GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE(ValueType)                           \
-    template <>                                                                \
-    inline void spmv_buffersize<ValueType, int32>(                             \
-        cusparseHandle_t handle, cusparseAlgMode_t alg,                        \
-        cusparseOperation_t transA, int32 m, int32 n, int32 nnz,               \
-        const ValueType* alpha, const cusparseMatDescr_t descrA,               \
-        const ValueType* csrValA, const int32* csrRowPtrA,                     \
-        const int32* csrColIndA, const ValueType* x, const ValueType* beta,    \
-        ValueType* y, size_type* bufferSizeInBytes)                            \
-    {                                                                          \
-        auto data_type = gko::kernels::cuda::cuda_data_type<ValueType>();      \
-        if (data_type == CUDA_C_8U) {                                          \
-            GKO_NOT_IMPLEMENTED;                                               \
-        }                                                                      \
-        GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseCsrmvEx_bufferSize(              \
-            handle, alg, transA, m, n, nnz, alpha, data_type, descrA, csrValA, \
-            data_type, csrRowPtrA, csrColIndA, x, data_type, beta, data_type,  \
-            y, data_type, data_type, bufferSizeInBytes));                      \
-    }                                                                          \
-    static_assert(true,                                                        \
-                  "This assert is used to counter the false positive extra "   \
-                  "semi-colon warnings")
-
-GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE(float);
-GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE(double);
-GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE(std::complex<float>);
-GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE(std::complex<double>);
-
-
-#undef GKO_BIND_CUSPARSE_SPMV_BUFFERSIZE
-
-
-#endif  // defined(CUDA_VERSION) && (CUDA_VERSION < 11021)
-
-
 template <typename ValueType>
 void spgemm_work_estimation(cusparseHandle_t handle, const ValueType* alpha,
                             cusparseSpMatDescr_t a_descr,
@@ -457,9 +367,6 @@ inline void destroy(cusparseSpMatDescr_t descr)
 }
 
 
-#if defined(CUDA_VERSION) && (CUDA_VERSION >= 11031)
-
-
 template <typename AttribType>
 inline void set_attribute(cusparseSpMatDescr_t desc,
                           cusparseSpMatAttribute_t attr, AttribType val)
@@ -481,29 +388,6 @@ inline void destroy(cusparseSpSMDescr_t info)
 {
     GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseSpSM_destroyDescr(info));
 }
-
-
-#endif  // CUDA_VERSION >= 11031
-
-
-#if defined(CUDA_VERSION) && (CUDA_VERSION < 11031)
-
-
-inline csrsm2Info_t create_solve_info()
-{
-    csrsm2Info_t info{};
-    GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseCreateCsrsm2Info(&info));
-    return info;
-}
-
-
-inline void destroy(csrsm2Info_t info)
-{
-    GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseDestroyCsrsm2Info(info));
-}
-
-
-#endif  // defined(CUDA_VERSION) && (CUDA_VERSION < 11031)
 
 
 GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
@@ -534,167 +418,6 @@ inline void destroy_ic0_info(csric02Info_t info)
     GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseDestroyCsric02Info(info));
 }
 GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
-#if (defined(CUDA_VERSION) && (CUDA_VERSION < 11031))
-
-
-#define GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(ValueType, CusparseName)            \
-    inline void buffer_size_ext(                                              \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,        \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz,  \
-        ValueType one, const cusparseMatDescr_t descr,                        \
-        const ValueType* csrVal, const int32* csrRowPtr,                      \
-        const int32* csrColInd, const ValueType* rhs, int32 sol_size,         \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,               \
-        size_type* factor_work_size)                                          \
-    {                                                                         \
-        GKO_ASSERT_NO_CUSPARSE_ERRORS(                                        \
-            CusparseName(handle, algo, trans1, trans2, m, n, nnz,             \
-                         as_culibs_type(&one), descr, as_culibs_type(csrVal), \
-                         csrRowPtr, csrColInd, as_culibs_type(rhs), sol_size, \
-                         factor_info, policy, factor_work_size));             \
-    }                                                                         \
-    static_assert(true,                                                       \
-                  "This assert is used to counter the false positive extra "  \
-                  "semi-colon warnings")
-
-#define GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(ValueType, CusparseName)           \
-    inline void buffer_size_ext(                                             \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,       \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz, \
-        ValueType one, const cusparseMatDescr_t descr,                       \
-        const ValueType* csrVal, const int64* csrRowPtr,                     \
-        const int64* csrColInd, const ValueType* rhs, int64 sol_size,        \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,              \
-        size_type* factor_work_size) GKO_NOT_IMPLEMENTED;                    \
-    static_assert(true,                                                      \
-                  "This assert is used to counter the false positive extra " \
-                  "semi-colon warnings")
-
-GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(float, cusparseScsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(double, cusparseDcsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(std::complex<float>,
-                                  cusparseCcsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(std::complex<double>,
-                                  cusparseZcsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(float, cusparseScsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(double, cusparseDcsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(std::complex<float>,
-                                  cusparseCcsrsm2_bufferSizeExt);
-GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(std::complex<double>,
-                                  cusparseZcsrsm2_bufferSizeExt);
-template <typename ValueType>
-GKO_BIND_CUSPARSE32_BUFFERSIZEEXT(ValueType, detail::not_implemented);
-template <typename ValueType>
-GKO_BIND_CUSPARSE64_BUFFERSIZEEXT(ValueType, detail::not_implemented);
-#undef GKO_BIND_CUSPARSE32_BUFFERSIZEEXT
-#undef GKO_BIND_CUSPARSE64_BUFFERSIZEEXT
-
-
-#define GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(ValueType, CusparseName)          \
-    inline void csrsm2_analysis(                                              \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,        \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz,  \
-        ValueType one, const cusparseMatDescr_t descr,                        \
-        const ValueType* csrVal, const int32* csrRowPtr,                      \
-        const int32* csrColInd, const ValueType* rhs, int32 sol_size,         \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,               \
-        void* factor_work_vec)                                                \
-    {                                                                         \
-        GKO_ASSERT_NO_CUSPARSE_ERRORS(                                        \
-            CusparseName(handle, algo, trans1, trans2, m, n, nnz,             \
-                         as_culibs_type(&one), descr, as_culibs_type(csrVal), \
-                         csrRowPtr, csrColInd, as_culibs_type(rhs), sol_size, \
-                         factor_info, policy, factor_work_vec));              \
-    }                                                                         \
-    static_assert(true,                                                       \
-                  "This assert is used to counter the false positive extra "  \
-                  "semi-colon warnings")
-
-#define GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(ValueType, CusparseName)         \
-    inline void csrsm2_analysis(                                             \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,       \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz, \
-        ValueType one, const cusparseMatDescr_t descr,                       \
-        const ValueType* csrVal, const int64* csrRowPtr,                     \
-        const int64* csrColInd, const ValueType* rhs, int64 sol_size,        \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,              \
-        void* factor_work_vec) GKO_NOT_IMPLEMENTED;                          \
-    static_assert(true,                                                      \
-                  "This assert is used to counter the false positive extra " \
-                  "semi-colon warnings")
-
-GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(float, cusparseScsrsm2_analysis);
-GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(double, cusparseDcsrsm2_analysis);
-GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(std::complex<float>,
-                                    cusparseCcsrsm2_analysis);
-GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(std::complex<double>,
-                                    cusparseZcsrsm2_analysis);
-GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(float, cusparseScsrsm2_analysis);
-GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(double, cusparseDcsrsm2_analysis);
-GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(std::complex<float>,
-                                    cusparseCcsrsm2_analysis);
-GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(std::complex<double>,
-                                    cusparseZcsrsm2_analysis);
-template <typename ValueType>
-GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS(ValueType, detail::not_implemented);
-template <typename ValueType>
-GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS(ValueType, detail::not_implemented);
-#undef GKO_BIND_CUSPARSE32_CSRSM2_ANALYSIS
-#undef GKO_BIND_CUSPARSE64_CSRSM2_ANALYSIS
-
-
-#define GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(ValueType, CusparseName)             \
-    inline void csrsm2_solve(                                                 \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,        \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz,  \
-        ValueType one, const cusparseMatDescr_t descr,                        \
-        const ValueType* csrVal, const int32* csrRowPtr,                      \
-        const int32* csrColInd, ValueType* rhs, int32 sol_stride,             \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,               \
-        void* factor_work_vec)                                                \
-    {                                                                         \
-        GKO_ASSERT_NO_CUSPARSE_ERRORS(                                        \
-            CusparseName(handle, algo, trans1, trans2, m, n, nnz,             \
-                         as_culibs_type(&one), descr, as_culibs_type(csrVal), \
-                         csrRowPtr, csrColInd, as_culibs_type(rhs),           \
-                         sol_stride, factor_info, policy, factor_work_vec));  \
-    }                                                                         \
-    static_assert(true,                                                       \
-                  "This assert is used to counter the false positive extra "  \
-                  "semi-colon warnings")
-
-#define GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(ValueType, CusparseName)            \
-    inline void csrsm2_solve(                                                \
-        cusparseHandle_t handle, int algo, cusparseOperation_t trans1,       \
-        cusparseOperation_t trans2, size_type m, size_type n, size_type nnz, \
-        ValueType one, const cusparseMatDescr_t descr,                       \
-        const ValueType* csrVal, const int64* csrRowPtr,                     \
-        const int64* csrColInd, ValueType* rhs, int64 sol_stride,            \
-        csrsm2Info_t factor_info, cusparseSolvePolicy_t policy,              \
-        void* factor_work_vec) GKO_NOT_IMPLEMENTED;                          \
-    static_assert(true,                                                      \
-                  "This assert is used to counter the false positive extra " \
-                  "semi-colon warnings")
-
-GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(float, cusparseScsrsm2_solve);
-GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(double, cusparseDcsrsm2_solve);
-GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(std::complex<float>, cusparseCcsrsm2_solve);
-GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(std::complex<double>, cusparseZcsrsm2_solve);
-GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(float, cusparseScsrsm2_solve);
-GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(double, cusparseDcsrsm2_solve);
-GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(std::complex<float>, cusparseCcsrsm2_solve);
-GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(std::complex<double>, cusparseZcsrsm2_solve);
-template <typename ValueType>
-GKO_BIND_CUSPARSE32_CSRSM2_SOLVE(ValueType, detail::not_implemented);
-template <typename ValueType>
-GKO_BIND_CUSPARSE64_CSRSM2_SOLVE(ValueType, detail::not_implemented);
-#undef GKO_BIND_CUSPARSE32_CSRSM2_SOLVE
-#undef GKO_BIND_CUSPARSE64_CSRSM2_SOLVE
-
-
-#else  // if (defined(CUDA_VERSION) && (CUDA_VERSION >= 11031))
 
 
 template <typename ValueType>
@@ -737,9 +460,6 @@ void spsm_solve(cusparseHandle_t handle, cusparseOperation_t op_a,
         handle, op_a, op_b, &alpha, descr_a, descr_b, descr_c,
         cuda_data_type<ValueType>(), algo, spsm_descr));
 }
-
-
-#endif  // (defined(CUDA_VERSION) && (CUDA_VERSION >= 11031))
 
 
 template <typename IndexType>

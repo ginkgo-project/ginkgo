@@ -41,6 +41,6 @@ if(GINKGO_BUILD_MPI)
         benchmark_solver_distributed
         benchmark_preconditioner_distributed
         benchmark_sparse_blas_distributed
-        PROPERTIES LABELS distributed
+        PROPERTIES LABELS distributed RESOURCE_GROUPS "3,cpu:1"
     )
 endif()

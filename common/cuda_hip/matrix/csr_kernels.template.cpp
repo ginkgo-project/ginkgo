@@ -2222,7 +2222,7 @@ bool try_general_sparselib_spmv(
         sparselib::destroy(descr);
     }
     return try_sparselib;
-#else  // GKO_COMPILING_CUDA
+#else   // GKO_COMPILING_CUDA
     auto handle = exec->get_sparselib_handle();
     // workaround for a division by zero in cuSPARSE 11.?
     if (a.size[1] == 0) {
@@ -2240,11 +2240,7 @@ bool try_general_sparselib_spmv(
     if (b.stride == 1 && c.stride == 1) {
         auto vecb = sparselib::create_dnvec(b.size[0], b_val);
         auto vecc = sparselib::create_dnvec(c.size[0], c_val);
-#if CUDA_VERSION >= 11021
         constexpr auto alg = CUSPARSE_SPMV_CSR_ALG1;
-#else
-        constexpr auto alg = CUSPARSE_CSRMV_ALG1;
-#endif
         size_type buffer_size = 0;
         sparselib::spmv_buffersize<ValueType>(handle, trans, alpha, mat, vecb,
                                               beta, vecc, alg, &buffer_size);
@@ -2256,13 +2252,11 @@ bool try_general_sparselib_spmv(
         sparselib::destroy(vecb);
         sparselib::destroy(vecc);
     } else {
-#if CUDA_VERSION >= 11060
         if (b.size[1] == 1) {
             // cusparseSpMM seems to take the single strided vector as column
             // major without considering stride and row major (cuda 11.6)
             return false;
         }
-#endif  // CUDA_VERSION >= 11060
         cusparseSpMMAlg_t alg = CUSPARSE_SPMM_CSR_ALG2;
         auto vecb = sparselib::create_dnmat(b.size, b.stride, b_val);
         auto vecc = sparselib::create_dnmat(c.size, c.stride, c_val);

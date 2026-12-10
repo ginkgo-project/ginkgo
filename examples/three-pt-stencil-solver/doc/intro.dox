@@ -18,7 +18,6 @@ u(x + h) = u(x) - u'(x)h + 1/2 u''(x)h^2 + O(h^3)\\
 u(x - h) = u(x) + u'(x)h + 1/2 u''(x)h^2 + O(h^3)  / +\\
 ---------------------- \\
 -u(x - h) + 2u(x) + -u(x + h) = -f(x)h^2 + O(h^3)
-
 \f$
 
 For an equidistant grid with K "inner" discretization points \f$x1, ..., xk\f$
@@ -26,11 +25,9 @@ and step size \f$h = 1 / (K + 1)\f$, the formula produces a system of linear
 equations
 
 \f$
-
            2u_1 - u_2     = -f_1 h^2 + u0\\
 -u_(k-1) + 2u_k - u_(k+1) = -f_k h^2,       k = 2, ..., K - 1\\
 -u_(K-1) + 2u_K           = -f_K h^2 + u1\\
-
 \f$
 
 which is then solved using Ginkgo's implementation of the CG method

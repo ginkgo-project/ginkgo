@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.22)
 project(file-config-solver)
 
 # We only need to find Ginkgo/nlohmann_json if we build this example stand-alone

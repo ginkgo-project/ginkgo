@@ -48,9 +48,6 @@ namespace cuda {
 namespace {
 
 
-#if (defined(CUDA_VERSION) && (CUDA_VERSION >= 11031))
-
-
 template <typename ValueType, typename IndexType>
 struct CudaSolveStruct : gko::solver::SolveStruct {
     cusparseHandle_t handle;
@@ -165,121 +162,6 @@ struct CudaSolveStruct : gko::solver::SolveStruct {
 
     CudaSolveStruct& operator=(SolveStruct&&) = delete;
 };
-
-
-#else
-
-template <typename ValueType, typename IndexType>
-struct CudaSolveStruct : gko::solver::SolveStruct {
-    std::shared_ptr<const gko::CudaExecutor> exec;
-    cusparseHandle_t handle;
-    int algorithm;
-    csrsm2Info_t solve_info;
-    cusparseSolvePolicy_t policy;
-    cusparseMatDescr_t factor_descr;
-    size_type num_rhs;
-    mutable array<char> work;
-
-    CudaSolveStruct(std::shared_ptr<const gko::CudaExecutor> exec,
-                    matrix::view::csr<const ValueType, const IndexType> matrix,
-                    size_type num_rhs, bool is_upper, bool unit_diag)
-        : exec{exec},
-          handle{exec->get_sparselib_handle()},
-          algorithm{},
-          solve_info{},
-          policy{},
-          factor_descr{},
-          num_rhs{num_rhs},
-          work{exec}
-    {
-        if (num_rhs == 0) {
-            return;
-        }
-        sparselib::pointer_mode_guard pm_guard(handle);
-        factor_descr = sparselib::create_mat_descr();
-        solve_info = sparselib::create_solve_info();
-        sparselib::set_mat_fill_mode(
-            factor_descr,
-            is_upper ? CUSPARSE_FILL_MODE_UPPER : CUSPARSE_FILL_MODE_LOWER);
-        sparselib::set_mat_diag_type(
-            factor_descr,
-            unit_diag ? CUSPARSE_DIAG_TYPE_UNIT : CUSPARSE_DIAG_TYPE_NON_UNIT);
-        algorithm = 0;
-        policy = SPARSELIB_SOLVE_POLICY_USE_LEVEL;
-
-        size_type work_size{};
-
-        // nullptr is considered nullptr_t not casted to the function signature
-        // automatically explicitly cast `nullptr` to `const ValueType*` to
-        // prevent compiler issues with gnu/llvm 9
-        sparselib::buffer_size_ext(
-            handle, algorithm, SPARSELIB_OPERATION_NON_TRANSPOSE,
-            SPARSELIB_OPERATION_TRANSPOSE, matrix.size[0], num_rhs,
-            matrix.num_stored_elements, one<ValueType>(), factor_descr,
-            matrix.values, matrix.row_ptrs, matrix.col_idxs,
-            static_cast<const ValueType*>(nullptr), num_rhs, solve_info, policy,
-            &work_size);
-
-        // allocate workspace
-        work.resize_and_reset(work_size);
-
-        sparselib::csrsm2_analysis(
-            handle, algorithm, SPARSELIB_OPERATION_NON_TRANSPOSE,
-            SPARSELIB_OPERATION_TRANSPOSE, matrix.size[0], num_rhs,
-            matrix.num_stored_elements, one<ValueType>(), factor_descr,
-            matrix.values, matrix.row_ptrs, matrix.col_idxs,
-            static_cast<const ValueType*>(nullptr), num_rhs, solve_info, policy,
-            work.get_data());
-    }
-
-    void solve(matrix::view::csr<const ValueType, const IndexType> matrix,
-               matrix::view::dense<const ValueType> input,
-               matrix::view::dense<ValueType> output) const
-    {
-        if (input.size[1] != num_rhs) {
-            throw gko::ValueMismatch{
-                __FILE__,
-                __LINE__,
-                __FUNCTION__,
-                input.size[1],
-                num_rhs,
-                "the dimensions of the multivector do not match the value "
-                "provided at generation time. Check the value specified in "
-                ".with_num_rhs(...)."};
-        }
-        sparselib::pointer_mode_guard pm_guard(handle);
-        multivector::copy(exec, input, output);
-        sparselib::csrsm2_solve(
-            handle, algorithm, SPARSELIB_OPERATION_NON_TRANSPOSE,
-            SPARSELIB_OPERATION_TRANSPOSE, matrix.size[0], output.stride,
-            matrix.num_stored_elements, one<ValueType>(), factor_descr,
-            matrix.values, matrix.row_ptrs, matrix.col_idxs, output.values,
-            output.stride, solve_info, policy, work.get_data());
-    }
-
-    ~CudaSolveStruct()
-    {
-        if (factor_descr) {
-            sparselib::destroy(factor_descr);
-            factor_descr = nullptr;
-        }
-        if (solve_info) {
-            sparselib::destroy(solve_info);
-            solve_info = nullptr;
-        }
-    }
-
-    CudaSolveStruct(const CudaSolveStruct&) = delete;
-
-    CudaSolveStruct(CudaSolveStruct&&) = delete;
-
-    CudaSolveStruct& operator=(const CudaSolveStruct&) = delete;
-
-    CudaSolveStruct& operator=(CudaSolveStruct&&) = delete;
-};
-
-
-#endif
 
 
 void should_perform_transpose_kernel(std::shared_ptr<const CudaExecutor> exec,

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -67,9 +67,6 @@ void CudaAllocator::deallocate(void* ptr)
 }
 
 
-#if CUDA_VERSION >= 11020
-
-
 CudaAsyncAllocator::CudaAsyncAllocator(cudaStream_t stream) : stream_{stream} {}
 
 
@@ -86,36 +83,6 @@ void CudaAsyncAllocator::deallocate(void* ptr)
 {
     GKO_EXIT_ON_CUDA_ERROR(cudaFreeAsync(ptr, stream_));
 }
-
-
-#else  // Fall back to regular allocation
-
-
-CudaAsyncAllocator::CudaAsyncAllocator(cudaStream_t stream) : stream_{stream}
-{
-#if GKO_VERBOSE_LEVEL >= 1
-    std::cerr << "This version of CUDA does not support cudaMallocAsync, "
-                 "please use CudaAllocator instead of CudaAsyncAllocator.\n";
-#endif
-}
-
-
-void* CudaAsyncAllocator::allocate(size_type num_bytes)
-{
-    void* ptr{};
-    GKO_ASSERT_NO_CUDA_ALLOCATION_ERRORS(cudaMalloc(&ptr, num_bytes),
-                                         num_bytes);
-    return ptr;
-}
-
-
-void CudaAsyncAllocator::deallocate(void* ptr)
-{
-    GKO_EXIT_ON_CUDA_ERROR(cudaFree(ptr));
-}
-
-
-#endif
 
 
 bool CudaAsyncAllocator::check_environment(int device_id,

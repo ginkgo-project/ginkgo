@@ -1,67 +1,106 @@
 Testing Instructions                            {#testing_ginkgo}
 -------------------------------------
-### Running the unit tests
-You need to compile ginkgo with `-DGINKGO_BUILD_TESTS=ON` option to be able to
-run the tests. 
+### Building the tests
 
-#### Using make test
-After configuring Ginkgo, use the following command inside the build folder to run all tests:
+The tests are built by default, with `-DGINKGO_BUILD_TESTS=ON`. Two options
+change how they are built:
 
-```sh
-make test
-```
+*   `-DGINKGO_FAST_TESTS=ON` reduces the input sizes of a few slow tests.
+*   `-DGINKGO_TEST_NONDEFAULT_STREAM=ON` runs the CUDA and HIP tests on a
+    non-default stream and fails a test if it still uses the default stream.
 
-The output should contain several lines of the form:
+### Running the tests
 
-```
-     Start  1: path/to/test
- 1/13 Test  #1: path/to/test .............................   Passed    0.01 sec
-```
-
-To run only a specific test and see more details results (e.g. if a test failed)
-run the following from the build folder:
+Run all tests from the build directory with CTest:
 
 ```sh
-./path/to/test
+ctest --output-on-failure
 ```
 
-where `path/to/test` is the path returned by `make test`.
+From the source directory, use `ctest --test-dir build --output-on-failure`.
+With the Makefile generator, `make test` does the same.
 
-#### Using make quick_test
-After compiling Ginkgo, use the following command inside the build folder to run
-a small subset of tests that should execute quickly:
+Each test is named after the path of its executable in the build directory,
+for example `core/test/base/executor` or `test/matrix/csr_kernels_omp`. Tests
+in `test/` are built once per backend, with the backend in the name.
+To select tests, pass a regular expression to `-R` (run) or `-E` (exclude):
 
 ```sh
-make quick_test
+ctest -R 'core/test/matrix' --output-on-failure
 ```
 
-These tests do not use GPU features except for a few device property queries, so
-they may still fail if Ginkgo was compiled with GPU support, but no such GPU is
-available. The output is equivalent to `make test`.
+The `quick_test` target runs only the core and reference tests
+(`ctest -R 'core|reference'`). These do not use GPU features except for a few
+device property queries, so they may still fail if Ginkgo was compiled with GPU
+support, but no such GPU is available.
 
-#### Using CTest 
-The tests can also be ran through CTest from the command line, for example when
-in a configured build directory:
+Every test is a GoogleTest executable that can also be run directly, which
+accepts the usual GoogleTest options such as `--gtest_filter`:
 
-```sh 
+```sh
+./core/test/matrix/csr --gtest_filter='*CanBeCopied*'
+```
+
+### Running the tests in parallel
+
+OpenMP tests use several threads, and GPU tests use a whole device, so running
+many of them at once with `ctest -j` oversubscribes the machine. CTest resource
+allocation avoids this. Generate a resource file listing the CPU threads and
+GPUs of the machine and pass it to CTest:
+
+```sh
+./test/tools/resource_file_generator > resources.json
+ctest -j 16 --resource-spec-file resources.json --output-on-failure
+```
+
+The generator counts as many CPU slots as OpenMP would use threads, so
+`OMP_NUM_THREADS` limits them. Each OpenMP test then reserves
+`GINKGO_CI_TEST_OMP_PARALLELISM` threads (4 by default), and each CUDA, HIP or
+SYCL test reserves one GPU.
+
+### MPI tests
+
+Tests that use MPI carry the `distributed` label and start several processes
+through `mpiexec`. Run them separately from the other tests, one at a time,
+with few enough OpenMP threads that all ranks fit on the machine:
+
+```sh
+ctest -j 16 --resource-spec-file resources.json --label-exclude distributed --output-on-failure
+OMP_NUM_THREADS=1 ctest --label-regex distributed --output-on-failure
+```
+
+The GitLab CI runs the tests this way through `.gitlab/run-ctest.sh`.
+
+### Testing the installation
+
+These targets build a small program against Ginkgo and run it:
+
+*   `test_install` uses the Ginkgo installed in `CMAKE_INSTALL_PREFIX`, so run
+    `cmake --install build` first.
+*   `test_exportbuild` uses the build directory, without installing.
+*   `test_pkgconfig` uses the installed `ginkgo.pc` file through pkg-config.
+    It does not exist for static builds with HIP.
+
+For example, `cmake --build build --target test_install`.
+
+### Submitting results to CDash
+
+From a configured build directory, the following command builds Ginkgo, runs
+the tests and submits the results as an `Experimental` run to Ginkgo's
+[CDash dashboard](https://my.cdash.org/index.php?project=Ginkgo+Project):
+
+```sh
 ctest -T start -T build -T test -T submit
 ```
 
-Will start a new test campaign (usually in `Experimental` mode), build Ginkgo
-with the set configuration, run the tests and submit the results to our CDash
-dashboard.
-
-
-Another option is to use Ginkgo's CTest script which is configured to build
-Ginkgo with default settings, runs the tests and submits the test to our CDash
-dashboard automatically.
-
-To run the script, use the following command:
+`cmake/CTestScript.cmake` also configures Ginkgo before it builds, tests and
+submits. It supports coverage, valgrind and sanitizer runs, and the CI uses it
+for the sanitizer jobs. Run it from the source directory; it builds in
+`./build`:
 
 ```sh
-ctest -S cmake/CTestScript.cmake
+ctest -S cmake/CTestScript.cmake -DCTEST_BUILD_CONFIGURATION=ASAN \
+      -DCTEST_MEMORYCHECK_TYPE=AddressSanitizer
 ```
 
-The default settings are for our own CI system. Feel free to configure the
-script before launching it through variables or by directly changing its values.
-A documentation can be found in the script itself.
+The comment at the top of the script lists all settings.

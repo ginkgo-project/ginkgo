@@ -1,5 +1,6 @@
 .use_status-job-settings:
-  image: ginkgohub/cpu:openmpi-gnu9-llvm8
+  # built from ginkgo-containers/containers/ginkgo-status.Dockerfile
+  image: registry.gitlab.com/ginkgo-project/ginkgo-public-ci/status:ubuntu24.04
   tags:
     - status-jobs
 
@@ -9,26 +10,8 @@
     - cpu
     - tum
 
-.use_gko_cuda110-mvapich-gnu9-llvm9:
-  image: ginkgohub/cuda:110-mvapich2-gnu9-llvm9-intel2020
-  tags:
-    - nvidia-gpus-p100
-    - tum
-
 .use_gko_cuda114-openmpi-gnu10-llvm12:
   image: ginkgohub/cuda:114-openmpi-gnu10-llvm12
-  tags:
-    - nvidia-gpus-p100
-    - tum
-
-.use_gko_nvhpc233-cuda120-openmpi-gnu12-llvm16:
-  image: ginkgohub/nvhpc:233-cuda120-openmpi-gnu12-llvm16
-  tags:
-    - nvidia-gpus
-    - tum
-
-.use_gko_nvhpc227-cuda117-openmpi-gnu11-llvm14:
-  image: ginkgohub/nvhpc:227-cuda117-openmpi-gnu11-llvm14
   tags:
     - nvidia-gpus-p100
     - tum
@@ -42,13 +25,6 @@
 # the image is focal which seems not to support A770
 .use_gko-oneapi-gpu:
   image: ginkgohub/oneapi:latest
-  tags:
-    - intel-gpus
-    - tum
-
-# the image is focal which seems not to support A770
-.use_gko-oneapi20231-gpu:
-  image: ginkgohub/spack-oneapi:20231-openmpi
   tags:
     - intel-gpus
     - tum

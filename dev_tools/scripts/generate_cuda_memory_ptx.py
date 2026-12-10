@@ -62,7 +62,7 @@ operations = [operation(fn_op_suffix="_add", ptx_op_suffix=".add", supports_floa
               operation(fn_op_suffix="_and", ptx_op_suffix=".and", supports_float=False, supports_signed=False),
               operation(fn_op_suffix="_or", ptx_op_suffix=".or", supports_float=False, supports_signed=False)]
 # header
-print("""// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+print("""// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -83,11 +83,8 @@ __device__ __forceinline__ uint32 convert_generic_ptr_to_smem_ptr(void* ptr)
 //     6fc5008803fe4e81b81a836fcd3a88258f4e5bbf/
 //     include/cutlass/arch/memory_sm75.h#L90
 // for reasoning behind this implementation
-#if (!defined(__clang__) && __CUDACC_VER_MAJOR__ >= 11)
+#if !defined(__clang__)
     return static_cast<uint32>(__cvta_generic_to_shared(ptr));
-#elif (!defined(__clang__) && CUDACC_VER_MAJOR__ == 10 && \\
-       __CUDACC_VER_MINOR__ >= 2)
-    return __nvvm_get_smem_pointer(ptr);
 #else
     uint32 smem_ptr;
     asm("{{ .reg .u64 smem_ptr; cvta.to.shared.u64 smem_ptr, %1; cvt.u32.u64 "

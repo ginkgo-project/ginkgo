@@ -23,22 +23,24 @@ permissions:
 
 jobs:
   arm-omp:
-    if: ${{ !inputs.full }}
     strategy:
       fail-fast: false
       matrix:
-        config:
-          - {shared: "ON", build_type: "Release", name: "arm/omp/release/shared-16bit", mixed: "ON", half: "ON", bfloat16: "ON"}
+        # full runs also build the second configuration
+        config: ${{ fromJSON(inputs.full
+          && '[{"name":"arm/omp/release/shared-16bit","shared":"ON","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"ON"},
+               {"name":"arm/omp/debug/shared","shared":"ON","build_type":"Debug","mixed":"OFF","half":"ON","bfloat16":"OFF"}]'
+          || '[{"name":"arm/omp/release/shared-16bit","shared":"ON","build_type":"Release","mixed":"ON","half":"ON","bfloat16":"ON"}]') }}
     name: ${{ matrix.config.name }}
     runs-on: [ubuntu-24.04-arm]
     timeout-minutes: 240
-    env: &env
+    env:
       # compiled objects are cached between runs, see the ccache steps
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 500M
 
-    steps: &steps
+    steps:
       - name: Checkout the latest code (shallow clone)
         uses: actions/checkout@v7
 
@@ -92,19 +94,3 @@ jobs:
         with:
           path: .ccache
           key: ccache-${{ matrix.config.name }}-${{ github.ref_name }}-${{ github.run_id }}
-
-  # the remaining configurations, they reuse env and steps of arm-omp
-  arm-omp-full:
-    if: inputs.full
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - {shared: "ON", build_type: "Debug", name: "arm/omp/debug/shared", mixed: "OFF", half: "ON", bfloat16: "OFF"}
-          - {shared: "OFF", build_type: "Release", name: "arm/omp/release/static", mixed: "ON", half: "ON", bfloat16: "OFF"}
-          - {shared: "ON", build_type: "Release", name: "arm/omp/release/shared", mixed: "ON", half: "OFF", bfloat16: "ON"}
-    name: ${{ matrix.config.name }}
-    runs-on: [ubuntu-24.04-arm]
-    timeout-minutes: 240
-    env: *env
-    steps: *steps

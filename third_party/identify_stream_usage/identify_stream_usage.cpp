@@ -205,8 +205,6 @@ DEFINE_OVERLOAD(cudaMemsetAsync,
 // Memory allocation APIS:
 // https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__MEMORY__POOLS.html#group__CUDART__MEMORY__POOLS
 
-#if CUDA_VERSION >= 11020
-
 DEFINE_OVERLOAD(cudaFreeAsync, ARG(void* devPtr, cudaStream_t stream),
                 ARG(devPtr, stream));
 DEFINE_OVERLOAD(cudaMallocAsync,
@@ -216,8 +214,6 @@ DEFINE_OVERLOAD(cudaMallocFromPoolAsync,
                 ARG(void** ptr, size_t size, cudaMemPool_t memPool,
                     cudaStream_t stream),
                 ARG(ptr, size, memPool, stream));
-
-#endif
 
 /**
  * @brief Function to collect all the original CUDA symbols corresponding to

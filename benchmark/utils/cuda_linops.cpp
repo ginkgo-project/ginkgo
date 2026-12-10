@@ -76,105 +76,6 @@ private:
 };
 
 
-#if CUDA_VERSION < 11021
-
-
-template <typename ValueType = gko::default_precision,
-          typename IndexType = gko::int32>
-class CusparseCsrEx
-    : public CusparseBase,
-      public gko::EnableCreateMethod<CusparseCsrEx<ValueType, IndexType>>,
-      public gko::ReadableFromMatrixData<ValueType, IndexType> {
-    friend class gko::EnableCreateMethod<CusparseCsrEx>;
-
-public:
-    using csr = gko::matrix::Csr<ValueType, IndexType>;
-    using mat_data = gko::matrix_data<ValueType, IndexType>;
-    using device_mat_data = gko::device_matrix_data<ValueType, IndexType>;
-
-    void read(const device_mat_data& data) override
-    {
-        this->read(data.copy_to_host());
-    }
-
-    void read(device_mat_data&& data) override
-    {
-        this->read(data.copy_to_host());
-    }
-
-    void read(const mat_data& data) override
-    {
-        csr_->read(data);
-        this->set_size(csr_->get_size());
-    }
-
-    gko::size_type get_num_stored_elements() const noexcept
-    {
-        return csr_->get_num_stored_elements();
-    }
-
-protected:
-    void apply_impl(const gko::AbstractMultiVector* b,
-                    gko::AbstractMultiVector* x) const override
-    {
-        auto dense_b = gko::as<gko::matrix::MultiVector<ValueType>>(b);
-        auto dense_x = gko::as<gko::matrix::MultiVector<ValueType>>(x);
-        auto db = dense_b->get_const_values();
-        auto dx = dense_x->get_values();
-        ValueType alpha = gko::one<ValueType>();
-        ValueType beta = gko::zero<ValueType>();
-        gko::size_type buffer_size = 0;
-
-        auto guard = this->get_gpu_exec()->get_scoped_device_id_guard();
-        auto handle = this->get_gpu_exec()->get_sparselib_handle();
-        // This function seems to require the pointer mode to be set to HOST.
-        // Ginkgo use pointer mode DEVICE by default, so we change this
-        // temporarily.
-        gko::kernels::cuda::cusparse::pointer_mode_guard pm_guard(handle);
-        gko::kernels::cuda::cusparse::spmv_buffersize<ValueType, IndexType>(
-            handle, algmode_, trans_, this->get_size()[0], this->get_size()[1],
-            csr_->get_num_stored_elements(), &alpha, this->get_descr(),
-            csr_->get_const_values(), csr_->get_const_row_ptrs(),
-            csr_->get_const_col_idxs(), db, &beta, dx, &buffer_size);
-        buffer_.resize_and_reset(buffer_size);
-
-        gko::kernels::cuda::cusparse::spmv<ValueType, IndexType>(
-            handle, algmode_, trans_, this->get_size()[0], this->get_size()[1],
-            csr_->get_num_stored_elements(), &alpha, this->get_descr(),
-            csr_->get_const_values(), csr_->get_const_row_ptrs(),
-            csr_->get_const_col_idxs(), db, &beta, dx, buffer_.get_data());
-
-        // Exiting the scope sets the pointer mode back to the default
-        // DEVICE for Ginkgo
-    }
-
-    void apply_impl(
-        const gko::AbstractMultiVector* alpha,
-        const gko::AbstractMultiVector* b, const gko::AbstractMultiVector* beta,
-        gko::AbstractMultiVector* x) const override GKO_NOT_IMPLEMENTED;
-
-    CusparseCsrEx(std::shared_ptr<const gko::Executor> exec,
-                  const gko::dim<2>& size = gko::dim<2>{})
-        : CusparseBase(exec, size),
-          csr_(std::move(
-              csr::create(exec, gko::matrix::csr::spmv_strategy::classical))),
-          trans_(SPARSELIB_OPERATION_NON_TRANSPOSE),
-          buffer_(exec)
-    {
-        algmode_ = CUSPARSE_ALG_MERGE_PATH;
-    }
-
-private:
-    std::shared_ptr<csr> csr_;
-    cusparseOperation_t trans_;
-    cusparseAlgMode_t algmode_;
-    mutable gko::array<char> buffer_;
-};
-
-
-#endif  // CUDA_VERSION < 11021
-
-
 template <typename ValueType>
 void cusparse_generic_spmv(std::shared_ptr<const gko::CudaExecutor> gpu_exec,
                            const cusparseSpMatDescr_t mat,
@@ -213,11 +114,7 @@ void cusparse_generic_spmv(std::shared_ptr<const gko::CudaExecutor> gpu_exec,
     GKO_ASSERT_NO_CUSPARSE_ERRORS(cusparseDestroyDnVec(vecb));
 }
 
-#if CUDA_VERSION < 11021
-constexpr auto default_csr_alg = CUSPARSE_MV_ALG_DEFAULT;
-#else
 constexpr auto default_csr_alg = CUSPARSE_SPMV_ALG_DEFAULT;
-#endif
 
 template <typename ValueType = gko::default_precision,
           typename IndexType = gko::int32,
@@ -399,12 +296,7 @@ private:
 }  // namespace detail
 
 
-#if CUDA_VERSION < 11021
-IMPL_CREATE_SPARSELIB_LINOP(cusparse_csrex,
-                            detail::CusparseCsrEx<etype, itype>);
-#else
 STUB_CREATE_SPARSELIB_LINOP(cusparse_csrex);
-#endif
 
 IMPL_CREATE_SPARSELIB_LINOP(cusparse_csr,
                             detail::CusparseGenericCsr<etype, itype>);
@@ -414,11 +306,7 @@ STUB_CREATE_SPARSELIB_LINOP(cusparse_csrmm);
 
 IMPL_CREATE_SPARSELIB_LINOP(cusparse_gcsr,
                             detail::CusparseGenericCsr<etype, itype>);
-#if CUDA_VERSION >= 11021
 constexpr auto csr_algo = CUSPARSE_SPMV_CSR_ALG2;
-#else
-constexpr auto csr_algo = CUSPARSE_CSRMV_ALG2;
-#endif
 IMPL_CREATE_SPARSELIB_LINOP(cusparse_gcsr2,
                             detail::CusparseGenericCsr<etype, itype, csr_algo>);
 IMPL_CREATE_SPARSELIB_LINOP(cusparse_gcoo,

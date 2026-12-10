@@ -1,4 +1,3 @@
-cmake_minimum_required(VERSION 3.21)
 include(${PROJECT_SOURCE_DIR}/cmake/template_instantiation.cmake)
 add_instantiation_files(
     ${PROJECT_SOURCE_DIR}/common/cuda_hip

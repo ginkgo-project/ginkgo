@@ -111,7 +111,12 @@ TEST_F(Stream, WaitEventDoesNotBlockTheHost)
         gko::initialize<MultiVector>({gko::one<value_type>()}, this->exec);
     x->fill(1.0);
     y->fill(1.0);
+    // the first wait on a stream can set it up on the host, keep that out of
+    // the timing
+    auto warmup = this->record_event_on(this->exec);
+    gko::kernels::GKO_DEVICE_NAMESPACE::event::wait_event(reader, warmup.get());
     this->exec->synchronize();
+    reader->synchronize();
     // enough queued work that a host-side wait on it is unmistakable
     for (int i = 0; i < 200; i++) {
         x->add_scaled(alpha, y);
@@ -124,14 +129,16 @@ TEST_F(Stream, WaitEventDoesNotBlockTheHost)
     ev->synchronize();
     const auto t2 = std::chrono::steady_clock::now();
     const auto waited = std::chrono::duration<double>(t1 - t0).count();
-    const auto synced = std::chrono::duration<double>(t2 - t1).count();
+    // a wait that blocks takes up all of the total, so the skip must not
+    // depend on the time left after it
+    const auto total = std::chrono::duration<double>(t2 - t0).count();
 
-    if (synced < 1e-3) {
-        GTEST_SKIP() << "the queued work finished in " << synced
+    if (total < 1e-3) {
+        GTEST_SKIP() << "the queued work finished in " << total
                      << " s, too quickly to tell a wait from a "
                         "synchronize";
     }
-    ASSERT_LT(waited, synced / 10.0);
+    ASSERT_LT(waited, total / 10.0);
 }
 
 

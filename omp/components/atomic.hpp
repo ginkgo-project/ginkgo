@@ -50,71 +50,24 @@ inline ResultType copy_cast(const ValueType& val)
 }
 
 
+// OpenMP has no atomic update for 16-bit floating point types
 template <>
 inline void atomic_add(float16& out, float16 val)
 {
-#ifdef __NVCOMPILER
-// NVC++ uses atomic capture on uint16 leads the following error.
-// use of undefined value '%L.B*' br label %L.B* !llvm.loop !*, !dbg !*
 #pragma omp critical
     {
         out += val;
     }
-#else
-    static_assert(
-        sizeof(float16) == sizeof(uint16_t) &&
-            std::alignment_of_v<uint16_t> == std::alignment_of_v<float16>,
-        "half does not fulfill the requirement of reinterpret_cast to half or "
-        "vice versa.");
-    // It is undefined behavior with reinterpret_cast, but we do not have any
-    // workaround when the #omp atomic does not support custom precision
-    uint16_t* address_as_converter = reinterpret_cast<uint16_t*>(&out);
-    uint16_t old = *address_as_converter;
-    uint16_t assumed;
-    do {
-        assumed = old;
-        auto answer = copy_cast<uint16_t>(copy_cast<float16>(assumed) + val);
-#pragma omp atomic capture
-        {
-            old = *address_as_converter;
-            *address_as_converter = (old == assumed) ? answer : old;
-        }
-    } while (assumed != old);
-#endif
 }
 
 
 template <>
 inline void atomic_add(bfloat16& out, bfloat16 val)
 {
-#ifdef __NVCOMPILER
-// NVC++ uses atomic capture on uint16 leads the following error.
-// use of undefined value '%L.B*' br label %L.B* !llvm.loop !*, !dbg !*
 #pragma omp critical
     {
         out += val;
     }
-#else
-    static_assert(
-        sizeof(bfloat16) == sizeof(uint16_t) &&
-            std::alignment_of_v<uint16_t> == std::alignment_of_v<bfloat16>,
-        "half does not fulfill the requirement of reinterpret_cast to half or "
-        "vice versa.");
-    // It is undefined behavior with reinterpret_cast, but we do not have any
-    // workaround when the #omp atomic does not support custom precision
-    uint16_t* address_as_converter = reinterpret_cast<uint16_t*>(&out);
-    uint16_t old = *address_as_converter;
-    uint16_t assumed;
-    do {
-        assumed = old;
-        auto answer = copy_cast<uint16_t>(copy_cast<bfloat16>(assumed) + val);
-#pragma omp atomic capture
-        {
-            old = *address_as_converter;
-            *address_as_converter = (old == assumed) ? answer : old;
-        }
-    } while (assumed != old);
-#endif
 }
 
 
