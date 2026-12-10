@@ -43,14 +43,14 @@ template <typename ValueType>
 void restart(std::shared_ptr<const ReferenceExecutor> exec,
              matrix::view::dense<const ValueType> residual,
              matrix::view::dense<const ValueType> A_residual,
-             matrix::view::dense<ValueType> p_bases,
-             matrix::view::dense<ValueType> Ap_bases,
+             matrix::view::vector_collection<ValueType> p_bases,
+             matrix::view::vector_collection<ValueType> Ap_bases,
              size_type* final_iter_nums)
 {
     for (size_type j = 0; j < residual.size[1]; ++j) {
         for (size_type i = 0; i < residual.size[0]; ++i) {
-            p_bases(i, j) = residual(i, j);
-            Ap_bases(i, j) = A_residual(i, j);
+            p_bases(0, i, j) = residual(i, j);
+            Ap_bases(0, i, j) = A_residual(i, j);
         }
         final_iter_nums[j] = 0;
     }

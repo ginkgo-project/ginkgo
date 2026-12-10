@@ -6,14 +6,43 @@
 #define GKO_PUBLIC_CORE_SOLVER_WORKSPACE_HPP_
 
 
+#include <any>
 #include <typeinfo>
 
 #include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {
+
+
+template <typename ValueType>
+class VectorCollection;
+
+
 namespace solver {
 namespace detail {
+
+
+class any_vector_collection {
+public:
+    template <typename ValueType>
+    VectorCollection<ValueType>* init(
+        ptr_param<const AbstractMultiVector> blueprint,
+        size_type collection_size);
+
+    template <typename ValueType>
+    VectorCollection<ValueType>* get();
+
+    bool empty() const;
+
+    template <typename ValueType>
+    bool contains() const;
+
+    void clear();
+
+private:
+    std::any data_;
+};
 
 
 /**
@@ -93,6 +122,11 @@ public:
         return *this;
     }
 
+    template <typename ValueType>
+    VectorCollection<ValueType>* create_or_get_vector_collection(
+        int id, ptr_param<const AbstractMultiVector> blueprint,
+        size_type collection_size);
+
     template <typename CreateOperation>
     AbstractMultiVector* create_or_get_vector(
         int op_id, CreateOperation create, const std::type_info& expected_type,
@@ -155,6 +189,7 @@ public:
     {
         vectors_.resize(num_operators);
         arrays_.resize(num_arrays);
+        vector_collections_.resize(num_operators);
     }
 
     void clear()
@@ -165,12 +200,16 @@ public:
         for (auto& array : arrays_) {
             array.clear();
         }
+        for (auto& collection : vector_collections_) {
+            collection.clear();
+        }
     }
 
 private:
     std::shared_ptr<const Executor> exec_;
     std::vector<std::unique_ptr<AbstractMultiVector>> vectors_;
     std::vector<any_array> arrays_;
+    std::vector<any_vector_collection> vector_collections_;
 };
 
 
