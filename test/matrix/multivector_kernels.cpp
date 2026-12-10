@@ -305,8 +305,8 @@ TEST_F(MultiVector, IsTransposable)
 TEST_F(MultiVector, IsTransposableIntoMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, x->get_size()[0] - 2};
-    auto col_span = gko::local_span{0, x->get_size()[1] - 2};
+    auto row_span = gko::span{0, x->get_size()[0] - 2};
+    auto col_span = gko::span{0, x->get_size()[1] - 2};
     auto sub_x = x->create_subview(row_span, col_span);
     auto sub_dx = dx->create_subview(row_span, col_span);
     // create the target matrices on another executor to
@@ -337,8 +337,8 @@ TEST_F(MultiVector, IsConjugateTransposable)
 TEST_F(MultiVector, IsConjugateTransposableIntoMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, c_x->get_size()[0] - 2};
-    auto col_span = gko::local_span{0, c_x->get_size()[1] - 2};
+    auto row_span = gko::span{0, c_x->get_size()[0] - 2};
+    auto col_span = gko::span{0, c_x->get_size()[1] - 2};
     auto sub_x = c_x->create_subview(row_span, col_span);
     auto sub_dx = dc_x->create_subview(row_span, col_span);
     // create the target matrices on another executor to
@@ -819,8 +819,8 @@ TEST_F(MultiVector, CanGatherRows)
 TEST_F(MultiVector, CanGatherRowsIntoMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, x->get_size()[0]};
-    auto col_span = gko::local_span{0, x->get_size()[1] - 2};
+    auto row_span = gko::span{0, x->get_size()[0]};
+    auto col_span = gko::span{0, x->get_size()[1] - 2};
     auto sub_x = x->create_subview(row_span, col_span);
     auto sub_dx = dx->create_subview(row_span, col_span);
     auto gather_size =
@@ -839,8 +839,8 @@ TEST_F(MultiVector, CanGatherRowsIntoMultiVectorCrossExecutor)
 TEST_F(MultiVector, CanAdvancedGatherRowsIntoMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, x->get_size()[0]};
-    auto col_span = gko::local_span{0, x->get_size()[1] - 2};
+    auto row_span = gko::span{0, x->get_size()[0]};
+    auto col_span = gko::span{0, x->get_size()[1] - 2};
     auto sub_x = x->create_subview(row_span, col_span);
     auto sub_dx = dx->create_subview(row_span, col_span);
     auto gather_size =
@@ -860,8 +860,8 @@ TEST_F(MultiVector, CanAdvancedGatherRowsIntoMultiVectorCrossExecutor)
 TEST_F(MultiVector, CanGatherRowsIntoMixedMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, x->get_size()[0]};
-    auto col_span = gko::local_span{0, x->get_size()[1] - 2};
+    auto row_span = gko::span{0, x->get_size()[0]};
+    auto col_span = gko::span{0, x->get_size()[1] - 2};
     auto sub_x = x->create_subview(row_span, col_span);
     auto sub_dx = dx->create_subview(row_span, col_span);
     auto gather_size =
@@ -881,8 +881,8 @@ TEST_F(MultiVector, CanGatherRowsIntoMixedMultiVectorCrossExecutor)
 TEST_F(MultiVector, CanAdvancedGatherRowsIntoMixedMultiVectorCrossExecutor)
 {
     set_up_apply_data();
-    auto row_span = gko::local_span{0, x->get_size()[0]};
-    auto col_span = gko::local_span{0, x->get_size()[1] - 2};
+    auto row_span = gko::span{0, x->get_size()[0]};
+    auto col_span = gko::span{0, x->get_size()[1] - 2};
     auto sub_x = x->create_subview(row_span, col_span);
     auto sub_dx = dx->create_subview(row_span, col_span);
     auto gather_size =

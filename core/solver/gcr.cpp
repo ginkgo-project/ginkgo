@@ -230,8 +230,7 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                 residual->compute_conj_dot(Ap, tmp_rAp, reduction_tmp);
                 // normalise
                 auto Ap_norm = Ap_norms->create_subview(
-                    local_span{restart_iter, restart_iter + 1},
-                    local_span{0, num_rhs});
+                    span{restart_iter, restart_iter + 1}, span{0, num_rhs});
                 Ap->compute_squared_norm2(Ap_norm.get(), reduction_tmp);
 
                 // alpha = r*Ap / Ap_norm
@@ -263,8 +262,8 @@ void Gcr<ValueType>::apply_impl(const AbstractMultiVector* b,
                 for (size_type i = 0; i <= restart_iter; ++i) {
                     Ap = mapped_krylov_bases_Ap->at(i);
                     p = krylov_bases_p->at(i);
-                    Ap_norm = Ap_norms->create_subview(local_span{i, i + 1},
-                                                       local_span{0, num_rhs});
+                    Ap_norm = Ap_norms->create_subview(span{i, i + 1},
+                                                       span{0, num_rhs});
                     // tmp_minus_beta = -beta = Ar*Ap/Ap*Ap
                     A_precon_residual->compute_conj_dot(Ap, tmp_minus_beta,
                                                         reduction_tmp);

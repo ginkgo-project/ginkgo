@@ -181,8 +181,8 @@ void orthogonalize_mgs(matrix::MultiVector<ValueType>* hessenberg_iter,
         // i)
         // next_krylov -= hessenberg(i, restart_iter) * krylov_bases(:,
         // i)
-        auto hessenberg_entry = hessenberg_iter->create_subview(
-            local_span{i, i + 1}, local_span{0, num_rhs});
+        auto hessenberg_entry =
+            hessenberg_iter->create_subview(span{i, i + 1}, span{0, num_rhs});
         auto krylov_basis = krylov_bases->at(i);
         krylov_basis->compute_conj_dot(next_krylov, hessenberg_entry,
                                        reduction_tmp);
@@ -208,7 +208,7 @@ void finish_reduce(matrix::MultiVector<ValueType>* hessenberg_iter,
     // below the diagonal in the "full" matrix are skipped, because they will
     // be used to hold the norm of next_krylov for each rhs.
     auto hessenberg_reduce = hessenberg_iter->create_subview(
-        local_span{0, restart_iter + 1}, local_span{0, num_rhs});
+        span{0, restart_iter + 1}, span{0, num_rhs});
     gko::detail::DenseCache<ValueType> host_reduction_buffer;
     distributed::detail::all_reduce_sum(comm, hessenberg_reduce.get(),
                                         host_reduction_buffer);
@@ -235,8 +235,8 @@ void orthogonalize_cgs(matrix::MultiVector<ValueType>* hessenberg_iter,
     for (size_type i = 0; i <= restart_iter; i++) {
         // next_krylov -= hessenberg(i, restart_iter) * krylov_bases(:,
         // i)
-        auto hessenberg_entry = hessenberg_iter->create_subview(
-            local_span{i, i + 1}, local_span{0, num_rhs});
+        auto hessenberg_entry =
+            hessenberg_iter->create_subview(span{i, i + 1}, span{0, num_rhs});
         auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
@@ -262,14 +262,14 @@ void orthogonalize_cgs2(matrix::MultiVector<ValueType>* hessenberg_iter,
     for (size_type i = 0; i <= restart_iter; i++) {
         // next_krylov -= hessenberg(i, restart_iter) * krylov_bases(:,
         // i)
-        auto hessenberg_entry = hessenberg_iter->create_subview(
-            local_span{i, i + 1}, local_span{0, num_rhs});
+        auto hessenberg_entry =
+            hessenberg_iter->create_subview(span{i, i + 1}, span{0, num_rhs});
         auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
     // Re-orthogonalize
     auto hessenberg_aux_iter = hessenberg_aux->create_subview(
-        local_span{0, restart_iter + 2}, local_span{0, num_rhs});
+        span{0, restart_iter + 2}, span{0, num_rhs});
     exec->run(gmres::make_multi_dot(
         krylov_bases->get_const_device_view(),
         next_krylov->template get_const_local_device_view<ValueType>(),
@@ -280,8 +280,8 @@ void orthogonalize_cgs2(matrix::MultiVector<ValueType>* hessenberg_iter,
     for (size_type i = 0; i <= restart_iter; i++) {
         // next_krylov -= hessenberg(i, restart_iter) * krylov_bases(:,
         // i)
-        auto hessenberg_entry = hessenberg_aux->create_subview(
-            local_span{i, i + 1}, local_span{0, num_rhs});
+        auto hessenberg_entry =
+            hessenberg_aux->create_subview(span{i, i + 1}, span{0, num_rhs});
         auto krylov_col = krylov_bases->at(i);
         next_krylov->sub_scaled(hessenberg_entry, krylov_col);
     }
@@ -611,8 +611,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
                 // num_rhs)) next_krylov /= hessenberg(restart_iter+1,
                 // restart_iter)
                 auto hessenberg_norm_entry = hessenberg_iter->create_subview(
-                    local_span{restart_iter + 1, restart_iter + 2},
-                    local_span{0, num_rhs});
+                    span{restart_iter + 1, restart_iter + 2}, span{0, num_rhs});
                 help_compute_norm<ValueType>::
                     compute_next_krylov_norm_into_hessenberg(
                         next_krylov, hessenberg_norm_entry.get(),
@@ -654,8 +653,7 @@ void Gmres<ValueType>::apply_with_initial_guess_impl(
             }
 
             auto hessenberg_small = hessenberg->create_subview(
-                local_span{0, restart_iter},
-                local_span{0, num_rhs * restart_iter});
+                span{0, restart_iter}, span{0, num_rhs * restart_iter});
 
             // Solve upper triangular.
             // y = hessenberg \ residual_norm_collection

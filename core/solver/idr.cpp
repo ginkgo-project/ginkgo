@@ -270,8 +270,8 @@ void Idr<ValueType>::iterate(const VectorType* dense_b,
                                        c->get_const_device_view(),
                                        u->get_device_view(), stop_status));
 
-            auto u_k = u->create_subview(local_span{0, problem_size},
-                                         local_span{k * nrhs, (k + 1) * nrhs});
+            auto u_k = u->create_subview(span{0, problem_size},
+                                         span{k * nrhs, (k + 1) * nrhs});
 
             // g_k = Au_k
             this->get_system_matrix()->apply(maybe_real_view(u_k.get()),

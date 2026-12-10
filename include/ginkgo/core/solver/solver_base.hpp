@@ -439,19 +439,6 @@ protected:
             typeid(*vec), vec->get_size());
     }
 
-    AbstractMultiVector* create_workspace_op_with_type_of(
-        int vector_id, const AbstractMultiVector* vec, dim<2> global_size,
-        dim<2> local_size) const
-    {
-        return workspace_.create_or_get_vector(
-            vector_id,
-            [&] {
-                return AbstractMultiVector::create_with_type_of(
-                    vec, workspace_.get_executor(), global_size, local_size);
-            },
-            typeid(*vec), global_size);
-    }
-
     template <typename ValueType>
     matrix::MultiVector<ValueType>* create_workspace_scalar(
         int vector_id, size_type size) const

@@ -189,40 +189,6 @@ public:
         ptr_param<const ConcreteType> other);
 
     /**
-     * @copydoc AbstractMultiVector::create_with_type_of(ptr_param<const
-     *          AbstractMultiVector>, std::shared_ptr<const Executor>)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] static std::unique_ptr<ConcreteType> create_with_type_of(
-        ptr_param<const ConcreteType> other,
-        std::shared_ptr<const Executor> exec);
-
-    /**
-     * @copydoc AbstractMultiVector::create_with_type_of(ptr_param<const
-     *          AbstractMultiVector>, std::shared_ptr<const Executor>,
-     *          const dim<2>&, const dim<2>&)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] static std::unique_ptr<ConcreteType> create_with_type_of(
-        ptr_param<const ConcreteType> other,
-        std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-        const dim<2>& local_size);
-
-    /**
-     * @copydoc AbstractMultiVector::create_with_type_of(ptr_param<const
-     *          AbstractMultiVector>, std::shared_ptr<const Executor>,
-     *          const dim<2>&, const dim<2>&, size_type)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] static std::unique_ptr<ConcreteType> create_with_type_of(
-        ptr_param<const ConcreteType> other,
-        std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-        const dim<2>& local_size, size_type stride);
-
-    /**
      * @copydoc AbstractMultiVector::clone(std::shared_ptr<const Executor>)
      *
      * @note Returns an object with ConcreteType
@@ -276,40 +242,6 @@ public:
     /** @copydoc AbstractMultiVector::create_column_view(span) */
     [[nodiscard]] std::unique_ptr<const ConcreteType> create_column_view(
         span columns) const;
-
-    /**
-     * @copydoc AbstractMultiVector::create_subview(local_span, local_span)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] std::unique_ptr<ConcreteType> create_subview(
-        local_span rows, local_span columns);
-
-    /**
-     * @copydoc AbstractMultiVector::create_subview(local_span, local_span)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] std::unique_ptr<const ConcreteType> create_subview(
-        local_span rows, local_span columns) const;
-
-    /**
-     * @copydoc AbstractMultiVector::create_subview(local_span, local_span,
-     *          dim<2>)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] std::unique_ptr<ConcreteType> create_subview(
-        local_span rows, local_span columns, dim<2> global_size);
-
-    /**
-     * @copydoc AbstractMultiVector::create_subview(local_span, local_span,
-     *          dim<2>)
-     *
-     * @note Returns an object with ConcreteType
-     */
-    [[nodiscard]] std::unique_ptr<const ConcreteType> create_subview(
-        local_span rows, local_span columns, dim<2> global_size) const;
 
     /**
      * @copydoc AbstractMultiVector::create_real_view() const
@@ -421,11 +353,9 @@ protected:
      *
      * @param exec  The executor of this vector
      * @param size  The size of this vector
-     * @param local_size  The local size of this vector
      */
-    EnableMultiVector(std::shared_ptr<const Executor> exec, dim<2> size,
-                      dim<2> local_size)
-        : AbstractMultiVector(exec, size, local_size, precision_v<value_type>)
+    EnableMultiVector(std::shared_ptr<const Executor> exec, dim<2> size)
+        : AbstractMultiVector(exec, size, precision_v<value_type>)
     {}
 
     Cloneable* copy_from_impl(const Cloneable* other) override;
@@ -436,12 +366,6 @@ protected:
         std::shared_ptr<const Executor> exec) const override;
 
     [[nodiscard]] std::unique_ptr<Cloneable> clone_impl() const override;
-
-    [[nodiscard]] std::unique_ptr<Cloneable> create_default_impl()
-        const override;
-
-    [[nodiscard]] std::unique_ptr<Cloneable> create_default_impl(
-        std::shared_ptr<const Executor> exec) const override;
 
     // Concretized virtual function calls
     //
@@ -459,25 +383,6 @@ protected:
 
     [[nodiscard]] virtual std::unique_ptr<const ConcreteType>
     create_column_view_impl(span columns) const = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<ConcreteType>
-    create_with_type_of_impl(std::shared_ptr<const Executor> exec,
-                             const dim<2>& global_size,
-                             const dim<2>& local_size,
-                             size_type stride) const = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<ConcreteType> create_subview_impl(
-        local_span rows, local_span columns) = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<const ConcreteType>
-    create_subview_impl(local_span rows, local_span columns) const = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<ConcreteType> create_subview_impl(
-        local_span rows, local_span columns, dim<2> global_size) = 0;
-
-    [[nodiscard]] virtual std::unique_ptr<const ConcreteType>
-    create_subview_impl(local_span rows, local_span columns,
-                        dim<2> global_size) const = 0;
 
     [[nodiscard]] virtual std::unique_ptr<const real_type>
     create_real_view_impl() const = 0;
@@ -594,27 +499,6 @@ protected:
     [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
     create_column_view_generic_impl(span columns) const final;
 
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_generic_with_type_of_impl(std::shared_ptr<const Executor> exec,
-                                     const dim<2>& global_size,
-                                     const dim<2>& local_size,
-                                     size_type stride) const final;
-
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns) final;
-
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(local_span rows,
-                                local_span columns) const final;
-
-    [[nodiscard]] std::unique_ptr<AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns,
-                                dim<2> global_size) final;
-
-    [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
-    create_subview_generic_impl(local_span rows, local_span columns,
-                                dim<2> global_size) const final;
-
     [[nodiscard]] std::unique_ptr<const AbstractMultiVector>
     create_real_view_generic_impl() const final;
 
@@ -679,41 +563,6 @@ EnableMultiVector<ConcreteType>::create_with_config_of(
 {
     return static_cast<const EnableMultiVector*>(other.get())
         ->create_with_same_config_impl();
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<ConcreteType>
-EnableMultiVector<ConcreteType>::create_with_type_of(
-    ptr_param<const ConcreteType> other, std::shared_ptr<const Executor> exec)
-{
-    return static_cast<const EnableMultiVector*>(other.get())
-        ->create_with_type_of_impl(std::move(exec), {}, {}, 0);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<ConcreteType>
-EnableMultiVector<ConcreteType>::create_with_type_of(
-    ptr_param<const ConcreteType> other, std::shared_ptr<const Executor> exec,
-    const dim<2>& global_size, const dim<2>& local_size)
-{
-    GKO_ASSERT_EQUAL_COLS(global_size, local_size);
-    return static_cast<const EnableMultiVector*>(other.get())
-        ->create_with_type_of_impl(std::move(exec), global_size, local_size,
-                                   local_size[1]);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<ConcreteType>
-EnableMultiVector<ConcreteType>::create_with_type_of(
-    ptr_param<const ConcreteType> other, std::shared_ptr<const Executor> exec,
-    const dim<2>& global_size, const dim<2>& local_size, size_type stride)
-{
-    return static_cast<const EnableMultiVector*>(other.get())
-        ->create_with_type_of_impl(std::move(exec), global_size, local_size,
-                                   stride);
 }
 
 
@@ -784,41 +633,6 @@ EnableMultiVector<ConcreteType>::create_column_view(span columns) const
             "Expected column span to be a subset of the vector's size.");
     }
     return this->create_column_view_impl(columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<ConcreteType> EnableMultiVector<ConcreteType>::create_subview(
-    local_span rows, local_span columns)
-{
-    return this->create_subview_impl(rows, columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<const ConcreteType>
-EnableMultiVector<ConcreteType>::create_subview(local_span rows,
-                                                local_span columns) const
-{
-    return this->create_subview_impl(rows, columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<ConcreteType> EnableMultiVector<ConcreteType>::create_subview(
-    local_span rows, local_span columns, dim<2> global_size)
-{
-    return this->create_subview_impl(rows, columns, global_size);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<const ConcreteType>
-EnableMultiVector<ConcreteType>::create_subview(local_span rows,
-                                                local_span columns,
-                                                dim<2> global_size) const
-{
-    return this->create_subview_impl(rows, columns, global_size);
 }
 
 
@@ -980,22 +794,6 @@ std::unique_ptr<Cloneable> EnableMultiVector<ConcreteType>::clone_impl() const
 
 
 template <typename ConcreteType>
-std::unique_ptr<Cloneable>
-EnableMultiVector<ConcreteType>::create_default_impl() const
-{
-    return this->create_with_type_of_impl(this->get_executor(), {}, {}, 0);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<Cloneable> EnableMultiVector<ConcreteType>::create_default_impl(
-    std::shared_ptr<const Executor> exec) const
-{
-    return this->create_with_type_of_impl(exec, {}, {}, 0);
-}
-
-
-template <typename ConcreteType>
 std::unique_ptr<AbstractMultiVector>
 EnableMultiVector<ConcreteType>::create_generic_with_same_config_impl() const
 {
@@ -1017,54 +815,6 @@ EnableMultiVector<ConcreteType>::create_column_view_generic_impl(
     span columns) const
 {
     return this->create_column_view_impl(columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<AbstractMultiVector>
-EnableMultiVector<ConcreteType>::create_generic_with_type_of_impl(
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size, size_type stride) const
-{
-    return this->create_with_type_of_impl(std::move(exec), global_size,
-                                          local_size, stride);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<AbstractMultiVector>
-EnableMultiVector<ConcreteType>::create_subview_generic_impl(local_span rows,
-                                                             local_span columns)
-{
-    return this->create_subview_impl(rows, columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<const AbstractMultiVector>
-EnableMultiVector<ConcreteType>::create_subview_generic_impl(
-    local_span rows, local_span columns) const
-{
-    return this->create_subview_impl(rows, columns);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<AbstractMultiVector>
-EnableMultiVector<ConcreteType>::create_subview_generic_impl(local_span rows,
-                                                             local_span columns,
-                                                             dim<2> global_size)
-{
-    return this->create_subview_impl(rows, columns, global_size);
-}
-
-
-template <typename ConcreteType>
-std::unique_ptr<const AbstractMultiVector>
-EnableMultiVector<ConcreteType>::create_subview_generic_impl(
-    local_span rows, local_span columns, dim<2> global_size) const
-{
-    return this->create_subview_impl(rows, columns, global_size);
 }
 
 

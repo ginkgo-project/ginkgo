@@ -609,7 +609,6 @@ TYPED_TEST(Dense, ConvertsToMultiVector)
 
     GKO_ASSERT_MTX_NEAR(res, this->mtx1, 0.0);
     ASSERT_EQ(res->get_size(), this->mtx1->get_size());
-    ASSERT_EQ(res->get_local_size(), this->mtx1->get_size());
     ASSERT_EQ(res->get_stride(), this->mtx1->get_stride());
 }
 
@@ -623,7 +622,6 @@ TYPED_TEST(Dense, ConvertsToMultiVectorWithExistingSize)
 
     GKO_ASSERT_MTX_NEAR(res, this->mtx1, 0.0);
     ASSERT_EQ(res->get_size(), this->mtx1->get_size());
-    ASSERT_EQ(res->get_local_size(), this->mtx1->get_size());
 }
 
 
@@ -639,7 +637,6 @@ TYPED_TEST(Dense, MovesToMultiVector)
 
     GKO_ASSERT_MTX_NEAR(res, orig, 0.0);
     ASSERT_EQ(res->get_size(), orig->get_size());
-    ASSERT_EQ(res->get_local_size(), orig->get_size());
     ASSERT_EQ(res->get_stride(), orig_stride);
     ASSERT_EQ(res->get_const_values(), orig_values);
     ASSERT_FALSE(this->mtx1->get_size());
@@ -656,7 +653,6 @@ TYPED_TEST(Dense, ConvertsEmptyToMultiVector)
     empty->convert_to(res);
 
     ASSERT_FALSE(res->get_size());
-    ASSERT_FALSE(res->get_local_size());
 }
 
 
@@ -670,7 +666,6 @@ TYPED_TEST(Dense, MovesEmptyToMultiVector)
     empty->move_to(res);
 
     ASSERT_FALSE(res->get_size());
-    ASSERT_FALSE(res->get_local_size());
 }
 
 

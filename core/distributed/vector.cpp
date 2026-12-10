@@ -50,7 +50,7 @@ template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
                           mpi::communicator comm, dim<2> global_size,
                           dim<2> local_size, size_type stride)
-    : EnableMultiVector<Vector>{exec, global_size, local_size},
+    : EnableMultiVector<Vector>{exec, global_size},
       DistributedBase{comm},
       local_{exec, local_size, stride}
 {
@@ -61,7 +61,7 @@ template <typename ValueType>
 Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
                           mpi::communicator comm, dim<2> global_size,
                           std::unique_ptr<local_vector_type> local_vector)
-    : EnableMultiVector<Vector>{exec, global_size, local_vector->get_size()},
+    : EnableMultiVector<Vector>{exec, global_size},
       DistributedBase{comm},
       local_{exec}
 {
@@ -75,8 +75,7 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
                           std::unique_ptr<local_vector_type> local_vector)
     : EnableMultiVector<Vector>{exec,
                                 compute_global_size(exec, comm,
-                                                    local_vector->get_size()),
-                                local_vector->get_size()},
+                                                    local_vector->get_size())},
       DistributedBase{comm},
       local_{exec}
 {
@@ -188,54 +187,17 @@ Vector<ValueType>::create_with_same_config_impl() const
 
 
 template <typename ValueType>
-std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_with_type_of_impl(
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size, size_type stride) const
+std::unique_ptr<Cloneable> Vector<ValueType>::create_default_impl() const
 {
-    return Vector::create(exec, this->get_communicator(), global_size,
-                          local_size, stride);
+    return Vector::create(this->get_executor(), this->get_communicator());
 }
 
 
 template <typename ValueType>
-std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns)
+std::unique_ptr<Cloneable> Vector<ValueType>::create_default_impl(
+    std::shared_ptr<const Executor> exec) const
 {
-    auto exec = this->get_executor();
-    auto comm = this->get_communicator();
-    auto global_rows = rows.length();
-    comm.all_reduce(exec, &global_rows, 1, MPI_SUM);
-    return create_subview_impl(rows, columns, {global_rows, columns.length()});
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns) const
-{
-    auto exec = this->get_executor();
-    auto comm = this->get_communicator();
-    auto global_rows = rows.length();
-    comm.all_reduce(exec, &global_rows, 1, MPI_SUM);
-    return create_subview_impl(rows, columns, {global_rows, columns.length()});
-}
-
-
-template <typename ValueType>
-std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns, dim<2> global_size)
-{
-    return create(this->get_executor(), this->get_communicator(), global_size,
-                  local_.create_subview(rows, columns));
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_subview_impl(
-    local_span rows, local_span columns, dim<2> global_size) const
-{
-    return create_const(this->get_executor(), this->get_communicator(),
-                        global_size, local_.create_subview(rows, columns));
+    return Vector::create(std::move(exec), this->get_communicator());
 }
 
 
@@ -563,7 +525,7 @@ void Vector<ValueType>::convert_to(
 {
     GKO_ASSERT(this->get_communicator().size() ==
                result->get_communicator().size());
-    result->set_size(this->get_size(), this->get_local_size());
+    result->set_size(this->get_size());
     this->get_local_vector()->convert_to(&result->local_);
 }
 
@@ -582,7 +544,7 @@ void Vector<ValueType>::convert_to(
 {
     GKO_ASSERT(this->get_communicator().size() ==
                result->get_communicator().size());
-    result->set_size(this->get_size(), this->get_local_size());
+    result->set_size(this->get_size());
     this->get_local_vector()->convert_to(&result->local_);
 }
 
@@ -602,7 +564,7 @@ void Vector<ValueType>::convert_to(
 {
     GKO_ASSERT(this->get_communicator().size() ==
                result->get_communicator().size());
-    result->set_size(this->get_size(), this->get_local_size());
+    result->set_size(this->get_size());
     this->get_local_vector()->convert_to(&result->local_);
 }
 
@@ -748,7 +710,7 @@ Vector<ValueType>::get_const_local_values() const
 template <typename ValueType>
 void Vector<ValueType>::resize(dim<2> global_size, dim<2> local_size)
 {
-    this->set_size(global_size, local_size);
+    this->set_size(global_size);
     local_.resize(local_size);
 }
 
@@ -758,7 +720,7 @@ void Vector<ValueType>::convert_to(Vector* result) const
 {
     if (this != result) {
         this->local_.convert_to(&result->local_);
-        result->set_size(this->get_size(), this->get_local_size());
+        result->set_size(this->get_size());
     }
 }
 
@@ -768,8 +730,8 @@ void Vector<ValueType>::move_to(Vector* result)
 {
     if (this != result) {
         this->local_.move_to(&result->local_);
-        result->set_size(this->get_size(), this->get_local_size());
-        this->set_size({}, {});
+        result->set_size(this->get_size());
+        this->set_size({});
     }
 }
 

@@ -147,16 +147,6 @@ void MultiVector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
 
 
 template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_with_type_of(
-    ptr_param<const MultiVector> other, std::shared_ptr<const Executor> exec,
-    const dim<2>& size, size_type stride)
-{
-    return other->create_with_type_of_impl(exec, size, stride);
-}
-
-
-template <typename ValueType>
 void MultiVector<ValueType>::convert_to(MultiVector* result) const
 {
     if (this != result) {
@@ -177,8 +167,8 @@ template <typename ValueType>
 void MultiVector<ValueType>::move_to(MultiVector* result)
 {
     if (this != result) {
-        result->set_size(this->get_size(), this->get_size());
-        this->set_size({}, {});
+        result->set_size(this->get_size());
+        this->set_size({});
         result->values_ = std::move(values_);
         result->stride_ = std::exchange(stride_, 0);
     }
@@ -190,7 +180,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -216,7 +206,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 2>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -243,7 +233,7 @@ void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 3>>* result) const
 {
     if (result->get_size() != this->get_size()) {
-        result->set_size(this->get_size(), this->get_size());
+        result->set_size(this->get_size());
         result->stride_ = stride_;
         result->values_.resize_and_reset(result->get_size()[0] *
                                          result->stride_);
@@ -284,7 +274,7 @@ template <typename ValueType>
 void MultiVector<ValueType>::move_to(Dense<ValueType>* result)
 {
     result->set_size(this->get_size());
-    this->set_size(dim<2>{0, 0}, dim<2>{0, 0});
+    this->set_size(dim<2>{0, 0});
     result->stride_ = std::exchange(stride_, 0);
     result->values_ = std::move(values_);
 }
@@ -294,7 +284,7 @@ template <typename ValueType>
 void MultiVector<ValueType>::resize(gko::dim<2> new_size)
 {
     if (this->get_size() != new_size) {
-        this->set_size(new_size, new_size);
+        this->set_size(new_size);
         this->stride_ = new_size[1];
         this->values_.resize_and_reset(new_size[0] * this->get_stride());
     }
@@ -1292,8 +1282,7 @@ template <typename ValueType>
 std::unique_ptr<MultiVector<ValueType>>
 MultiVector<ValueType>::create_column_view_impl(span columns)
 {
-    return this->create_subview(local_span{0, this->get_size()[0]},
-                                local_span{columns});
+    return this->create_subview(span{0, this->get_size()[0]}, span{columns});
 }
 
 
@@ -1301,48 +1290,14 @@ template <typename ValueType>
 std::unique_ptr<const MultiVector<ValueType>>
 MultiVector<ValueType>::create_column_view_impl(span columns) const
 {
-    return this->create_subview(local_span{0, this->get_size()[0]},
-                                local_span{columns});
+    return this->create_subview(span{0, this->get_size()[0]}, span{columns});
 }
 
 
 template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_with_type_of_impl(
-    std::shared_ptr<const Executor> exec, const dim<2>& global_size,
-    const dim<2>& local_size, size_type stride) const
+std::unique_ptr<MultiVector<ValueType>> MultiVector<ValueType>::create_subview(
+    span rows, span columns)
 {
-    GKO_ASSERT_EQUAL_DIMENSIONS(global_size, local_size);
-    return create_with_type_of_impl(std::move(exec), global_size, stride);
-}
-
-
-template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns)
-{
-    return create_subview_impl(rows, columns,
-                               dim<2>(rows.length(), columns.length()));
-}
-
-
-template <typename ValueType>
-std::unique_ptr<const MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows,
-                                            local_span columns) const
-{
-    return const_cast<MultiVector&>(*this).create_subview(rows, columns);
-}
-
-
-template <typename ValueType>
-std::unique_ptr<MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
-                                            dim<2> global_size)
-{
-    dim<2> actual_size{rows.length(), columns.length()};
-    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
-
     row_major_range range_this{this->get_values(), this->get_size()[0],
                                this->get_size()[1], this->get_stride()};
     auto sub_range = range_this(rows, columns);
@@ -1359,11 +1314,8 @@ MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
 
 template <typename ValueType>
 std::unique_ptr<const MultiVector<ValueType>>
-MultiVector<ValueType>::create_subview_impl(local_span rows, local_span columns,
-                                            dim<2> global_size) const
+MultiVector<ValueType>::create_subview(span rows, span columns) const
 {
-    dim<2> actual_size{rows.length(), columns.length()};
-    GKO_ASSERT_EQUAL_DIMENSIONS(actual_size, global_size);
     return const_cast<MultiVector&>(*this).create_subview(rows, columns);
 }
 
@@ -1698,7 +1650,7 @@ std::unique_ptr<Dense<ValueType>> MultiVector<ValueType>::as_dense_view()
 template <typename ValueType>
 MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
                                     const dim<2>& size, size_type stride)
-    : EnableMultiVector<MultiVector>(exec, size, size),
+    : EnableMultiVector<MultiVector>(exec, size),
       stride_(stride == 0 ? size[1] : stride),
       values_(exec, size[0] * stride_)
 {}
@@ -1708,7 +1660,7 @@ template <typename ValueType>
 MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
                                     const dim<2>& size,
                                     array<value_type> values, size_type stride)
-    : EnableMultiVector<MultiVector>(exec, size, size),
+    : EnableMultiVector<MultiVector>(exec, size),
       stride_{stride},
       values_{exec, std::move(values)}
 {
@@ -1716,6 +1668,21 @@ MultiVector<ValueType>::MultiVector(std::shared_ptr<const Executor> exec,
         GKO_ENSURE_IN_BOUNDS((size[0] - 1) * stride + size[1] - 1,
                              values_.get_size());
     }
+}
+
+
+template <typename ValueType>
+std::unique_ptr<Cloneable> MultiVector<ValueType>::create_default_impl() const
+{
+    return MultiVector::create(this->get_executor());
+}
+
+
+template <typename ValueType>
+std::unique_ptr<Cloneable> MultiVector<ValueType>::create_default_impl(
+    std::shared_ptr<const Executor> exec) const
+{
+    return MultiVector::create(std::move(exec));
 }
 
 

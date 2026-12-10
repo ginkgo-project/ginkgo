@@ -43,6 +43,8 @@ namespace gko {
  * The constructor will store all passed in blocks on the same executor as the
  * BlockOperator, which will requires copying any block that is associated with
  * a different executor.
+ *
+ * @note: A block operator can only be applied to matrix::MultiVector.
  */
 class BlockOperator final : public LinOp {
 public:
@@ -95,8 +97,8 @@ private:
                     AbstractMultiVector* x) const override;
 
     dim<2> block_size_;
-    std::vector<local_span> row_spans_;
-    std::vector<local_span> col_spans_;
+    std::vector<span> row_spans_;
+    std::vector<span> col_spans_;
     std::vector<std::shared_ptr<const LinOp>> blocks_;
     /**
      * @internal Using a fixed precision here may lead to temporary
