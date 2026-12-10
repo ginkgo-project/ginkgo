@@ -1,5 +1,6 @@
 .use_status-job-settings:
-  image: ginkgohub/cpu:openmpi-gnu9-llvm8
+  # built from ginkgo-containers/containers/ginkgo-status.Dockerfile
+  image: registry.gitlab.com/ginkgo-project/ginkgo-public-ci/status:ubuntu24.04
   tags:
     - status-jobs
 
