@@ -459,7 +459,7 @@ TYPED_TEST(SchwarzPreconditioner, UnsortedMatrixSolverWithL1Smoother)
     // ensure the unsorted matrix is actually unsorted
     auto local_mtx =
         gko::as<local_matrix_type>(dist_mat_unsorted->get_diag_matrix());
-    auto host_local_mtx = gko::clone(this->exec->get_master(), local_mtx);
+    auto host_local_mtx = gko::clone(this->exec->get_host(), local_mtx);
     bool is_sorted = true;
     for (gko::size_type i = 0; i < host_local_mtx->get_size()[0]; ++i) {
         for (auto j = host_local_mtx->get_const_row_ptrs()[i];
