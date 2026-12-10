@@ -486,12 +486,12 @@ existing code has been broken.
 ### Testing know-how
 
 * GTest provides a [comprehensive
-  documentation](https://github.com/google/googletest/blob/master/googletest/docs/primer.md)
+  documentation](https://google.github.io/googletest/primer.html)
   of the functionality available within Gtest.
 * Reduce code duplication with [Testing Fixtures,
-  `TEST_F`](https://github.com/google/googletest/blob/master/googletest/docs/primer.md#test-fixtures-using-the-same-data-configuration-for-multiple-tests-same-data-multiple-tests)
+  `TEST_F`](https://google.github.io/googletest/primer.html)
 * Write templated tests using
-  [`TYPED_TEST`](https://github.com/google/googletest/blob/master/googletest/docs/advanced.md#typed-tests).
+  [`TYPED_TEST`](https://google.github.io/googletest/advanced.html#typed-tests).
 
 ### Some general rules.
 
