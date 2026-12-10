@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -23,8 +23,8 @@
  *      CPU);
  * +    @ref exec_cuda specifies that the data should be stored and the
  *      operations executed on the NVIDIA GPU accelerator;
- * +    @ref exec_hip uses the HIP library to compile code for either NVIDIA or
- *      AMD GPU accelerator;
+ * +    @ref exec_hip uses the HIP library to compile code for the AMD GPU
+ *      accelerator;
  * +    @ref exec_dpcpp uses the DPC++ compiler for any DPC++ supported hardware
  *      (e.g. Intel CPUs, GPU, FPGAs, ...);
  * +    @ref exec_ref executes a non-optimized reference implementation,

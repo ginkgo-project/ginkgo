@@ -53,15 +53,6 @@
 #cmakedefine GINKGO_MIXED_PRECISION
 
 
-/* What is HIP compiled for, hcc or nvcc? */
-// clang-format off
-#cmakedefine01 GINKGO_HIP_PLATFORM_HCC
-
-
-#cmakedefine01 GINKGO_HIP_PLATFORM_NVCC
-// clang-format on
-
-
 /* What is the major version of dpcpp compiler */
 // clang-format off
 #define GINKGO_DPCPP_MAJOR_VERSION @GINKGO_DPCPP_MAJOR_VERSION@

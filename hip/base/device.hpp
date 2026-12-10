@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -18,7 +18,7 @@ void reset_device(int device_id);
 
 
 /** calls hipEventDestroy on the given event. */
-void destroy_event(GKO_HIP_EVENT_STRUCT* event);
+void destroy_event(ihipEvent_t* event);
 
 
 /** returns hipDeviceProp.name for the given device */

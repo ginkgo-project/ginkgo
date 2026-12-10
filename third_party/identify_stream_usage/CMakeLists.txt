@@ -39,7 +39,7 @@ if(GINKGO_BUILD_CUDA)
     )
 endif()
 
-if(GINKGO_BUILD_HIP AND GINKGO_HIP_PLATFORM_AMD)
+if(GINKGO_BUILD_HIP)
     find_package(hip REQUIRED)
     set_source_files_properties(
         identify_stream_usage.hip.cpp

@@ -316,8 +316,7 @@ void* UmpireHipAllocator::allocate(size_type num_bytes)
 void UmpireHipAllocator::deallocate(void* ptr) { this->deallocate_impl(ptr); }
 
 
-bool UmpireHipAllocator::check_environment(int device_id,
-                                           GKO_HIP_STREAM_STRUCT*) const
+bool UmpireHipAllocator::check_environment(int device_id, ihipStream_t*) const
 {
     return this->matches_device(device_id);
 }
