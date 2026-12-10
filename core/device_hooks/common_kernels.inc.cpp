@@ -13,6 +13,7 @@
 #include "core/base/event_kernels.hpp"
 #include "core/base/index_set_kernels.hpp"
 #include "core/base/mixed_precision_types.hpp"
+#include "core/base/vector_collection_kernels.hpp"
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
@@ -425,6 +426,16 @@ GKO_STUB_VALUE_TYPE(GKO_DECLARE_BATCH_MULTI_VECTOR_COPY_KERNEL);
 
 
 }  // namespace batch_multi_vector
+
+
+namespace vector_collection {
+
+
+GKO_STUB_VALUE_TYPE(GKO_DECLARE_VECTOR_COLLECTION_NORM2);
+GKO_STUB_VALUE_TYPE(GKO_DECLARE_VECTOR_COLLECTION_SQUARED_NORM2);
+
+
+}  // namespace vector_collection
 
 
 namespace batch_csr {
