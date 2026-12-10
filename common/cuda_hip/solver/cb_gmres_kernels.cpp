@@ -159,7 +159,7 @@ __global__ __launch_bounds__(default_dot_size) void multinorm2_kernel(
     __shared__
         uninitialized_array<rc_vtype, default_dot_dim*(default_dot_dim + 1)>
             reduction_helper_array;
-    rc_vtype* __restrict__ reduction_helper = reduction_helper_array;
+    rc_vtype* reduction_helper = reduction_helper_array;
     rc_vtype local_res = zero<rc_vtype>();
     if (col_idx < num_cols && !stop_status[col_idx].has_stopped()) {
         for (size_type i = start_row + tidy; i < end_row;
@@ -206,7 +206,7 @@ __launch_bounds__(default_dot_size) void multinorminf_without_stop_kernel(
     __shared__
         uninitialized_array<rc_vtype, default_dot_dim*(default_dot_dim + 1)>
             reduction_helper_array;
-    rc_vtype* __restrict__ reduction_helper = reduction_helper_array;
+    rc_vtype* reduction_helper = reduction_helper_array;
     rc_vtype local_max = zero<rc_vtype>();
     if (col_idx < num_cols) {
         for (size_type i = start_row + tidy; i < end_row;
@@ -257,8 +257,8 @@ __global__ __launch_bounds__(default_dot_size) void multinorm2_inf_kernel(
     __shared__ uninitialized_array<
         rc_vtype, (1 + compute_inf) * default_dot_dim*(default_dot_dim + 1)>
         reduction_helper_array;
-    rc_vtype* __restrict__ reduction_helper_add = reduction_helper_array;
-    rc_vtype* __restrict__ reduction_helper_max =
+    rc_vtype* reduction_helper_add = reduction_helper_array;
+    rc_vtype* reduction_helper_max =
         static_cast<rc_vtype*>(reduction_helper_array) +
         default_dot_dim * (default_dot_dim + 1);
     rc_vtype local_res = zero<rc_vtype>();
@@ -336,7 +336,7 @@ __global__ __launch_bounds__(dot_dim* dot_dim) void multidot_kernel(
     // template error when using `reduction_helper_array` directly in `reduce`
     __shared__ uninitialized_array<ValueType, dot_dim * dot_dim>
         reduction_helper_array;
-    ValueType* __restrict__ reduction_helper = reduction_helper_array;
+    ValueType* reduction_helper = reduction_helper_array;
 
     ValueType local_res = zero<ValueType>();
     if (col_idx < num_cols && !stop_status[col_idx].has_stopped()) {
@@ -391,7 +391,7 @@ __global__ __launch_bounds__(block_size) void singledot_kernel(
     // template error when using `reduction_helper_array` directly in `reduce`
     __shared__ uninitialized_array<ValueType, block_size>
         reduction_helper_array;
-    ValueType* __restrict__ reduction_helper = reduction_helper_array;
+    ValueType* reduction_helper = reduction_helper_array;
 
     ValueType local_res = zero<ValueType>();
     if (!stop_status[col_idx].has_stopped()) {

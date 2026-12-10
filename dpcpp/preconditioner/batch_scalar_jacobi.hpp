@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -59,7 +59,7 @@ public:
     __dpct_inline__ void generate(size_type,
                                   const batch::matrix::ell::batch_item<
                                       const value_type, const index_type>& mat,
-                                  value_type* const __restrict__ work,
+                                  value_type* const work,
                                   sycl::nd_item<3> item_ct1)
     {
         const auto col = mat.col_idxs;
@@ -96,7 +96,7 @@ public:
     __dpct_inline__ void generate(size_type,
                                   const batch::matrix::csr::batch_item<
                                       const value_type, const index_type>& mat,
-                                  value_type* const __restrict__ work,
+                                  value_type* const work,
                                   sycl::nd_item<3> item_ct1)
     {
         work_ = work;
@@ -131,7 +131,7 @@ public:
     __dpct_inline__ void generate(
         size_type,
         const batch::matrix::dense::batch_item<const value_type>& mat,
-        value_type* const __restrict__ work, sycl::nd_item<3> item_ct1)
+        value_type* const work, sycl::nd_item<3> item_ct1)
     {
         work_ = work;
         const auto sg = item_ct1.get_sub_group();
@@ -159,7 +159,7 @@ public:
     }
 
 private:
-    value_type* __restrict__ work_;
+    value_type* work_;
 };
 
 

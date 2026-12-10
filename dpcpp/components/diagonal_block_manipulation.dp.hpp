@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -37,8 +37,8 @@ __dpct_inline__ void extract_transposed_diag_blocks(
     const IndexType* __restrict__ col_idxs,
     const ValueType* __restrict__ values,
     const IndexType* __restrict__ block_ptrs, size_type num_blocks,
-    ValueType* __restrict__ block_row, int increment,
-    ValueType* __restrict__ workspace, sycl::nd_item<3> item_ct1)
+    ValueType* __restrict__ block_row, int increment, ValueType* workspace,
+    sycl::nd_item<3> item_ct1)
 {
     const int tid =
         item_ct1.get_local_id(1) * item_ct1.get_local_range().get(2) +

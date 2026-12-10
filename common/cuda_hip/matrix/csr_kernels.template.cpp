@@ -102,6 +102,8 @@ __host__ __device__ __forceinline__ T ceildivT(T nom, T denom)
 }
 
 
+// ind and val are not __restrict__: threads read entries that other threads
+// wrote before a barrier.
 template <typename ValueType, typename IndexType>
 __device__ __forceinline__ bool block_segment_scan_reverse(const IndexType* ind,
                                                            ValueType* val)
@@ -1163,7 +1165,7 @@ __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
     const IndexType* __restrict__ row_ptrs,
     const IndexType* __restrict__ col_idxs, size_type num_rows,
     matrix::csr::sparsity_type allowed, const IndexType* storage_offsets,
-    int64* __restrict__ row_desc, int32* __restrict__ storage)
+    int64* __restrict__ row_desc, int32* storage)
 {
     using matrix::csr::sparsity_type;
     constexpr int bitmap_block_size = matrix::csr::sparsity_bitmap_block_size;
@@ -1228,6 +1230,8 @@ __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
                 block_bitmaps[block] |= local_bitmap;
             }
         }
+        // all bitmaps need to be complete before other lanes read them
+        subwarp.sync();
         // compute bitmap ranks
         int32 block_partial_sum{};
         for (int32 base_i = 0; base_i < num_blocks; base_i += subwarp_size) {
@@ -2768,7 +2772,7 @@ __global__ __launch_bounds__(default_block_size) void spgemm_reuse(
     const IndexType* __restrict__ b_row_ptrs,
     const IndexType* __restrict__ b_cols, const ValueType* __restrict__ b_vals,
     const IndexType* __restrict__ c_row_ptrs,
-    const IndexType* __restrict__ c_cols, ValueType* __restrict__ c_vals,
+    const IndexType* __restrict__ c_cols, ValueType* c_vals,
     const IndexType* __restrict__ lookup_storage_offsets,
     const int32* __restrict__ lookup_storage,
     const int64* __restrict__ lookup_descs, IndexType num_rows)
@@ -2790,6 +2794,8 @@ __global__ __launch_bounds__(default_block_size) void spgemm_reuse(
     for (auto i = c_begin + lane; i < c_end; i += subwarp_size) {
         c_vals[i] = zero<ValueType>();
     }
+    // all entries need to be zero before other lanes add into them
+    subwarp.sync();
     for (const auto a_nz : irange{a_begin, a_end}) {
         const auto a_col = a_cols[a_nz];
         const auto a_val = a_vals[a_nz];
@@ -2819,7 +2825,7 @@ __global__ __launch_bounds__(default_block_size) void advanced_spgemm_reuse(
     const IndexType* __restrict__ d_cols, const ValueType* __restrict__ d_vals,
     const ValueType* __restrict__ alpha, const ValueType* __restrict__ beta,
     const IndexType* __restrict__ c_row_ptrs,
-    const IndexType* __restrict__ c_cols, ValueType* __restrict__ c_vals,
+    const IndexType* __restrict__ c_cols, ValueType* c_vals,
     const IndexType* __restrict__ lookup_storage_offsets,
     const int32* __restrict__ lookup_storage,
     const int64* __restrict__ lookup_descs, IndexType num_rows)
@@ -2845,6 +2851,8 @@ __global__ __launch_bounds__(default_block_size) void advanced_spgemm_reuse(
     for (auto i = c_begin + lane; i < c_end; i += subwarp_size) {
         c_vals[i] = zero<ValueType>();
     }
+    // all entries need to be zero before other lanes add into them
+    subwarp.sync();
     for (const auto a_nz : irange{a_begin, a_end}) {
         const auto a_col = a_cols[a_nz];
         const auto a_val = a_vals[a_nz];

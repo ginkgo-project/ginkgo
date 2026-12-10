@@ -218,7 +218,7 @@ __global__ __launch_bounds__(default_dot_size) void multidot_kernel(
     __shared__
         uninitialized_array<ValueType, default_dot_dim*(default_dot_dim + 1)>
             reduction_helper_array;
-    ValueType* __restrict__ reduction_helper = reduction_helper_array;
+    ValueType* reduction_helper = reduction_helper_array;
 
     ValueType local_res = zero<ValueType>();
     if (rhs < nrhs && !stop_status[rhs].has_stopped()) {

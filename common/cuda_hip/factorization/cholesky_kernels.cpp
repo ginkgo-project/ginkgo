@@ -168,7 +168,7 @@ __global__ __launch_bounds__(default_block_size) void factorize(
     const IndexType* __restrict__ storage_offsets,
     const int32* __restrict__ storage, const int64* __restrict__ row_descs,
     const IndexType* __restrict__ diag_idxs,
-    const IndexType* __restrict__ transpose_idxs, ValueType* __restrict__ vals,
+    const IndexType* __restrict__ transpose_idxs, ValueType* vals,
     syncfree_storage dep_storage, size_type num_rows)
 {
     using scheduler_t =
@@ -214,6 +214,9 @@ __global__ __launch_bounds__(default_block_size) void factorize(
             }
         }
     }
+    // prevent data races between updates of vals[row_diag] in the last loop
+    // iteration and following reads of vals[row_diag]
+    warp.sync();
     auto diag_val = sqrt(vals[row_diag]);
     for (auto upper_nz = row_diag + 1 + lane; upper_nz < row_end;
          upper_nz += config::warp_size) {
@@ -221,6 +224,9 @@ __global__ __launch_bounds__(default_block_size) void factorize(
         // copy the upper triangular entries to the transpose
         vals[transpose_idxs[upper_nz]] = conj(vals[upper_nz]);
     }
+    // prevent data races between preceding reads and following write of
+    // vals[row_diag]
+    warp.sync();
     if (lane == 0) {
         // store computed diagonal
         vals[row_diag] = diag_val;

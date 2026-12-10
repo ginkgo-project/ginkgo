@@ -108,12 +108,15 @@ __dpct_inline__ int choose_pivot(const Group& group, ValueType local_data,
  * used as work space (so its content will be destroyed in the process), as well
  * as to store the return value - which is stored in the 0-th position of the
  * array.
+ *
+ * @note `data` is not `__restrict__`: threads read entries that other threads
+ *       wrote before a sync.
  */
 template <
     unsigned int sg_size = config::warp_size, typename Group,
     typename ValueType, typename Operator,
     typename = std::enable_if_t<group::is_synchronizable_group<Group>::value>>
-void reduce(const Group& __restrict__ group, ValueType* __restrict__ data,
+void reduce(const Group& __restrict__ group, ValueType* data,
             Operator reduce_op = Operator{})
 {
     const auto local_id = group.thread_rank();
@@ -144,11 +147,14 @@ void reduce(const Group& __restrict__ group, ValueType* __restrict__ data,
  * Computes a reduction using the binary operation `reduce_op` on an array
  * `source` of any size. Has to be called a second time on `result` to reduce
  * an array larger than `block_size`.
+ *
+ * @note `result` is not `__restrict__`: threads read entries that other
+ *       threads wrote before a sync.
  */
 template <unsigned int sg_size = config::warp_size, typename Operator,
           typename ValueType>
 void reduce_array(size_type size, const ValueType* __restrict__ source,
-                  ValueType* __restrict__ result, sycl::nd_item<3> item_ct1,
+                  ValueType* result, sycl::nd_item<3> item_ct1,
                   Operator reduce_op = Operator{})
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);

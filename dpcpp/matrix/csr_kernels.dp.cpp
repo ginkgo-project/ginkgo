@@ -77,10 +77,12 @@ __dpct_inline__ T ceildivT(T nom, T denom)
 }
 
 
+// ind and val are not __restrict__: threads read entries that other threads
+// wrote before a barrier.
 template <typename ValueType, typename IndexType>
-__dpct_inline__ bool block_segment_scan_reverse(
-    const IndexType* __restrict__ ind, ValueType* __restrict__ val,
-    sycl::nd_item<3> item_ct1)
+__dpct_inline__ bool block_segment_scan_reverse(const IndexType* ind,
+                                                ValueType* val,
+                                                sycl::nd_item<3> item_ct1)
 {
     bool last = true;
     const auto reg_ind = ind[item_ct1.get_local_id(2)];
