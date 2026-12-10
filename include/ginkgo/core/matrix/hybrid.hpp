@@ -124,7 +124,7 @@ public:
                                    size_type* ell_num_stored_elements_per_row,
                                    size_type* coo_nnz)
         {
-            array<size_type> ref_row_nnz(row_nnz.get_executor()->get_master(),
+            array<size_type> ref_row_nnz(row_nnz.get_executor()->get_host(),
                                          row_nnz.get_size());
             ref_row_nnz = row_nnz;
             ell_num_stored_elements_per_row_ =

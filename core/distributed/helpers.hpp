@@ -68,9 +68,9 @@ void all_reduce_sum(const mpi::communicator& comm,
     auto sum_op = mpi::sum<ValueType>();
     exec->synchronize();
     if (mpi::requires_host_buffer(exec, comm)) {
-        host_buffer.init(exec->get_master(), values->get_size());
+        host_buffer.init(exec->get_host(), values->get_size());
         host_buffer->copy_from(values);
-        comm.all_reduce(exec->get_master(), host_buffer->get_values(), count,
+        comm.all_reduce(exec->get_host(), host_buffer->get_values(), count,
                         sum_op.get_op());
         values->copy_from(host_buffer.get());
     } else {
@@ -190,9 +190,7 @@ inline const LinOp* get_local(const LinOp* mtx)
 template <typename ValueType>
 struct neighbor_exchange_buffers {
     explicit neighbor_exchange_buffers(std::shared_ptr<const Executor> exec)
-        : recv{exec},
-          host_send{exec->get_master()},
-          host_recv{exec->get_master()}
+        : recv{exec}, host_send{exec->get_host()}, host_recv{exec->get_host()}
     {}
 
     array<ValueType> recv;
@@ -238,9 +236,9 @@ const array<ValueType>& exchange_with_neighbors(
     if (use_host_buffer) {
         buffers.host_send.resize_and_reset(total_send_size);
         buffers.host_recv.resize_and_reset(total_recv_size);
-        exec->get_master()->copy_from(exec, total_send_size,
-                                      send_buffer.get_const_data(),
-                                      buffers.host_send.get_data());
+        exec->get_host()->copy_from(exec, total_send_size,
+                                    send_buffer.get_const_data(),
+                                    buffers.host_send.get_data());
     }
 
     const auto send_ptr = use_host_buffer ? buffers.host_send.get_const_data()
@@ -249,11 +247,11 @@ const array<ValueType>& exchange_with_neighbors(
                                     : buffers.recv.get_data();
     exec->synchronize();
     coll_comm
-        ->i_all_to_all_v(use_host_buffer ? exec->get_master() : exec, send_ptr,
+        ->i_all_to_all_v(use_host_buffer ? exec->get_host() : exec, send_ptr,
                          recv_ptr)
         .wait();
     if (use_host_buffer) {
-        exec->copy_from(exec->get_master(), total_recv_size, recv_ptr,
+        exec->copy_from(exec->get_host(), total_recv_size, recv_ptr,
                         buffers.recv.get_data());
     }
     return buffers.recv;

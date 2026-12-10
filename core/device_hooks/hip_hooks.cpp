@@ -80,22 +80,23 @@ bool HipHostAllocator::check_environment(int device_id,
     GKO_NOT_COMPILED(hip);
 
 
-std::shared_ptr<HipExecutor> HipExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, bool device_reset,
-    allocation_mode alloc_mode, GKO_HIP_STREAM_STRUCT* stream)
+std::shared_ptr<HipExecutor> HipExecutor::create(int device_id,
+                                                 std::shared_ptr<Executor> host,
+                                                 bool device_reset,
+                                                 allocation_mode alloc_mode,
+                                                 GKO_HIP_STREAM_STRUCT* stream)
 {
-    return std::shared_ptr<HipExecutor>(
-        new HipExecutor(device_id, std::move(master),
-                        std::make_shared<HipAllocator>(), stream));
+    return std::shared_ptr<HipExecutor>(new HipExecutor(
+        device_id, std::move(host), std::make_shared<HipAllocator>(), stream));
 }
 
 
 std::shared_ptr<HipExecutor> HipExecutor::create(
-    int device_id, std::shared_ptr<Executor> master,
+    int device_id, std::shared_ptr<Executor> host,
     std::shared_ptr<HipAllocatorBase> alloc, GKO_HIP_STREAM_STRUCT* stream)
 {
     return std::shared_ptr<HipExecutor>(
-        new HipExecutor(device_id, std::move(master), alloc, stream));
+        new HipExecutor(device_id, std::move(host), alloc, stream));
 }
 
 
@@ -103,6 +104,11 @@ void HipExecutor::populate_exec_info()
 {
     // This method is always called, so cannot throw when not compiled.
 }
+
+
+void ReferenceExecutor::raw_copy_to(const HipExecutor*, size_type num_bytes,
+                                    const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(hip);
 
 
 void OmpExecutor::raw_copy_to(const HipExecutor*, size_type num_bytes,
@@ -119,6 +125,11 @@ void HipExecutor::raw_free(void* ptr) const noexcept
 
 
 void* HipExecutor::raw_alloc(size_type num_bytes) const GKO_NOT_COMPILED(hip);
+
+
+void HipExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(hip);
 
 
 void HipExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,

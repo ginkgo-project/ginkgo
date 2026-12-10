@@ -91,7 +91,7 @@ TEST_F(Coo, SimpleApplyDoesntOverwritePadding)
         Vec::create(exec, dresult->get_size(), dresult->get_stride() + 1);
     dresult_padded->copy_from(dresult);
     value_type padding_val{1234.0};
-    exec->copy_from(exec->get_master(), 1, &padding_val,
+    exec->copy_from(exec->get_host(), 1, &padding_val,
                     dresult_padded->get_values() + 1);
 
     mtx->apply(y, expected);
@@ -132,7 +132,7 @@ TEST_F(Coo, AdvancedApplyDoesntOverwritePadding)
         Vec::create(exec, dresult->get_size(), dresult->get_stride() + 1);
     dresult_padded->copy_from(dresult);
     value_type padding_val{1234.0};
-    exec->copy_from(exec->get_master(), 1, &padding_val,
+    exec->copy_from(exec->get_host(), 1, &padding_val,
                     dresult_padded->get_values() + 1);
 
     mtx->apply(alpha, y, beta, expected);

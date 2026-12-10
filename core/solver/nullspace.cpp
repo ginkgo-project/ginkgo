@@ -181,7 +181,7 @@ void Nullspace<ValueType>::setup_basis(
     auto orig_norms =
         matrix::MultiVector<absolute_type>::create(exec, dim<2>{1, num_cols});
     block->compute_norm2(orig_norms);
-    auto host_orig_norms = gko::clone(exec->get_master(), orig_norms);
+    auto host_orig_norms = gko::clone(exec->get_host(), orig_norms);
     const auto drop_tolerance =
         sqrt(std::numeric_limits<absolute_type>::epsilon());
     auto norm = matrix::MultiVector<absolute_type>::create(exec, dim<2>{1, 1});

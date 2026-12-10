@@ -18,7 +18,7 @@ void write(std::unique_ptr<Mtx>& mtx, gko::size_type row, gko::size_type col,
            typename Mtx::value_type val)
 {
     mtx->get_executor()->copy_from(
-        mtx->get_executor()->get_master().get(), 1, &val,
+        mtx->get_executor()->get_host().get(), 1, &val,
         mtx->get_values() + col + mtx->get_stride() * row);
 }
 

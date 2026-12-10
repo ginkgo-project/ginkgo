@@ -444,7 +444,7 @@ TEST_F(KernelLaunch, ReductionRow2DSmall)
     // if OMP_NUM_THREADS >= 2
     int num_rows = 4;
     int num_cols = 100;
-    gko::array<int64> host_ref{exec->get_master(),
+    gko::array<int64> host_ref{exec->get_host(),
                                static_cast<size_type>(2 * num_rows)};
     std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
     gko::array<int64> output{exec, host_ref};
@@ -479,7 +479,7 @@ TEST_F(KernelLaunch, ReductionRow2DSmallUndersizedTeam)
 {
     int num_rows = 4;
     int num_cols = 100;
-    gko::array<int64> host_ref{exec->get_master(),
+    gko::array<int64> host_ref{exec->get_host(),
                                static_cast<size_type>(2 * num_rows)};
     std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
     gko::array<int64> output{exec, host_ref};
@@ -512,7 +512,7 @@ TEST_F(KernelLaunch, ReductionRow2D)
 {
     int num_rows = 1000;
     int num_cols = 100;
-    gko::array<int64> host_ref{exec->get_master(),
+    gko::array<int64> host_ref{exec->get_host(),
                                static_cast<size_type>(2 * num_rows)};
     std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
     gko::array<int64> output{exec, host_ref};
@@ -546,7 +546,7 @@ TEST_F(KernelLaunch, ReductionCol2D)
     for (int num_rows : {0, 1, 10, 1000, 1000}) {
         for (int num_cols :
              {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 40, 100, 1000}) {
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(num_cols)};
             gko::array<int64> output{exec, static_cast<size_type>(num_cols)};
             for (int i = 0; i < num_cols; i++) {

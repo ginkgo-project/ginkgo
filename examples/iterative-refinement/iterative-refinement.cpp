@@ -60,7 +60,7 @@ int main(int argc, char* argv[])
     // Create RHS and initial guess as 1
     gko::size_type size = A->get_size()[0];
     auto host_x = gko::matrix::MultiVector<ValueType>::create(
-        exec->get_master(), gko::dim<2>(size, 1));
+        exec->get_host(), gko::dim<2>(size, 1));
     for (auto i = 0; i < size; i++) {
         host_x->at(i, 0) = 1.;
     }

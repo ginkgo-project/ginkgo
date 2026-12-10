@@ -25,11 +25,11 @@ version version_info::get_dpcpp_version() noexcept
 
 
 std::shared_ptr<DpcppExecutor> DpcppExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, std::string device_type,
+    int device_id, std::shared_ptr<Executor> host, std::string device_type,
     dpcpp_queue_property property)
 {
     return std::shared_ptr<DpcppExecutor>(
-        new DpcppExecutor(device_id, std::move(master), device_type, property));
+        new DpcppExecutor(device_id, std::move(host), device_type, property));
 }
 
 
@@ -37,6 +37,11 @@ void DpcppExecutor::populate_exec_info()
 {
     // This method is always called, so cannot throw when not compiled.
 }
+
+
+void ReferenceExecutor::raw_copy_to(const DpcppExecutor*, size_type num_bytes,
+                                    const void* src_ptr, void* dest_ptr) const
+    GKO_NOT_COMPILED(dpcpp);
 
 
 void OmpExecutor::raw_copy_to(const DpcppExecutor*, size_type num_bytes,
@@ -61,6 +66,11 @@ void DpcppExecutor::raw_free(void* ptr) const noexcept
 
 
 void* DpcppExecutor::raw_alloc(size_type num_bytes) const
+    GKO_NOT_COMPILED(dpcpp);
+
+
+void DpcppExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                                const void* src_ptr, void* dest_ptr) const
     GKO_NOT_COMPILED(dpcpp);
 
 

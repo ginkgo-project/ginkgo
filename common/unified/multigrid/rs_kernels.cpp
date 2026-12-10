@@ -124,7 +124,7 @@ void compute_soc_and_run_rs(
 
     /// 3. RS-COARSENING (on host. inherently sequential algorithm?)
     {
-        auto host_exec = exec->get_master();
+        auto host_exec = exec->get_host();
         const auto nnz = A.num_stored_elements;
         const bool needs_copy = exec != host_exec;
 

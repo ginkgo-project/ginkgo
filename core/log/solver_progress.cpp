@@ -144,7 +144,7 @@ private:
         } else if (value->get_size()[0] != 1) {
             stream << "<vector>";
         } else if (is_dense(value)) {
-            auto host_exec = value->get_executor()->get_master();
+            auto host_exec = value->get_executor()->get_host();
             run<ConvertibleTo<matrix::MultiVector<double>>,
                 ConvertibleTo<matrix::MultiVector<std::complex<double>>>>(
                 value, [&](auto vector) {

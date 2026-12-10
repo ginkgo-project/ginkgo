@@ -37,6 +37,16 @@ const std::vector<sycl::device> get_devices(std::string device_type)
 }  // namespace detail
 
 
+void ReferenceExecutor::raw_copy_to(const DpcppExecutor* dest,
+                                    size_type num_bytes, const void* src_ptr,
+                                    void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        dest->get_queue()->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
+}
+
+
 void OmpExecutor::raw_copy_to(const DpcppExecutor* dest, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
 {
@@ -55,11 +65,11 @@ bool OmpExecutor::verify_memory_to(const DpcppExecutor* dest_exec) const
 
 
 std::shared_ptr<DpcppExecutor> DpcppExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, std::string device_type,
+    int device_id, std::shared_ptr<Executor> host, std::string device_type,
     dpcpp_queue_property property)
 {
     return std::shared_ptr<DpcppExecutor>(
-        new DpcppExecutor(device_id, std::move(master), device_type, property));
+        new DpcppExecutor(device_id, std::move(host), device_type, property));
 }
 
 
@@ -99,6 +109,15 @@ void* DpcppExecutor::raw_alloc(size_type num_bytes) const
     void* dev_ptr = sycl::malloc_device(num_bytes, *queue_.get());
     GKO_ENSURE_ALLOCATED(dev_ptr, "DPC++", num_bytes);
     return dev_ptr;
+}
+
+
+void DpcppExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                                const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        queue_->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
 }
 
 
@@ -164,7 +183,7 @@ std::string DpcppExecutor::get_description() const
            this->get_queue()
                ->get_device()
                .get_info<sycl::info::device::name>() +
-           ") with host " + this->get_master()->get_description();
+           ") with host " + this->get_host()->get_description();
 }
 
 

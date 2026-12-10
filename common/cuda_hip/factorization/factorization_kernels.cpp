@@ -370,7 +370,7 @@ void add_diagonal_elements(
     }
 
     array<IndexType> row_ptrs_addition(exec, row_ptrs_size);
-    array<bool> needs_change_host{exec->get_master(), 1};
+    array<bool> needs_change_host{exec->get_host(), 1};
     needs_change_host.get_data()[0] = false;
     array<bool> needs_change_device{exec, 1};
     needs_change_device = needs_change_host;

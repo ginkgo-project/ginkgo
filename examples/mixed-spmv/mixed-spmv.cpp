@@ -132,8 +132,8 @@ int main(int argc, char* argv[])
     // The gko::Executor class is one of the cornerstones of Ginkgo. Currently,
     // we have support for
     // an gko::OmpExecutor, which uses OpenMP multi-threading in most of its
-    // kernels, a gko::ReferenceExecutor, a single threaded specialization of
-    // the OpenMP executor and a gko::CudaExecutor which runs the code on a
+    // kernels, a gko::ReferenceExecutor, a single threaded executor running
+    // the reference kernels and a gko::CudaExecutor which runs the code on a
     // NVIDIA GPU if available.
     // @note With the help of C++, you see that you only ever need to change the
     // executor and all the other functions/ routines within Ginkgo should
@@ -177,7 +177,7 @@ int main(int argc, char* argv[])
     auto A_dim = hp_A->get_size();
     auto b_dim = gko::dim<2>{A_dim[1], 1};
     auto x_dim = gko::dim<2>{A_dim[0], b_dim[1]};
-    auto host_b = hp_vec::create(exec->get_master(), b_dim);
+    auto host_b = hp_vec::create(exec->get_host(), b_dim);
     // fill the b vector with some random data
     std::default_random_engine rand_engine(32);
     auto dist = std::uniform_real_distribution<RealValueType>(0.0, 1.0);
@@ -218,11 +218,11 @@ int main(int argc, char* argv[])
     // an axpy and equivalent to the LAPACK axpy routine. Finally, you compute
     // the euclidean 2-norm with the compute_norm2 function.
     auto neg_one = gko::initialize<hp_vec>({-1.0}, exec);
-    auto hp_x_norm = gko::initialize<real_vec>({0.0}, exec->get_master());
-    auto lp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_master());
-    auto hplp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_master());
-    auto lplp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_master());
-    auto lphp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_master());
+    auto hp_x_norm = gko::initialize<real_vec>({0.0}, exec->get_host());
+    auto lp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_host());
+    auto hplp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_host());
+    auto lplp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_host());
+    auto lphp_diff_norm = gko::initialize<real_vec>({0.0}, exec->get_host());
     auto lp_diff = hp_x->clone();
     auto hplp_diff = hp_x->clone();
     auto lplp_diff = hp_x->clone();

@@ -131,8 +131,7 @@ int main(int argc, char* argv[])
     // modes of creating a partition.
     const auto num_rows = grid_dim;
     auto partition = gko::share(part_type::build_from_global_size_uniform(
-        exec->get_master(), comm.size(),
-        static_cast<GlobalIndexType>(num_rows)));
+        exec->get_host(), comm.size(), static_cast<GlobalIndexType>(num_rows)));
 
     // Assemble the matrix using a 3-pt stencil and fill the right-hand-side
     // with a sine value. The distributed matrix supports only constructing an
@@ -166,9 +165,9 @@ int main(int argc, char* argv[])
     // Read the matrix data, currently this is only supported on CPU executors.
     // This will also set up the communication pattern needed for the
     // distributed matrix-vector multiplication.
-    auto A_host = gko::share(dist_mtx::create(exec->get_master(), comm));
-    auto x_host = dist_vec::create(exec->get_master(), comm);
-    auto b_host = dist_vec::create(exec->get_master(), comm);
+    auto A_host = gko::share(dist_mtx::create(exec->get_host(), comm));
+    auto x_host = dist_vec::create(exec->get_host(), comm);
+    auto b_host = dist_vec::create(exec->get_host(), comm);
     A_host->read_distributed(A_data, partition);
     b_host->read_distributed(b_data, partition);
     x_host->read_distributed(x_data, partition);
@@ -277,7 +276,7 @@ int main(int argc, char* argv[])
 
     // Get the residual.
     auto res_norm = gko::as<vec>(logger->get_residual_norm());
-    auto host_res = gko::make_temporary_clone(exec->get_master(), res_norm);
+    auto host_res = gko::make_temporary_clone(exec->get_host(), res_norm);
 
     // @sect3{Printing Results}
     // Print the achieved residual norm and timings on rank 0.

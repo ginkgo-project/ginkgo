@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -71,7 +71,7 @@ device_matrix_data<ValueType, IndexType>::copy_to_host() const
     matrix_data<ValueType, IndexType> result{this->get_size()};
     result.nonzeros.resize(nnz);
     auto host_view =
-        make_array_view(exec->get_master(), nnz, result.nonzeros.data());
+        make_array_view(exec->get_host(), nnz, result.nonzeros.data());
     exec->run(components::make_soa_to_aos(
         *this, *make_temporary_clone(exec, &host_view)));
     return result;
@@ -84,7 +84,7 @@ device_matrix_data<ValueType, IndexType>::create_from_host(
     std::shared_ptr<const Executor> exec, const host_type& data)
 {
     const auto host_view =
-        make_array_view(exec->get_master(), data.nonzeros.size(),
+        make_array_view(exec->get_host(), data.nonzeros.size(),
                         const_cast<nonzero_type*>(data.nonzeros.data()));
     device_matrix_data result{exec, data.size, data.nonzeros.size()};
     exec->run(components::make_aos_to_soa(

@@ -103,7 +103,7 @@ Ilu<ValueType, IndexType>::Ilu(const Factory* factory,
     // Compute ILU factorization
     if (parameters_.algorithm == incomplete_algorithm::syncfree ||
         (!std::dynamic_pointer_cast<const ReferenceExecutor>(exec) &&
-         exec == exec->get_master())) {
+         exec == exec->get_host())) {
         const auto nnz = local_system_matrix->get_num_stored_elements();
         const auto num_rows = local_system_matrix->get_size()[0];
         auto factors = share(

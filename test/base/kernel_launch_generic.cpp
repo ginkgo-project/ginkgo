@@ -81,7 +81,7 @@ public:
           zero_dense2{Mtx::create(exec, dim<2>{4, 4}, 5)},
           vec_dense{Mtx::create(exec, dim<2>{1, 4})}
     {
-        auto ref_iota_dense = Mtx::create(exec->get_master(), dim<2>{4, 4});
+        auto ref_iota_dense = Mtx::create(exec->get_host(), dim<2>{4, 4});
         for (int i = 0; i < 16; i++) {
             zero_array.get_data()[i] = 0;
             iota_array.get_data()[i] = i;
@@ -577,7 +577,7 @@ void run2d_row_reduction(std::shared_ptr<gko::EXEC_TYPE> exec)
         for (auto num_cols : {0, 10, 100, 1000, 10000}) {
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(2 * num_rows)};
             std::fill_n(host_ref.get_data(), 2 * num_rows, 1234);
             gko::array<int64> output{exec, host_ref};
@@ -626,7 +626,7 @@ void run2d_row_reduction_cached(std::shared_ptr<gko::EXEC_TYPE> exec,
     const size_type result_stride = 1;
     gko::array<char> temp(exec);
     for (const auto& dim : dims) {
-        gko::array<int64> host_ref{exec->get_master(), dim[0]};
+        gko::array<int64> host_ref{exec->get_host(), dim[0]};
         gko::array<int64> output{exec, host_ref};
         temp.clear();
         for (int64 i = 0; i < host_ref.get_size(); ++i) {
@@ -678,7 +678,7 @@ void run2d_col_reduction(std::shared_ptr<gko::EXEC_TYPE> exec)
 #endif
             SCOPED_TRACE(std::to_string(num_rows) + " rows, " +
                          std::to_string(num_cols) + " cols");
-            gko::array<int64> host_ref{exec->get_master(),
+            gko::array<int64> host_ref{exec->get_host(),
                                        static_cast<size_type>(num_cols)};
             gko::array<int64> output{exec, static_cast<size_type>(num_cols)};
             for (int64 i = 0; i < num_cols; i++) {
@@ -725,7 +725,7 @@ void run2d_col_reduction_cached(std::shared_ptr<gko::EXEC_TYPE> exec,
 {
     gko::array<char> temp(exec);
     for (const auto& dim : dims) {
-        gko::array<int64> host_ref{exec->get_master(), dim[1]};
+        gko::array<int64> host_ref{exec->get_host(), dim[1]};
         gko::array<int64> output{exec, host_ref};
         temp.clear();
         for (int64 i = 0; i < host_ref.get_size(); ++i) {

@@ -419,10 +419,9 @@ using supported_value_types =
  * -   the second one with the name of the kernel to be bound
  *
  * @param _enable_macro  macro name which will be called
- *
- * @note  the macro is not called for ReferenceExecutor
  */
 #define GKO_ENABLE_FOR_ALL_EXECUTORS(_enable_macro) \
+    _enable_macro(ReferenceExecutor, reference);    \
     _enable_macro(OmpExecutor, omp);                \
     _enable_macro(HipExecutor, hip);                \
     _enable_macro(DpcppExecutor, dpcpp);            \

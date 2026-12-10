@@ -323,7 +323,7 @@ void is_sorted_by_column_index(
     is_sorted = true;
     auto gpu_array = array<bool>{exec, 1};
     // need to initialize the GPU value to true
-    exec->copy_from(exec->get_master(), 1, &is_sorted, gpu_array.get_data());
+    exec->copy_from(exec->get_host(), 1, &is_sorted, gpu_array.get_data());
     const auto num_rows = static_cast<IndexType>(to_check->get_size()[0]);
     auto num_blocks = ceildiv(num_rows, default_block_size);
     if (num_blocks > 0) {

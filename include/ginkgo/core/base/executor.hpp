@@ -127,9 +127,6 @@ GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_FORWARD_DECLARE);
 #undef GKO_FORWARD_DECLARE
 
 
-class ReferenceExecutor;
-
-
 namespace detail {
 
 
@@ -179,7 +176,6 @@ class ExecutorBase;
  *     void run(const gko::DpcppExecutor *exec) const override
  *     { os_ << "DPC++(" << exec->get_device_id() << ")"; }
  *
- *     // This is optional, if not overloaded, defaults to OmpExecutor overload
  *     void run(const gko::ReferenceExecutor *) const override
  *     { os_ << "Reference CPU"; }
  *
@@ -264,9 +260,6 @@ public:
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_DECLARE_RUN_OVERLOAD);
 
 #undef GKO_DECLARE_RUN_OVERLOAD
-
-    // ReferenceExecutor overload can be defaulted to OmpExecutor's
-    virtual void run(std::shared_ptr<const ReferenceExecutor> executor) const;
 
     /**
      * Returns the operation's name.
@@ -575,7 +568,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * multiple NVIDIA GPUs present on the system, the first parameter instructs the
  * library to use the first device (i.e. the one with device ID zero, as in
  * cudaSetDevice() routine from the CUDA runtime API). In addition, since GPUs
- * are not stand-alone processors, it is required to pass a "master" OmpExecutor
+ * are not stand-alone processors, it is required to pass a "host" OmpExecutor
  * which will be used to schedule the requested CUDA kernels on the accelerator.
  *
  * The second command creates a copy of the matrix A on the GPU. Notice the use
@@ -619,7 +612,6 @@ class Executor : public log::EnableLogging<Executor> {
     friend class detail::ExecutorBase;
 
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_DECLARE_EXECUTOR_FRIEND);
-    friend class ReferenceExecutor;
 
 public:
     virtual ~Executor() = default;
@@ -759,18 +751,17 @@ public:
                                 dest_ptr);
         } catch (NotSupported&) {
 #if (GKO_VERBOSE_LEVEL >= 1) && !defined(NDEBUG)
-            // Unoptimized copy. Try to go through the masters.
+            // Unoptimized copy. Try to go through the hosts.
             // output to log when verbose >= 1 and debug build
-            std::cerr << "Not direct copy. Try to copy data from the masters."
+            std::cerr << "Not direct copy. Try to copy data from the hosts."
                       << std::endl;
 #endif
-            auto src_master = src_exec->get_master().get();
-            if (num_elems > 0 && src_master != src_exec.get()) {
-                auto* master_ptr = src_exec->get_master()->alloc<T>(num_elems);
-                src_master->copy_from<T>(src_exec, num_elems, src_ptr,
-                                         master_ptr);
-                this->copy_from<T>(src_master, num_elems, master_ptr, dest_ptr);
-                src_master->free(master_ptr);
+            auto src_host = src_exec->get_host().get();
+            if (num_elems > 0 && src_host != src_exec.get()) {
+                auto* host_ptr = src_exec->get_host()->alloc<T>(num_elems);
+                src_host->copy_from<T>(src_exec, num_elems, src_ptr, host_ptr);
+                this->copy_from<T>(src_host, num_elems, host_ptr, dest_ptr);
+                src_host->free(host_ptr);
             }
         }
         this->template log<log::Logger::copy_completed>(
@@ -811,23 +802,27 @@ public:
     T copy_val_to_host(const T* ptr) const
     {
         T out{};
-        this->get_master()->copy_from(this, 1, ptr, &out);
+        this->get_host()->copy_from(this, 1, ptr, &out);
         return out;
     }
 
     /**
-     * Returns the master OmpExecutor of this Executor.
-     * @return the master OmpExecutor of this Executor.
+     * Returns the host executor of this Executor.
+     *
+     * For host executors (ReferenceExecutor and OmpExecutor), this is the
+     * executor itself.
+     *
+     * @return the host executor of this Executor.
      */
-    virtual std::shared_ptr<Executor> get_master() noexcept = 0;
+    virtual std::shared_ptr<Executor> get_host() noexcept = 0;
 
     /**
-     * @copydoc get_master
+     * @copydoc get_host
      */
-    virtual std::shared_ptr<const Executor> get_master() const noexcept = 0;
+    virtual std::shared_ptr<const Executor> get_host() const noexcept = 0;
 
     /**
-     * Synchronize the operations launched on the executor with its master.
+     * Synchronize the operations launched on the executor with its host.
      */
     virtual void synchronize() const = 0;
 
@@ -1080,15 +1075,11 @@ protected:
 
     GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_ENABLE_VERIFY_MEMORY_TO);
 
-    GKO_ENABLE_VERIFY_MEMORY_TO(ReferenceExecutor, ref);
-
 #undef GKO_ENABLE_VERIFY_MEMORY_TO
 
     /**
      * Populates the executor specific info from the global machine topology
      * object.
-     *
-     * @param mach_topo the machine topology object.
      */
     virtual void populate_exec_info() = 0;
 
@@ -1384,9 +1375,9 @@ public:
         return std::shared_ptr<OmpExecutor>(new OmpExecutor(std::move(alloc)));
     }
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1443,16 +1434,24 @@ using DefaultExecutor = OmpExecutor;
 
 
 /**
- * This is a specialization of the OmpExecutor, which runs the reference
- * implementations of the kernels used for debugging purposes.
+ * This is the Executor subclass which runs the sequential reference
+ * implementations of the kernels on the host (CPU). It is mainly used for
+ * debugging and testing purposes.
  *
  * @ingroup exec_ref
  * @ingroup Executor
  */
-class ReferenceExecutor : public OmpExecutor {
+class ReferenceExecutor
+    : public detail::ExecutorBase<ReferenceExecutor>,
+      public std::enable_shared_from_this<ReferenceExecutor> {
+    friend class detail::ExecutorBase<ReferenceExecutor>;
+
 public:
     using Executor::run;
 
+    /**
+     * Creates a new ReferenceExecutor.
+     */
     static std::shared_ptr<ReferenceExecutor> create(
         std::shared_ptr<CpuAllocatorBase> alloc =
             std::make_shared<CpuAllocator>())
@@ -1461,6 +1460,12 @@ public:
             new ReferenceExecutor(std::move(alloc)));
     }
 
+    std::shared_ptr<Executor> get_host() noexcept override;
+
+    std::shared_ptr<const Executor> get_host() const noexcept override;
+
+    void synchronize() const override;
+
     scoped_device_id_guard get_scoped_device_id_guard() const override
     {
         return {this, 0};
@@ -1468,17 +1473,9 @@ public:
 
     std::string get_description() const override { return "ReferenceExecutor"; }
 
-    void run(const Operation& op) const override
-    {
-        this->template log<log::Logger::operation_launched>(this, &op);
-        op.run(std::static_pointer_cast<const ReferenceExecutor>(
-            this->shared_from_this()));
-        this->template log<log::Logger::operation_completed>(this, &op);
-    }
-
 protected:
     ReferenceExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
-        : OmpExecutor{std::move(alloc)}
+        : alloc_{std::move(alloc)}
     {
         this->ReferenceExecutor::populate_exec_info();
     }
@@ -1490,10 +1487,11 @@ protected:
         this->get_exec_info().num_pu_per_cu = 1;
     }
 
-    bool verify_memory_from(const Executor* src_exec) const override
-    {
-        return src_exec->verify_memory_to(this);
-    }
+    void* raw_alloc(size_type size) const override;
+
+    void raw_free(void* ptr) const noexcept override;
+
+    GKO_ENABLE_FOR_ALL_EXECUTORS(GKO_OVERRIDE_RAW_COPY_TO);
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(ReferenceExecutor, true);
 
@@ -1504,6 +1502,8 @@ protected:
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(CudaExecutor, false);
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(HipExecutor, false);
+
+    std::shared_ptr<CpuAllocatorBase> alloc_;
 };
 
 
@@ -1532,7 +1532,7 @@ public:
      * Creates a new CudaExecutor.
      *
      * @param device_id  the CUDA device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      * kernels
      * @param device_reset  this option no longer has any effect.
      * @param alloc_mode  the allocation mode that the executor should operate
@@ -1543,12 +1543,12 @@ public:
         "calling this CudaExecutor::create method is deprecated, because"
         "device_reset no longer has an effect"
         "call CudaExecutor::create("
-        "  int device_id, std::shared_ptr<Executor> master,"
+        "  int device_id, std::shared_ptr<Executor> host,"
         "  std::shared_ptr<CudaAllocatorBase> alloc,"
         "  CUstream_st* stream);"
         "instead")
     static std::shared_ptr<CudaExecutor> create(
-        int device_id, std::shared_ptr<Executor> master, bool device_reset,
+        int device_id, std::shared_ptr<Executor> host, bool device_reset,
         allocation_mode alloc_mode = default_cuda_alloc_mode,
         CUstream_st* stream = nullptr);
 
@@ -1556,20 +1556,20 @@ public:
      * Creates a new CudaExecutor with a custom allocator and device stream.
      *
      * @param device_id  the CUDA device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels.
      * @param alloc  the allocator to use for device memory allocations.
      * @param stream  the stream to execute operations on.
      */
     static std::shared_ptr<CudaExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::shared_ptr<CudaAllocatorBase> alloc =
             std::make_shared<CudaAllocator>(),
         CUstream_st* stream = nullptr);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1692,9 +1692,9 @@ protected:
 
     void init_handles();
 
-    CudaExecutor(int device_id, std::shared_ptr<Executor> master,
+    CudaExecutor(int device_id, std::shared_ptr<Executor> host,
                  std::shared_ptr<CudaAllocatorBase> alloc, CUstream_st* stream)
-        : master_(master), alloc_{std::move(alloc)}, stream_{stream}
+        : host_(host), alloc_{std::move(alloc)}, stream_{stream}
     {
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
@@ -1723,7 +1723,7 @@ protected:
     void populate_exec_info() override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using handle_manager = std::unique_ptr<T, std::function<void(T*)>>;
@@ -1759,7 +1759,7 @@ public:
      * Creates a new HipExecutor.
      *
      * @param device_id  the HIP device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_reset  whether to reset the device after the object exits
      *                      the scope.
@@ -1772,19 +1772,19 @@ public:
         "alloc_mode was replaced by the Allocator type "
         "hierarchy.")
     static std::shared_ptr<HipExecutor> create(
-        int device_id, std::shared_ptr<Executor> master, bool device_reset,
+        int device_id, std::shared_ptr<Executor> host, bool device_reset,
         allocation_mode alloc_mode = default_hip_alloc_mode,
         GKO_HIP_STREAM_STRUCT* stream = nullptr);
 
     static std::shared_ptr<HipExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::shared_ptr<HipAllocatorBase> alloc =
             std::make_shared<HipAllocator>(),
         GKO_HIP_STREAM_STRUCT* stream = nullptr);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -1893,10 +1893,10 @@ protected:
 
     void init_handles();
 
-    HipExecutor(int device_id, std::shared_ptr<Executor> master,
+    HipExecutor(int device_id, std::shared_ptr<Executor> host,
                 std::shared_ptr<HipAllocatorBase> alloc,
                 GKO_HIP_STREAM_STRUCT* stream)
-        : master_{std::move(master)}, alloc_{std::move(alloc)}, stream_{stream}
+        : host_{std::move(host)}, alloc_{std::move(alloc)}, stream_{stream}
     {
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
@@ -1925,7 +1925,7 @@ protected:
     void populate_exec_info() override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using handle_manager = std::unique_ptr<T, std::function<void(T*)>>;
@@ -1960,7 +1960,7 @@ public:
      * Creates a new DpcppExecutor.
      *
      * @param device_id  the DPCPP device id of this device
-     * @param master  an executor on the host that is used to invoke the device
+     * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_type  a string representing the type of device to consider
      *                     (accelerator, cpu, gpu or all).
@@ -1969,13 +1969,13 @@ public:
      *                  @ref dpcpp_queue_property for more details
      */
     static std::shared_ptr<DpcppExecutor> create(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
         dpcpp_queue_property property = dpcpp_queue_property::in_order);
 
-    std::shared_ptr<Executor> get_master() noexcept override;
+    std::shared_ptr<Executor> get_host() noexcept override;
 
-    std::shared_ptr<const Executor> get_master() const noexcept override;
+    std::shared_ptr<const Executor> get_host() const noexcept override;
 
     void synchronize() const override;
 
@@ -2078,10 +2078,10 @@ protected:
         dpcpp_queue_property property = dpcpp_queue_property::in_order);
 
     DpcppExecutor(
-        int device_id, std::shared_ptr<Executor> master,
+        int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
         dpcpp_queue_property property = dpcpp_queue_property::in_order)
-        : master_(master)
+        : host_(host)
     {
         std::for_each(device_type.begin(), device_type.end(),
                       [](char& c) { c = std::tolower(c); });
@@ -2109,7 +2109,7 @@ protected:
     bool verify_memory_to(const DpcppExecutor* dest_exec) const override;
 
 private:
-    std::shared_ptr<Executor> master_;
+    std::shared_ptr<Executor> host_;
 
     template <typename T>
     using queue_manager = std::unique_ptr<T, std::function<void(T*)>>;

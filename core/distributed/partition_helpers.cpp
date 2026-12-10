@@ -52,7 +52,7 @@ build_partition_from_local_range(std::shared_ptr<const Executor> exec,
     // make all range_start_ends available on each rank
     // note: not all combination of MPI + GPU library seem to support
     // mixing host and device buffers, e.g. OpenMPI 4.0.5 and Rocm 4.0
-    auto mpi_exec = exec->get_master();
+    auto mpi_exec = exec->get_host();
     array<GlobalIndexType> ranges_start_end(mpi_exec, comm.size() * 2);
     ranges_start_end.fill(invalid_index<GlobalIndexType>());
     comm.all_gather(mpi_exec, range.data(), 2, ranges_start_end.get_data(), 2);
@@ -97,10 +97,10 @@ build_partition_from_local_size(std::shared_ptr<const Executor> exec,
                                 mpi::communicator comm, size_type local_size)
 {
     auto local_size_gi = static_cast<GlobalIndexType>(local_size);
-    array<GlobalIndexType> sizes(exec->get_master(), comm.size());
+    array<GlobalIndexType> sizes(exec->get_host(), comm.size());
     comm.all_gather(exec, &local_size_gi, 1, sizes.get_data(), 1);
 
-    array<GlobalIndexType> offsets(exec->get_master(), comm.size() + 1);
+    array<GlobalIndexType> offsets(exec->get_host(), comm.size() + 1);
     offsets.get_data()[0] = 0;
     std::partial_sum(sizes.get_data(), sizes.get_data() + comm.size(),
                      offsets.get_data() + 1);

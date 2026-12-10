@@ -70,22 +70,36 @@ protected:
                 : coefficients{coefficients}, b{b}, x{x}
             {}
 
+            // computes a single row of the stencil product on the host
+            void compute_row(std::size_t i) const
+            {
+                auto coefs = coefficients.get_const_data();
+                auto b_values = b->get_const_values();
+                auto result = coefs[1] * b_values[i];
+                if (i > 0) {
+                    result += coefs[0] * b_values[i - 1];
+                }
+                if (i < x->get_size()[0] - 1) {
+                    result += coefs[2] * b_values[i + 1];
+                }
+                x->get_values()[i] = result;
+            }
+
+            // Sequential reference implementation
+            void run(
+                std::shared_ptr<const gko::ReferenceExecutor>) const override
+            {
+                for (std::size_t i = 0; i < x->get_size()[0]; ++i) {
+                    compute_row(i);
+                }
+            }
+
             // OpenMP implementation
             void run(std::shared_ptr<const gko::OmpExecutor>) const override
             {
-                auto b_values = b->get_const_values();
-                auto x_values = x->get_values();
 #pragma omp parallel for
                 for (std::size_t i = 0; i < x->get_size()[0]; ++i) {
-                    auto coefs = coefficients.get_const_data();
-                    auto result = coefs[1] * b_values[i];
-                    if (i > 0) {
-                        result += coefs[0] * b_values[i - 1];
-                    }
-                    if (i < x->get_size()[0] - 1) {
-                        result += coefs[2] * b_values[i + 1];
-                    }
-                    x_values[i] = result;
+                    compute_row(i);
                 }
             }
 
@@ -96,9 +110,8 @@ protected:
                                b->get_const_values(), x->get_values());
             }
 
-            // We do not provide an implementation for reference executor.
-            // If not provided, Ginkgo will use the implementation for the
-            // OpenMP executor when calling it in the reference executor.
+            // Executors without an implementation (HIP, SYCL) will throw a
+            // gko::NotImplemented exception.
 
             const coef_type& coefficients;
             const vec* b;
@@ -246,7 +259,7 @@ int main(int argc, char* argv[])
     // executor where Ginkgo will perform the computation
     const auto exec = exec_map.at(executor_string)();  // throws if not valid
     // executor used by the application
-    const auto app_exec = exec->get_master();
+    const auto app_exec = exec->get_host();
 
     // problem:
     auto correct_u = [](ValueType x) { return x * x * x; };

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,7 +21,7 @@ protected:
     BatchJacobiFactory()
         : exec(gko::ReferenceExecutor::create()),
           max_block_size(16u),
-          block_pointers(gko::array<index_type>(exec->get_master(), 4))
+          block_pointers(gko::array<index_type>(exec->get_host(), 4))
     {
         block_pointers.get_data()[0] = 0;
         block_pointers.get_data()[1] = 2;
@@ -55,7 +55,7 @@ TEST_F(BatchJacobiFactory, CanSetMaxBlockSize)
 
 TEST_F(BatchJacobiFactory, CanSetBlockPointers)
 {
-    gko::array<index_type> block_ptrs_copy(this->exec->get_master(),
+    gko::array<index_type> block_ptrs_copy(this->exec->get_host(),
                                            this->block_pointers);
 
     auto batch_jacobi_factory = batch_jacobi_prec::build()

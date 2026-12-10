@@ -205,9 +205,9 @@ TEST_F(BatchJacobi, CanSolveLargeMatrixSizeHpdSystemWithScalarJacobi)
         gko::test::solve_linear_system(exec, linear_system, precond_solver);
 
     precond_solver->remove_logger(logger);
-    auto iter_counts = gko::make_temporary_clone(exec->get_master(),
+    auto iter_counts = gko::make_temporary_clone(exec->get_host(),
                                                  &logger->get_num_iterations());
-    auto res_norm = gko::make_temporary_clone(exec->get_master(),
+    auto res_norm = gko::make_temporary_clone(exec->get_host(),
                                               &logger->get_residual_norm());
     GKO_ASSERT_BATCH_MTX_NEAR(res.x, linear_system.exact_sol, tol * 500);
     for (size_t i = 0; i < num_batch_items; i++) {
@@ -243,9 +243,9 @@ TEST_F(BatchJacobi, CanSolveLargeMatrixSizeHpdSystemWithBlockJacobi)
         gko::test::solve_linear_system(exec, linear_system, precond_solver);
 
     precond_solver->remove_logger(logger);
-    auto iter_counts = gko::make_temporary_clone(exec->get_master(),
+    auto iter_counts = gko::make_temporary_clone(exec->get_host(),
                                                  &logger->get_num_iterations());
-    auto res_norm = gko::make_temporary_clone(exec->get_master(),
+    auto res_norm = gko::make_temporary_clone(exec->get_host(),
                                               &logger->get_residual_norm());
     GKO_ASSERT_BATCH_MTX_NEAR(res.x, linear_system.exact_sol, tol * 500);
     for (size_t i = 0; i < num_batch_items; i++) {

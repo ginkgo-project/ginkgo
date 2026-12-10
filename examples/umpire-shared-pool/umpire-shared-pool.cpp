@@ -102,7 +102,7 @@ int main(int argc, char* argv[])
     const auto in_use_before = pool.getCurrentSize();
 
     // Step 2: hand the pool to Ginkgo. The device executors keep Ginkgo's
-    // default allocator for their master, so a device pool only ever sees
+    // default allocator for their host, so a device pool only ever sees
     // device allocations.
     const std::map<std::string, std::function<std::shared_ptr<gko::Executor>()>>
         exec_map{

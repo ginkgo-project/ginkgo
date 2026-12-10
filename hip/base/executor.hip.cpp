@@ -42,25 +42,27 @@ std::unique_ptr<HipAllocatorBase> hip_allocator_from_mode(int device_id,
 }
 
 
-std::shared_ptr<HipExecutor> HipExecutor::create(
-    int device_id, std::shared_ptr<Executor> master, bool device_reset,
-    allocation_mode alloc_mode, hipStream_t stream)
+std::shared_ptr<HipExecutor> HipExecutor::create(int device_id,
+                                                 std::shared_ptr<Executor> host,
+                                                 bool device_reset,
+                                                 allocation_mode alloc_mode,
+                                                 hipStream_t stream)
 {
-    return create(device_id, std::move(master),
+    return create(device_id, std::move(host),
                   hip_allocator_from_mode(device_id, alloc_mode), stream);
 }
 
 
 std::shared_ptr<HipExecutor> HipExecutor::create(
-    int device_id, std::shared_ptr<Executor> master,
+    int device_id, std::shared_ptr<Executor> host,
     std::shared_ptr<HipAllocatorBase> alloc, hipStream_t stream)
 {
     if (!alloc->check_environment(device_id, stream)) {
         throw Error{__FILE__, __LINE__,
                     "Allocator uses incorrect stream or device ID."};
     }
-    return std::shared_ptr<HipExecutor>(new HipExecutor(
-        device_id, std::move(master), std::move(alloc), stream));
+    return std::shared_ptr<HipExecutor>(
+        new HipExecutor(device_id, std::move(host), std::move(alloc), stream));
 }
 
 
@@ -76,8 +78,11 @@ void HipExecutor::populate_exec_info()
 }
 
 
-void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
-                              const void* src_ptr, void* dest_ptr) const
+namespace {
+
+
+void copy_host_to_device(const HipExecutor* dest, size_type num_bytes,
+                         const void* src_ptr, void* dest_ptr)
 {
     if (num_bytes > 0) {
         detail::hip_scoped_device_id_guard g(dest->get_device_id());
@@ -86,6 +91,37 @@ void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
                                                 dest->get_stream()));
         dest->synchronize();
     }
+}
+
+
+void copy_device_to_host(const HipExecutor* src, size_type num_bytes,
+                         const void* src_ptr, void* dest_ptr)
+{
+    if (num_bytes > 0) {
+        detail::hip_scoped_device_id_guard g(src->get_device_id());
+        GKO_ASSERT_NO_HIP_ERRORS(hipMemcpyAsync(dest_ptr, src_ptr, num_bytes,
+                                                hipMemcpyDeviceToHost,
+                                                src->get_stream()));
+        src->synchronize();
+    }
+}
+
+
+}  // namespace
+
+
+void ReferenceExecutor::raw_copy_to(const HipExecutor* dest,
+                                    size_type num_bytes, const void* src_ptr,
+                                    void* dest_ptr) const
+{
+    copy_host_to_device(dest, num_bytes, src_ptr, dest_ptr);
+}
+
+
+void OmpExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    copy_host_to_device(dest, num_bytes, src_ptr, dest_ptr);
 }
 
 
@@ -103,16 +139,17 @@ void* HipExecutor::raw_alloc(size_type num_bytes) const
 }
 
 
+void HipExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    copy_device_to_host(this, num_bytes, src_ptr, dest_ptr);
+}
+
+
 void HipExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
 {
-    if (num_bytes > 0) {
-        detail::hip_scoped_device_id_guard g(this->get_device_id());
-        GKO_ASSERT_NO_HIP_ERRORS(hipMemcpyAsync(dest_ptr, src_ptr, num_bytes,
-                                                hipMemcpyDeviceToHost,
-                                                this->get_stream()));
-        this->synchronize();
-    }
+    copy_device_to_host(this, num_bytes, src_ptr, dest_ptr);
 }
 
 
@@ -170,7 +207,7 @@ std::string HipExecutor::get_description() const
 {
     return "HipExecutor on device " + std::to_string(this->get_device_id()) +
            " (" + gko::kernels::hip::get_device_name(this->get_device_id()) +
-           ") with host " + this->get_master()->get_description();
+           ") with host " + this->get_host()->get_description();
 }
 
 

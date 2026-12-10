@@ -56,14 +56,13 @@ std::unique_ptr<MatrixType> generate_random_batch_matrix(
         exec, batch_dim<2>(num_batch_items, dim<2>(num_rows, num_cols)),
         std::forward<MatrixArgs>(args)...);
     auto sp_mat = generate_random_device_matrix_data<value_type, index_type>(
-        num_rows, num_cols, nonzero_dist, value_dist, engine,
-        exec->get_master());
+        num_rows, num_cols, nonzero_dist, value_dist, engine, exec->get_host());
     auto row_idxs = gko::array<index_type>::const_view(
-                        exec->get_master(), sp_mat.get_num_stored_elements(),
+                        exec->get_host(), sp_mat.get_num_stored_elements(),
                         sp_mat.get_const_row_idxs())
                         .copy_to_array();
     auto col_idxs = gko::array<index_type>::const_view(
-                        exec->get_master(), sp_mat.get_num_stored_elements(),
+                        exec->get_host(), sp_mat.get_num_stored_elements(),
                         sp_mat.get_const_col_idxs())
                         .copy_to_array();
 
@@ -160,13 +159,13 @@ std::unique_ptr<MatrixType> generate_diag_dominant_batch_matrix(
 
     auto soa_data =
         gko::device_matrix_data<value_type, index_type>::create_from_host(
-            exec->get_master(), data);
+            exec->get_host(), data);
     auto row_idxs = gko::array<index_type>::const_view(
-                        exec->get_master(), soa_data.get_num_stored_elements(),
+                        exec->get_host(), soa_data.get_num_stored_elements(),
                         soa_data.get_const_row_idxs())
                         .copy_to_array();
     auto col_idxs = gko::array<index_type>::const_view(
-                        exec->get_master(), soa_data.get_num_stored_elements(),
+                        exec->get_host(), soa_data.get_num_stored_elements(),
                         soa_data.get_const_col_idxs())
                         .copy_to_array();
 
@@ -227,7 +226,7 @@ LinearSystem<MatrixType> generate_batch_linear_system(
     // A * x_{exact} = b
     sys.matrix->apply(sys.exact_sol, sys.rhs);
     const gko::batch_dim<2> norm_dim(num_batch_items, gko::dim<2>(1, num_rhs));
-    sys.host_rhs_norm = real_vec::create(exec->get_master(), norm_dim);
+    sys.host_rhs_norm = real_vec::create(exec->get_host(), norm_dim);
     sys.rhs->compute_norm2(sys.host_rhs_norm.get());
     return sys;
 }
@@ -250,7 +249,7 @@ compute_residual_norms(
     const gko::batch_dim<2> norm_dim(num_batch_items, gko::dim<2>(1, num_rhs));
 
     auto residual_vec = b->clone();
-    auto res_norm = real_vec::create(exec->get_master(), norm_dim);
+    auto res_norm = real_vec::create(exec->get_host(), norm_dim);
     auto alpha =
         gko::batch::initialize<multi_vec>(num_batch_items, {-1.0}, exec);
     auto beta = gko::batch::initialize<multi_vec>(num_batch_items, {1.0}, exec);
@@ -343,7 +342,7 @@ ResultWithLogData<typename MatrixType::value_type> solve_linear_system(
 
 
     result.log_data = std::make_unique<batch::log::detail::log_data<real_type>>(
-        exec->get_master(), num_batch_items);
+        exec->get_host(), num_batch_items);
     result.log_data->iter_counts = log_data->iter_counts;
     result.log_data->res_norms = log_data->res_norms;
 

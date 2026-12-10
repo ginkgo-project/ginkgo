@@ -71,11 +71,11 @@ TEST(OmpExecutor, CopiesData)
 }
 
 
-TEST(OmpExecutor, IsItsOwnMaster)
+TEST(OmpExecutor, IsItsOwnHost)
 {
     exec_ptr omp = gko::OmpExecutor::create();
 
-    ASSERT_EQ(omp, omp->get_master());
+    ASSERT_EQ(omp, omp->get_host());
 }
 
 
@@ -116,7 +116,6 @@ TEST(ReferenceExecutor, CopiesData)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = ref->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     ref->copy(num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);
@@ -145,7 +144,6 @@ TEST(ReferenceExecutor, CopiesDataFromOmp)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = ref->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     ref->copy_from(omp, num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);
@@ -162,7 +160,6 @@ TEST(ReferenceExecutor, CopiesDataToOmp)
     exec_ptr ref = gko::ReferenceExecutor::create();
     int* copy = omp->alloc<int>(num_elems);
 
-    // ReferenceExecutor is a type of OMP executor, so this is O.K.
     omp->copy_from(ref, num_elems, orig, copy);
     EXPECT_EQ(3, copy[0]);
     EXPECT_EQ(8, copy[1]);
@@ -171,20 +168,20 @@ TEST(ReferenceExecutor, CopiesDataToOmp)
 }
 
 
-TEST(ReferenceExecutor, IsItsOwnMaster)
+TEST(ReferenceExecutor, IsItsOwnHost)
 {
     exec_ptr ref = gko::ReferenceExecutor::create();
 
-    ASSERT_EQ(ref, ref->get_master());
+    ASSERT_EQ(ref, ref->get_host());
 }
 
 
-TEST(CudaExecutor, KnowsItsMaster)
+TEST(CudaExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr cuda = gko::CudaExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, cuda->get_master());
+    ASSERT_EQ(ref, cuda->get_host());
 }
 
 
@@ -197,12 +194,12 @@ TEST(CudaExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(HipExecutor, KnowsItsMaster)
+TEST(HipExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr hip = gko::HipExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, hip->get_master());
+    ASSERT_EQ(ref, hip->get_host());
 }
 
 
@@ -215,12 +212,12 @@ TEST(HipExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(DpcppExecutor, KnowsItsMaster)
+TEST(DpcppExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr dpcpp = gko::DpcppExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, dpcpp->get_master());
+    ASSERT_EQ(ref, dpcpp->get_host());
 }
 
 

@@ -283,7 +283,7 @@ void write_precond_info(const gko::LinOp* precond, json& precond_info)
     if (const auto device_jacobi =
             dynamic_cast<const gko::preconditioner::Jacobi<etype>*>(precond)) {
         const auto jacobi = gko::clone(
-            device_jacobi->get_executor()->get_master(), device_jacobi);
+            device_jacobi->get_executor()->get_host(), device_jacobi);
         // extract block sizes
         const auto bdata =
             jacobi->get_parameters().block_pointers.get_const_data();
@@ -520,8 +520,8 @@ struct SolverBenchmark : Benchmark<solver_benchmark_state<Generator>> {
                     FLAGS_gpu_timer, FLAGS_nested_names, exec,
                     solver_case["generate"]["components"], 1);
                 exec->add_logger(gen_logger);
-                if (exec != exec->get_master()) {
-                    exec->get_master()->add_logger(gen_logger);
+                if (exec != exec->get_host()) {
+                    exec->get_host()->add_logger(gen_logger);
                 }
 
                 {
@@ -532,8 +532,8 @@ struct SolverBenchmark : Benchmark<solver_benchmark_state<Generator>> {
                 }
 
                 exec->remove_logger(gen_logger);
-                if (exec != exec->get_master()) {
-                    exec->get_master()->remove_logger(gen_logger);
+                if (exec != exec->get_host()) {
+                    exec->get_host()->remove_logger(gen_logger);
                 }
             }
 
@@ -555,15 +555,15 @@ struct SolverBenchmark : Benchmark<solver_benchmark_state<Generator>> {
                     FLAGS_gpu_timer, FLAGS_nested_names, exec,
                     solver_case["apply"]["components"], 1);
                 exec->add_logger(apply_logger);
-                if (exec != exec->get_master()) {
-                    exec->get_master()->add_logger(apply_logger);
+                if (exec != exec->get_host()) {
+                    exec->get_host()->add_logger(apply_logger);
                 }
 
                 detailed_solver->apply(state.b, x_clone);
 
                 exec->remove_logger(apply_logger);
-                if (exec != exec->get_master()) {
-                    exec->get_master()->remove_logger(apply_logger);
+                if (exec != exec->get_host()) {
+                    exec->get_host()->remove_logger(apply_logger);
                 }
             }
 

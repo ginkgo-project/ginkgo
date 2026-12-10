@@ -68,7 +68,7 @@ std::unique_ptr<matrix::Csr<ValueType, IndexType>> fetch_halo_rows(
     using comm_index_type = mpi::comm_index_type;
     constexpr auto invalid = invalid_index<IndexType>();
 
-    auto host = exec->get_master();
+    auto host = exec->get_host();
     const auto n_loc = diag->get_size()[0];
     const auto n_halo = off_diag->get_size()[1];
     const auto n_ext = n_loc + n_halo;
@@ -221,7 +221,7 @@ std::unique_ptr<matrix::Csr<ValueType, IndexType>> splice_extended_matrix(
     const matrix::Csr<ValueType, IndexType>* halo_rows)
 {
     using csr_type = matrix::Csr<ValueType, IndexType>;
-    auto host = exec->get_master();
+    auto host = exec->get_host();
     const auto n_loc = diag->get_size()[0];
     const auto n_halo = off_diag->get_size()[1];
     const auto n_ext = n_loc + n_halo;

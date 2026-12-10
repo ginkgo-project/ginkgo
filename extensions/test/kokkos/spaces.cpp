@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -23,8 +23,6 @@ TEST(Executor, CanCreateDefaultExecutor)
 #elif defined(KOKKOS_ENABLE_SYCL)
     ASSERT_TRUE(std::dynamic_pointer_cast<gko::DpcppExecutor>(exec));
 #elif defined(KOKKOS_ENABLE_OPENMP)
-    // necessary because of our executor hierarchy...
-    ASSERT_FALSE(std::dynamic_pointer_cast<gko::ReferenceExecutor>(exec));
     ASSERT_TRUE(std::dynamic_pointer_cast<gko::OmpExecutor>(exec));
 #elif defined(KOKKOS_ENABLE_SERIAL)
     ASSERT_TRUE(std::dynamic_pointer_cast<gko::ReferenceExecutor>(exec));
