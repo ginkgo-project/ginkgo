@@ -100,15 +100,18 @@ void UpperTrs<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
     if (!this->get_system_matrix()) {
         return;
     }
-    precision_dispatch<ValueType>(
-        [this](auto converted_b, auto converted_x) {
-            using Vector = matrix::MultiVector<ValueType>;
+    mixed_precision_dispatch<ValueType>(
+        [this](auto b_, auto x_, auto precision_b, auto precision_x) {
+            using InputVector =
+                matrix::MultiVector<std::decay_t<decltype(precision_b)>>;
+            using OutputVector =
+                matrix::MultiVector<std::decay_t<decltype(precision_x)>>;
             using ws = workspace_traits<UpperTrs>;
             const auto exec = this->get_executor();
             this->setup_workspace();
 
-            auto dense_b = as<Vector>(converted_b);
-            auto dense_x = as<Vector>(converted_x);
+            auto dense_b = as<InputVector>(b_);
+            auto dense_x = as<OutputVector>(x_);
 
             // This kernel checks if a transpose is needed for the multiple rhs
             // case. Currently only the algorithm for HIP needs this
@@ -116,23 +119,26 @@ void UpperTrs<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
             // The other executors (omp and reference, CUDA) do not use the
             // transpose (trans_x and trans_b) and hence are passed in empty
             // pointers.
-            Vector* trans_b{};
-            Vector* trans_x{};
-            using optional_view = std::optional<matrix::view::dense<ValueType>>;
+            InputVector* trans_b{};
+            OutputVector* trans_x{};
+            using optional_input_view =
+                std::optional<typename InputVector::device_view>;
+            using optional_output_view =
+                std::optional<typename OutputVector::device_view>;
             if (needs_transpose(exec)) {
-                trans_b = this->template create_workspace_op<Vector>(
+                trans_b = this->template create_workspace_op<InputVector>(
                     ws::transposed_b, gko::transpose(dense_b->get_size()));
-                trans_x = this->template create_workspace_op<Vector>(
+                trans_x = this->template create_workspace_op<OutputVector>(
                     ws::transposed_x, gko::transpose(dense_x->get_size()));
             }
             exec->run(upper_trs::make_solve(
                 this->get_system_matrix()->get_const_device_view(),
                 this->solve_struct_.get(), this->get_parameters().unit_diagonal,
                 parameters_.algorithm,
-                trans_b ? optional_view{trans_b->get_device_view()}
-                        : optional_view{},
-                trans_x ? optional_view{trans_x->get_device_view()}
-                        : optional_view{},
+                trans_b ? optional_input_view{trans_b->get_device_view()}
+                        : optional_input_view{},
+                trans_x ? optional_output_view{trans_x->get_device_view()}
+                        : optional_output_view{},
                 dense_b->get_const_device_view(), dense_x->get_device_view()));
         },
         b, x);
