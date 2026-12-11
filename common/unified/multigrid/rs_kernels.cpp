@@ -107,22 +107,7 @@ void compute_soc_and_run_rs(
         },
         n, a_row_ptrs, a_col_idxs, a_vals, is_strong_vals);
 
-    /// 2. COMPUTE lambda_i = number of strong nbrs
-    run_kernel(
-        exec,
-        [] GKO_KERNEL(auto i, auto row_ptrs, auto is_strong_vals,
-                      auto lambda_vals) {
-            IndexType count = 0;
-            for (auto jj = row_ptrs[i]; jj < row_ptrs[i + 1]; ++jj) {
-                if (is_strong_vals[jj]) {
-                    count++;
-                }
-            }
-            lambda_vals[i] = count;
-        },
-        n, a_row_ptrs, is_strong_vals, lambda_vals);
-
-    /// 3. RS-COARSENING (on host. inherently sequential algorithm?)
+    /// 2. RS-COARSENING (on host, inherently sequential), also computes lambda
     {
         auto host_exec = exec->get_host();
         const auto nnz = A.num_stored_elements;
@@ -141,7 +126,8 @@ void compute_soc_and_run_rs(
         // for a device executor they always point into the host mirrors above,
         // filled by explicit device-to-host copies; only for a host executor
         // do they alias the original data, and then no copy happens at all.
-        // cf_marker is not copied in either case, the splitting overwrites it.
+        // cf_marker and lambda are not copied in either case, the splitting
+        // overwrites them.
         const IndexType* hr_ptrs{};
         const IndexType* hc_idxs{};
         const bool* h_is_str{};
@@ -154,7 +140,6 @@ void compute_soc_and_run_rs(
             host_exec->copy_from(exec, nnz, a_col_idxs, h_col_idxs.get_data());
             host_exec->copy_from(exec, nnz, is_strong.get_const_data(),
                                  h_is_strong.get_data());
-            host_exec->copy_from(exec, n, lambda_vals, h_lambda.get_data());
 
             hr_ptrs = h_row_ptrs.get_const_data();
             hc_idxs = h_col_idxs.get_const_data();
@@ -169,7 +154,7 @@ void compute_soc_and_run_rs(
             h_cf_v = cf;
         }
 
-        // 0 = undecided, 1 = C, -1 = F
+        // 1 = C, -1 = F
         gko::multigrid::rs::greedy_cf_splitting(host_exec, n, hr_ptrs, hc_idxs,
                                                 h_is_str, h_lam, h_cf_v);
 
@@ -182,17 +167,7 @@ void compute_soc_and_run_rs(
         }
     }
 
-    /// 4. CLEANUP, MAKE SURE NO UNDECIDED REMAIN
-    run_kernel(
-        exec,
-        [] GKO_KERNEL(auto i, auto cf) {
-            if (cf[i] == 0) {
-                cf[i] = -1;
-            }
-        },
-        cf_marker.get_size(), cf);
-
-    /// 5. COUNT C-POINTS
+    /// 3. COUNT C-POINTS
     array<IndexType> d_coarse_size(exec, 1);
     run_kernel_reduction(
         exec,
@@ -309,10 +284,14 @@ void compute_interpolation(
                 p_col_idxs[p_idx] = fine_to_coarse[i];
                 p_vals[p_idx] = one<value_type>();
             } else {
+                // Ruge-Stueben standard interpolation, see the reference
+                // kernel. A k in F_i without couplings into C_i goes into
+                // the diagonal.
+                const auto p_begin = p_idx;
                 auto diag = zero<value_type>();
                 auto sum_weak = zero<value_type>();
-                auto sum_strong_c_val = zero<value_type>();
 
+                // the strong C-couplings a_ij start the numerators
                 for (auto jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
                     auto j = a_col_idxs[jj];
                     if (i == j) {
@@ -320,37 +299,58 @@ void compute_interpolation(
                     } else if (!is_strong[jj]) {
                         sum_weak += a_vals[jj];
                     } else if (cf[j] == 1) {
-                        sum_strong_c_val += a_vals[jj];
+                        p_col_idxs[p_idx] = fine_to_coarse[j];
+                        p_vals[p_idx] = a_vals[jj];
+                        p_idx++;
+                    }
+                }
+                const auto p_end = p_idx;
+                auto denominator = diag + sum_weak;
+
+                // distribute each strong F-coupling a_ik over C_i in
+                // proportion to the couplings a_km of k into C_i. m is in C_i
+                // if its coarse index is a column of this row of P.
+                for (auto kk = a_row_ptrs[i]; kk < a_row_ptrs[i + 1]; ++kk) {
+                    const auto k = a_col_idxs[kk];
+                    if (!is_strong[kk] || cf[k] != -1) {
+                        continue;
+                    }
+                    const auto a_ik = a_vals[kk];
+                    auto sum_k_c = zero<value_type>();
+                    for (auto mm = a_row_ptrs[k]; mm < a_row_ptrs[k + 1];
+                         ++mm) {
+                        const auto m = a_col_idxs[mm];
+                        if (cf[m] != 1) {
+                            continue;
+                        }
+                        for (auto p = p_begin; p < p_end; ++p) {
+                            if (p_col_idxs[p] == fine_to_coarse[m]) {
+                                sum_k_c += a_vals[mm];
+                                break;
+                            }
+                        }
+                    }
+                    if (is_zero(sum_k_c)) {
+                        denominator += a_ik;
+                        continue;
+                    }
+                    for (auto mm = a_row_ptrs[k]; mm < a_row_ptrs[k + 1];
+                         ++mm) {
+                        const auto m = a_col_idxs[mm];
+                        if (cf[m] != 1) {
+                            continue;
+                        }
+                        for (auto p = p_begin; p < p_end; ++p) {
+                            if (p_col_idxs[p] == fine_to_coarse[m]) {
+                                p_vals[p] += (a_ik * a_vals[mm]) / sum_k_c;
+                                break;
+                            }
+                        }
                     }
                 }
 
-                auto denominator = diag + sum_weak;
-
-                for (auto jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
-                    if (is_strong[jj] && cf[a_col_idxs[jj]] == 1) {
-                        auto j = a_col_idxs[jj];
-                        auto numerator = a_vals[jj];
-
-                        for (auto kk = a_row_ptrs[i]; kk < a_row_ptrs[i + 1];
-                             ++kk) {
-                            if (is_strong[kk] && cf[a_col_idxs[kk]] == -1) {
-                                auto k = a_col_idxs[kk];
-                                auto a_ik = a_vals[kk];
-                                auto a_kj = zero<value_type>();
-                                for (auto n_kj = a_row_ptrs[k];
-                                     n_kj < a_row_ptrs[k + 1]; ++n_kj) {
-                                    if (a_col_idxs[n_kj] == j) {
-                                        a_kj = a_vals[n_kj];
-                                        break;
-                                    }
-                                }
-                                numerator += (a_ik * a_kj) / sum_strong_c_val;
-                            }
-                        }
-                        p_col_idxs[p_idx] = fine_to_coarse[j];
-                        p_vals[p_idx] = -numerator / denominator;
-                        p_idx++;
-                    }
+                for (auto p = p_begin; p < p_end; ++p) {
+                    p_vals[p] = -p_vals[p] / denominator;
                 }
             }
         },

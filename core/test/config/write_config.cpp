@@ -30,6 +30,7 @@
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/multigrid/pgm.hpp>
 #include <ginkgo/core/multigrid/pmis.hpp>
+#include <ginkgo/core/multigrid/rs.hpp>
 #include <ginkgo/core/multigrid/uniform_coarsening.hpp>
 #include <ginkgo/core/preconditioner/ic.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
@@ -488,6 +489,23 @@ struct write_case<gko::multigrid::Pmis<ValueType, IndexType>> {
 
 
 template <typename ValueType, typename IndexType>
+struct write_case<gko::multigrid::Rs<ValueType, IndexType>> {
+    static constexpr const char* type = "multigrid::Rs";
+    using index_type = IndexType;
+
+    static std::unique_ptr<gko::LinOpFactory> non_default(
+        std::shared_ptr<const gko::Executor> exec)
+    {
+        return gko::multigrid::Rs<ValueType, IndexType>::build()
+            .with_strength_threshold(0.5)
+            .with_skip_sorting(true)
+            .with_skip_m_matrix_check(true)
+            .on(exec);
+    }
+};
+
+
+template <typename ValueType, typename IndexType>
 struct write_case<gko::multigrid::UniformCoarsening<ValueType, IndexType>> {
     static constexpr const char* type = "multigrid::UniformCoarsening";
     using index_type = IndexType;
@@ -659,6 +677,8 @@ using WriteConfigTypes = ::testing::Types<
     gko::multigrid::Pgm<float, gko::int64>,
     gko::multigrid::Pmis<double, gko::int32>,
     gko::multigrid::Pmis<std::complex<float>, gko::int64>,
+    gko::multigrid::Rs<double, gko::int32>,
+    gko::multigrid::Rs<std::complex<float>, gko::int64>,
     gko::multigrid::UniformCoarsening<double, gko::int32>,
     gko::multigrid::UniformCoarsening<float, gko::int64>,
     gko::solver::Multigrid>;
@@ -1220,8 +1240,7 @@ TEST(WriteConfig, WritesOrThrowsForEveryRegistryType)
         "preconditioner::GaussSeidel",
         "preconditioner::NullspaceProjection",
         "preconditioner::Schwarz",
-        "preconditioner::Sor",
-        "multigrid::Rs"};
+        "preconditioner::Sor"};
     auto exec = gko::ReferenceExecutor::create();
     registry reg;
     for (const auto& entry : detail::registry_accessor::get_build_map(reg)) {

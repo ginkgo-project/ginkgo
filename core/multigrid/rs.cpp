@@ -76,7 +76,7 @@ void Rs<ValueType, IndexType>::generate()
     IndexType coarse_dim{};
     // build Strength-of-Connection (SOC) mask, 1 byte per NNZ of the system
     // matrix, compute lambda, perform greedy RS C/F splitting:
-    // 0 = undecided, 1 = C, -1 = F,
+    // 1 = C, -1 = F,
     // then extract coarse dims
     exec->run(rs::make_compute_soc_and_run_rs(
         rs_op->get_const_device_view(),
