@@ -675,8 +675,8 @@ TYPED_TEST(Stream, CatchesCriterionCheckCompleted)
     true_in_stream << true;
 
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 1, nullptr, nullptr, nullptr, RelativeStoppingId, true,
-        &stop_status, true, true);
+        criterion.get(), 1, nullptr, nullptr, nullptr, nullptr,
+        RelativeStoppingId, true, &stop_status, true, true);
 
     auto os = out.str();
     GKO_ASSERT_STR_CONTAINS(os, "check completed for");
@@ -706,8 +706,8 @@ TYPED_TEST(Stream, CatchesCriterionCheckCompletedWithVerbose)
     stop_status.get_data()->reset();
     stop_status.get_data()->stop(RelativeStoppingId);
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 1, nullptr, nullptr, nullptr, RelativeStoppingId, true,
-        &stop_status, true, true);
+        criterion.get(), 1, nullptr, nullptr, nullptr, nullptr,
+        RelativeStoppingId, true, &stop_status, true, true);
 
     auto os = out.str();
     GKO_ASSERT_STR_CONTAINS(os, "Stopped: " + true_in_stream.str());

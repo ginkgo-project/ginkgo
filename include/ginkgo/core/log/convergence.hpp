@@ -42,14 +42,6 @@ public:
         const stop::Criterion* criterion, const size_type& num_iterations,
         const AbstractMultiVector* residual,
         const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* solution, const uint8& stopping_id,
-        const bool& set_finalized, const array<stopping_status>* status,
-        const bool& one_changed, const bool& all_stopped) const override;
-
-    void on_criterion_check_completed(
-        const stop::Criterion* criterion, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* residual_norm,
         const AbstractMultiVector* implicit_sq_resnorm,
         const AbstractMultiVector* solution, const uint8& stopping_id,
         const bool& set_finalized, const array<stopping_status>* status,
@@ -64,25 +56,6 @@ public:
                                const AbstractMultiVector* implicit_resnorm_sq,
                                const array<stopping_status>* status,
                                bool stopped) const override;
-
-    /**
-     * Creates a convergence logger. This dynamically allocates the memory,
-     * constructs the object and returns an std::unique_ptr to this object.
-     *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     *
-     * @return an std::unique_ptr to the the constructed object
-     */
-    GKO_DEPRECATED("use single-parameter create")
-    static std::unique_ptr<Convergence> create(
-        std::shared_ptr<const Executor>,
-        const mask_type& enabled_events = Logger::criterion_events_mask |
-                                          Logger::iteration_complete_mask)
-    {
-        return std::unique_ptr<Convergence>(new Convergence(enabled_events));
-    }
 
     /**
      * Creates a convergence logger. This dynamically allocates the memory,
@@ -153,21 +126,6 @@ public:
     }
 
 protected:
-    /**
-     * Creates a Convergence logger.
-     *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     */
-    GKO_DEPRECATED("use single-parameter constructor")
-    explicit Convergence(
-        std::shared_ptr<const gko::Executor>,
-        const mask_type& enabled_events = Logger::criterion_events_mask |
-                                          Logger::iteration_complete_mask)
-        : Logger(enabled_events)
-    {}
-
     /**
      * Creates a Convergence logger.
      *

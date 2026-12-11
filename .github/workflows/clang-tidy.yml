@@ -50,7 +50,6 @@ jobs:
           REGEX+='(?!examples/schroedinger-splitting)'
           REGEX+='(?!examples/umpire-shared-pool)'
           REGEX+='(?!extensions/cuda)'
-          REGEX+='(?!include/ginkgo/core/base/precision_dispatch\.hpp)'
           REGEX+='(?!include/ginkgo/extensions/(kokkos|cuda))'
           REGEX+='(?!omp/base/kernel_launch)'
           REGEX+='(?!third_party|dev_tools|cuda|hip|dpcpp|common/cuda_hip)'

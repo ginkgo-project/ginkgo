@@ -272,8 +272,7 @@ Options:
 
 *   `-DGINKGO_BUILD_SYCL={ON, OFF}` builds optimized SYCL versions of the
     kernels. The default is `ON` if `CMAKE_CXX_COMPILER` is a SYCL compiler,
-    `OFF` otherwise. `-DGINKGO_BUILD_DPCPP` is deprecated, use
-    `GINKGO_BUILD_SYCL` instead.
+    `OFF` otherwise.
 *   `-DGINKGO_DPCPP_SINGLE_MODE={ON, OFF}` does not compile the double precision
     kernels of the SYCL backend. The default is `OFF`.
 

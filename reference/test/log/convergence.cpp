@@ -39,7 +39,7 @@ TYPED_TEST(Convergence, CatchesCriterionCheckCompleted)
     auto residual = gko::initialize<Mtx>({1.0, 2.0, 2.0}, exec);
 
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 1, residual.get(), nullptr, nullptr,
+        criterion.get(), 1, residual.get(), nullptr, nullptr, nullptr,
         RelativeStoppingId, true, &stop_status, true, true);
 
     ASSERT_EQ(logger->get_num_iterations(), 1);
@@ -68,7 +68,7 @@ TYPED_TEST(Convergence, CatchesCriterionCheckCompletedWithConvCheck)
     auto residual = gko::initialize<Mtx>({1.0, 2.0, 2.0}, exec);
 
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 3, residual.get(), nullptr, nullptr,
+        criterion.get(), 3, residual.get(), nullptr, nullptr, nullptr,
         RelativeStoppingId, true, &stop_status, true, true);
 
     ASSERT_EQ(logger->get_num_iterations(), 3);
@@ -97,7 +97,7 @@ TYPED_TEST(Convergence, CatchesCriterionCheckCompletedWithStopCheck)
     auto residual = gko::initialize<Mtx>({1.0, 2.0, 2.0}, exec);
 
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 3, residual.get(), nullptr, nullptr,
+        criterion.get(), 3, residual.get(), nullptr, nullptr, nullptr,
         RelativeStoppingId, true, &stop_status, true, true);
 
     ASSERT_EQ(logger->get_num_iterations(), 3);
@@ -126,7 +126,7 @@ TYPED_TEST(Convergence, CanResetConvergenceStatus)
     auto residual = gko::initialize<Mtx>({1.0, 2.0, 2.0}, exec);
 
     logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 3, residual.get(), nullptr, nullptr,
+        criterion.get(), 3, residual.get(), nullptr, nullptr, nullptr,
         RelativeStoppingId, true, &stop_status, true, true);
     ASSERT_EQ(logger->get_num_iterations(), 3);
     ASSERT_EQ(logger->has_converged(), true);

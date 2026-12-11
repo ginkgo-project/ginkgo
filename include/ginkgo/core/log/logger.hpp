@@ -369,34 +369,6 @@ public:                                                              \
      * @param it  the current iteration count
      * @param r  the residual
      * @param tau  the residual norm
-     * @param x  the solution
-     * @param stopping_id  the id of the stopping criterion
-     * @param set_finalized  whether this finalizes the iteration
-     * @param status  the stopping status of the right hand sides
-     * @param one_changed  whether at least one right hand side converged or not
-     * @param all_converged  whether all right hand sides
-     *
-     * @note The on_criterion_check_completed function that this macro declares
-     * is deprecated. Please use the one with the additional implicit_tau_sq
-     * parameter as below.
-     */
-    GKO_LOGGER_REGISTER_EVENT(
-        20, criterion_check_completed, const stop::Criterion* criterion,
-        const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* tau, const AbstractMultiVector* x,
-        const uint8& stopping_id, const bool& set_finalized,
-        const array<stopping_status>* status, const bool& one_changed,
-        const bool& all_converged)
-protected:
-    /**
-     * stop::Criterion's check completed event. Parameters are the Criterion,
-     * the stoppingId, the finalized boolean, the stopping status, plus the
-     * output one_changed boolean and output all_converged boolean.
-     *
-     * @param criterion  the criterion used
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param tau  the residual norm
      * @param implicit_tau_sq  the implicit residual norm squared
      * @param x  the solution
      * @param stopping_id  the id of the stopping criterion
@@ -405,18 +377,14 @@ protected:
      * @param one_changed  whether at least one right hand side converged or not
      * @param all_converged  whether all right hand sides are converged
      */
-    virtual void on_criterion_check_completed(
-        const stop::Criterion* criterion, const size_type& it,
-        const AbstractMultiVector* r, const AbstractMultiVector* tau,
+    GKO_LOGGER_REGISTER_EVENT(
+        20, criterion_check_completed, const stop::Criterion* criterion,
+        const size_type& it, const AbstractMultiVector* r,
+        const AbstractMultiVector* tau,
         const AbstractMultiVector* implicit_tau_sq,
         const AbstractMultiVector* x, const uint8& stopping_id,
         const bool& set_finalized, const array<stopping_status>* status,
-        const bool& one_changed, const bool& all_converged) const
-    {
-        this->on_criterion_check_completed(criterion, it, r, tau, x,
-                                           stopping_id, set_finalized, status,
-                                           one_changed, all_converged);
-    }
+        const bool& one_changed, const bool& all_converged)
 
 public:
     static constexpr size_type iteration_complete{21};
@@ -432,55 +400,6 @@ public:
     }
 
 protected:
-    /**
-     * Register the `iteration_complete` event which logs every completed
-     * iterations.
-     *
-     * @param solver  the solver executing the iteration
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param x  the solution vector (optional)
-     * @param tau  the residual norm (optional)
-     *
-     * @warning This on_iteration_complete function that this macro declares is
-     * deprecated. Please use the version with the stopping information.
-     */
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    virtual void on_iteration_complete(
-        const LinOp* solver, const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* x = nullptr,
-        const AbstractMultiVector* tau = nullptr) const
-    {}
-
-    /**
-     * Register the `iteration_complete` event which logs every completed
-     * iterations.
-     *
-     * @param solver  the solver executing the iteration
-     * @param it  the current iteration count
-     * @param r  the residual
-     * @param x  the solution vector (optional)
-     * @param tau  the residual norm (optional)
-     * @param implicit_tau_sq  the implicit residual norm squared (optional)
-     *
-     * @warning This on_iteration_complete function that this macro declares is
-     * deprecated. Please use the version with the stopping information.
-     */
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    virtual void on_iteration_complete(
-        const LinOp* solver, const size_type& it, const AbstractMultiVector* r,
-        const AbstractMultiVector* x, const AbstractMultiVector* tau,
-        const AbstractMultiVector* implicit_tau_sq) const
-    {
-        GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-        this->on_iteration_complete(solver, it, r, x, tau);
-        GKO_END_DISABLE_DEPRECATION_WARNINGS
-    }
-
     /**
      * Register the `iteration_complete` event which logs every completed
      * iterations.
@@ -502,11 +421,7 @@ protected:
         const AbstractMultiVector* r, const AbstractMultiVector* tau,
         const AbstractMultiVector* implicit_tau_sq,
         const array<stopping_status>* status, bool stopped) const
-    {
-        GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-        this->on_iteration_complete(solver, it, r, x, tau, implicit_tau_sq);
-        GKO_END_DISABLE_DEPRECATION_WARNINGS
-    }
+    {}
 
 public:
     /**
@@ -697,26 +612,6 @@ public:
     virtual ~Logger() = default;
 
 protected:
-    /**
-     * Constructor for a Logger object.
-     *
-     * @param enabled_events  the events enabled for this Logger. These can be
-     *                        of the following form:
-     *                        1. `all_event_mask` which logs every event;
-     *                        2. an OR combination of masks, e.g.
-     *                           `iteration_complete_mask|linop_apply_started_mask`
-     *                           which activates both of these events;
-     *                        3. all events with exclusion through XOR, e.g.
-     *                           `all_event_mask^linop_apply_started_mask` which
-     *                           logs every event except linop's apply started
-     *                           event.
-     */
-    GKO_DEPRECATED("use single-parameter constructor")
-    explicit Logger(std::shared_ptr<const gko::Executor> exec,
-                    const mask_type& enabled_events = all_events_mask)
-        : Logger{enabled_events}
-    {}
-
     /**
      * Constructor for a Logger object.
      *

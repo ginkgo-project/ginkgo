@@ -80,17 +80,6 @@ bool HipHostAllocator::check_environment(int device_id,
     GKO_NOT_COMPILED(hip);
 
 
-std::shared_ptr<HipExecutor> HipExecutor::create(int device_id,
-                                                 std::shared_ptr<Executor> host,
-                                                 bool device_reset,
-                                                 allocation_mode alloc_mode,
-                                                 GKO_HIP_STREAM_STRUCT* stream)
-{
-    return std::shared_ptr<HipExecutor>(new HipExecutor(
-        device_id, std::move(host), std::make_shared<HipAllocator>(), stream));
-}
-
-
 std::shared_ptr<HipExecutor> HipExecutor::create(
     int device_id, std::shared_ptr<Executor> host,
     std::shared_ptr<HipAllocatorBase> alloc, GKO_HIP_STREAM_STRUCT* stream)

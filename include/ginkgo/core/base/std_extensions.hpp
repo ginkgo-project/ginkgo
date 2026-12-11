@@ -46,13 +46,6 @@ template <typename... Ts>
 using void_t = typename detail::make_void<Ts...>::type;
 
 
-GKO_DEPRECATED("use std::uncaught_exceptions")
-inline bool uncaught_exception() noexcept
-{
-    return std::uncaught_exceptions() > 0;
-}
-
-
 // Kept for backward compatibility.
 template <bool B, typename T = void>
 using enable_if_t = std::enable_if_t<B, T>;

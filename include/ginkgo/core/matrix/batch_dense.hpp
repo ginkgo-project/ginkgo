@@ -6,7 +6,6 @@
 #define GKO_PUBLIC_CORE_MATRIX_BATCH_DENSE_HPP_
 
 
-#include <initializer_list>
 #include <vector>
 
 #include <ginkgo/core/base/array.hpp>
@@ -282,21 +281,6 @@ public:
     static std::unique_ptr<Dense> create(std::shared_ptr<const Executor> exec,
                                          const batch_dim<2>& size,
                                          array<value_type> values);
-
-    /**
-     * @copydoc std::unique_ptr<Dense> create(std::shared_ptr<const Executor>,
-     * const batch_dim<2>&, array<value_type>)
-     */
-    template <typename InputValueType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing an"
-        "initializer list")
-    static std::unique_ptr<Dense> create(
-        std::shared_ptr<const Executor> exec, const batch_dim<2>& size,
-        std::initializer_list<InputValueType> values)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)});
-    }
 
     /**
      * Creates a constant (immutable) batch dense matrix from a constant

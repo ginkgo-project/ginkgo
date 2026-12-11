@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -14,9 +14,6 @@
 #include <ginkgo/core/solver/bicgstab.hpp>
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
 namespace {
 
 
@@ -26,7 +23,7 @@ protected:
     using index_type = gko::int32;
     using diag = gko::matrix::Diagonal<value_type>;
     using solver_type = gko::solver::Bicgstab<value_type>;
-    using reorder_type = gko::reorder::Rcm<value_type, index_type>;
+    using reorder_type = gko::experimental::reorder::Rcm<index_type>;
     using scaled_reordered_type =
         gko::experimental::reorder::ScaledReordered<value_type, index_type>;
 
@@ -42,7 +39,7 @@ protected:
     std::shared_ptr<diag> diag_matrix;
     std::shared_ptr<typename scaled_reordered_type::Factory>
         scaled_reordered_factory;
-    std::shared_ptr<typename reorder_type::Factory> reordering_factory;
+    std::shared_ptr<reorder_type> reordering_factory;
     std::shared_ptr<typename solver_type::Factory> solver_factory;
 };
 
@@ -103,6 +100,3 @@ TEST_F(ScaledReorderedFactory, CanSetColScaling)
 
 
 }  // namespace
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS

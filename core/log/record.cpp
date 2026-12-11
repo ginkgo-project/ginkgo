@@ -254,43 +254,6 @@ void Record::on_criterion_check_completed(
 }
 
 
-void Record::on_criterion_check_completed(
-    const stop::Criterion* criterion, const size_type& num_iterations,
-    const AbstractMultiVector* residual,
-    const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* solution, const uint8& stopping_id,
-    const bool& set_finalized, const array<stopping_status>* status,
-    const bool& oneChanged, const bool& converged) const
-{
-    this->on_criterion_check_completed(
-        criterion, num_iterations, residual, residual_norm, nullptr, solution,
-        stopping_id, set_finalized, status, oneChanged, converged);
-}
-
-
-void Record::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm, nullptr, nullptr,
-                                false);
-}
-
-
-void Record::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* implicit_sq_residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm,
-                                implicit_sq_residual_norm, nullptr, false);
-}
-
-
 void Record::on_iteration_complete(
     const LinOp* solver, const AbstractMultiVector* right_hand_side,
     const AbstractMultiVector* solution, const size_type& num_iterations,

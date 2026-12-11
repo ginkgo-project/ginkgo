@@ -138,13 +138,6 @@ public:
                                     const uint8& stopping_id,
                                     const bool& set_finalized) const override;
 
-    void on_criterion_check_completed(
-        const stop::Criterion* criterion, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* solution, const uint8& stopping_id,
-        const bool& set_finalized, const array<stopping_status>* status,
-        const bool& one_changed, const bool& all_stopped) const override;
 
     void on_criterion_check_completed(
         const stop::Criterion* criterion, const size_type& num_iterations,
@@ -163,25 +156,6 @@ public:
         const AbstractMultiVector* residual_norm,
         const AbstractMultiVector* implicit_sq_residual_norm,
         const array<stopping_status>* status, bool stopped) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override;
 
     bool needs_propagation() const override;
 

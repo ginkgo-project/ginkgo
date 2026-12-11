@@ -48,76 +48,6 @@ void rcm_reorder(const matrix::SparsityCsr<ValueType, IndexType>* mtx,
 }
 
 
-template <typename ValueType, typename IndexType>
-Rcm<ValueType, IndexType>::Rcm(std::shared_ptr<const Executor> exec)
-    : ReorderingBase<IndexType>(std::move(exec))
-{}
-
-
-template <typename ValueType, typename IndexType>
-Rcm<ValueType, IndexType>::Rcm(const Factory* factory,
-                               const ReorderingBaseArgs& args)
-    : ReorderingBase<IndexType>(factory->get_executor()),
-      parameters_{factory->get_parameters()}
-{
-    // The reordering is not supported on DPC++, use the host instead
-    const auto is_dpcpp_executor = bool(
-        std::dynamic_pointer_cast<const DpcppExecutor>(this->get_executor()));
-    auto work_exec = is_dpcpp_executor ? this->get_executor()->get_host()
-                                       : this->get_executor();
-
-    auto adjacency_matrix = SparsityMatrix::create(work_exec);
-
-    // The adjacency matrix has to be square.
-    GKO_ASSERT_IS_SQUARE_MATRIX(args.system_matrix);
-    // This is needed because it does not make sense to call the copy and
-    // convert if the existing matrix is empty.
-    if (args.system_matrix->get_size()) {
-        auto tmp =
-            copy_and_convert_to<SparsityMatrix>(work_exec, args.system_matrix);
-        // This function provided within the Sparsity matrix format removes
-        // the diagonal elements and outputs an adjacency matrix.
-        adjacency_matrix = tmp->to_adjacency_matrix();
-    }
-
-    auto const size = adjacency_matrix->get_size()[0];
-    permutation_ = PermutationMatrix::create(work_exec, size);
-
-    // To make it explicit.
-    inv_permutation_ = nullptr;
-    if (parameters_.construct_inverse_permutation) {
-        inv_permutation_ = PermutationMatrix::create(work_exec, size);
-    }
-
-    rcm_reorder(
-        adjacency_matrix.get(), permutation_->get_permutation(),
-        inv_permutation_ ? inv_permutation_->get_permutation() : nullptr,
-        parameters_.strategy);
-
-    // Copy back results to gpu if necessary.
-    if (is_dpcpp_executor) {
-        const auto gpu_exec = this->get_executor();
-        auto gpu_perm = share(PermutationMatrix::create(gpu_exec, size));
-        gpu_perm->copy_from(permutation_);
-        permutation_ = gpu_perm;
-        if (inv_permutation_) {
-            auto gpu_inv_perm =
-                share(PermutationMatrix::create(gpu_exec, size));
-            gpu_inv_perm->copy_from(inv_permutation_);
-            inv_permutation_ = gpu_inv_perm;
-        }
-    }
-    auto permutation_array =
-        make_array_view(this->get_executor(), permutation_->get_size()[0],
-                        permutation_->get_permutation());
-    this->set_permutation_array(permutation_array);
-}
-
-
-#define GKO_DECLARE_RCM(ValueType, IndexType) class Rcm<ValueType, IndexType>
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_RCM);
-
-
 }  // namespace reorder
 
 
@@ -206,7 +136,6 @@ std::unique_ptr<LinOp> Rcm<IndexType>::generate_impl(
 }
 
 
-#undef GKO_DECLARE_RCM
 #define GKO_DECLARE_RCM(IndexType) class Rcm<IndexType>
 GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_RCM);
 

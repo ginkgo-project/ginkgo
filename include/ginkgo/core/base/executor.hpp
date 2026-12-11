@@ -46,50 +46,6 @@ enum class log_propagation_mode {
 };
 
 
-/**
- * Specify the mode of allocation for CUDA/HIP GPUs.
- *
- * `device` allocates memory on the device and Unified Memory model is not used.
- *
- * `unified_global` allocates memory on the device, but is accessible by the
- * host through the Unified memory model.
- *
- * `unified_host` allocates memory on the
- * host and it is not available on devices which do not have concurrent accesses
- * switched on, but this access can be explicitly switched on, when necessary.
- */
-enum class allocation_mode { device, unified_global, unified_host };
-
-
-#ifdef NDEBUG
-
-// When in release, prefer device allocations
-constexpr allocation_mode default_cuda_alloc_mode = allocation_mode::device;
-
-constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
-#else
-
-// When in debug, always UM allocations.
-constexpr allocation_mode default_cuda_alloc_mode =
-    allocation_mode::unified_global;
-
-#if (GINKGO_HIP_PLATFORM_HCC == 1)
-
-// HIP on AMD GPUs does not support UM, so always prefer device allocations.
-constexpr allocation_mode default_hip_alloc_mode = allocation_mode::device;
-
-#else
-
-// HIP on NVIDIA GPUs supports UM, so prefer UM allocations.
-constexpr allocation_mode default_hip_alloc_mode =
-    allocation_mode::unified_global;
-
-#endif
-
-#endif
-
-
 }  // namespace gko
 
 
@@ -632,33 +588,6 @@ public:
     /**
      * Runs one of the passed in functors, depending on the Executor type.
      *
-     * @tparam ClosureOmp  type of op_omp
-     * @tparam ClosureCuda  type of op_cuda
-     * @tparam ClosureHip  type of op_hip
-     * @tparam ClosureDpcpp  type of op_dpcpp
-     *
-     * @param op_omp  functor to run in case of a OmpExecutor or
-     *                ReferenceExecutor
-     * @param op_cuda  functor to run in case of a CudaExecutor
-     * @param op_hip  functor to run in case of a HipExecutor
-     * @param op_dpcpp  functor to run in case of a DpcppExecutor
-     */
-    template <typename ClosureOmp, typename ClosureCuda, typename ClosureHip,
-              typename ClosureDpcpp>
-    GKO_DEPRECATED(
-        "Please use the overload with std::string as first parameter.")
-    void run(const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-             const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp) const
-    {
-        LambdaOperation<ClosureOmp, ClosureOmp, ClosureCuda, ClosureHip,
-                        ClosureDpcpp>
-            op(op_omp, op_cuda, op_hip, op_dpcpp);
-        this->run(op);
-    }
-
-    /**
-     * Runs one of the passed in functors, depending on the Executor type.
-     *
      * @tparam ClosureReference  type of op_ref
      * @tparam ClosureOmp  type of op_omp
      * @tparam ClosureCuda  type of op_cuda
@@ -1126,22 +1055,6 @@ private:
               op_dpcpp_(op_dpcpp)
         {}
 
-        /**
-         * Creates an LambdaOperation object from four functors.
-         *
-         * @param op_omp  a functor object which will be called by OmpExecutor
-         *                and ReferenceExecutor
-         * @param op_cuda  a functor object which will be called by CudaExecutor
-         * @param op_hip  a functor object which will be called by HipExecutor
-         * @param op_dpcpp  a functor object which will be called by
-         *                  DpcppExecutor
-         */
-        LambdaOperation(const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-                        const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp)
-            : LambdaOperation("unnamed", op_omp, op_omp, op_cuda, op_hip,
-                              op_dpcpp)
-        {}
-
         void run(std::shared_ptr<const OmpExecutor>) const override
         {
             op_omp_();
@@ -1287,50 +1200,6 @@ private:
 };
 
 #undef GKO_DECLARE_EXECUTOR_FRIEND
-
-
-/**
- * Controls whether the DeviceReset function should be called thanks to a
- * boolean. Note that in any case, `DeviceReset` is called only after destroying
- * the last Ginkgo executor. Therefore, it is sufficient to set this flag to the
- * last living executor in Ginkgo. Setting this flag to an executor which is not
- * destroyed last has no effect.
- */
-class EnableDeviceReset {
-public:
-    /**
-     * Set the device reset capability.
-     *
-     * @param device_reset  whether to allow a device reset or not
-     */
-    GKO_DEPRECATED(
-        "device_reset is no longer supported, call "
-        "cudaDeviceReset/hipDeviceReset manually")
-    void set_device_reset(bool device_reset) {}
-
-    /**
-     * Returns the current status of the device reset boolean for this executor.
-     *
-     * @return the current status of the device reset boolean for this executor.
-     */
-    GKO_DEPRECATED(
-        "device_reset is no longer supported, call "
-        "cudaDeviceReset/hipDeviceReset manually")
-    bool get_device_reset() { return false; }
-
-protected:
-    /**
-     * Instantiate an EnableDeviceReset class
-     *
-     * @param device_reset  the starting device_reset status. Defaults to false.
-     */
-    EnableDeviceReset() {}
-
-    GKO_DEPRECATED(
-        "device_reset is no longer supported, call "
-        "cudaDeviceReset/hipDeviceReset manually")
-    EnableDeviceReset(bool device_reset) {}
-};
 
 
 }  // namespace detail
@@ -1521,36 +1390,11 @@ using DefaultExecutor = ReferenceExecutor;
  * @ingroup Executor
  */
 class CudaExecutor : public detail::ExecutorBase<CudaExecutor>,
-                     public std::enable_shared_from_this<CudaExecutor>,
-                     public detail::EnableDeviceReset {
+                     public std::enable_shared_from_this<CudaExecutor> {
     friend class detail::ExecutorBase<CudaExecutor>;
 
 public:
     using Executor::run;
-
-    /**
-     * Creates a new CudaExecutor.
-     *
-     * @param device_id  the CUDA device id of this device
-     * @param host  an executor on the host that is used to invoke the device
-     * kernels
-     * @param device_reset  this option no longer has any effect.
-     * @param alloc_mode  the allocation mode that the executor should operate
-     *                    on. See @allocation_mode for more details
-     * @param stream  the stream to execute operations on.
-     */
-    GKO_DEPRECATED(
-        "calling this CudaExecutor::create method is deprecated, because"
-        "device_reset no longer has an effect"
-        "call CudaExecutor::create("
-        "  int device_id, std::shared_ptr<Executor> host,"
-        "  std::shared_ptr<CudaAllocatorBase> alloc,"
-        "  CUstream_st* stream);"
-        "instead")
-    static std::shared_ptr<CudaExecutor> create(
-        int device_id, std::shared_ptr<Executor> host, bool device_reset,
-        allocation_mode alloc_mode = default_cuda_alloc_mode,
-        CUstream_st* stream = nullptr);
 
     /**
      * Creates a new CudaExecutor with a custom allocator and device stream.
@@ -1652,27 +1496,12 @@ public:
      *
      * @return  the cublas handle (cublasContext*) for this executor
      */
-    GKO_DEPRECATED("use get_blas_handle() instead")
-    cublasContext* get_cublas_handle() const { return get_blas_handle(); }
-
-    /**
-     * @copydoc get_cublas_handle()
-     */
     cublasContext* get_blas_handle() const { return cublas_handle_.get(); }
 
     /**
      * Get the cusparse handle for this executor
      *
      * @return the cusparse handle (cusparseContext*) for this executor
-     */
-    GKO_DEPRECATED("use get_sparselib_handle() instead")
-    cusparseContext* get_cusparse_handle() const
-    {
-        return get_sparselib_handle();
-    }
-
-    /**
-     * @copydoc get_cusparse_handle()
      */
     cusparseContext* get_sparselib_handle() const
     {
@@ -1748,33 +1577,11 @@ using DefaultExecutor = CudaExecutor;
  * @ingroup Executor
  */
 class HipExecutor : public detail::ExecutorBase<HipExecutor>,
-                    public std::enable_shared_from_this<HipExecutor>,
-                    public detail::EnableDeviceReset {
+                    public std::enable_shared_from_this<HipExecutor> {
     friend class detail::ExecutorBase<HipExecutor>;
 
 public:
     using Executor::run;
-
-    /**
-     * Creates a new HipExecutor.
-     *
-     * @param device_id  the HIP device id of this device
-     * @param host  an executor on the host that is used to invoke the device
-     *                kernels
-     * @param device_reset  whether to reset the device after the object exits
-     *                      the scope.
-     * @param alloc_mode  the allocation mode that the executor should operate
-     *                    on. See @allocation_mode for more details
-     * @param stream  the stream to execute operations on.
-     */
-    GKO_DEPRECATED(
-        "device_reset is deprecated entirely, call hipDeviceReset directly. "
-        "alloc_mode was replaced by the Allocator type "
-        "hierarchy.")
-    static std::shared_ptr<HipExecutor> create(
-        int device_id, std::shared_ptr<Executor> host, bool device_reset,
-        allocation_mode alloc_mode = default_hip_alloc_mode,
-        GKO_HIP_STREAM_STRUCT* stream = nullptr);
 
     static std::shared_ptr<HipExecutor> create(
         int device_id, std::shared_ptr<Executor> host,
@@ -1859,27 +1666,12 @@ public:
      *
      * @return  the hipblas handle (hipblasContext*) for this executor
      */
-    GKO_DEPRECATED("use get_blas_handle() instead")
-    hipblasContext* get_hipblas_handle() const { return get_blas_handle(); }
-
-    /**
-     * @copydoc get_hipblas_handle()
-     */
     hipblasContext* get_blas_handle() const { return hipblas_handle_.get(); }
 
     /**
      * Get the hipsparse handle for this executor
      *
      * @return the hipsparse handle (hipsparseContext*) for this executor
-     */
-    GKO_DEPRECATED("use get_sparselib_handle() instead")
-    hipsparseContext* get_hipsparse_handle() const
-    {
-        return get_sparselib_handle();
-    }
-
-    /**
-     * @copydoc get_hipsparse_handle()
      */
     hipsparseContext* get_sparselib_handle() const
     {

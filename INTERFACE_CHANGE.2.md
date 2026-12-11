@@ -16,7 +16,6 @@ The main changes due to this feature are:
 
 ### Recommendations for Users
 
-There is a high chance your code will still work as expected, maybe with some deprecation warnings during compile time.
 If your code doesn't compile, here are some things to check for:
 
 - Replace usage of `matrix::Dense` by `matrix::MultiVector` when creating vectors. (For `distributed::Vector` no such
@@ -123,9 +122,9 @@ Both of these methods are also available as reusable overloads.
 The `matrix::Dense` also supports a dense matrix-matrix product through
 `matrix::Dense::multiply(other) -> std::unique_ptr<matrix::Dense>`.
 
-Due to the splitting of `matrix::Dense`, using it as an input for the `LinOp::apply` is not intended anymore. To ease
-the transition, it is still possible to call `LinOp::apply` with inputs of _static_ type `matrix::Dense`. However, this
-will trigger a deprecation warning.
+Due to the splitting of `matrix::Dense`, it can't be used as an input for `LinOp::apply` anymore. An existing
+`matrix::Dense` can still be passed as a view through `dense->as_const_multivector_view()` and
+`dense->as_multivector_view()`.
 
 ### Splitting of `matrix::Dense`
 
@@ -223,6 +222,77 @@ The function `Executor::get_master()` is renamed to `Executor::get_host()`. Addi
 `Sellp::get_slice_lengths()` and `Sellp::get_const_slice_lengths()` are removed.
 Use `Sellp::get_const_slice_sets()` instead: the length of slice `i` is `slice_sets[i + 1] - slice_sets[i]`.
 
+## Remove deprecated interfaces
+The following deprecated interfaces are removed. Use the replacements listed with them.
+
+Base:
+- `array::get_num_elems()` and `device_matrix_data::get_num_elems()`: use `get_size()` and
+  `get_num_stored_elements()`.
+- `gko::Array` and `gko::detail::ConstArrayView`: use `gko::array` and `gko::detail::const_array_view`.
+- The `std::initializer_list` overloads of `create` (matrices, `matrix::MultiVector`, batch types) and of the
+  `device_matrix_data` constructor: pass `gko::array<T>{exec, {...}}` instead.
+- `Executor::run(op_omp, op_cuda, op_hip, op_dpcpp)`: use the overload taking a name and a reference closure first.
+- `CudaExecutor::create` and `HipExecutor::create` with `device_reset` and `allocation_mode`, the `allocation_mode`
+  enum, `default_cuda_alloc_mode`, `default_hip_alloc_mode`, and `set_device_reset`/`get_device_reset`: use the
+  overloads taking an allocator, e.g. `CudaAllocator` or `CudaUnifiedAllocator`.
+- `get_cublas_handle()`, `get_cusparse_handle()`, `get_hipblas_handle()`, `get_hipsparse_handle()`: use
+  `get_blas_handle()` and `get_sparselib_handle()`.
+- `gko::is_nan`: no replacement.
+- `matrix_data::ensure_row_major_order()`: use `sort_row_major()`.
+- `gko::uncaught_exception()`: use `std::uncaught_exceptions()`.
+- `gko::lend()`: pass the object directly.
+- The misspelled range operations such as `conj_operaton`: use the `*_operation` names.
+- `GKO_FACTORY_PARAMETER`: use `GKO_FACTORY_PARAMETER_SCALAR` or `GKO_FACTORY_PARAMETER_VECTOR`.
+- The header `base/precision_dispatch.hpp`: use `MultiVector::as_precision`, see above.
+- The namespace aliases `gko::experimental::mpi` and `gko::experimental::distributed`: use `gko::mpi` and
+  `gko::distributed`, see below.
+
+Matrices:
+- `LinOp::apply` with `matrix::Dense` arguments, see above.
+- `matrix::Dense::mat_data` and `matrix::Dense::device_mat_data`: use `mat_data64`/`mat_data32` and
+  `device_mat_data64`/`device_mat_data32`.
+- `matrix::Identity::create(exec, dim<2>)`: use `create(exec, size_type)`.
+- `matrix::Permutation`: the permute mask (`mask_type`, `row_permute`, `column_permute`, `inverse_permute`,
+  `get_permute_mask()`, `set_permute_mask()`), `get_permutation_size()`, and the `create`/`create_const` overloads taking
+  a `dim<2>` or a mask. Use `get_size()[0]`, `create(exec, size)`, `create(exec, indices)` and
+  `create_const(exec, indices)`.
+- `distributed::Matrix::get_local_matrix()` and `get_non_local_matrix()`: use `get_diag_matrix()` and
+  `get_off_diag_matrix()`.
+- `distributed::Matrix::create` with `recv_sizes`, `recv_offsets` and `recv_gather_idxs`: use the overload taking an
+  `index_map`.
+
+Solvers, multigrid and stopping criteria:
+- `multigrid::AmgxPgm`: use `multigrid::Pgm`.
+- `solver::default_krylov_dim`: use `solver::gmres_default_krylov_dim`.
+- `solver::Idr::set_complex_subpsace`: use `set_complex_subspace`.
+- `solver::SolverBase<MatrixType>`: use `solver::SolverBase`, which is no longer a template and replaces
+  `solver::detail::SolverBaseLinOp`. Its `get_system_matrix()` returns `std::shared_ptr<const LinOp>`.
+- `stop::ResidualNormReduction`, `stop::RelativeResidualNorm` and `stop::AbsoluteResidualNorm`: use `stop::ResidualNorm`
+  with `baseline` set to `mode::initial_resnorm`, `mode::rhs_norm` or `mode::absolute`.
+- The headers `stop/residual_norm_reduction.hpp`, `solver/lower_trs.hpp`, `solver/upper_trs.hpp` and
+  `preconditioner/utils.hpp`: include `stop/residual_norm.hpp` and `solver/triangular.hpp`.
+
+Reordering:
+- `reorder::Rcm`, `reorder::ReorderingBase`, `ReorderingBaseArgs`, `ReorderingBaseFactory`,
+  `EnableDefaultReorderingBaseFactory`, `GKO_ENABLE_REORDERING_BASE_FACTORY` and the header `reorder/reordering_base.hpp`:
+  use `experimental::reorder::Rcm`, which generates a `matrix::Permutation`. It computes the reordering on `A + A^T`
+  unless `skip_symmetrize` is set, and the inverse permutation is available through `Permutation::compute_inverse()`.
+- The `reordering` parameter of `experimental::reorder::ScaledReordered` is a `std::shared_ptr<const LinOpFactory>`
+  that generates a `matrix::Permutation<IndexType>`, such as `experimental::reorder::Rcm`. The
+  `ScaledReordered::ReorderingBaseFactory` alias is removed.
+
+Loggers:
+- The `on_iteration_complete` overloads without stopping information: override the overload taking
+  `(solver, b, x, it, r, tau, implicit_tau_sq, status, stopped)`.
+- The `on_criterion_check_completed` overload without `implicit_tau_sq`: override the overload taking
+  `(criterion, it, r, tau, implicit_tau_sq, x, stopping_id, set_finalized, status, one_changed, all_converged)`.
+- The constructors and `create` functions taking an executor of `log::Logger`, `log::Convergence`, `log::Papi`,
+  `log::Record` and `log::Stream`: use the overloads without the executor.
+
+CMake:
+- `GINKGO_BUILD_DPCPP`, `GINKGO_COMPILER_FLAGS` and `GINKGO_CUDA_COMPILER_FLAGS`: use `GINKGO_BUILD_SYCL`,
+  `CMAKE_CXX_FLAGS` and `CMAKE_CUDA_FLAGS`.
+
 # Changed Interface
 ## Clone related function is not longer belonging to PolymorphicObject [#2005](https://github.com/ginkgo-project/ginkgo/pull/2005)
 For those classes supporting clone, the clone is still available under concreate type or via `Cloneable` class.
@@ -232,10 +302,11 @@ If the object is the concrete type like Dense and Csr, `pointer->clone()` and `p
 If Users have their own class inherit from something like `EnableLinOp`, users only need to inherit from `LinOp` for `apply` function and optionally inherit from `EnableCloneable<ConcreteType>` for `clone` function.
 
 ## Csr create function with the strategy
-The `Csr::strategy` classes are deprecated.
+The `Csr::strategy` classes are removed.
 To create a Csr matrix with a specific strategy, use the enum `gko::matrix::csr::spmv_strategy` instead.
-For example, `std::make_shared<Csr<>>(exec, std::make_shared<Csr<>::classical>())` is equivalent to
+For example, `std::make_shared<Csr<>>(exec, std::make_shared<Csr<>::classical>())` becomes
 `std::make_shared<Csr<>>(exec, csr::spmv_strategy::classical)`.
+The same applies to `with_l_strategy` and `with_u_strategy` of the factorizations.
 `csr->get_strategy` will now return the enum value instead of a shared_ptr.
 We use `automatic` in enum not `automatical` like old shared_ptr usage.
 **Note:** It is not possible to have a custom load_balance strategy with the new interface. (Please let us know if you need it)
@@ -261,12 +332,10 @@ Custom criteria override `stopping_indicators check_impl(uint8, bool, array<stop
 
 ## Distributed/mpi namespaces are no longer experimental
 The namespaces `gko::experimental::distributed` and `gko::experimental::mpi` are no longer experimental.
-They are now found under `gko::distributed` and `gko::mpi`. The experimental namespaces remain available as deprecated
-namespace aliases, so existing code using qualified names like `gko::experimental::distributed::Matrix` still works.
-Please update to `gko::distributed` and `gko::mpi` instead.
-Since a namespace alias cannot be reopened, code that declares or specializes entities inside
-`namespace gko { namespace experimental { namespace distributed { ... } } }` has to use
-`namespace gko { namespace distributed { ... } }` instead (or with `mpi`).
+They are now found under `gko::distributed` and `gko::mpi`. Code that uses qualified names like
+`gko::experimental::distributed::Matrix`, or declares or specializes entities inside
+`namespace gko { namespace experimental { namespace distributed { ... } } }`, has to use
+`gko::distributed` instead (or `gko::mpi`).
 
 ## `ReferenceExecutor` no longer derives from `OmpExecutor`
 `ReferenceExecutor` is now a sibling of `OmpExecutor`, `CudaExecutor`, `HipExecutor` and `DpcppExecutor`, all of them

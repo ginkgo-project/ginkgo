@@ -206,6 +206,7 @@ void Papi<ValueType>::on_criterion_check_completed(
     const stop::Criterion* criterion, const size_type& num_iterations,
     const AbstractMultiVector* residual,
     const AbstractMultiVector* residual_norm,
+    const AbstractMultiVector* implicit_sq_residual_norm,
     const AbstractMultiVector* solution, const uint8& stoppingId,
     const bool& setFinalized, const array<stopping_status>* status,
     const bool& oneChanged, const bool& converged) const
@@ -251,31 +252,6 @@ void Papi<ValueType>::on_iteration_complete(
     const array<stopping_status>* status, bool stopped) const
 {
     iteration_complete.get_counter(solver) = num_iterations;
-}
-
-
-template <typename ValueType>
-void Papi<ValueType>::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm, nullptr, nullptr,
-                                false);
-}
-
-
-template <typename ValueType>
-void Papi<ValueType>::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* implicit_sq_residual_norm) const
-{
-    this->on_iteration_complete(solver, nullptr, solution, num_iterations,
-                                residual, residual_norm,
-                                implicit_sq_residual_norm, nullptr, false);
 }
 
 

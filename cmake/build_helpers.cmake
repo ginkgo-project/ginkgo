@@ -83,11 +83,6 @@ function(ginkgo_check_headers target defines)
     list(FILTER CXX_HEADERS EXCLUDE REGEX "^test.*")
     list(FILTER CXX_HEADERS EXCLUDE REGEX "^base/kernel_launch.*")
     list(FILTER CXX_HEADERS EXCLUDE REGEX "^ginkgo/extensions/.*")
-    list(
-        FILTER CXX_HEADERS
-        EXCLUDE
-        REGEX "^ginkgo/core/base/precision_dispatch\.hpp$"
-    )
     list(FILTER CUDA_HEADERS EXCLUDE REGEX "^test.*")
     list(FILTER CUDA_HEADERS EXCLUDE REGEX "^base/kernel_launch.*")
     list(FILTER HIP_HEADERS EXCLUDE REGEX "^test.*")

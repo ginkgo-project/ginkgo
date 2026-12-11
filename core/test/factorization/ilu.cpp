@@ -62,31 +62,6 @@ TYPED_TEST(Ilu, SetUStrategy)
 }
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
-TYPED_TEST(Ilu, SetStrategyDeprecated)
-{
-    using matrix_type = typename TestFixture::ilu_factory_type::matrix_type;
-    auto l_strategy =
-        std::make_shared<typename matrix_type::load_balance>(this->ref);
-    auto u_strategy = std::make_shared<typename matrix_type::sparselib>();
-
-    auto factory = TestFixture::ilu_factory_type::build()
-                       .with_l_strategy(l_strategy)
-                       .with_u_strategy(u_strategy)
-                       .on(this->ref);
-
-    ASSERT_EQ(factory->get_parameters().l_strategy,
-              gko::matrix::csr::spmv_strategy::load_balance);
-    ASSERT_EQ(factory->get_parameters().u_strategy,
-              gko::matrix::csr::spmv_strategy::sparselib);
-}
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
-
-
 TYPED_TEST(Ilu, SetAlgorithm)
 {
     auto factory =

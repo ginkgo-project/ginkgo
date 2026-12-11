@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -25,8 +25,7 @@
 class Rcm : public CommonTestFixture {
 protected:
     using CsrMtx = gko::matrix::Csr<value_type, index_type>;
-    using reorder_type = gko::reorder::Rcm<value_type, index_type>;
-    using new_reorder_type = gko::experimental::reorder::Rcm<index_type>;
+    using reorder_type = gko::experimental::reorder::Rcm<index_type>;
     using perm_type = gko::matrix::Permutation<index_type>;
 
     Rcm()
@@ -335,50 +334,28 @@ protected:
     std::default_random_engine rng;
     std::shared_ptr<CsrMtx> o_1138_bus_mtx;
     std::shared_ptr<CsrMtx> d_1138_bus_mtx;
-    // Can't std::move parameter when using ASSERT_PREDN, no perfect forwarding.
-    // Therefore, use shared pointer
-    std::shared_ptr<reorder_type> d_reorder_op;
 };
 
 
 TEST_F(Rcm, PermutationIsRcmOrdered)
 {
-    d_reorder_op = reorder_type::build()
-                       .with_construct_inverse_permutation(true)
-                       .on(exec)
-                       ->generate(d_1138_bus_mtx);
-
-    auto perm = d_reorder_op->get_permutation();
+    auto perm = reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
 
     check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      d_reorder_op->get_parameters().strategy);
-    GKO_ASSERT_MTX_EQ_SPARSITY(perm->compute_inverse(),
-                               d_reorder_op->get_inverse_permutation());
+                      gko::reorder::starting_strategy::pseudo_peripheral);
 }
 
 
 TEST_F(Rcm, PermutationIsRcmOrderedMinDegree)
 {
-    d_reorder_op =
+    auto perm =
         reorder_type::build()
             .with_strategy(gko::reorder::starting_strategy::minimum_degree)
             .on(exec)
             ->generate(d_1138_bus_mtx);
 
-    auto perm = d_reorder_op->get_permutation();
-
     check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      d_reorder_op->get_parameters().strategy);
-    ASSERT_EQ(d_reorder_op->get_inverse_permutation(), nullptr);
-}
-
-
-TEST_F(Rcm, PermutationIsRcmOrderedNewInterface)
-{
-    auto perm = new_reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
-
-    check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      gko::reorder::starting_strategy::pseudo_peripheral);
+                      gko::reorder::starting_strategy::minimum_degree);
 }
 
 
@@ -386,11 +363,10 @@ TEST_F(Rcm, PermutationIsRcmOrderedMultipleConnectedComponents)
 {
     this->build_multiple_connected_components();
 
-    d_reorder_op = reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
+    auto perm = reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
 
-    auto perm = d_reorder_op->get_permutation();
     check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      d_reorder_op->get_parameters().strategy);
+                      gko::reorder::starting_strategy::pseudo_peripheral);
 }
 
 
@@ -400,11 +376,10 @@ TEST_F(Rcm, PermutationIsRcmOrderedShuffledFromFile)
         std::ifstream{gko::matrices::location_1138_bus_shuffled_mtx}, ref);
     d_1138_bus_mtx = gko::clone(exec, o_1138_bus_mtx);
 
-    d_reorder_op = reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
+    auto perm = reorder_type::build().on(exec)->generate(d_1138_bus_mtx);
 
-    auto perm = d_reorder_op->get_permutation();
     check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      d_reorder_op->get_parameters().strategy);
+                      gko::reorder::starting_strategy::pseudo_peripheral);
 }
 
 
@@ -412,13 +387,12 @@ TEST_F(Rcm, PermutationIsRcmOrderedMinDegreeMultipleConnectedComponents)
 {
     this->build_multiple_connected_components();
 
-    d_reorder_op =
+    auto perm =
         reorder_type::build()
             .with_strategy(gko::reorder::starting_strategy::minimum_degree)
             .on(exec)
             ->generate(d_1138_bus_mtx);
 
-    auto perm = d_reorder_op->get_permutation();
     check_rcm_ordered(o_1138_bus_mtx, perm.get(),
-                      d_reorder_op->get_parameters().strategy);
+                      gko::reorder::starting_strategy::minimum_degree);
 }
