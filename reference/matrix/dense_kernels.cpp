@@ -270,7 +270,6 @@ void convert_to_sellp(std::shared_ptr<const ReferenceExecutor> exec,
     auto num_cols = result.size[1];
     auto vals = result.values;
     auto col_idxs = result.col_idxs;
-    auto slice_lengths = result.slice_lengths;
     auto slice_sets = result.slice_sets;
     auto slice_size = result.slice_size;
     for (size_type row = 0; row < num_rows; row++) {
@@ -352,13 +351,13 @@ template <typename ValueType>
 void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                         matrix::view::dense<const ValueType> source,
                         size_type slice_size, size_type stride_factor,
-                        size_type* slice_sets, size_type* slice_lengths)
+                        int64* slice_sets)
 {
     const auto num_rows = source.size[0];
     const auto num_cols = source.size[1];
     const auto num_slices = ceildiv(num_rows, slice_size);
     for (size_type slice = 0; slice < num_slices; slice++) {
-        size_type slice_length = 0;
+        int64 slice_length = 0;
         for (size_type local_row = 0; local_row < slice_size; local_row++) {
             const auto row = slice * slice_size + local_row;
             size_type row_nnz{};
@@ -367,12 +366,11 @@ void compute_slice_sets(std::shared_ptr<const DefaultExecutor> exec,
                     row_nnz += is_nonzero(source(row, col));
                 }
             }
-            slice_length = std::max<size_type>(
+            slice_length = std::max<int64>(
                 slice_length, ceildiv(row_nnz, stride_factor) * stride_factor);
         }
-        slice_lengths[slice] = slice_length;
+        slice_sets[slice] = slice_length;
     }
-    exec->copy(num_slices, slice_lengths, slice_sets);
     components::prefix_sum_nonnegative(exec, slice_sets, num_slices + 1);
 }
 

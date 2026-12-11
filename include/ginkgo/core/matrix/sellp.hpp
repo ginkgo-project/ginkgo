@@ -186,33 +186,12 @@ public:
     }
 
     /**
-     * Returns the lengths(columns) of slices.
-     *
-     * @return the lengths(columns) of slices.
-     */
-    size_type* get_slice_lengths() noexcept
-    {
-        return slice_lengths_.get_data();
-    }
-
-    /**
-     * @copydoc Sellp::get_slice_lengths()
-     *
-     * @note This is the constant version of the function, which can be
-     *       significantly more memory efficient than the non-constant version,
-     *       so always prefer this version.
-     */
-    const size_type* get_const_slice_lengths() const noexcept
-    {
-        return slice_lengths_.get_const_data();
-    }
-
-    /**
-     * Returns the offsets of slices.
+     * Returns the offsets of slices. Slice `i` has
+     * `slice_sets[i + 1] - slice_sets[i]` columns.
      *
      * @return the offsets of slices.
      */
-    size_type* get_slice_sets() noexcept { return slice_sets_.get_data(); }
+    int64* get_slice_sets() noexcept { return slice_sets_.get_data(); }
 
     /**
      * @copydoc Sellp::get_slice_sets()
@@ -221,7 +200,7 @@ public:
      *       significantly more memory efficient than the non-constant version,
      *       so always prefer this version.
      */
-    const size_type* get_const_slice_sets() const noexcept
+    const int64* get_const_slice_sets() const noexcept
     {
         return slice_sets_.get_const_data();
     }
@@ -378,8 +357,7 @@ protected:
 private:
     array<value_type> values_;
     array<index_type> col_idxs_;
-    array<size_type> slice_lengths_;
-    array<size_type> slice_sets_;
+    array<int64> slice_sets_;
     size_type slice_size_;
     size_type stride_factor_;
 };

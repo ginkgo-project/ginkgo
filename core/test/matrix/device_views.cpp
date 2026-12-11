@@ -237,16 +237,10 @@ TYPED_TEST(SellpView, AccessWorks)
     using index_type = typename TestFixture::index_type;
     std::vector<value_type> values(21);
     std::vector<index_type> col_idxs(21);
-    std::vector<gko::size_type> slice_lengths{3, 4};
-    std::vector<gko::size_type> slice_sets{0, 3, 7};
-    gko::matrix::view::sellp<value_type, index_type> view{gko::dim<2>{3, 5},
-                                                          2,
-                                                          3,
-                                                          7,
-                                                          values.data(),
-                                                          col_idxs.data(),
-                                                          slice_lengths.data(),
-                                                          slice_sets.data()};
+    std::vector<gko::int64> slice_sets{0, 3, 7};
+    gko::matrix::view::sellp<value_type, index_type> view{
+        gko::dim<2>{3, 5}, 2, 3, 7, values.data(), col_idxs.data(),
+        slice_sets.data()};
     auto const_view = view.as_const();
 
     ASSERT_EQ(view.size, gko::dim<2>(3, 5));
@@ -255,7 +249,6 @@ TYPED_TEST(SellpView, AccessWorks)
     ASSERT_EQ(view.total_cols, 7);
     ASSERT_EQ(view.values, values.data());
     ASSERT_EQ(view.col_idxs, col_idxs.data());
-    ASSERT_EQ(view.slice_lengths, slice_lengths.data());
     ASSERT_EQ(view.slice_sets, slice_sets.data());
     ASSERT_EQ(&view.val_at(0, slice_sets.at(0), 0), &values[0]);
     ASSERT_EQ(&view.val_at(1, slice_sets.at(0), 0), &values[1]);
@@ -275,7 +268,6 @@ TYPED_TEST(SellpView, AccessWorks)
     ASSERT_EQ(const_view.total_cols, view.total_cols);
     ASSERT_EQ(const_view.values, view.values);
     ASSERT_EQ(const_view.col_idxs, view.col_idxs);
-    ASSERT_EQ(const_view.slice_lengths, view.slice_lengths);
     ASSERT_EQ(const_view.slice_sets, view.slice_sets);
 }
 
@@ -290,16 +282,10 @@ TYPED_TEST(SellpView, AssertTriggersOnOutOfBoundsDeathTest)
     using index_type = typename TestFixture::index_type;
     std::vector<value_type> values(21);
     std::vector<index_type> col_idxs(21);
-    std::vector<gko::size_type> slice_lengths{3, 4};
-    std::vector<gko::size_type> slice_sets{0, 3, 7};
-    gko::matrix::view::sellp<value_type, index_type> view{gko::dim<2>{3, 5},
-                                                          2,
-                                                          3,
-                                                          7,
-                                                          values.data(),
-                                                          col_idxs.data(),
-                                                          slice_lengths.data(),
-                                                          slice_sets.data()};
+    std::vector<gko::int64> slice_sets{0, 3, 7};
+    gko::matrix::view::sellp<value_type, index_type> view{
+        gko::dim<2>{3, 5}, 2, 3, 7, values.data(), col_idxs.data(),
+        slice_sets.data()};
 
     // access exceed row per slice
     GKO_EXPECT_ASSERTION_FAILURE((void)(view.val_at(2, slice_sets.at(0), 0)));

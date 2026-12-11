@@ -1201,7 +1201,6 @@ void assert_sellp_eq_mtx6(
     auto v = sellp_mtx->get_const_values();
     auto c = sellp_mtx->get_const_col_idxs();
     auto s = sellp_mtx->get_const_slice_sets();
-    auto l = sellp_mtx->get_const_slice_lengths();
 
     ASSERT_EQ(sellp_mtx->get_size(), gko::dim<2>(2, 3));
     ASSERT_EQ(sellp_mtx->get_total_cols(), 3);
@@ -1224,7 +1223,6 @@ void assert_sellp_eq_mtx6(
     EXPECT_EQ(v[2 * gko::matrix::default_slice_size + 1], ValueType{0.0});
     EXPECT_EQ(s[0], 0);
     EXPECT_EQ(s[1], 3);
-    EXPECT_EQ(l[0], 3);
 }
 
 
@@ -1262,7 +1260,6 @@ void assert_sellp_strided_eq_mtx6(
     auto v = sellp_mtx->get_const_values();
     auto c = sellp_mtx->get_const_col_idxs();
     auto s = sellp_mtx->get_const_slice_sets();
-    auto l = sellp_mtx->get_const_slice_lengths();
 
     ASSERT_EQ(sellp_mtx->get_size(), gko::dim<2>(2, 3));
     ASSERT_EQ(sellp_mtx->get_total_cols(), 4);
@@ -1287,7 +1284,6 @@ void assert_sellp_strided_eq_mtx6(
     EXPECT_EQ(v[7], ValueType{0.0});
     EXPECT_EQ(s[0], 0);
     EXPECT_EQ(s[1], 4);
-    EXPECT_EQ(l[0], 4);
 }
 
 

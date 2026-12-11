@@ -498,10 +498,9 @@ void Dense<ValueType>::convert_impl(Sellp<ValueType, IndexType>* result) const
     tmp->stride_factor_ = stride_factor;
     tmp->slice_size_ = slice_size;
     tmp->slice_sets_.resize_and_reset(num_slices + 1);
-    tmp->slice_lengths_.resize_and_reset(num_slices);
-    exec->run(dense::make_compute_slice_sets(
-        this->get_const_device_view(), slice_size, stride_factor,
-        tmp->get_slice_sets(), tmp->get_slice_lengths()));
+    exec->run(dense::make_compute_slice_sets(this->get_const_device_view(),
+                                             slice_size, stride_factor,
+                                             tmp->get_slice_sets()));
     auto total_cols =
         exec->copy_val_to_host(tmp->get_slice_sets() + num_slices);
     tmp->col_idxs_.resize_and_reset(total_cols * slice_size);

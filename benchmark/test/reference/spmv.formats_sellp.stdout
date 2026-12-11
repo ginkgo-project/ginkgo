@@ -4,7 +4,7 @@
         "stencil": "7pt",
         "spmv": {
             "sellp": {
-                "storage": 10792,
+                "storage": 10776,
                 "max_relative_norm2": 1.0,
                 "format_parameters": {
                     "slice_size": 64,

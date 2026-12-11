@@ -36,7 +36,6 @@ protected:
     {
         auto v = m->get_const_values();
         auto c = m->get_const_col_idxs();
-        auto l = m->get_const_slice_lengths();
         auto s = m->get_const_slice_sets();
         auto slice_size = m->get_slice_size();
         auto stride_factor = m->get_stride_factor();
@@ -46,7 +45,6 @@ protected:
         ASSERT_EQ(m->get_slice_size(), gko::matrix::default_slice_size);
         ASSERT_EQ(m->get_stride_factor(), gko::matrix::default_stride_factor);
         ASSERT_EQ(m->get_total_cols(), 3);
-        EXPECT_EQ(l[0], 3);
         EXPECT_EQ(s[0], 0);
         EXPECT_EQ(s[1], 3);
         EXPECT_EQ(c[0], 0);
@@ -68,7 +66,6 @@ protected:
     {
         auto v = m->get_const_values();
         auto c = m->get_const_col_idxs();
-        auto l = m->get_const_slice_lengths();
         auto s = m->get_const_slice_sets();
         auto slice_size = m->get_slice_size();
         auto stride_factor = m->get_stride_factor();
@@ -78,7 +75,6 @@ protected:
         ASSERT_EQ(m->get_slice_size(), 2);
         ASSERT_EQ(m->get_stride_factor(), 2);
         ASSERT_EQ(m->get_total_cols(), 4);
-        EXPECT_EQ(l[0], 4);
         EXPECT_EQ(s[0], 0);
         EXPECT_EQ(s[1], 4);
         EXPECT_EQ(c[0], 0);
@@ -102,7 +98,6 @@ protected:
         ASSERT_EQ(m->get_total_cols(), 0);
         ASSERT_EQ(m->get_const_values(), nullptr);
         ASSERT_EQ(m->get_const_col_idxs(), nullptr);
-        ASSERT_EQ(m->get_const_slice_lengths(), nullptr);
         ASSERT_NE(m->get_const_slice_sets(), nullptr);
     }
 };
@@ -194,7 +189,6 @@ TYPED_TEST(Sellp, CanCreateDeviceView)
     EXPECT_EQ(view.total_cols, this->mtx->get_total_cols());
     EXPECT_EQ(view.values, this->mtx->get_values());
     EXPECT_EQ(view.col_idxs, this->mtx->get_col_idxs());
-    EXPECT_EQ(view.slice_lengths, this->mtx->get_slice_lengths());
     EXPECT_EQ(view.slice_sets, this->mtx->get_slice_sets());
 }
 
@@ -209,7 +203,6 @@ TYPED_TEST(Sellp, CanCreateConstDeviceView)
     EXPECT_EQ(view.total_cols, this->mtx->get_total_cols());
     EXPECT_EQ(view.values, this->mtx->get_const_values());
     EXPECT_EQ(view.col_idxs, this->mtx->get_const_col_idxs());
-    EXPECT_EQ(view.slice_lengths, this->mtx->get_const_slice_lengths());
     EXPECT_EQ(view.slice_sets, this->mtx->get_const_slice_sets());
 }
 

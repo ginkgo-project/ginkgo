@@ -158,6 +158,22 @@ TYPED_TEST(Diagonal, CanBeReadFromMatrixData)
 }
 
 
+TYPED_TEST(Diagonal, IgnoresOffDiagonalEntriesWhenRead)
+{
+    using value_type = typename TestFixture::value_type;
+    auto m = gko::matrix::Diagonal<TypeParam>::create(this->exec);
+    m->read(gko::matrix_data<TypeParam>{
+        {3, 3}, {{0, 0, 1.0}, {0, 2, 4.0}, {1, 0, 5.0}, {2, 2, 2.0}}});
+
+    const auto values = m->get_const_values();
+
+    ASSERT_EQ(m->get_size(), gko::dim<2>(3, 3));
+    EXPECT_EQ(values[0], value_type{1.0});
+    EXPECT_EQ(values[1], value_type{0.0});
+    EXPECT_EQ(values[2], value_type{2.0});
+}
+
+
 TYPED_TEST(Diagonal, CannotBeReadFromNonSquareMatrixData)
 {
     using value_type = typename TestFixture::value_type;

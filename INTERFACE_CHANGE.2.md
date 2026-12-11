@@ -219,6 +219,10 @@ It removes the HWLOC usage in Ginkgo, `struct machine_topology`, `get_closest_pu
 The function `Executor::get_master()` is renamed to `Executor::get_host()`. Additionally, the `master` parameter in
 `CudaExecutor::create`, `HipExecutor::create`, and `DpcppExecutor::create` is renamed to `host`.
 
+## Sellp slice lengths are removed [#2233](https://github.com/ginkgo-project/ginkgo/pull/2233)
+`Sellp::get_slice_lengths()` and `Sellp::get_const_slice_lengths()` are removed.
+Use `Sellp::get_const_slice_sets()` instead: the length of slice `i` is `slice_sets[i + 1] - slice_sets[i]`.
+
 # Changed Interface
 ## Clone related function is not longer belonging to PolymorphicObject [#2005](https://github.com/ginkgo-project/ginkgo/pull/2005)
 For those classes supporting clone, the clone is still available under concreate type or via `Cloneable` class.
@@ -274,3 +278,6 @@ deriving directly from `Executor`. This has the following consequences:
   not override `run(std::shared_ptr<const ReferenceExecutor>)`, running it on a `ReferenceExecutor` throws
   `NotImplemented`. To keep the previous behavior, override the `ReferenceExecutor` overload and forward to the same
   implementation as the `OmpExecutor` overload.
+
+## Sellp slice sets use `int64` [#2233](https://github.com/ginkgo-project/ginkgo/pull/2233)
+`Sellp::get_slice_sets()` and `Sellp::get_const_slice_sets()` return pointers to `int64` instead of `size_type`.

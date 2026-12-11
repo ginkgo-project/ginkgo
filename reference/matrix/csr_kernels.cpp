@@ -536,7 +536,6 @@ void convert_to_sellp(
     auto num_rows = result.size[0];
     auto vals = result.values;
     auto col_idxs = result.col_idxs;
-    auto slice_lengths = result.slice_lengths;
     auto slice_sets = result.slice_sets;
     auto slice_size = result.slice_size;
 
@@ -559,8 +558,7 @@ void convert_to_sellp(
                 sellp_ind += slice_size;
             }
             for (size_type i = sellp_ind;
-                 i <
-                 (slice_sets[slice] + slice_lengths[slice]) * slice_size + row;
+                 i < slice_sets[slice + 1] * slice_size + row;
                  i += slice_size) {
                 col_idxs[i] = invalid_index<IndexType>();
                 vals[i] = zero<ValueType>();

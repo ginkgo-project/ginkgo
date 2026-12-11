@@ -183,6 +183,12 @@ public:
     void apply(ptr_param<const Csr<ValueType, int64>> b,
                ptr_param<Csr<ValueType, int64>> x) const;
 
+    /**
+     * Reads the diagonal entries of a square matrix. Off-diagonal entries are
+     * ignored, and missing diagonal entries are set to zero.
+     *
+     * @throws DimensionMismatch if the matrix is not square
+     */
     void read(const mat_data& data) override;
 
     void read(const mat_data32& data) override;
