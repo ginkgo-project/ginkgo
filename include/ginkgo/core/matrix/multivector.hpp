@@ -920,6 +920,12 @@ protected:
     [[nodiscard]] std::unique_ptr<MultiVector> create_with_same_config_impl()
         const override;
 
+    [[nodiscard]] std::unique_ptr<MultiVector> create_column_view_impl(
+        span columns) override;
+
+    [[nodiscard]] std::unique_ptr<const MultiVector> create_column_view_impl(
+        span columns) const override;
+
     [[nodiscard]] std::unique_ptr<MultiVector> create_with_type_of_impl(
         std::shared_ptr<const Executor> exec, const dim<2>& global_size,
         const dim<2>& local_size, size_type stride) const override;

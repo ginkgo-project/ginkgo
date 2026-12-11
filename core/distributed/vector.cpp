@@ -240,6 +240,26 @@ std::unique_ptr<const Vector<ValueType>> Vector<ValueType>::create_subview_impl(
 
 
 template <typename ValueType>
+std::unique_ptr<Vector<ValueType>> Vector<ValueType>::create_column_view_impl(
+    span columns)
+{
+    return create(this->get_executor(), this->get_communicator(),
+                  dim<2>{this->get_size()[0], columns.length()},
+                  local_.create_column_view(columns));
+}
+
+
+template <typename ValueType>
+std::unique_ptr<const Vector<ValueType>>
+Vector<ValueType>::create_column_view_impl(span columns) const
+{
+    return create_const(this->get_executor(), this->get_communicator(),
+                        dim<2>{this->get_size()[0], columns.length()},
+                        local_.create_column_view(columns));
+}
+
+
+template <typename ValueType>
 std::unique_ptr<const typename Vector<ValueType>::real_type>
 Vector<ValueType>::create_real_view_impl() const
 {

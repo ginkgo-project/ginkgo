@@ -70,8 +70,8 @@ struct any_scalar {
  *
  * The public interface functions are not virtual. Instead they call virtual
  * implementation functions and check for matching dimensions appropriately. For
- * example the function add_sub(scale, other), then an exception is thrown if
- * either:
+ * example, when calling the function add_scale(scale, other), an exception is
+ * thrown if either:
  * - scale is not 1x1 or 1xc, where c is the number of columns of this,
  * - other has not the same size as this.
  *
@@ -534,6 +534,22 @@ public:
     [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_real_view();
 
     /**
+     * Create a view of a selection of columns.
+     *
+     * @param columns The columns to create a view of.
+     *
+     * @throws InvalidStateError if the requested columns are out of bounds.
+     *
+     * @return A multi-vector view of the selected columns.
+     */
+    [[nodiscard]] std::unique_ptr<AbstractMultiVector> create_column_view(
+        span columns);
+
+    /** @copydoc create_column_view(span) */
+    [[nodiscard]] std::unique_ptr<const AbstractMultiVector> create_column_view(
+        span columns) const;
+
+    /**
      * Creates a view containing the selected local rows and columns.
      *
      * @note May incur a communication overhead. Use the overload
@@ -714,6 +730,12 @@ protected:
 
     [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
     create_real_view_generic_impl() = 0;
+
+    [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
+    create_column_view_generic_impl(span columns) = 0;
+
+    [[nodiscard]] virtual std::unique_ptr<const AbstractMultiVector>
+    create_column_view_generic_impl(span columns) const = 0;
 
     [[nodiscard]] virtual std::unique_ptr<AbstractMultiVector>
     create_subview_generic_impl(local_span rows, local_span columns) = 0;

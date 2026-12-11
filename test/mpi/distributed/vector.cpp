@@ -1024,6 +1024,39 @@ TYPED_TEST(VectorLocalOps, CreateRealViewSameAsLocal)
 }
 
 
+TYPED_TEST(VectorLocalOps, CreateColumnViewSameAsLocal)
+{
+    this->init_vectors();
+    gko::span cols(this->local_size[1] / 2, this->local_size[1]);
+
+    auto view = this->x->create_column_view(cols);
+    auto local_view = this->local_x->create_column_view(cols);
+
+    GKO_ASSERT_EQUAL_DIMENSIONS(
+        view, gko::dim<2>(this->x->get_size()[0], cols.length()));
+    GKO_ASSERT_EQUAL_DIMENSIONS(view->get_local_vector(), local_view);
+    GKO_ASSERT_MTX_NEAR(view->get_local_vector(), local_view, 0.0);
+    EXPECT_EQ(view->get_local_values(),
+              this->x->get_local_values() + cols.begin);
+}
+
+
+TYPED_TEST(VectorLocalOps, CreateConstColumnViewSameAsLocal)
+{
+    this->init_vectors();
+    gko::span cols(0, this->local_size[1] / 2 + 1);
+    const auto& cx = *this->x;
+
+    auto view = cx.create_column_view(cols);
+    auto local_view = this->local_x->create_column_view(cols);
+
+    GKO_ASSERT_EQUAL_DIMENSIONS(view,
+                                gko::dim<2>(cx.get_size()[0], cols.length()));
+    GKO_ASSERT_MTX_NEAR(view->get_local_vector(), local_view, 0.0);
+    EXPECT_EQ(view->get_const_local_values(), cx.get_const_local_values());
+}
+
+
 TYPED_TEST(VectorLocalOps, CreateSubmatrixSameAsLocal)
 {
     this->init_vectors();
