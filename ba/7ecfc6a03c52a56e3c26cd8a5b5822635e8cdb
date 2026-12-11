@@ -1,0 +1,16 @@
+omp/solver/lower_trs_kernels.cpp
+  h_0aeb61ed714320 20,80
+omp/solver/upper_trs_kernels.cpp
+  h_0aeb61ed714320 20,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba7ecfc6a03c52a56e3c26cd8a5b5822635e8cdb",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
