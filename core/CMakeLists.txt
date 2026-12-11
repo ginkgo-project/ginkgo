@@ -52,6 +52,7 @@ target_sources(
         base/precision.cpp
         base/segmented_array.cpp
         base/timer.cpp
+        base/vector_collection.cpp
         base/version.cpp
         components/range_minimum_query.cpp
         config/config.cpp
