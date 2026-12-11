@@ -1,0 +1,21 @@
+hip/test/solver/lower_trs_kernels.cpp
+  s_6703f73e937b7f::t_8bad690ebbd49b 30,54-55,60,62-63,65,69,71,75,77,96-132,137-154,161-215,218,220-238
+hip/test/solver/upper_trs_kernels.cpp
+  s_6703f73e937b7f::t_8bad690ebbd49b 29,53-54,59,61-62,64,68,70,74,76,95-131,136-153,160-214,217,219-237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "129047dcec127aebe8f0574c24a3327f649c9e21",
+  "prompts": {},
+  "sessions": {
+    "s_6703f73e937b7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7af62f55-2f39-4e7b-8bb9-04dfd5499e0f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
