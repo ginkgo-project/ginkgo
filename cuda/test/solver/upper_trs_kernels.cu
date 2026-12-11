@@ -53,6 +53,7 @@ protected:
         mtx = gen_u_mtx(m);
         b = gen_vec(m, n);
         x = gen_vec(m, n);
+        x2 = Vec2::create(ref);
         x->convert_to(x2);
         b2 = Vec2::create(ref);
         b->convert_to(b2);
