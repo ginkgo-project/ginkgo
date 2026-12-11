@@ -32,7 +32,7 @@ void advanced_apply(
     const preconditioner::block_interleaved_storage_scheme<IndexType>&
         storage_scheme,
     const ValueType* alpha, const ValueType* b, size_type b_stride,
-    ValueType* x, size_type x_stride);
+    ValueType* x, size_type x_stride, size_type num_rhs);
 
 GKO_ENABLE_IMPLEMENTATION_SELECTION(select_advanced_apply, advanced_apply);
 
@@ -50,9 +50,12 @@ void apply(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
            matrix::view::dense<const ValueType> beta,
            matrix::view::dense<ValueType> x)
 {
-    // TODO: write a special kernel for multiple RHS
     multivector::scale(exec, beta, x);
-    for (size_type col = 0; col < b.size[1]; ++col) {
+    constexpr size_type max_rhs_per_launch = 65535;
+    for (size_type col = 0; col < b.size[1]; col += max_rhs_per_launch) {
+        const auto remaining = b.size[1] - col;
+        const auto num_rhs =
+            remaining < max_rhs_per_launch ? remaining : max_rhs_per_launch;
         select_advanced_apply(
             compiled_kernels(),
             [&](int compiled_block_size) {
@@ -62,7 +65,7 @@ void apply(std::shared_ptr<const DefaultExecutor> exec, size_type num_blocks,
             syn::type_list<>(), exec, num_blocks,
             block_precisions.get_const_data(), block_pointers.get_const_data(),
             blocks.get_const_data(), storage_scheme, alpha.values,
-            b.values + col, b.stride, x.values + col, x.stride);
+            b.values + col, b.stride, x.values + col, x.stride, num_rhs);
     }
 }
 
