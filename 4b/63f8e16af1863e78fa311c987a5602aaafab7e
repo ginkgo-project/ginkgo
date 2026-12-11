@@ -1,0 +1,21 @@
+omp/factorization/cholesky_kernels.cpp
+  s_6703f73e937b7f::t_5b2a77543239d3 20,180-181,185,188,194-196,198-201,203-205,207,209,215-217,219,221-222
+common/cuda_hip/factorization/cholesky_kernels.cpp
+  s_6703f73e937b7f::t_5b2a77543239d3 196-197,220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b63f8e16af1863e78fa311c987a5602aaafab7e",
+  "prompts": {},
+  "sessions": {
+    "s_6703f73e937b7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7af62f55-2f39-4e7b-8bb9-04dfd5499e0f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
