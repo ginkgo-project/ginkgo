@@ -52,7 +52,9 @@ protected:
         b = gen_vec(m, n);
         x = gen_vec(m, n);
         x2 = Vec2::create(ref);
-        x2->copy_from(x);
+        x->convert_to(x2);
+        b2 = Vec2::create(ref);
+        b->convert_to(b2);
         csr_mtx = CsrMtx::create(ref);
         mtx->convert_to(csr_mtx);
         d_csr_mtx = CsrMtx::create(exec);
@@ -60,8 +62,6 @@ protected:
         d_x2 = gko::clone(exec, x2);
         d_csr_mtx->copy_from(csr_mtx);
         d_b = gko::clone(exec, b);
-        b2 = Vec2::create(ref);
-        b2->copy_from(b);
         d_b2 = gko::clone(exec, b2);
     }
 
