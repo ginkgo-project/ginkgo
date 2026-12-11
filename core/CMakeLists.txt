@@ -50,6 +50,7 @@ target_sources(
         base/multivector.cpp
         base/perturbation.cpp
         base/precision.cpp
+        base/scaled_arithmetic.hpp
         base/segmented_array.cpp
         base/timer.cpp
         base/version.cpp

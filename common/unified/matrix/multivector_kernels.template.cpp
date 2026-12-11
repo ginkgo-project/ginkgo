@@ -10,6 +10,7 @@
 #include "common/unified/base/kernel_launch.hpp"
 #include "common/unified/base/kernel_launch_reduction.hpp"
 #include "core/base/mixed_precision_types.hpp"
+#include "core/base/scaled_arithmetic.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 
 
@@ -454,7 +455,8 @@ void symm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
                       auto permuted) {
             const auto row = perm[i];
             const auto col = perm[j];
-            permuted(i, j) = scale[row] * scale[col] * orig(row, col);
+            permuted(i, j) = gko::detail::scale_by_product(
+                orig(row, col), scale[row], scale[col], false);
         },
         orig.size, scale, perm, orig, permuted);
 }
@@ -472,7 +474,8 @@ void inv_symm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
                       auto permuted) {
             const auto row = perm[i];
             const auto col = perm[j];
-            permuted(row, col) = orig(i, j) / (scale[row] * scale[col]);
+            permuted(row, col) = gko::detail::scale_by_product(
+                orig(i, j), scale[row], scale[col], true);
         },
         orig.size, scale, perm, orig, permuted);
 }
@@ -493,7 +496,8 @@ void nonsymm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
                       auto col_scale, auto col_perm, auto orig, auto permuted) {
             const auto row = row_perm[i];
             const auto col = col_perm[j];
-            permuted(i, j) = row_scale[row] * col_scale[col] * orig(row, col);
+            permuted(i, j) = gko::detail::scale_by_product(
+                orig(row, col), row_scale[row], col_scale[col], false);
         },
         orig.size, row_scale, row_perm, col_scale, col_perm, orig, permuted);
 }
@@ -514,7 +518,8 @@ void inv_nonsymm_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
                       auto col_scale, auto col_perm, auto orig, auto permuted) {
             const auto row = row_perm[i];
             const auto col = col_perm[j];
-            permuted(row, col) = orig(i, j) / (row_scale[row] * col_scale[col]);
+            permuted(row, col) = gko::detail::scale_by_product(
+                orig(i, j), row_scale[row], col_scale[col], true);
         },
         orig.size, row_scale, row_perm, col_scale, col_perm, orig, permuted);
 }

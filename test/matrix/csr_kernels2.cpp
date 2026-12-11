@@ -4,6 +4,8 @@
 
 #include <random>
 #include <stdexcept>
+#include <tuple>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -1409,6 +1411,69 @@ TEST_F(Csr, IsGenericScalePermutable)
         GKO_EXPECT_MTX_NEAR(permuted, dpermuted, r<value_type>::value);
         GKO_EXPECT_MTX_EQ_SPARSITY(permuted, dpermuted);
         EXPECT_TRUE(dpermuted->is_sorted_by_column_index());
+    }
+}
+
+
+TEST_F(Csr, ScaledPermuteHandlesExtremeRealFactors)
+{
+    using limits = std::numeric_limits<value_type>;
+    const auto max_exponent = limits::max_exponent;
+    const auto a_exponent = max_exponent - 4;
+    const auto scale_exponent = max_exponent * 3 / 5;
+    const auto big = std::ldexp(value_type{1}, a_exponent);
+    const auto small = std::ldexp(value_type{1}, -a_exponent);
+    const auto scale = std::ldexp(value_type{1}, scale_exponent);
+    const auto inverse_scale = std::ldexp(value_type{1}, -scale_exponent);
+    const auto big_result =
+        std::ldexp(value_type{1}, 2 * scale_exponent - a_exponent);
+    const auto small_result =
+        std::ldexp(value_type{1}, a_exponent - 2 * scale_exponent);
+    const auto col_exponent = (limits::min_exponent - 2) / 2;
+    const auto subnormal_row =
+        std::ldexp(value_type{1} + limits::epsilon(),
+                   limits::min_exponent - 2 - col_exponent);
+    using test_case =
+        std::tuple<value_type, value_type, value_type, value_type, bool>;
+    const std::vector<test_case> cases{
+        {big, scale, scale, small_result, true},
+        {small, inverse_scale, inverse_scale, big_result, true},
+        {big, inverse_scale, inverse_scale, small_result, false},
+        {small, scale, scale, big_result, false},
+        {big, inverse_scale, scale, big, true},
+        {small, scale, inverse_scale, small, true},
+        {subnormal_row, subnormal_row, std::ldexp(value_type{1}, col_exponent),
+         std::ldexp(value_type{1}, -col_exponent), true},
+        {value_type{1},
+         std::ldexp(value_type{1} + limits::epsilon(), max_exponent - 1),
+         std::ldexp(value_type{1}, 4 - max_exponent),
+         std::ldexp(value_type{1} + limits::epsilon(), 3), false}};
+    constexpr index_type size = 129;
+
+    for (const auto& [a, row_scale, col_scale, expected, inverse] : cases) {
+        gko::matrix_data<value_type, index_type> data{gko::dim<2>{size, size}};
+        auto rows = ScaledPerm::create(ref, size);
+        auto columns = ScaledPerm::create(ref, size);
+        for (index_type i = 0; i < size; ++i) {
+            data.nonzeros.emplace_back(i, i, a * (i % 2 + 1));
+            rows->get_permutation()[i] = (i + 1) % size;
+            columns->get_permutation()[i] = (i + 2) % size;
+            rows->get_scaling_factors()[i] = row_scale;
+            columns->get_scaling_factors()[i] = col_scale;
+        }
+        auto matrix = Mtx::create(exec);
+        matrix->read(data);
+
+        auto result =
+            gko::clone(ref, matrix->scale_permute(rows, columns, inverse));
+
+        for (index_type i = 0; i < size; ++i) {
+            const auto source_row = (i + (inverse ? size - 1 : 1)) % size;
+            EXPECT_EQ(result->get_const_values()[i],
+                      expected * (source_row % 2 + 1));
+            EXPECT_EQ(result->get_const_col_idxs()[i],
+                      (i + (inverse ? 1 : size - 1)) % size);
+        }
     }
 }
 
