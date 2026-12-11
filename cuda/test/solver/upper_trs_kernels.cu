@@ -54,7 +54,9 @@ protected:
         b = gen_vec(m, n);
         x = gen_vec(m, n);
         x2 = Vec2::create(ref);
-        x2->copy_from(x);
+        x->convert_to(x2);
+        b2 = Vec2::create(ref);
+        b->convert_to(b2);
         csr_mtx = CsrMtx::create(ref);
         mtx->convert_to(csr_mtx);
         d_csr_mtx = CsrMtx::create(exec);
@@ -62,8 +64,6 @@ protected:
         d_x2 = gko::clone(exec, x2);
         d_csr_mtx->copy_from(csr_mtx);
         d_b = gko::clone(exec, b);
-        b2 = Vec2::create(ref);
-        b2->copy_from(b);
         d_b2 = gko::clone(exec, b2);
     }
 
@@ -187,9 +187,9 @@ TEST_F(UpperTrs, CudaMultipleRhsApplySyncfreeIsEquivalentToRef)
             .with_num_rhs(3u)
             .on(exec)
             ->generate(d_csr_mtx);
-    auto db_strided = Mtx::create(exec, b->get_size(), 4);
+    auto db_strided = Vec::create(exec, b->get_size(), 4);
     d_b->convert_to(db_strided);
-    auto dx_strided = Mtx::create(exec, x->get_size(), 5);
+    auto dx_strided = Vec::create(exec, x->get_size(), 5);
 
     solver->apply(b, x);
     d_solver->apply(db_strided, dx_strided);
@@ -210,9 +210,9 @@ TEST_F(UpperTrs, CudaMultipleRhsMixedApplySyncfreeIsEquivalentToRef1)
             .with_num_rhs(3u)
             .on(exec)
             ->generate(d_csr_mtx);
-    auto db2_strided = Mtx2::create(exec, b->get_size(), 4);
+    auto db2_strided = Vec2::create(exec, b->get_size(), 4);
     d_b2->convert_to(db2_strided);
-    auto dx2_strided = Mtx2::create(exec, x->get_size(), 5);
+    auto dx2_strided = Vec2::create(exec, x->get_size(), 5);
 
     solver->apply(b2, x2);
     d_solver->apply(db2_strided, dx2_strided);
@@ -256,9 +256,9 @@ TEST_F(UpperTrs, CudaMultipleRhsMixedApplySyncfreeIsEquivalentToRef3)
             .with_num_rhs(3u)
             .on(exec)
             ->generate(d_csr_mtx);
-    auto db_strided = Mtx::create(exec, b->get_size(), 4);
+    auto db_strided = Vec::create(exec, b->get_size(), 4);
     d_b->convert_to(db_strided);
-    auto dx2_strided = Mtx2::create(exec, x->get_size(), 5);
+    auto dx2_strided = Vec2::create(exec, x->get_size(), 5);
 
     solver->apply(b, x2);
     d_solver->apply(db_strided, dx2_strided);
