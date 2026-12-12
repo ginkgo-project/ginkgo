@@ -15,6 +15,7 @@
 #include "common/cuda_hip/components/cooperative_groups.hpp"
 #include "common/cuda_hip/components/merging.hpp"
 #include "common/cuda_hip/components/reduction.hpp"
+#include "common/cuda_hip/components/searching.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "common/cuda_hip/components/uninitialized_array.hpp"
 #include "common/cuda_hip/components/warp_blas.hpp"
@@ -38,6 +39,29 @@ constexpr int default_block_size{subwarps_per_block * subwarp_size};
 
 
 namespace kernel {
+
+
+// Count the entries of a long row's local sparse system. The numerical
+// solution of these rows is handled by the excess solver.
+template <int subwarp_size, typename IndexType, typename Group>
+__forceinline__ __device__ IndexType count_excess(const IndexType* m_row_ptrs,
+                                                  const IndexType* m_col_idxs,
+                                                  const IndexType* i_cols,
+                                                  IndexType i_size,
+                                                  Group subwarp)
+{
+    IndexType count{};
+    for (IndexType nz = 0; nz < i_size; ++nz) {
+        const auto col = i_cols[nz];
+        const auto m_begin = m_row_ptrs[col];
+        const auto m_size = m_row_ptrs[col + 1] - m_begin;
+        group_match<subwarp_size>(
+            m_col_idxs + m_begin, m_size, i_cols, i_size, subwarp,
+            [&](IndexType, IndexType, IndexType, config::lane_mask_type mask,
+                bool) { count += popcnt(mask); });
+    }
+    return count;
+}
 
 
 /**
@@ -75,20 +99,9 @@ __forceinline__ __device__ void generic_generate(
 
     if (i_row_size > subwarp_size) {
         // defer long rows: store their nnz and number of matches
-        IndexType count{};
-        for (IndexType nz = 0; nz < i_row_size; ++nz) {
-            auto col = i_col_idxs[i_row_begin + nz];
-            auto m_row_begin = m_row_ptrs[col];
-            auto m_row_size = m_row_ptrs[col + 1] - m_row_begin;
-            // extract the sparse submatrix consisting of the entries whose
-            // columns/rows match column indices from this row
-            group_match<subwarp_size>(
-                m_col_idxs + m_row_begin, m_row_size, i_col_idxs + i_row_begin,
-                i_row_size, subwarp,
-                [&](IndexType, IndexType, IndexType,
-                    config::lane_mask_type matchmask,
-                    bool) { count += popcnt(matchmask); });
-        }
+        const auto count = count_excess<subwarp_size>(m_row_ptrs, m_col_idxs,
+                                                      i_col_idxs + i_row_begin,
+                                                      i_row_size, subwarp);
         // store the dim and nnz of this sparse block
         if (local_id == 0) {
             excess_rhs_sizes[row] = i_row_size;
@@ -194,6 +207,71 @@ __global__ __launch_bounds__(default_block_size) void generate_l_inverse(
     IndexType* __restrict__ excess_rhs_sizes,
     IndexType* __restrict__ excess_nnz)
 {
+#ifdef GKO_COMPILING_CUDA
+    const auto row = thread::get_subwarp_id_flat<subwarp_size, IndexType>();
+    if (row >= num_rows) {
+        return;
+    }
+    auto subwarp =
+        group::tiled_partition<subwarp_size>(group::this_thread_block());
+    const int lane = subwarp.thread_rank();
+    const auto begin = i_row_ptrs[row];
+    const auto size = i_row_ptrs[row + 1] - begin;
+    if (size == 0) {
+        if (lane == 0) {
+            excess_rhs_sizes[row] = 0;
+            excess_nnz[row] = 0;
+        }
+        return;
+    }
+    const auto cols = i_col_idxs + begin;
+    if (size > subwarp_size) {
+        const auto count = count_excess<subwarp_size>(m_row_ptrs, m_col_idxs,
+                                                      cols, size, subwarp);
+        if (lane == 0) {
+            excess_rhs_sizes[row] = size;
+            excess_nnz[row] = count;
+        }
+        return;
+    }
+    if (lane == 0) {
+        excess_rhs_sizes[row] = 0;
+        excess_nnz[row] = 0;
+    }
+    // Backward substitution on the transpose of the local triangular
+    // system. Look up coefficients of the current pivot row directly in
+    // sorted CSR instead of assembling a dense matrix. Missing entries
+    // act as zeros, including in the arithmetic of a singular system.
+    const auto col = lane < size ? cols[lane] : IndexType{};
+    auto rhs = lane == size - 1 ? one<ValueType>() : zero<ValueType>();
+    for (int pivot = size - 1; pivot >= 0; --pivot) {
+        auto elem = zero<ValueType>();
+        if (lane <= pivot) {
+            const auto pivot_row = cols[pivot];
+            const auto m_begin = m_row_ptrs[pivot_row];
+            const auto m_end = m_row_ptrs[pivot_row + 1];
+            const auto pos = binary_search(
+                m_begin, m_end - m_begin,
+                [&](IndexType i) { return m_col_idxs[i] >= col; });
+            if (pos < m_end && m_col_idxs[pos] == col) {
+                elem = m_values[pos];
+            }
+        }
+        if (lane == pivot) {
+            rhs /= elem;
+        }
+        const auto bot = subwarp.shfl(rhs, pivot);
+        if (lane < pivot) {
+            rhs -= bot * elem;
+        }
+    }
+    if (lane < size) {
+        i_values[begin + lane] =
+            is_finite(rhs)
+                ? rhs
+                : (col == row ? one<ValueType>() : zero<ValueType>());
+    }
+#else
     auto trs_solve =
         [](IndexType num_elems, const ValueType* __restrict__ local_row,
            group::thread_block_tile<subwarp_size>& subwarp, size_type) {
@@ -219,6 +297,7 @@ __global__ __launch_bounds__(default_block_size) void generate_l_inverse(
     generic_generate<subwarp_size, subwarps_per_block>(
         num_rows, m_row_ptrs, m_col_idxs, m_values, i_row_ptrs, i_col_idxs,
         i_values, excess_rhs_sizes, excess_nnz, trs_solve);
+#endif
 }
 
 
