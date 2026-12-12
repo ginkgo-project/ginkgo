@@ -5,6 +5,7 @@
 #include "core/solver/cb_gmres_kernels.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <random>
 
@@ -12,6 +13,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/log/convergence.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/cb_gmres.hpp>
 #include <ginkgo/core/stop/combined.hpp>
@@ -32,6 +35,7 @@ protected:
     using Range3d = typename Range3dHelper::Range;
     using MultiVector = gko::matrix::MultiVector<value_type>;
     using Mtx = MultiVector;
+    using Dense = gko::matrix::Dense<value_type>;
     static constexpr unsigned int default_krylov_dim_mixed{100};
 
     CbGmres() : rand_engine(30) {}
@@ -190,6 +194,150 @@ protected:
     gko::array<gko::size_type> d_final_iter_nums;
     gko::array<gko::size_type> d_num_reorth;
 };
+
+
+TEST_F(CbGmres, PreservesExactInitialSolutionWithoutResidualCriterion)
+{
+    using Solver = gko::solver::CbGmres<value_type>;
+    auto matrix =
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+    auto b = gko::initialize<Mtx>({2.0, 8.0}, exec);
+    auto x = gko::initialize<Mtx>({1.0, 2.0}, exec);
+    auto logger = gko::share(gko::log::Convergence<value_type>::create());
+    auto solver =
+        Solver::build()
+            .with_storage_precision(
+                gko::solver::cb_gmres::storage_precision::keep)
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(2u))
+            .on(exec)
+            ->generate(matrix);
+    solver->add_logger(logger);
+
+    solver->apply(b, x);
+
+    auto result = gko::clone(ref, x);
+    EXPECT_EQ(result->at(0, 0), value_type{1.0});
+    EXPECT_EQ(result->at(1, 0), value_type{2.0});
+    EXPECT_EQ(logger->get_num_iterations(), 0);
+}
+
+
+TEST_F(CbGmres, PreservesSolvedColumnWhileOtherColumnAdvances)
+{
+    using Solver = gko::solver::CbGmres<value_type>;
+    auto matrix =
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+    auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
+    auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
+    auto solver =
+        Solver::build()
+            .with_storage_precision(
+                gko::solver::cb_gmres::storage_precision::keep)
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(1u))
+            .on(exec)
+            ->generate(matrix);
+
+    solver->apply(b, x);
+
+    auto result = gko::clone(ref, x);
+    EXPECT_EQ(result->at(0, 0), value_type{1.0});
+    EXPECT_EQ(result->at(1, 0), value_type{2.0});
+    const auto alpha = (value_type{4.0} * value_type{2.0} +
+                        value_type{32.0} * value_type{8.0}) /
+                       (gko::squared_norm(value_type{4.0}) +
+                        gko::squared_norm(value_type{32.0}));
+    GKO_ASSERT_MTX_NEAR(result,
+                        l({{value_type{1.0}, alpha * value_type{2.0}},
+                           {value_type{2.0}, alpha * value_type{8.0}}}),
+                        r<value_type>::value * 100);
+}
+
+
+TEST_F(CbGmres, PreservesInitiallySolvedColumnAtIterationLimit)
+{
+    using Solver = gko::solver::CbGmres<value_type>;
+    constexpr size_type max_iters = 10;
+    constexpr size_type rows = max_iters + 2;
+    auto matrix = Dense::create(ref, gko::dim<2>{rows, rows});
+    auto b = Mtx::create(ref, gko::dim<2>{rows, 2});
+    auto x = Mtx::create(ref, gko::dim<2>{rows, 2});
+    matrix->fill(0.0);
+    b->fill(0.0);
+    x->fill(0.0);
+    // Starting from e_0, this bidiagonal matrix generates successive unit
+    // vectors in Arnoldi through the iteration limit.
+    for (size_type row = 0; row < rows; ++row) {
+        matrix->at(row, row) = 1.0;
+        if (row > 0) {
+            matrix->at(row, row - 1) = 1.0;
+        }
+        x->at(row, 0) = 1.0;
+        b->at(row, 0) = row == 0 ? 1.0 : 2.0;
+    }
+    b->at(0, 1) = 1.0;
+
+    for (const auto& executor :
+         std::array<std::shared_ptr<const gko::Executor>, 2>{ref, exec}) {
+        SCOPED_TRACE(executor->get_description());
+        auto logger = gko::share(gko::log::Convergence<value_type>::create());
+        auto solver =
+            Solver::build()
+                .with_storage_precision(
+                    gko::solver::cb_gmres::storage_precision::keep)
+                .with_krylov_dim(max_iters + 1)
+                .with_criteria(
+                    gko::stop::Iteration::build().with_max_iters(max_iters))
+                .on(executor)
+                ->generate(gko::share(gko::clone(executor, matrix)));
+        auto local_b = gko::clone(executor, b);
+        auto local_x = gko::clone(executor, x);
+        solver->add_logger(logger);
+
+        solver->apply(local_b, local_x);
+
+        auto result = gko::clone(ref, local_x);
+        EXPECT_EQ(logger->get_num_iterations(), max_iters);
+        GKO_EXPECT_MTX_NEAR(result->create_subview({0, rows}, {0, 1}),
+                            x->create_subview({0, rows}, {0, 1}), 0.0);
+        // The first coefficient of the bidiagonal least-squares solution is
+        // k / (k + 1) after k iterations.
+        EXPECT_NEAR(result->at(0, 1), value_type{10.0} / value_type{11.0},
+                    r<value_type>::value);
+    }
+}
+
+
+TEST_F(CbGmres, PreservesSolvedColumnWithResidualCriterion)
+{
+    using Solver = gko::solver::CbGmres<value_type>;
+    auto matrix =
+        gko::share(gko::initialize<Dense>({{2.0, 0.0}, {0.0, 4.0}}, exec));
+    auto b = gko::initialize<Mtx>({{2.0, 2.0}, {8.0, 8.0}}, exec);
+    auto x = gko::initialize<Mtx>({{1.0, 0.0}, {2.0, 0.0}}, exec);
+    auto solver =
+        Solver::build()
+            .with_storage_precision(
+                gko::solver::cb_gmres::storage_precision::keep)
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(1u),
+                           gko::stop::ResidualNorm<value_type>::build()
+                               .with_reduction_factor(1e-6))
+            .on(exec)
+            ->generate(matrix);
+
+    solver->apply(b, x);
+
+    auto result = gko::clone(ref, x);
+    EXPECT_EQ(result->at(0, 0), value_type{1.0});
+    EXPECT_EQ(result->at(1, 0), value_type{2.0});
+    const auto alpha = (value_type{4.0} * value_type{2.0} +
+                        value_type{32.0} * value_type{8.0}) /
+                       (gko::squared_norm(value_type{4.0}) +
+                        gko::squared_norm(value_type{32.0}));
+    GKO_ASSERT_MTX_NEAR(result,
+                        l({{value_type{1.0}, alpha * value_type{2.0}},
+                           {value_type{2.0}, alpha * value_type{8.0}}}),
+                        r<value_type>::value * 100);
+}
 
 
 TEST_F(CbGmres, CbGmresInitialize1IsEquivalentToRef)
