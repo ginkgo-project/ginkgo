@@ -43,9 +43,6 @@ namespace detail {
 void claim_workspace(Workspace& node, const std::type_info& user);
 
 
-class WorkspaceHolder;
-
-
 // whether `op` is on another communicator than `vec`, which only distributed
 // vectors can be
 bool has_other_communicator(const AbstractMultiVector& op,
@@ -188,22 +185,36 @@ public:
 
     int get_num_arrays() const;
 
-    template <typename CreateOperation>
-    AbstractMultiVector* create_or_get_vector(
-        int op_id, CreateOperation create, const std::type_info& expected_type,
-        dim<2> size)
+    /**
+     * Returns vector slot `op_id`, recreated with `create()` if it is empty or
+     * `needs_new(vec)` holds for the stored vector.
+     */
+    template <typename NeedsNew, typename CreateOperation>
+    AbstractMultiVector* create_or_get_vector_if(int op_id, NeedsNew needs_new,
+                                                 CreateOperation create)
     {
         GKO_ASSERT(op_id >= 0 && op_id < vectors_.size());
-        // does the existing object have the wrong type?
-        // vector types may vary e.g. if users derive from MultiVector
         auto stored_op = vectors_[op_id].get();
-        if (!stored_op || typeid(*stored_op) != expected_type ||
-            stored_op->get_size() != size) {
+        if (!stored_op || needs_new(*stored_op)) {
             auto new_op = create();
             stored_op = new_op.get();
             vectors_[op_id] = std::move(new_op);
         }
         return stored_op;
+    }
+
+    template <typename CreateOperation>
+    AbstractMultiVector* create_or_get_vector(
+        int op_id, CreateOperation create, const std::type_info& expected_type,
+        dim<2> size)
+    {
+        // vector types may vary e.g. if users derive from MultiVector
+        return this->create_or_get_vector_if(
+            op_id,
+            [&](const AbstractMultiVector& op) {
+                return typeid(op) != expected_type || op.get_size() != size;
+            },
+            std::move(create));
     }
 
     const AbstractMultiVector* get_vector(int op_id) const;
@@ -248,10 +259,6 @@ private:
     explicit Workspace(std::shared_ptr<const Executor> exec);
 
     friend void detail::claim_workspace(Workspace&, const std::type_info&);
-    friend class detail::WorkspaceHolder;
-
-    // replaces vector slot `op_id`
-    void replace_vector(int op_id, std::unique_ptr<AbstractMultiVector> vec);
 
     std::shared_ptr<const Executor> exec_;
     std::vector<std::unique_ptr<AbstractMultiVector>> vectors_;
@@ -380,15 +387,14 @@ protected:
     VectorType* create_workspace_op_if(int vector_id, NeedsNew needs_new,
                                        Create create) const
     {
-        auto node = this->get_workspace_node();
-        auto vec =
-            dynamic_cast<VectorType*>(node->get_mutable_vector(vector_id));
-        if (!vec || needs_new(*vec)) {
-            auto new_vec = create();
-            vec = new_vec.get();
-            node->replace_vector(vector_id, std::move(new_vec));
-        }
-        return vec;
+        return as<VectorType>(
+            this->get_workspace_node()->create_or_get_vector_if(
+                vector_id,
+                [&](const AbstractMultiVector& op) {
+                    auto vec = dynamic_cast<const VectorType*>(&op);
+                    return !vec || needs_new(*vec);
+                },
+                std::move(create)));
     }
 
     template <typename ValueType>

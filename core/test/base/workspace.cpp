@@ -287,6 +287,64 @@ TEST_F(Workspace, ChecksOperatorSize)
 }
 
 
+TEST_F(Workspace, CreateIfReusesWhileThePredicateIsFalse)
+{
+    auto ws = gko::Workspace::create(exec);
+    ws->set_size(1, 0);
+    auto never = [](const gko::AbstractMultiVector&) { return false; };
+    auto op1 = ws->create_or_get_vector_if(
+        0, never, [&] { return Vector1::create(exec); });
+
+    auto op1_reuse = ws->create_or_get_vector_if(
+        0, never, [&] { return Vector2::create(exec); });
+
+    ASSERT_EQ(op1, op1_reuse);
+    GKO_ASSERT_DYNAMIC_TYPE(op1_reuse, Vector1);
+}
+
+
+TEST_F(Workspace, CreateIfRecreatesWhenThePredicateHolds)
+{
+    auto ws = gko::Workspace::create(exec);
+    ws->set_size(1, 0);
+    auto op1 = ws->create_or_get_vector_if(
+        0, [](const gko::AbstractMultiVector&) { return false; },
+        [&] { return Vector1::create(exec); });
+    const gko::AbstractMultiVector* checked = nullptr;
+
+    auto op2 = ws->create_or_get_vector_if(
+        0,
+        [&](const gko::AbstractMultiVector& op) {
+            checked = &op;
+            return true;
+        },
+        [&] { return Vector2::create(exec); });
+
+    ASSERT_EQ(checked, op1);
+    GKO_ASSERT_DYNAMIC_TYPE(op2, Vector2);
+    ASSERT_EQ(ws->get_vector(0), op2);
+}
+
+
+TEST_F(Workspace, CreateIfCreatesEmptySlotWithoutCheckingThePredicate)
+{
+    auto ws = gko::Workspace::create(exec);
+    ws->set_size(1, 0);
+    bool checked = false;
+
+    auto op = ws->create_or_get_vector_if(
+        0,
+        [&](const gko::AbstractMultiVector&) {
+            checked = true;
+            return false;
+        },
+        [&] { return Vector1::create(exec); });
+
+    ASSERT_FALSE(checked);
+    GKO_ASSERT_DYNAMIC_TYPE(op, Vector1);
+}
+
+
 TEST_F(Workspace, ClearResetsOperators)
 {
     auto ws_ptr = gko::Workspace::create(exec);

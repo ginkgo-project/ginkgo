@@ -160,14 +160,6 @@ void Workspace::describe(std::ostream& os, int indent) const
 }
 
 
-void Workspace::replace_vector(int op_id,
-                               std::unique_ptr<AbstractMultiVector> vec)
-{
-    GKO_ASSERT(op_id >= 0 && op_id < vectors_.size());
-    vectors_[op_id] = std::move(vec);
-}
-
-
 namespace detail {
 
 
