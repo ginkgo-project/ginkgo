@@ -102,8 +102,8 @@
                 "apply": {
                     "components": {
                         "apply(<typename>)": 1.0,
-                        "copy(<typename>)": 1.0,
                         "allocate": 1.0,
+                        "copy(<typename>)": 1.0,
                         "multivector::copy": 1.0,
                         "lower_trs::should_perform_transpose": 1.0,
                         "lower_trs::solve": 1.0,
@@ -194,8 +194,8 @@
                 "apply": {
                     "components": {
                         "apply(<typename>)": 1.0,
-                        "copy(<typename>)": 1.0,
                         "allocate": 1.0,
+                        "copy(<typename>)": 1.0,
                         "multivector::copy": 1.0,
                         "lower_trs::should_perform_transpose": 1.0,
                         "lower_trs::solve": 1.0,
@@ -280,8 +280,8 @@
                 "apply": {
                     "components": {
                         "apply(<typename>)": 1.0,
-                        "copy(<typename>)": 1.0,
                         "allocate": 1.0,
+                        "copy(<typename>)": 1.0,
                         "multivector::copy": 1.0,
                         "lower_trs::should_perform_transpose": 1.0,
                         "lower_trs::solve": 1.0,
@@ -376,8 +376,8 @@
                 "apply": {
                     "components": {
                         "apply(<typename>)": 1.0,
-                        "copy(<typename>)": 1.0,
                         "allocate": 1.0,
+                        "copy(<typename>)": 1.0,
                         "multivector::copy": 1.0,
                         "lower_trs::should_perform_transpose": 1.0,
                         "lower_trs::solve": 1.0,
