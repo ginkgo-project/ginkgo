@@ -128,7 +128,7 @@ int main(int argc, char* argv[])
     }
 
     const std::string executor_string = argc >= 2 ? argv[1] : "reference";
-    const gko::size_type n = argc >= 3 ? std::stoi(argv[2]) : 64;
+    const gko::size_type n = argc >= 3 ? std::stoi(argv[2]) : 16;
     bool profile = false;
     bool use_cudss = false;
     bool reuse = false;
