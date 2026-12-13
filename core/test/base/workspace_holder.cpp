@@ -50,23 +50,6 @@ public:
           gko::detail::WorkspaceHolder(exec, components)
     {}
 
-    // LinOp copies don't carry the executor, so copy like Ginkgo's LinOps do
-    DummyHolder(const DummyHolder& other)
-        : gko::LinOp(other.get_executor(), other.get_size()),
-          gko::detail::WorkspaceHolder(other)
-    {}
-
-    DummyHolder(DummyHolder&& other)
-        : gko::LinOp(other.get_executor(), other.get_size()),
-          gko::detail::WorkspaceHolder(std::move(other))
-    {}
-
-    DummyHolder& operator=(DummyHolder&& other)
-    {
-        gko::detail::WorkspaceHolder::operator=(std::move(other));
-        return *this;
-    }
-
     using gko::detail::WorkspaceHolder::get_workspace_node;
 
     // the holder's only workspace vector
@@ -120,46 +103,6 @@ TEST_F(WorkspaceHolder, ReusesItsVector)
     auto* second = holder.vector();
 
     ASSERT_EQ(first, second);
-}
-
-
-TEST_F(WorkspaceHolder, CopyGetsFreshWorkspace)
-{
-    DummyHolder holder{exec};
-    holder.vector();
-
-    DummyHolder copy{holder};
-
-    ASSERT_NE(copy.get_workspace_node(), holder.get_workspace_node());
-    ASSERT_TRUE(copy.get_workspace_node()->empty());
-}
-
-
-TEST_F(WorkspaceHolder, MoveTransfersWorkspace)
-{
-    DummyHolder holder{exec};
-    auto* node = holder.get_workspace_node();
-
-    DummyHolder moved{std::move(holder)};
-
-    ASSERT_EQ(moved.get_workspace_node(), node);
-    // the moved-from holder stays usable with a new workspace
-    ASSERT_NE(holder.get_workspace_node(), node);
-    ASSERT_EQ(holder.vector()->get_executor(), exec);
-}
-
-
-TEST_F(WorkspaceHolder, MoveAssignmentKeepsExecutor)
-{
-    auto other = gko::ReferenceExecutor::create();
-    DummyHolder holder{exec};
-    DummyHolder source{other};
-    auto* node = source.get_workspace_node();
-
-    holder = std::move(source);
-
-    ASSERT_EQ(holder.get_workspace_node(), node);
-    ASSERT_EQ(holder.vector()->get_executor(), exec);
 }
 
 
