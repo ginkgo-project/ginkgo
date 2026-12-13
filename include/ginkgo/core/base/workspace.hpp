@@ -208,21 +208,11 @@ public:
         int op_id, CreateOperation create, const std::type_info& expected_type,
         dim<2> size)
     {
-        return this->create_or_get_vector(op_id, std::move(create),
-                                          expected_type, size, size);
-    }
-
-    template <typename CreateOperation>
-    AbstractMultiVector* create_or_get_vector(
-        int op_id, CreateOperation create, const std::type_info& expected_type,
-        dim<2> size, dim<2> local_size)
-    {
         // vector types may vary e.g. if users derive from MultiVector
         return this->create_or_get_vector_if(
             op_id,
             [&](const AbstractMultiVector& op) {
-                return typeid(op) != expected_type || op.get_size() != size ||
-                       op.get_local_size() != local_size;
+                return typeid(op) != expected_type || op.get_size() != size;
             },
             std::move(create));
     }

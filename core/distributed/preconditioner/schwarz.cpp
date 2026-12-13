@@ -128,7 +128,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
                             [&](const Vector<ValueType>& v) {
                                 return v.get_executor() != exec ||
                                        v.get_size() != cs_global_size ||
-                                       v.get_local_size() != cs_local_size;
+                                       v.get_local_size() != cs_local_size ||
+                                       v.get_communicator() != comm;
                             },
                             [&] {
                                 return Vector<ValueType>::create(
@@ -171,7 +172,8 @@ void Schwarz<ValueType, LocalIndexType, GlobalIndexType>::apply_impl(
         [&](const Vector<ValueType>& v) {
             return v.get_executor() != dense_x->get_executor() ||
                    v.get_size() != dense_x->get_size() ||
-                   v.get_local_size() != dense_x->get_local_size();
+                   v.get_local_size() != dense_x->get_local_size() ||
+                   v.get_communicator() != dense_x->get_communicator();
         },
         [&] {
             return Vector<ValueType>::create_with_config_of(dense_x.get());

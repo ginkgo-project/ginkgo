@@ -29,7 +29,8 @@ VectorType* NullspaceProjection<ValueType>::workspace_vector_like(
                    vec.get_executor() != like->get_executor() ||
                    vec.get_size() != like->get_size() ||
                    vec.get_local_size() != like->get_local_size() ||
-                   vec.get_precision() != like->get_precision();
+                   vec.get_precision() != like->get_precision() ||
+                   gko::detail::has_other_communicator(vec, *like);
         },
         [like] { return AbstractMultiVector::create_with_config_of(like); });
 }

@@ -489,33 +489,31 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
     gko::detail::claim_workspace(storage, typeid(MultigridState));
     storage.set_size(6, 0);  // 6 operator slots, 0 arrays
 
+    // the same global size may be partitioned differently or be on another
+    // communicator
+    auto level_vector = [&](int id, const mpi::communicator& comm, dim<2> size,
+                            dim<2> local_size) {
+        storage.create_or_get_vector_if(
+            id,
+            [&](const AbstractMultiVector& op) {
+                return typeid(op) != typeid(vec) || op.get_size() != size ||
+                       op.get_local_size() != local_size ||
+                       as<vec>(&op)->get_communicator() != comm;
+            },
+            [&] { return vec::create(exec, comm, size, local_size); });
+    };
+
     // Slot 0: r (current level dimensions, distributed)
-    storage.create_or_get_vector(
-        0,
-        [&] {
-            return vec::create(exec, current_comm, dim<2>{current_nrows, nrhs},
-                               dim<2>{current_local_nrows, nrhs});
-        },
-        typeid(vec), dim<2>{current_nrows, nrhs},
-        dim<2>{current_local_nrows, nrhs});
+    level_vector(0, current_comm, dim<2>{current_nrows, nrhs},
+                 dim<2>{current_local_nrows, nrhs});
 
     // Slot 1: g (next/coarse level dimensions, distributed)
-    storage.create_or_get_vector(
-        1,
-        [&] {
-            return vec::create(exec, next_comm, dim<2>{next_nrows, nrhs},
-                               dim<2>{next_local_nrows, nrhs});
-        },
-        typeid(vec), dim<2>{next_nrows, nrhs}, dim<2>{next_local_nrows, nrhs});
+    level_vector(1, next_comm, dim<2>{next_nrows, nrhs},
+                 dim<2>{next_local_nrows, nrhs});
 
     // Slot 2: e (next/coarse level dimensions, distributed)
-    storage.create_or_get_vector(
-        2,
-        [&] {
-            return vec::create(exec, next_comm, dim<2>{next_nrows, nrhs},
-                               dim<2>{next_local_nrows, nrhs});
-        },
-        typeid(vec), dim<2>{next_nrows, nrhs}, dim<2>{next_local_nrows, nrhs});
+    level_vector(2, next_comm, dim<2>{next_nrows, nrhs},
+                 dim<2>{next_local_nrows, nrhs});
 
     // Slot 3: one (scalar 1.0)
     storage.create_or_get_vector(

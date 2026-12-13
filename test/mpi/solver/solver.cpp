@@ -15,11 +15,14 @@
 #include <ginkgo/core/base/workspace.hpp>
 #include <ginkgo/core/distributed/matrix.hpp>
 #include <ginkgo/core/distributed/partition.hpp>
+#include <ginkgo/core/distributed/preconditioner/schwarz.hpp>
 #include <ginkgo/core/distributed/vector.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/multigrid/pgm.hpp>
+#include <ginkgo/core/preconditioner/jacobi.hpp>
+#include <ginkgo/core/preconditioner/nullspace_projection.hpp>
 #include <ginkgo/core/solver/bicgstab.hpp>
 #include <ginkgo/core/solver/cg.hpp>
 #include <ginkgo/core/solver/cgs.hpp>
@@ -708,11 +711,11 @@ protected:
     }
 
     // Generates from `factory` with a workspace, applies it, extracts the
-    // workspace and regenerates on the same matrix on a congruent copy of the
-    // communicator, then checks that the distributed vector in operator slot
-    // `op_id` was recreated on the copy.
-    void check_vector_recreated_on_other_communicator(
-        const gko::LinOpFactory* factory, int op_id)
+    // workspace and regenerates on the same matrix on `other_comm`, then
+    // applies it again and returns the extracted workspace. With `advanced`,
+    // both applies are advanced applies.
+    std::unique_ptr<gko::Workspace> regenerate_on_other_communicator(
+        const gko::LinOpFactory* factory, bool advanced = false)
     {
         const auto size = static_cast<global_index_type>(comm.size());
         std::vector<global_index_type> uniform(size + 1);
@@ -720,21 +723,44 @@ protected:
             uniform[i] = i * n / size;
         }
         auto part = partition(uniform);
-        gko::experimental::mpi::communicator other_comm(comm, 0, comm.rank());
+        auto alpha =
+            gko::initialize<gko::matrix::MultiVector<value_type>>({2.0}, exec);
+        auto apply = [&](gko::LinOp* op,
+                         const gko::experimental::mpi::communicator& c) {
+            auto x = vector(part, false, c);
+            if (advanced) {
+                op->apply(alpha, vector(part, true, c), alpha, x);
+            } else {
+                op->apply(vector(part, true, c), x);
+            }
+        };
         std::unique_ptr<gko::LinOp> solver =
             factory->generate(matrix(part, comm), gko::Workspace::create(exec));
-        auto x = vector(part, false, comm);
-        solver->apply(vector(part, true, comm), x);
+        apply(solver.get(), comm);
         auto ws = gko::invalidate_and_extract_workspace(std::move(solver));
         solver = factory->generate(matrix(part, other_comm), std::move(ws));
-        auto other_x = vector(part, false, other_comm);
-
-        solver->apply(vector(part, true, other_comm), other_x);
-
-        ws = gko::invalidate_and_extract_workspace(std::move(solver));
-        auto vec = gko::as<dist_vec_type>(ws->get_vector(op_id));
-        ASSERT_TRUE(vec->get_communicator().is_identical(other_comm));
+        apply(solver.get(), other_comm);
+        return gko::invalidate_and_extract_workspace(std::move(solver));
     }
+
+    bool is_on_other_communicator(const gko::AbstractMultiVector* vec) const
+    {
+        return gko::as<dist_vec_type>(vec)->get_communicator().is_identical(
+            other_comm);
+    }
+
+    // checks that the distributed vector in operator slot `op_id` was
+    // recreated on `other_comm`
+    void check_vector_recreated_on_other_communicator(
+        const gko::LinOpFactory* factory, int op_id)
+    {
+        auto ws = regenerate_on_other_communicator(factory);
+
+        ASSERT_TRUE(is_on_other_communicator(ws->get_vector(op_id)));
+    }
+
+    // a congruent copy of the communicator
+    gko::experimental::mpi::communicator other_comm{comm, 0, comm.rank()};
 };
 
 
@@ -805,4 +831,72 @@ TEST_F(WorkspaceRepartition, MultigridRegeneratesOnRepartitionedMatrix)
         gko::as<dist_vec_type>(ws->get_child("level_0")->get_vector(0));
     ASSERT_EQ(residual->get_local_vector()->get_size()[0],
               shifted_local_rows());
+}
+
+
+TEST_F(WorkspaceRepartition, MultigridRecreatesLevelVectorsOnOtherCommunicator)
+{
+    auto factory =
+        gko::solver::Multigrid::build()
+            .with_mg_level(
+                gko::multigrid::Pgm<value_type, local_index_type>::build())
+            .with_max_levels(1u)
+            .with_min_coarse_rows(2u)
+            .with_criteria(gko::stop::Iteration::build().with_max_iters(2u))
+            .on(exec);
+
+    auto ws = regenerate_on_other_communicator(factory.get());
+
+    // slots 0 to 2 hold the residual and the coarse right-hand side and error
+    auto level = ws->get_child("level_0");
+    ASSERT_TRUE(is_on_other_communicator(level->get_vector(0)));
+    ASSERT_TRUE(is_on_other_communicator(level->get_vector(1)));
+    ASSERT_TRUE(is_on_other_communicator(level->get_vector(2)));
+}
+
+
+TEST_F(WorkspaceRepartition, SchwarzRecreatesVectorsOnOtherCommunicator)
+{
+    auto factory =
+        gko::experimental::distributed::preconditioner::Schwarz<
+            value_type, local_index_type, global_index_type>::build()
+            .with_local_solver(
+                gko::preconditioner::Jacobi<value_type,
+                                            local_index_type>::build()
+                    .with_max_block_size(1u))
+            .with_coarse_level(
+                gko::multigrid::Pgm<value_type, local_index_type>::build())
+            .with_coarse_solver(
+                gko::solver::Cg<value_type>::build().with_criteria(
+                    gko::stop::Iteration::build().with_max_iters(2u)))
+            .on(exec);
+
+    auto ws = regenerate_on_other_communicator(factory.get(), true);
+
+    // slot 0 holds the copy of x for the advanced apply, slots 1 and 2 the
+    // coarse solution and right-hand side
+    ASSERT_TRUE(is_on_other_communicator(ws->get_vector(0)));
+    ASSERT_TRUE(is_on_other_communicator(ws->get_vector(1)));
+    ASSERT_TRUE(is_on_other_communicator(ws->get_vector(2)));
+}
+
+
+TEST_F(WorkspaceRepartition,
+       NullspaceProjectionRecreatesResultOnOtherCommunicator)
+{
+    auto factory =
+        gko::preconditioner::NullspaceProjection<value_type>::build()
+            .with_preconditioner(
+                gko::experimental::distributed::preconditioner::Schwarz<
+                    value_type, local_index_type, global_index_type>::build()
+                    .with_local_solver(
+                        gko::preconditioner::Jacobi<value_type,
+                                                    local_index_type>::build()
+                            .with_max_block_size(1u)))
+            .on(exec);
+
+    auto ws = regenerate_on_other_communicator(factory.get(), true);
+
+    // slot 1 holds the result of the advanced apply
+    ASSERT_TRUE(is_on_other_communicator(ws->get_vector(1)));
 }
