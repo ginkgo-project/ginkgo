@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -119,9 +119,10 @@ struct device_sparsity_lookup {
      * @param descs  the lookup structure descriptor array
      * @param row  the row index to build the lookup structure for
      */
+    template <typename RowPtrType>
     GKO_ATTRIBUTES GKO_INLINE device_sparsity_lookup(
-        const IndexType* row_ptrs, const IndexType* col_idxs,
-        const IndexType* storage_offsets, const int32* storage,
+        const RowPtrType* row_ptrs, const IndexType* col_idxs,
+        const RowPtrType* storage_offsets, const int32* storage,
         const int64* descs, size_type row)
     {
         const auto row_begin = row_ptrs[row];
@@ -129,9 +130,9 @@ struct device_sparsity_lookup {
         const auto storage_begin = storage_offsets[row];
         const auto storage_end = storage_offsets[row + 1];
         local_cols = col_idxs + row_begin;
-        row_nnz = row_end - row_begin;
+        row_nnz = static_cast<IndexType>(row_end - row_begin);
         local_storage = storage + storage_begin;
-        storage_size = storage_end - storage_begin;
+        storage_size = static_cast<IndexType>(storage_end - storage_begin);
         desc = descs[row];
     }
 
@@ -340,9 +341,9 @@ struct lookup_data {
 };
 
 
-template <typename ValueType, typename IndexType>
-lookup_data<IndexType> build_lookup(
-    const Csr<ValueType, IndexType>* mtx,
+template <typename ValueType, typename IndexType, typename RowPtrType>
+lookup_data<RowPtrType> build_lookup(
+    const Csr<ValueType, IndexType, RowPtrType>* mtx,
     sparsity_type allowed_sparsity = sparsity_type::full |
                                      sparsity_type::bitmap |
                                      sparsity_type::hash);

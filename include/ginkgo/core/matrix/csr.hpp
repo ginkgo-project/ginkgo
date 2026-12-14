@@ -49,7 +49,8 @@ class Csr;
 template <typename ValueType, typename IndexType>
 class Fbcsr;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType,
+          typename RowPtrType = IndexType>
 class CsrBuilder;
 
 
@@ -134,7 +135,7 @@ enum class spmv_strategy {
  * by column index, otherwise the algorithms will produce incorrect results.
  *
  * @tparam ValueType  precision of matrix elements
- * @tparam IndexType  precision of matrix indexes
+ * @tparam IndexType  precision of row and column indexes
  * @tparam RowPtrType  precision of row pointers, IndexType by default
  *
  * @ingroup mat_formats
@@ -178,7 +179,7 @@ class Csr : public LinOp,
     friend class Sellp<ValueType, IndexType>;
     friend class SparsityCsr<ValueType, IndexType>;
     friend class Fbcsr<ValueType, IndexType>;
-    friend class CsrBuilder<ValueType, IndexType>;
+    friend class CsrBuilder<ValueType, IndexType, RowPtrType>;
     friend class Csr<to_complex<ValueType>, IndexType, RowPtrType>;
     GKO_ASSERT_SUPPORTED_VALUE_AND_INDEX_TYPE;
     static_assert(::gko::detail::is_supported_index_type<RowPtrType>::value,

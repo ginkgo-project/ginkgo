@@ -188,15 +188,15 @@ __device__ __forceinline__ void warp_atomic_add(
 template <bool last, bool skip_empty_runs, unsigned subwarp_size,
           typename arithmetic_type, typename matrix_accessor,
           typename IndexType, typename input_accessor, typename output_accessor,
-          typename Closure>
+          typename Closure, typename RowPtrType>
 __device__ __forceinline__ void process_window(
     const group::thread_block_tile<subwarp_size>& group,
-    const IndexType num_rows, const IndexType data_size, const IndexType ind,
-    IndexType& row, IndexType& row_end, IndexType& nrow, IndexType& nrow_end,
-    arithmetic_type& temp_val, acc::range<matrix_accessor> val,
-    const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
-    acc::range<output_accessor> c, const IndexType column_id, Closure scale)
+    const RowPtrType num_rows, const RowPtrType data_size, const RowPtrType ind,
+    RowPtrType& row, RowPtrType& row_end, RowPtrType& nrow,
+    RowPtrType& nrow_end, arithmetic_type& temp_val,
+    acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    acc::range<output_accessor> c, const RowPtrType column_id, Closure scale)
 {
     const auto curr_row = row;
     find_next_row<last, skip_empty_runs>(num_rows, data_size, ind, row, row_end,
@@ -227,34 +227,34 @@ __device__ __forceinline__ IndexType get_warp_start_idx(
 
 template <bool skip_empty_runs, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType,
-          typename Closure>
+          typename Closure, typename RowPtrType>
 __device__ __forceinline__ void spmv_warp(
-    const IndexType nwarps, const IndexType num_rows,
+    const RowPtrType nwarps, const RowPtrType num_rows,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
+    const RowPtrType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c, Closure scale)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
-    const IndexType warp_idx = blockIdx.x * warps_in_block + threadIdx.y;
-    const IndexType column_id = blockIdx.y;
+    const RowPtrType warp_idx = blockIdx.x * warps_in_block + threadIdx.y;
+    const RowPtrType column_id = blockIdx.y;
     if (warp_idx >= nwarps) {
         return;
     }
-    const IndexType data_size = row_ptrs[num_rows];
-    const IndexType start = get_warp_start_idx(nwarps, data_size, warp_idx);
-    constexpr IndexType wsize = config::warp_size;
-    const IndexType end =
+    const RowPtrType data_size = row_ptrs[num_rows];
+    const RowPtrType start = get_warp_start_idx(nwarps, data_size, warp_idx);
+    constexpr RowPtrType wsize = config::warp_size;
+    const RowPtrType end =
         min(get_warp_start_idx(nwarps, data_size, warp_idx + 1),
-            ceildivT<IndexType>(data_size, wsize) * wsize);
-    auto row = srow[warp_idx];
+            ceildivT<RowPtrType>(data_size, wsize) * wsize);
+    RowPtrType row = srow[warp_idx];
     auto row_end = row_ptrs[row + 1];
     auto nrow = row;
     auto nrow_end = row_end;
     auto temp_val = zero<arithmetic_type>();
-    IndexType ind = start + threadIdx.x;
+    RowPtrType ind = start + threadIdx.x;
     find_next_row<true, skip_empty_runs>(num_rows, data_size, ind, row, row_end,
                                          nrow, nrow_end, row_ptrs);
-    const IndexType ind_end = end - wsize;
+    const RowPtrType ind_end = end - wsize;
     const auto tile_block =
         group::tiled_partition<wsize>(group::this_thread_block());
     for (; ind < ind_end; ind += wsize) {
@@ -270,25 +270,26 @@ __device__ __forceinline__ void spmv_warp(
 
 
 template <typename matrix_accessor, typename input_accessor,
-          typename output_accessor, typename IndexType, typename Closure>
+          typename output_accessor, typename IndexType, typename Closure,
+          typename RowPtrType>
 __device__ __forceinline__ void spmv_kernel(
-    const IndexType nwarps, const IndexType num_rows,
+    const RowPtrType nwarps, const RowPtrType num_rows,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
+    const RowPtrType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c, Closure scale)
 {
-    const IndexType warp_idx = blockIdx.x * warps_in_block + threadIdx.y;
+    const RowPtrType warp_idx = blockIdx.x * warps_in_block + threadIdx.y;
     if (warp_idx >= nwarps) {
         return;
     }
-    const IndexType data_size = row_ptrs[num_rows];
-    const IndexType warp_nnz =
+    const RowPtrType data_size = row_ptrs[num_rows];
+    const RowPtrType warp_nnz =
         get_warp_start_idx(nwarps, data_size, warp_idx + 1) -
         get_warp_start_idx(nwarps, data_size, warp_idx);
-    const IndexType last_row =
+    const RowPtrType last_row =
         warp_idx + 1 < nwarps ? srow[warp_idx + 1] : num_rows - 1;
     // a linear row search is only cheap if few of the warp's rows are empty
-    if (last_row - srow[warp_idx] > warp_nnz + IndexType{config::warp_size}) {
+    if (last_row - srow[warp_idx] > warp_nnz + RowPtrType{config::warp_size}) {
         spmv_warp<true>(nwarps, num_rows, val, col_idxs, row_ptrs, srow, b, c,
                         scale);
     } else {
@@ -299,11 +300,11 @@ __device__ __forceinline__ void spmv_kernel(
 
 
 template <typename matrix_accessor, typename input_accessor,
-          typename output_accessor, typename IndexType>
+          typename output_accessor, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_spmv(
-    const IndexType nwarps, const IndexType num_rows,
+    const RowPtrType nwarps, const RowPtrType num_rows,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
+    const RowPtrType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
@@ -322,12 +323,12 @@ __global__ __launch_bounds__(spmv_block_size) void abstract_spmv(
 
 
 template <typename matrix_accessor, typename input_accessor,
-          typename output_accessor, typename IndexType>
+          typename output_accessor, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_spmv(
-    const IndexType nwarps, const IndexType num_rows,
+    const RowPtrType nwarps, const RowPtrType num_rows,
     const typename matrix_accessor::storage_type* __restrict__ alpha,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
+    const RowPtrType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
@@ -406,34 +407,35 @@ __device__ void merge_path_reduce(const IndexType nwarps,
 
 template <int items_per_thread, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType,
-          typename Alpha_op, typename Beta_op>
+          typename Alpha_op, typename Beta_op, typename RowPtrType>
 __device__ void merge_path_spmv(
-    const IndexType num_rows, acc::range<matrix_accessor> val,
+    const RowPtrType num_rows, acc::range<matrix_accessor> val,
     const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
-    acc::range<output_accessor> c, IndexType* __restrict__ row_out,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    acc::range<output_accessor> c, RowPtrType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out,
     Alpha_op alpha_op, Beta_op beta_op)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     const auto* row_end_ptrs = row_ptrs + 1;
     const auto nnz = row_ptrs[num_rows];
-    const IndexType num_merge_items = num_rows + nnz;
+    const RowPtrType num_merge_items = num_rows + nnz;
     const auto block_items = spmv_block_size * items_per_thread;
-    __shared__ IndexType shared_row_ptrs[block_items];
-    const IndexType diagonal =
-        min(IndexType(block_items * blockIdx.x), num_merge_items);
-    const IndexType diagonal_end = min(diagonal + block_items, num_merge_items);
-    IndexType block_start_x;
-    IndexType block_start_y;
-    IndexType end_x;
-    IndexType end_y;
-    merge_path_search(diagonal, num_rows, nnz, row_end_ptrs, zero<IndexType>(),
+    __shared__ RowPtrType shared_row_ptrs[block_items];
+    const RowPtrType diagonal =
+        min(RowPtrType(block_items * blockIdx.x), num_merge_items);
+    const RowPtrType diagonal_end =
+        min(diagonal + block_items, num_merge_items);
+    RowPtrType block_start_x;
+    RowPtrType block_start_y;
+    RowPtrType end_x;
+    RowPtrType end_y;
+    merge_path_search(diagonal, num_rows, nnz, row_end_ptrs, zero<RowPtrType>(),
                       &block_start_x, &block_start_y);
     merge_path_search(diagonal_end, num_rows, nnz, row_end_ptrs,
-                      zero<IndexType>(), &end_x, &end_y);
-    const IndexType block_num_rows = end_x - block_start_x;
-    const IndexType block_num_nonzeros = end_y - block_start_y;
+                      zero<RowPtrType>(), &end_x, &end_y);
+    const RowPtrType block_num_rows = end_x - block_start_x;
+    const RowPtrType block_num_nonzeros = end_y - block_start_y;
     for (int i = threadIdx.x;
          i < block_num_rows && block_start_x + i < num_rows;
          i += spmv_block_size) {
@@ -441,18 +443,18 @@ __device__ void merge_path_spmv(
     }
     group::this_thread_block().sync();
 
-    IndexType start_x;
-    IndexType start_y;
-    merge_path_search(IndexType(items_per_thread * threadIdx.x), block_num_rows,
-                      block_num_nonzeros, shared_row_ptrs, block_start_y,
-                      &start_x, &start_y);
+    RowPtrType start_x;
+    RowPtrType start_y;
+    merge_path_search(RowPtrType(items_per_thread * threadIdx.x),
+                      block_num_rows, block_num_nonzeros, shared_row_ptrs,
+                      block_start_y, &start_x, &start_y);
 
 
-    IndexType ind = block_start_y + start_y;
-    IndexType row_i = block_start_x + start_x;
+    RowPtrType ind = block_start_y + start_y;
+    RowPtrType row_i = block_start_x + start_x;
     auto value = zero<arithmetic_type>();
 #pragma unroll
-    for (IndexType i = 0; i < items_per_thread; i++) {
+    for (RowPtrType i = 0; i < items_per_thread; i++) {
         if (row_i < num_rows) {
             if (start_x == block_num_rows || ind < shared_row_ptrs[start_x]) {
                 value += val(ind) * b(col_idxs[ind], 0);
@@ -466,7 +468,7 @@ __device__ void merge_path_spmv(
         }
     }
     group::this_thread_block().sync();
-    IndexType* tmp_ind = shared_row_ptrs;
+    RowPtrType* tmp_ind = shared_row_ptrs;
     arithmetic_type* tmp_val =
         reinterpret_cast<arithmetic_type*>(shared_row_ptrs + spmv_block_size);
     tmp_val[threadIdx.x] = value;
@@ -482,12 +484,13 @@ __device__ void merge_path_spmv(
 }
 
 template <int items_per_thread, typename matrix_accessor,
-          typename input_accessor, typename output_accessor, typename IndexType>
+          typename input_accessor, typename output_accessor, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_merge_path_spmv(
-    const IndexType num_rows, acc::range<matrix_accessor> val,
+    const RowPtrType num_rows, acc::range<matrix_accessor> val,
     const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
-    acc::range<output_accessor> c, IndexType* __restrict__ row_out,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    acc::range<output_accessor> c, RowPtrType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out)
 {
     using type = typename output_accessor::arithmetic_type;
@@ -499,14 +502,15 @@ __global__ __launch_bounds__(spmv_block_size) void abstract_merge_path_spmv(
 
 
 template <int items_per_thread, typename matrix_accessor,
-          typename input_accessor, typename output_accessor, typename IndexType>
+          typename input_accessor, typename output_accessor, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_merge_path_spmv(
-    const IndexType num_rows,
+    const RowPtrType num_rows,
     const typename matrix_accessor::storage_type* __restrict__ alpha,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     const typename output_accessor::storage_type* __restrict__ beta,
-    acc::range<output_accessor> c, IndexType* __restrict__ row_out,
+    acc::range<output_accessor> c, RowPtrType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out)
 {
     using type = typename output_accessor::arithmetic_type;
@@ -553,11 +557,11 @@ __global__ __launch_bounds__(spmv_block_size) void abstract_reduce(
 
 template <size_type subwarp_size, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType,
-          typename Closure>
+          typename Closure, typename RowPtrType>
 __device__ void device_classical_spmv(const size_type num_rows,
                                       acc::range<matrix_accessor> val,
                                       const IndexType* __restrict__ col_idxs,
-                                      const IndexType* __restrict__ row_ptrs,
+                                      const RowPtrType* __restrict__ row_ptrs,
                                       acc::range<input_accessor> b,
                                       acc::range<output_accessor> c,
                                       Closure scale)
@@ -592,11 +596,12 @@ __device__ void device_classical_spmv(const size_type num_rows,
 
 
 template <size_type subwarp_size, typename matrix_accessor,
-          typename input_accessor, typename output_accessor, typename IndexType>
+          typename input_accessor, typename output_accessor, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_classical_spmv(
     const size_type num_rows, acc::range<matrix_accessor> val,
     const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     acc::range<output_accessor> c)
 {
     using type = typename output_accessor::arithmetic_type;
@@ -607,12 +612,13 @@ __global__ __launch_bounds__(spmv_block_size) void abstract_classical_spmv(
 
 
 template <size_type subwarp_size, typename matrix_accessor,
-          typename input_accessor, typename output_accessor, typename IndexType>
+          typename input_accessor, typename output_accessor, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(spmv_block_size) void abstract_classical_spmv(
     const size_type num_rows,
     const typename matrix_accessor::storage_type* __restrict__ alpha,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
-    const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
+    const RowPtrType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     const typename output_accessor::storage_type* __restrict__ beta,
     acc::range<output_accessor> c)
 {
@@ -635,13 +641,13 @@ __global__ __launch_bounds__(spmv_block_size) void abstract_classical_spmv(
 }
 
 
-template <int subwarp_size, typename IndexType>
+template <int subwarp_size, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void spgeam_nnz(
-    const IndexType* __restrict__ a_row_ptrs,
+    const RowPtrType* __restrict__ a_row_ptrs,
     const IndexType* __restrict__ a_col_idxs,
-    const IndexType* __restrict__ b_row_ptrs,
+    const RowPtrType* __restrict__ b_row_ptrs,
     const IndexType* __restrict__ b_col_idxs, IndexType num_rows,
-    IndexType* __restrict__ nnz)
+    RowPtrType* __restrict__ nnz)
 {
     const auto row = thread::get_subwarp_id_flat<subwarp_size, IndexType>();
     auto subwarp =
@@ -652,8 +658,8 @@ __global__ __launch_bounds__(default_block_size) void spgeam_nnz(
 
     const auto a_begin = a_row_ptrs[row];
     const auto b_begin = b_row_ptrs[row];
-    const auto a_size = a_row_ptrs[row + 1] - a_begin;
-    const auto b_size = b_row_ptrs[row + 1] - b_begin;
+    const auto a_size = static_cast<IndexType>(a_row_ptrs[row + 1] - a_begin);
+    const auto b_size = static_cast<IndexType>(b_row_ptrs[row + 1] - b_begin);
     IndexType count{};
     group_merge<subwarp_size>(
         a_col_idxs + a_begin, a_size, b_col_idxs + b_begin, b_size, subwarp,
@@ -670,16 +676,16 @@ __global__ __launch_bounds__(default_block_size) void spgeam_nnz(
 
 
 template <int subwarp_size, bool write_cols, typename ValueType,
-          typename IndexType>
+          typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void spgeam(
     const ValueType* __restrict__ palpha,
-    const IndexType* __restrict__ a_row_ptrs,
+    const RowPtrType* __restrict__ a_row_ptrs,
     const IndexType* __restrict__ a_col_idxs,
     const ValueType* __restrict__ a_vals, const ValueType* __restrict__ pbeta,
-    const IndexType* __restrict__ b_row_ptrs,
+    const RowPtrType* __restrict__ b_row_ptrs,
     const IndexType* __restrict__ b_col_idxs,
     const ValueType* __restrict__ b_vals, IndexType num_rows,
-    const IndexType* __restrict__ c_row_ptrs,
+    const RowPtrType* __restrict__ c_row_ptrs,
     IndexType* __restrict__ c_col_idxs, ValueType* __restrict__ c_vals)
 {
     const auto row = thread::get_subwarp_id_flat<subwarp_size, IndexType>();
@@ -699,8 +705,8 @@ __global__ __launch_bounds__(default_block_size) void spgeam(
 
     const auto a_begin = a_row_ptrs[row];
     const auto b_begin = b_row_ptrs[row];
-    const auto a_size = a_row_ptrs[row + 1] - a_begin;
-    const auto b_size = b_row_ptrs[row + 1] - b_begin;
+    const auto a_size = static_cast<IndexType>(a_row_ptrs[row + 1] - a_begin);
+    const auto b_size = static_cast<IndexType>(b_row_ptrs[row + 1] - b_begin);
     auto c_begin = c_row_ptrs[row];
     bool skip_first{};
     group_merge<subwarp_size>(
@@ -739,9 +745,9 @@ __global__ __launch_bounds__(default_block_size) void spgeam(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void fill_in_dense(
-    size_type num_rows, const IndexType* __restrict__ row_ptrs,
+    size_type num_rows, const RowPtrType* __restrict__ row_ptrs,
     const IndexType* __restrict__ col_idxs,
     const ValueType* __restrict__ values, size_type stride,
     ValueType* __restrict__ result)
@@ -755,11 +761,11 @@ __global__ __launch_bounds__(default_block_size) void fill_in_dense(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void extract_diagonal(
     size_type diag_size, size_type nnz,
     const ValueType* __restrict__ orig_values,
-    const IndexType* __restrict__ orig_row_ptrs,
+    const RowPtrType* __restrict__ orig_row_ptrs,
     const IndexType* __restrict__ orig_col_idxs, ValueType* __restrict__ diag)
 {
     constexpr auto warp_size = config::warp_size;
@@ -781,10 +787,11 @@ __global__ __launch_bounds__(default_block_size) void extract_diagonal(
 }
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void row_ptr_permute(
     size_type num_rows, const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs, IndexType* __restrict__ out_nnz)
+    const RowPtrType* __restrict__ in_row_ptrs,
+    RowPtrType* __restrict__ out_nnz)
 {
     auto tid = thread::get_thread_id_flat();
     if (tid >= num_rows) {
@@ -796,10 +803,11 @@ __global__ __launch_bounds__(default_block_size) void row_ptr_permute(
 }
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_row_ptr_permute(
     size_type num_rows, const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs, IndexType* __restrict__ out_nnz)
+    const RowPtrType* __restrict__ in_row_ptrs,
+    RowPtrType* __restrict__ out_nnz)
 {
     auto tid = thread::get_thread_id_flat();
     if (tid >= num_rows) {
@@ -811,13 +819,14 @@ __global__ __launch_bounds__(default_block_size) void inv_row_ptr_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void row_permute(
     size_type num_rows, const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -837,13 +846,14 @@ __global__ __launch_bounds__(default_block_size) void row_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_row_permute(
     size_type num_rows, const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -863,13 +873,14 @@ __global__ __launch_bounds__(default_block_size) void inv_row_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_symm_permute(
     size_type num_rows, const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -889,14 +900,15 @@ __global__ __launch_bounds__(default_block_size) void inv_symm_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_nonsymm_permute(
     size_type num_rows, const IndexType* __restrict__ row_permutation,
     const IndexType* __restrict__ col_permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -916,14 +928,15 @@ __global__ __launch_bounds__(default_block_size) void inv_nonsymm_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void row_scale_permute(
     size_type num_rows, const ValueType* __restrict__ scale,
     const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -943,14 +956,15 @@ __global__ __launch_bounds__(default_block_size) void row_scale_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_row_scale_permute(
     size_type num_rows, const ValueType* __restrict__ scale,
     const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -970,14 +984,15 @@ __global__ __launch_bounds__(default_block_size) void inv_row_scale_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_symm_scale_permute(
     size_type num_rows, const ValueType* __restrict__ scale,
     const IndexType* __restrict__ permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -999,16 +1014,17 @@ __global__ __launch_bounds__(default_block_size) void inv_symm_scale_permute(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void inv_nonsymm_scale_permute(
     size_type num_rows, const ValueType* __restrict__ row_scale,
     const IndexType* __restrict__ row_permutation,
     const ValueType* __restrict__ col_scale,
     const IndexType* __restrict__ col_permutation,
-    const IndexType* __restrict__ in_row_ptrs,
+    const RowPtrType* __restrict__ in_row_ptrs,
     const IndexType* __restrict__ in_cols,
     const ValueType* __restrict__ in_vals,
-    const IndexType* __restrict__ out_row_ptrs,
+    const RowPtrType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals)
 {
     auto tid = thread::get_subwarp_id_flat<subwarp_size>();
@@ -1030,15 +1046,15 @@ __global__ __launch_bounds__(default_block_size) void inv_nonsymm_scale_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 __global__
 __launch_bounds__(default_block_size) void compute_submatrix_idxs_and_vals(
     const size_type num_rows, const size_type num_cols,
     const size_type row_offset, const size_type col_offset,
-    const IndexType* __restrict__ source_row_ptrs,
+    const RowPtrType* __restrict__ source_row_ptrs,
     const IndexType* __restrict__ source_col_idxs,
     const ValueType* __restrict__ source_values,
-    const IndexType* __restrict__ result_row_ptrs,
+    const RowPtrType* __restrict__ result_row_ptrs,
     IndexType* __restrict__ result_col_idxs,
     ValueType* __restrict__ result_values)
 {
@@ -1060,12 +1076,13 @@ __launch_bounds__(default_block_size) void compute_submatrix_idxs_and_vals(
 }
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 __global__
 __launch_bounds__(default_block_size) void calculate_nnz_per_row_in_span(
     const span row_span, const span col_span,
-    const IndexType* __restrict__ row_ptrs,
-    const IndexType* __restrict__ col_idxs, IndexType* __restrict__ nnz_per_row)
+    const RowPtrType* __restrict__ row_ptrs,
+    const IndexType* __restrict__ col_idxs,
+    RowPtrType* __restrict__ nnz_per_row)
 {
     const auto src_row = thread::get_thread_id_flat() + row_span.begin;
     if (src_row < row_span.end) {
@@ -1080,11 +1097,11 @@ __launch_bounds__(default_block_size) void calculate_nnz_per_row_in_span(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void add_scaled_identity(
     const ValueType* const __restrict__ alpha,
     const ValueType* const __restrict__ beta, const IndexType num_rows,
-    const IndexType* const __restrict__ row_ptrs,
+    const RowPtrType* const __restrict__ row_ptrs,
     const IndexType* const __restrict__ col_idxs,
     ValueType* const __restrict__ values)
 {
@@ -1094,8 +1111,9 @@ __global__ __launch_bounds__(default_block_size) void add_scaled_identity(
     const auto warpid = thread::get_subwarp_id_flat<warp_size, IndexType>();
     if (warpid < num_rows) {
         const auto tid_in_warp = tile_grp.thread_rank();
-        const IndexType row_start = row_ptrs[warpid];
-        const IndexType num_nz = row_ptrs[warpid + 1] - row_start;
+        const RowPtrType row_start = row_ptrs[warpid];
+        const auto num_nz =
+            static_cast<IndexType>(row_ptrs[warpid + 1] - row_start);
         const auto beta_val = beta[0];
         const auto alpha_val = alpha[0];
         for (IndexType iz = tid_in_warp; iz < num_nz; iz += warp_size) {
@@ -1114,11 +1132,12 @@ __global__ __launch_bounds__(default_block_size) void add_scaled_identity(
 }  // namespace kernel
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void convert_to_fbcsr(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source, int bs,
-    array<IndexType>& block_row_ptr_array,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    int bs, array<IndexType>& block_row_ptr_array,
     array<IndexType>& block_col_idx_array, array<ValueType>& block_value_array)
 {
     using tuple_type = thrust::tuple<IndexType, IndexType>;
@@ -1206,11 +1225,11 @@ void convert_to_fbcsr(
 namespace kernel {
 
 
-template <int subwarp_size, typename IndexType>
+template <int subwarp_size, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
-    const IndexType* __restrict__ row_ptrs,
+    const RowPtrType* __restrict__ row_ptrs,
     const IndexType* __restrict__ col_idxs, size_type num_rows,
-    matrix::csr::sparsity_type allowed, const IndexType* storage_offsets,
+    matrix::csr::sparsity_type allowed, const RowPtrType* storage_offsets,
     int64* __restrict__ row_desc, int32* storage)
 {
     using matrix::csr::sparsity_type;
@@ -1222,9 +1241,10 @@ __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
     const auto subwarp =
         group::tiled_partition<subwarp_size>(group::this_thread_block());
     const auto row_begin = row_ptrs[row];
-    const auto row_len = row_ptrs[row + 1] - row_begin;
+    const auto row_len = static_cast<IndexType>(row_ptrs[row + 1] - row_begin);
     const auto storage_begin = storage_offsets[row];
-    const auto available_storage = storage_offsets[row + 1] - storage_begin;
+    const auto available_storage =
+        static_cast<IndexType>(storage_offsets[row + 1] - storage_begin);
     const auto local_storage = storage + storage_begin;
     const auto local_cols = col_idxs + row_begin;
     const auto lane = subwarp.thread_rank();
@@ -1379,11 +1399,11 @@ __global__ __launch_bounds__(default_block_size) void build_csr_lookup(
 }  // namespace kernel
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 void build_lookup(std::shared_ptr<const DefaultExecutor> exec,
-                  const IndexType* row_ptrs, const IndexType* col_idxs,
+                  const RowPtrType* row_ptrs, const IndexType* col_idxs,
                   size_type num_rows, matrix::csr::sparsity_type allowed,
-                  const IndexType* storage_offsets, int64* row_desc,
+                  const RowPtrType* storage_offsets, int64* row_desc,
                   int32* storage)
 {
     const auto num_blocks =
@@ -1398,14 +1418,15 @@ void build_lookup(std::shared_ptr<const DefaultExecutor> exec,
 namespace {
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 void spgeam(syn::value_list<int, subwarp_size>,
             std::shared_ptr<const DefaultExecutor> exec, const ValueType* alpha,
-            const IndexType* a_row_ptrs, const IndexType* a_col_idxs,
+            const RowPtrType* a_row_ptrs, const IndexType* a_col_idxs,
             const ValueType* a_vals, const ValueType* beta,
-            const IndexType* b_row_ptrs, const IndexType* b_col_idxs,
+            const RowPtrType* b_row_ptrs, const IndexType* b_col_idxs,
             const ValueType* b_vals,
-            matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+            matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto c = c_builder->get_matrix();
     auto m = static_cast<IndexType>(c->get_size()[0]);
@@ -1444,13 +1465,14 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_spgeam, spgeam);
 }  // namespace
 
 
-template <typename ValueType, typename IndexType>
-void spgeam(std::shared_ptr<const DefaultExecutor> exec,
-            matrix::view::dense<const ValueType> alpha,
-            matrix::view::csr<const ValueType, const IndexType> a,
-            matrix::view::dense<const ValueType> beta,
-            matrix::view::csr<const ValueType, const IndexType> b,
-            matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgeam(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto total_nnz = a.num_stored_elements + b.num_stored_elements;
     auto nnz_per_row = a.size[0] ? total_nnz / a.size[0] : 0;
@@ -1469,14 +1491,15 @@ void spgeam(std::shared_ptr<const DefaultExecutor> exec,
 namespace {
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 void spgeam_numeric(syn::value_list<int, subwarp_size>,
                     std::shared_ptr<const DefaultExecutor> exec,
-                    const ValueType* alpha, const IndexType* a_row_ptrs,
+                    const ValueType* alpha, const RowPtrType* a_row_ptrs,
                     const IndexType* a_col_idxs, const ValueType* a_vals,
-                    const ValueType* beta, const IndexType* b_row_ptrs,
+                    const ValueType* beta, const RowPtrType* b_row_ptrs,
                     const IndexType* b_col_idxs, const ValueType* b_vals,
-                    const IndexType* c_row_ptrs, ValueType* c_vals,
+                    const RowPtrType* c_row_ptrs, ValueType* c_vals,
                     size_type num_rows)
 {
     auto m = static_cast<IndexType>(num_rows);
@@ -1498,13 +1521,14 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_spgeam_numeric, spgeam_numeric);
 }  // namespace
 
 
-template <typename ValueType, typename IndexType>
-void spgeam_numeric(std::shared_ptr<const DefaultExecutor> exec,
-                    matrix::view::dense<const ValueType> alpha,
-                    matrix::view::csr<const ValueType, const IndexType> a,
-                    matrix::view::dense<const ValueType> beta,
-                    matrix::view::csr<const ValueType, const IndexType> b,
-                    matrix::view::csr<ValueType, IndexType> c)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgeam_numeric(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     auto total_nnz = a.num_stored_elements + b.num_stored_elements;
     auto nnz_per_row = a.size[0] ? total_nnz / a.size[0] : 0;
@@ -1520,10 +1544,12 @@ void spgeam_numeric(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void fill_in_dense(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::view::csr<const ValueType, const IndexType> source,
-                   matrix::view::dense<ValueType> result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void fill_in_dense(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    matrix::view::dense<ValueType> result)
 {
     const auto num_rows = result.size[0];
     const auto num_cols = result.size[1];
@@ -1542,11 +1568,11 @@ void fill_in_dense(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void inv_symm_permute(std::shared_ptr<const DefaultExecutor> exec,
-                      const IndexType* perm,
-                      matrix::view::csr<const ValueType, const IndexType> orig,
-                      matrix::view::csr<ValueType, IndexType> permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void inv_symm_permute(
+    std::shared_ptr<const DefaultExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1568,12 +1594,12 @@ void inv_symm_permute(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_nonsymm_permute(
     std::shared_ptr<const DefaultExecutor> exec, const IndexType* row_perm,
     const IndexType* col_perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1595,11 +1621,11 @@ void inv_nonsymm_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-void row_permute(std::shared_ptr<const DefaultExecutor> exec,
-                 const IndexType* perm,
-                 matrix::view::csr<const ValueType, const IndexType> orig,
-                 matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void row_permute(
+    std::shared_ptr<const DefaultExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1622,11 +1648,11 @@ void row_permute(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void inv_row_permute(std::shared_ptr<const DefaultExecutor> exec,
-                     const IndexType* perm,
-                     matrix::view::csr<const ValueType, const IndexType> orig,
-                     matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void inv_row_permute(
+    std::shared_ptr<const DefaultExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1649,12 +1675,12 @@ void inv_row_permute(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_symm_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,
     const IndexType* perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1676,13 +1702,13 @@ void inv_symm_scale_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_nonsymm_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* row_scale,
     const IndexType* row_perm, const ValueType* col_scale,
     const IndexType* col_perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1705,11 +1731,12 @@ void inv_nonsymm_scale_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-void row_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
-                       const ValueType* scale, const IndexType* perm,
-                       matrix::view::csr<const ValueType, const IndexType> orig,
-                       matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void row_scale_permute(
+    std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,
+    const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1733,12 +1760,12 @@ void row_scale_permute(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_row_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,
     const IndexType* perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> row_permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto num_rows = orig.size[0];
     auto count_num_blocks = ceildiv(num_rows, default_block_size);
@@ -1762,11 +1789,12 @@ void inv_row_scale_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void calculate_nonzeros_per_row_in_span(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
-    const span& row_span, const span& col_span, array<IndexType>& row_nnz)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    const span& row_span, const span& col_span, array<RowPtrType>& row_nnz)
 {
     const auto num_rows = source.size[0];
     auto row_ptrs = source.row_ptrs;
@@ -1781,12 +1809,13 @@ void calculate_nonzeros_per_row_in_span(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void compute_submatrix(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     gko::span row_span, gko::span col_span,
-    matrix::view::csr<ValueType, IndexType> result)
+    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     auto row_offset = row_span.begin;
     auto col_offset = col_span.begin;
@@ -1804,29 +1833,32 @@ void compute_submatrix(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void calculate_nonzeros_per_row_in_index_set(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     const gko::index_set<IndexType>& row_index_set,
     const gko::index_set<IndexType>& col_index_set,
-    IndexType* row_nnz) GKO_NOT_IMPLEMENTED;
+    RowPtrType* row_nnz) GKO_NOT_IMPLEMENTED;
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void compute_submatrix_from_index_set(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     const gko::index_set<IndexType>& row_index_set,
     const gko::index_set<IndexType>& col_index_set,
-    matrix::view::csr<ValueType, IndexType> result) GKO_NOT_IMPLEMENTED;
+    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
+    GKO_NOT_IMPLEMENTED;
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void fallback_transpose(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> input,
-    matrix::view::csr<ValueType, IndexType> output)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> input,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> output)
 {
     const auto in_num_rows = input.size[0];
     const auto out_num_rows = output.size[0];
@@ -1850,9 +1882,9 @@ void fallback_transpose(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void fallback_sort(std::shared_ptr<const DefaultExecutor> exec,
-                   matrix::view::csr<ValueType, IndexType> to_sort)
+                   matrix::view::csr<ValueType, IndexType, RowPtrType> to_sort)
 {
     const auto row_ptrs = to_sort.row_ptrs;
     const auto col_idxs = to_sort.col_idxs;
@@ -1874,10 +1906,11 @@ void fallback_sort(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void is_sorted_by_column_index(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> to_check,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        to_check,
     bool& is_sorted)
 {
     is_sorted = true;
@@ -1897,10 +1930,11 @@ void is_sorted_by_column_index(
 }
 
 
-template <typename ValueType, typename IndexType>
-void extract_diagonal(std::shared_ptr<const DefaultExecutor> exec,
-                      matrix::view::csr<const ValueType, const IndexType> orig,
-                      matrix::Diagonal<ValueType>* diag)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void extract_diagonal(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::Diagonal<ValueType>* diag)
 {
     const auto nnz = orig.num_stored_elements;
     const auto diag_size = diag->get_size()[0];
@@ -1921,10 +1955,10 @@ void extract_diagonal(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void check_diagonal_entries_exist(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> mtx,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> mtx,
     bool& has_all_diags)
 {
     const auto num_diag =
@@ -1943,11 +1977,12 @@ void check_diagonal_entries_exist(
 }
 
 
-template <typename ValueType, typename IndexType>
-void add_scaled_identity(std::shared_ptr<const DefaultExecutor> exec,
-                         matrix::view::dense<const ValueType> alpha,
-                         matrix::view::dense<const ValueType> beta,
-                         matrix::view::csr<ValueType, IndexType> mtx)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void add_scaled_identity(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> mtx)
 {
     const auto nrows = mtx.size[0];
     if (nrows == 0) {
@@ -1968,11 +2003,13 @@ namespace {
 
 
 template <int items_per_thread, typename MatrixValueType,
-          typename InputValueType, typename OutputValueType, typename IndexType>
+          typename InputValueType, typename OutputValueType, typename IndexType,
+          typename RowPtrType>
 void merge_path_spmv(
     syn::value_list<int, items_per_thread>,
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const MatrixValueType, const IndexType> a,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
     xstd::type_identity_t<
@@ -1984,13 +2021,13 @@ void merge_path_spmv(
 {
     using arithmetic_type =
         highest_precision<InputValueType, OutputValueType, MatrixValueType>;
-    const IndexType total = a.size[0] + a.num_stored_elements;
-    const IndexType grid_num =
+    const RowPtrType total = a.size[0] + a.num_stored_elements;
+    const RowPtrType grid_num =
         ceildiv(total, spmv_block_size * items_per_thread);
     const auto grid = grid_num;
     const auto block = spmv_block_size;
     // TODO: workspace?
-    array<IndexType> row_out(exec, grid_num);
+    array<RowPtrType> row_out(exec, grid_num);
     // TODO: should we store the value in arithmetic_type or output_type?
     array<arithmetic_type> val_out(exec, grid_num);
 
@@ -2010,7 +2047,7 @@ void merge_path_spmv(
             if (grid_num > 0) {
                 kernel::abstract_merge_path_spmv<items_per_thread>
                     <<<grid, block, 0, exec->get_stream()>>>(
-                        static_cast<IndexType>(a.size[0]),
+                        static_cast<RowPtrType>(a.size[0]),
                         acc::as_device_range(a_vals), a.col_idxs,
                         as_device_type(a.row_ptrs),
                         acc::as_device_range(b_vals),
@@ -2028,7 +2065,7 @@ void merge_path_spmv(
             if (grid_num > 0) {
                 kernel::abstract_merge_path_spmv<items_per_thread>
                     <<<grid, block, 0, exec->get_stream()>>>(
-                        static_cast<IndexType>(a.size[0]),
+                        static_cast<RowPtrType>(a.size[0]),
                         as_device_type(alpha->values),
                         acc::as_device_range(a_vals), a.col_idxs,
                         as_device_type(a.row_ptrs),
@@ -2114,11 +2151,12 @@ int compute_items_per_thread(std::shared_ptr<const DefaultExecutor> exec)
 
 
 template <int subwarp_size, typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
+          typename OutputValueType, typename IndexType, typename RowPtrType>
 void classical_spmv(
     syn::value_list<int, subwarp_size>,
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const MatrixValueType, const IndexType> a,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
     xstd::type_identity_t<
@@ -2171,11 +2209,12 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_classical_spmv, classical_spmv);
 
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
+          typename OutputValueType, typename IndexType, typename RowPtrType>
 bool load_balance_spmv(
     std::shared_ptr<const DefaultExecutor> exec, size_type num_srow_elements,
     const IndexType* srow,
-    matrix::view::csr<const MatrixValueType, const IndexType> a,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
     xstd::type_identity_t<
@@ -2209,7 +2248,7 @@ bool load_balance_spmv(
         } else {
             multivector::fill(exec, c, zero<OutputValueType>());
         }
-        const IndexType nwarps = num_srow_elements;
+        const RowPtrType nwarps = num_srow_elements;
         if (nwarps > 0) {
             const dim3 csr_block(config::warp_size, warps_in_block, 1);
             const dim3 csr_grid(ceildiv(nwarps, warps_in_block), b.size[1]);
@@ -2222,7 +2261,7 @@ bool load_balance_spmv(
                 if (csr_grid.x > 0 && csr_grid.y > 0) {
                     kernel::abstract_spmv<<<csr_grid, csr_block, 0,
                                             exec->get_stream()>>>(
-                        nwarps, static_cast<IndexType>(a.size[0]),
+                        nwarps, static_cast<RowPtrType>(a.size[0]),
                         as_device_type(alpha->values),
                         acc::as_device_range(a_vals), a.col_idxs,
                         as_device_type(a.row_ptrs), as_device_type(srow),
@@ -2233,7 +2272,7 @@ bool load_balance_spmv(
                 if (csr_grid.x > 0 && csr_grid.y > 0) {
                     kernel::abstract_spmv<<<csr_grid, csr_block, 0,
                                             exec->get_stream()>>>(
-                        nwarps, static_cast<IndexType>(a.size[0]),
+                        nwarps, static_cast<RowPtrType>(a.size[0]),
                         acc::as_device_range(a_vals), a.col_idxs,
                         as_device_type(a.row_ptrs), as_device_type(srow),
                         acc::as_device_range(b_vals),
@@ -2246,10 +2285,10 @@ bool load_balance_spmv(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 bool try_general_sparselib_spmv(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* alpha,
-    matrix::view::csr<const ValueType, const IndexType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
     matrix::view::dense<const ValueType> b, const ValueType* beta,
     matrix::view::dense<ValueType> c)
 {
@@ -2332,10 +2371,12 @@ template <typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType,
           typename = std::enable_if_t<
               !std::is_same<MatrixValueType, InputValueType>::value ||
-              !std::is_same<MatrixValueType, OutputValueType>::value>>
+              !std::is_same<MatrixValueType, OutputValueType>::value>,
+          typename RowPtrType>
 bool try_sparselib_spmv(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const MatrixValueType, const IndexType> a,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
     matrix::view::dense<const InputValueType> b,
     matrix::view::dense<OutputValueType> c,
     xstd::type_identity_t<
@@ -2349,10 +2390,10 @@ bool try_sparselib_spmv(
     return false;
 }
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 bool try_sparselib_spmv(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
     matrix::view::dense<const ValueType> b, matrix::view::dense<ValueType> c,
     xstd::type_identity_t<std::optional<matrix::view::dense<const ValueType>>>
         alpha = {},
@@ -2377,14 +2418,15 @@ bool try_sparselib_spmv(
 
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
-void spmv(std::shared_ptr<const DefaultExecutor> exec,
-          const matrix::csr::spmv_strategy strategy,
-          const IndexType max_nnz_per_row, size_type num_srow_elements,
-          const IndexType* srow,
-          matrix::view::csr<const MatrixValueType, const IndexType> a,
-          matrix::view::dense<const InputValueType> b,
-          matrix::view::dense<OutputValueType> c)
+          typename OutputValueType, typename IndexType, typename RowPtrType>
+void spmv(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::csr::spmv_strategy strategy, const IndexType max_nnz_per_row,
+    size_type num_srow_elements, const IndexType* srow,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<OutputValueType> c)
 {
     if (c.size[0] == 0 || c.size[1] == 0) {
         // empty output: nothing to do
@@ -2399,7 +2441,7 @@ void spmv(std::shared_ptr<const DefaultExecutor> exec,
         using arithmetic_type =
             highest_precision<InputValueType, OutputValueType, MatrixValueType>;
         int items_per_thread =
-            host_kernel::compute_items_per_thread<arithmetic_type, IndexType>(
+            host_kernel::compute_items_per_thread<arithmetic_type, RowPtrType>(
                 exec);
         host_kernel::select_merge_path_spmv(
             compiled_kernels(),
@@ -2428,16 +2470,17 @@ void spmv(std::shared_ptr<const DefaultExecutor> exec,
 
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
-void advanced_spmv(std::shared_ptr<const DefaultExecutor> exec,
-                   const matrix::csr::spmv_strategy strategy,
-                   const IndexType max_nnz_per_row, size_type num_srow_elements,
-                   const IndexType* srow,
-                   matrix::view::dense<const MatrixValueType> alpha,
-                   matrix::view::csr<const MatrixValueType, const IndexType> a,
-                   matrix::view::dense<const InputValueType> b,
-                   matrix::view::dense<const OutputValueType> beta,
-                   matrix::view::dense<OutputValueType> c)
+          typename OutputValueType, typename IndexType, typename RowPtrType>
+void advanced_spmv(
+    std::shared_ptr<const DefaultExecutor> exec,
+    const matrix::csr::spmv_strategy strategy, const IndexType max_nnz_per_row,
+    size_type num_srow_elements, const IndexType* srow,
+    matrix::view::dense<const MatrixValueType> alpha,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<const OutputValueType> beta,
+    matrix::view::dense<OutputValueType> c)
 {
     if (c.size[0] == 0 || c.size[1] == 0) {
         // empty output: nothing to do
@@ -2452,7 +2495,7 @@ void advanced_spmv(std::shared_ptr<const DefaultExecutor> exec,
         using arithmetic_type =
             highest_precision<InputValueType, OutputValueType, MatrixValueType>;
         int items_per_thread =
-            host_kernel::compute_items_per_thread<arithmetic_type, IndexType>(
+            host_kernel::compute_items_per_thread<arithmetic_type, RowPtrType>(
                 exec);
         host_kernel::select_merge_path_spmv(
             compiled_kernels(),
@@ -2509,11 +2552,12 @@ constexpr float spgemm_fallback_chunk_fraction = 0.25f;
 #endif  // GKO_COMPILING_CUDA
 
 
-template <typename ValueType, typename IndexType>
-void spgemm(std::shared_ptr<const DefaultExecutor> exec,
-            matrix::view::csr<const ValueType, const IndexType> a,
-            matrix::view::csr<const ValueType, const IndexType> b,
-            matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgemm(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto c = c_builder->get_matrix();
 #ifdef GKO_COMPILING_HIP
@@ -2693,14 +2737,15 @@ void spgemm(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
-                     matrix::view::dense<const ValueType> alpha,
-                     matrix::view::csr<const ValueType, const IndexType> a,
-                     matrix::view::csr<const ValueType, const IndexType> b,
-                     matrix::view::dense<const ValueType> beta,
-                     matrix::view::csr<const ValueType, const IndexType> d,
-                     matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void advanced_spgemm(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto c = c_builder->get_matrix();
 #ifdef GKO_COMPILING_HIP
@@ -2914,15 +2959,16 @@ void advanced_spgemm(std::shared_ptr<const DefaultExecutor> exec,
 namespace kernel {
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void spgemm_reuse(
-    const IndexType* __restrict__ a_row_ptrs,
+    const RowPtrType* __restrict__ a_row_ptrs,
     const IndexType* __restrict__ a_cols, const ValueType* __restrict__ a_vals,
-    const IndexType* __restrict__ b_row_ptrs,
+    const RowPtrType* __restrict__ b_row_ptrs,
     const IndexType* __restrict__ b_cols, const ValueType* __restrict__ b_vals,
-    const IndexType* __restrict__ c_row_ptrs,
+    const RowPtrType* __restrict__ c_row_ptrs,
     const IndexType* __restrict__ c_cols, ValueType* c_vals,
-    const IndexType* __restrict__ lookup_storage_offsets,
+    const RowPtrType* __restrict__ lookup_storage_offsets,
     const int32* __restrict__ lookup_storage,
     const int64* __restrict__ lookup_descs, IndexType num_rows)
 {
@@ -2964,18 +3010,19 @@ __global__ __launch_bounds__(default_block_size) void spgemm_reuse(
 }
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void advanced_spgemm_reuse(
-    const IndexType* __restrict__ a_row_ptrs,
+    const RowPtrType* __restrict__ a_row_ptrs,
     const IndexType* __restrict__ a_cols, const ValueType* __restrict__ a_vals,
-    const IndexType* __restrict__ b_row_ptrs,
+    const RowPtrType* __restrict__ b_row_ptrs,
     const IndexType* __restrict__ b_cols, const ValueType* __restrict__ b_vals,
-    const IndexType* __restrict__ d_row_ptrs,
+    const RowPtrType* __restrict__ d_row_ptrs,
     const IndexType* __restrict__ d_cols, const ValueType* __restrict__ d_vals,
     const ValueType* __restrict__ alpha, const ValueType* __restrict__ beta,
-    const IndexType* __restrict__ c_row_ptrs,
+    const RowPtrType* __restrict__ c_row_ptrs,
     const IndexType* __restrict__ c_cols, ValueType* c_vals,
-    const IndexType* __restrict__ lookup_storage_offsets,
+    const RowPtrType* __restrict__ lookup_storage_offsets,
     const int32* __restrict__ lookup_storage,
     const int64* __restrict__ lookup_descs, IndexType num_rows)
 {
@@ -3036,13 +3083,15 @@ __global__ __launch_bounds__(default_block_size) void advanced_spgemm_reuse(
 namespace {
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
-void spgemm_reuse(syn::value_list<int, subwarp_size>,
-                  std::shared_ptr<const DefaultExecutor> exec,
-                  matrix::view::csr<const ValueType, const IndexType> a,
-                  matrix::view::csr<const ValueType, const IndexType> b,
-                  const matrix::csr::lookup_data<IndexType>& c_lookup,
-                  matrix::view::csr<ValueType, IndexType> c)
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
+void spgemm_reuse(
+    syn::value_list<int, subwarp_size>,
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     const auto num_rows = static_cast<IndexType>(c.size[0]);
     const auto a_row_ptrs = a.row_ptrs;
@@ -3072,17 +3121,18 @@ void spgemm_reuse(syn::value_list<int, subwarp_size>,
 GKO_ENABLE_IMPLEMENTATION_SELECTION(select_spgemm_reuse, spgemm_reuse);
 
 
-template <int subwarp_size, typename ValueType, typename IndexType>
+template <int subwarp_size, typename ValueType, typename IndexType,
+          typename RowPtrType>
 void advanced_spgemm_reuse(
     syn::value_list<int, subwarp_size>,
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::dense<const ValueType> alpha,
-    matrix::view::csr<const ValueType, const IndexType> a,
-    matrix::view::csr<const ValueType, const IndexType> b,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
     matrix::view::dense<const ValueType> beta,
-    matrix::view::csr<const ValueType, const IndexType> d,
-    const matrix::csr::lookup_data<IndexType>& c_lookup,
-    matrix::view::csr<ValueType, IndexType> c)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     const auto num_rows = static_cast<IndexType>(c.size[0]);
     const auto a_row_ptrs = a.row_ptrs;
@@ -3120,9 +3170,9 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_advanced_spgemm_reuse,
 
 
 // one subwarp per row of the product, sized by the row length of b
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 auto spgemm_reuse_subwarp_selector(
-    matrix::view::csr<const ValueType, const IndexType> b)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b)
 {
     const auto nnz_per_row =
         b.size[0] > 0 ? ceildiv(b.num_stored_elements, b.size[0]) : 0;
@@ -3136,12 +3186,13 @@ auto spgemm_reuse_subwarp_selector(
 }  // namespace
 
 
-template <typename ValueType, typename IndexType>
-void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
-                  matrix::view::csr<const ValueType, const IndexType> a,
-                  matrix::view::csr<const ValueType, const IndexType> b,
-                  const matrix::csr::lookup_data<IndexType>& c_lookup,
-                  matrix::view::csr<ValueType, IndexType> c)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgemm_reuse(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     select_spgemm_reuse(
         spgemm_reuse_kernels(), spgemm_reuse_subwarp_selector(b),
@@ -3149,16 +3200,16 @@ void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void advanced_spgemm_reuse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::dense<const ValueType> alpha,
-    matrix::view::csr<const ValueType, const IndexType> a,
-    matrix::view::csr<const ValueType, const IndexType> b,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
     matrix::view::dense<const ValueType> beta,
-    matrix::view::csr<const ValueType, const IndexType> d,
-    const matrix::csr::lookup_data<IndexType>& c_lookup,
-    matrix::view::csr<ValueType, IndexType> c)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     select_advanced_spgemm_reuse(spgemm_reuse_kernels(),
                                  spgemm_reuse_subwarp_selector(b),
@@ -3167,10 +3218,11 @@ void advanced_spgemm_reuse(
 }
 
 
-template <typename ValueType, typename IndexType>
-void transpose(std::shared_ptr<const DefaultExecutor> exec,
-               matrix::view::csr<const ValueType, const IndexType> orig,
-               matrix::view::csr<ValueType, IndexType> trans)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void transpose(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 {
     if (orig.size[0] == 0) {
         return;
@@ -3210,10 +3262,11 @@ void transpose(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void conj_transpose(std::shared_ptr<const DefaultExecutor> exec,
-                    matrix::view::csr<const ValueType, const IndexType> orig,
-                    matrix::view::csr<ValueType, IndexType> trans)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void conj_transpose(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 {
     if (orig.size[0] == 0) {
         return;
@@ -3228,9 +3281,10 @@ void conj_transpose(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void sort_by_column_index(std::shared_ptr<const DefaultExecutor> exec,
-                          matrix::view::csr<ValueType, IndexType> to_sort)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void sort_by_column_index(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> to_sort)
 {
     // the vendor csrsort may reject empty inputs
     if (to_sort.num_stored_elements == 0) {

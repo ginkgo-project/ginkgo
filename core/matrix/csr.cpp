@@ -1879,9 +1879,9 @@ auto Csr<ValueType, IndexType, RowPtrType>::get_const_device_view() const
 }
 
 
-#define GKO_DECLARE_CSR_MATRIX(ValueType, IndexType) \
-    class Csr<ValueType, IndexType, IndexType>
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_MATRIX);
+#define GKO_DECLARE_CSR_MATRIX(ValueType, IndexType, RowPtrType) \
+    class Csr<ValueType, IndexType, RowPtrType>
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(GKO_DECLARE_CSR_MATRIX);
 
 
 }  // namespace matrix

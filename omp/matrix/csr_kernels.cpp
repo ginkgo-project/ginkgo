@@ -78,12 +78,13 @@ inline std::pair<IndexType, IndexType> merge_path_search(
 
 template <typename MatrixValueType, typename InputValueType,
           typename OutputValueType, typename IndexType, typename AlphaOp,
-          typename BetaOp>
-void merge_spmv(std::shared_ptr<const OmpExecutor> exec,
-                matrix::view::csr<const MatrixValueType, const IndexType> a,
-                matrix::view::dense<const InputValueType> b,
-                matrix::view::dense<OutputValueType> c, AlphaOp alpha_op,
-                BetaOp beta_op)
+          typename BetaOp, typename RowPtrType>
+void merge_spmv(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<OutputValueType> c, AlphaOp alpha_op, BetaOp beta_op)
 {
     using arithmetic_type =
         highest_precision<MatrixValueType, InputValueType, OutputValueType>;
@@ -98,17 +99,17 @@ void merge_spmv(std::shared_ptr<const OmpExecutor> exec,
     auto c_vals = acc::helper::build_rrm_accessor<arithmetic_type>(c);
 
     // Merge-SpMV variables
-    const auto num_rows = static_cast<IndexType>(a.size[0]);
-    const auto nnz = static_cast<IndexType>(a.num_stored_elements);
-    const auto num_threads = static_cast<IndexType>(omp_get_max_threads());
+    const auto num_rows = static_cast<RowPtrType>(a.size[0]);
+    const auto nnz = static_cast<RowPtrType>(a.num_stored_elements);
+    const auto num_threads = static_cast<RowPtrType>(omp_get_max_threads());
     // Merge list A: row end ptr
-    const IndexType* row_end_ptrs = row_ptrs + 1;
+    const RowPtrType* row_end_ptrs = row_ptrs + 1;
     // Merge path total length
     const auto num_merge_items = num_rows + nnz;
     // Merge items per thread
     const auto items_per_thread =
-        static_cast<IndexType>(ceildiv(num_merge_items, num_threads));
-    array<IndexType> row_carry_over(exec, num_threads);
+        static_cast<RowPtrType>(ceildiv(num_merge_items, num_threads));
+    array<RowPtrType> row_carry_over(exec, num_threads);
     array<arithmetic_type> value_carry_over(exec, num_threads);
     auto row_carry_over_ptr = row_carry_over.get_data();
     auto value_carry_over_ptr = value_carry_over.get_data();
@@ -119,7 +120,7 @@ void merge_spmv(std::shared_ptr<const OmpExecutor> exec,
         // experiments. Check it with different system and different kinds of
         // schedule.
 #pragma omp parallel for schedule(static)
-        for (IndexType tid = 0; tid < num_threads; tid++) {
+        for (RowPtrType tid = 0; tid < num_threads; tid++) {
             const auto start_diagonal =
                 std::min(items_per_thread * tid, num_merge_items);
             const auto end_diagonal =
@@ -156,7 +157,7 @@ void merge_spmv(std::shared_ptr<const OmpExecutor> exec,
         // Carry over fix-up (rows spanning multiple threads)
         // The carry over from thread `tid` to `tid + 1` is added by the thread
         // `tid`, thus the last thread has no work.
-        for (IndexType tid = 0; tid < num_threads - 1; tid++) {
+        for (RowPtrType tid = 0; tid < num_threads - 1; tid++) {
             if (row_carry_over_ptr[tid] < num_rows) {
                 c_vals(row_carry_over_ptr[tid], j) += value_carry_over_ptr[tid];
             }
@@ -166,11 +167,14 @@ void merge_spmv(std::shared_ptr<const OmpExecutor> exec,
 
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType, typename Function>
-void classical_spmv(std::shared_ptr<const OmpExecutor> exec,
-                    matrix::view::csr<const MatrixValueType, const IndexType> a,
-                    matrix::view::dense<const InputValueType> b,
-                    matrix::view::dense<OutputValueType> c, Function lambda)
+          typename OutputValueType, typename IndexType, typename Function,
+          typename RowPtrType>
+void classical_spmv(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<OutputValueType> c, Function lambda)
 {
     using arithmetic_type =
         highest_precision<MatrixValueType, InputValueType, OutputValueType>;
@@ -201,14 +205,16 @@ void classical_spmv(std::shared_ptr<const OmpExecutor> exec,
 }
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
-void spmv(std::shared_ptr<const OmpExecutor> exec,
-          const matrix::csr::spmv_strategy strategy,
-          const IndexType /* max_nnz_per_row */,
-          size_type /* num_srow_elements */, const IndexType* /*srow*/,
-          matrix::view::csr<const MatrixValueType, const IndexType> a,
-          matrix::view::dense<const InputValueType> b,
-          matrix::view::dense<OutputValueType> c)
+          typename OutputValueType, typename IndexType, typename RowPtrType>
+void spmv(
+    std::shared_ptr<const OmpExecutor> exec,
+    const matrix::csr::spmv_strategy strategy,
+    const IndexType /* max_nnz_per_row */, size_type /* num_srow_elements */,
+    const IndexType* /*srow*/,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<OutputValueType> c)
 {
     using arithmetic_type =
         highest_precision<MatrixValueType, InputValueType, OutputValueType>;
@@ -223,21 +229,22 @@ void spmv(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_SPMV_KERNEL);
 
 
 template <typename MatrixValueType, typename InputValueType,
-          typename OutputValueType, typename IndexType>
-void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
-                   const matrix::csr::spmv_strategy strategy,
-                   const IndexType /* max_nnz_per_row */,
-                   size_type /* num_srow_elements */, const IndexType* /*srow*/,
-                   matrix::view::dense<const MatrixValueType> alpha,
-                   matrix::view::csr<const MatrixValueType, const IndexType> a,
-                   matrix::view::dense<const InputValueType> b,
-                   matrix::view::dense<const OutputValueType> beta,
-                   matrix::view::dense<OutputValueType> c)
+          typename OutputValueType, typename IndexType, typename RowPtrType>
+void advanced_spmv(
+    std::shared_ptr<const OmpExecutor> exec,
+    const matrix::csr::spmv_strategy strategy,
+    const IndexType /* max_nnz_per_row */, size_type /* num_srow_elements */,
+    const IndexType* /*srow*/, matrix::view::dense<const MatrixValueType> alpha,
+    matrix::view::csr<const MatrixValueType, const IndexType, const RowPtrType>
+        a,
+    matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<const OutputValueType> beta,
+    matrix::view::dense<OutputValueType> c)
 {
     using arithmetic_type =
         highest_precision<MatrixValueType, InputValueType, OutputValueType>;
@@ -260,7 +267,7 @@ void advanced_spmv(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_MIXED_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL);
 
 
@@ -275,20 +282,22 @@ namespace {
  *
  * @tparam ValueType  The value type for matrices.
  * @tparam IndexType  The index type for matrices.
+ * @tparam RowPtrType  The row pointer type for matrices.
  */
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 struct col_heap_element {
     using value_type = ValueType;
     using index_type = IndexType;
-    using matrix_type = matrix::view::csr<const ValueType, const IndexType>;
+    using matrix_type =
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType>;
 
-    IndexType idx;
-    IndexType end;
+    RowPtrType idx;
+    RowPtrType end;
     IndexType col;
 
     ValueType val() const { return zero<ValueType>(); }
 
-    col_heap_element(IndexType idx, IndexType end, IndexType col, ValueType)
+    col_heap_element(RowPtrType idx, RowPtrType end, IndexType col, ValueType)
         : idx{idx}, end{end}, col{col}
     {}
 };
@@ -302,21 +311,24 @@ struct col_heap_element {
  *
  * @tparam ValueType  The value type for matrices.
  * @tparam IndexType  The index type for matrices.
+ * @tparam RowPtrType  The row pointer type for matrices.
  */
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 struct val_heap_element {
     using value_type = ValueType;
     using index_type = IndexType;
-    using matrix_type = matrix::view::csr<const ValueType, const IndexType>;
+    using matrix_type =
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType>;
 
-    IndexType idx;
-    IndexType end;
+    RowPtrType idx;
+    RowPtrType end;
     IndexType col;
     ValueType val_;
 
     ValueType val() const { return val_; }
 
-    val_heap_element(IndexType idx, IndexType end, IndexType col, ValueType val)
+    val_heap_element(RowPtrType idx, RowPtrType end, IndexType col,
+                     ValueType val)
         : idx{idx}, end{end}, col{col}, val_{val}
     {}
 };
@@ -424,7 +436,7 @@ auto spgemm_multiway_merge(size_type row,
 
     if (a_begin != a_end) {
         // make heap:
-        auto a_size = a_end - a_begin;
+        const auto a_size = static_cast<index_type>(a_end - a_begin);
         for (auto i = (a_size - 2) / 2; i >= 0; --i) {
             sift_down(heap + a_begin, i, a_size);
         }
@@ -454,17 +466,18 @@ auto spgemm_multiway_merge(size_type row,
 }  // namespace
 
 
-template <typename ValueType, typename IndexType>
-void spgemm(std::shared_ptr<const OmpExecutor> exec,
-            matrix::view::csr<const ValueType, const IndexType> a,
-            matrix::view::csr<const ValueType, const IndexType> b,
-            matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgemm(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto num_rows = a.size[0];
     auto c = c_builder->get_matrix();
     auto c_row_ptrs = c->get_row_ptrs();
 
-    array<col_heap_element<ValueType, IndexType>> col_heap_array(
+    array<col_heap_element<ValueType, IndexType, RowPtrType>> col_heap_array(
         exec, a.num_stored_elements);
 
     auto col_heap = col_heap_array.get_data();
@@ -480,7 +493,7 @@ void spgemm(std::shared_ptr<const OmpExecutor> exec,
 
     col_heap_array.clear();
 
-    array<val_heap_element<ValueType, IndexType>> heap_array(
+    array<val_heap_element<ValueType, IndexType, RowPtrType>> heap_array(
         exec, a.num_stored_elements);
 
     auto heap = heap_array.get_data();
@@ -505,8 +518,8 @@ void spgemm(std::shared_ptr<const OmpExecutor> exec,
                 return std::make_pair(zero<ValueType>(), c_row_ptrs[row]);
             },
             [](ValueType val, IndexType,
-               std::pair<ValueType, IndexType>& state) { state.first += val; },
-            [&](IndexType col, std::pair<ValueType, IndexType>& state) {
+               std::pair<ValueType, RowPtrType>& state) { state.first += val; },
+            [&](IndexType col, std::pair<ValueType, RowPtrType>& state) {
                 c_col_idxs[state.second] = col;
                 c_vals[state.second] = state.first;
                 state.first = zero<ValueType>();
@@ -515,17 +528,19 @@ void spgemm(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEMM_KERNEL);
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+    GKO_DECLARE_CSR_SPGEMM_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
-                     matrix::view::dense<const ValueType> alpha,
-                     matrix::view::csr<const ValueType, const IndexType> a,
-                     matrix::view::csr<const ValueType, const IndexType> b,
-                     matrix::view::dense<const ValueType> beta,
-                     matrix::view::csr<const ValueType, const IndexType> d,
-                     matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void advanced_spgemm(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto num_rows = a.size[0];
     auto valpha = alpha(0, 0);
@@ -539,12 +554,13 @@ void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
     auto d_cols = d.col_idxs;
     auto d_vals = d.values;
 
-    array<val_heap_element<ValueType, IndexType>> heap_array(
+    array<val_heap_element<ValueType, IndexType, RowPtrType>> heap_array(
         exec, a.num_stored_elements);
 
     auto heap = heap_array.get_data();
     auto col_heap =
-        reinterpret_cast<col_heap_element<ValueType, IndexType>*>(heap);
+        reinterpret_cast<col_heap_element<ValueType, IndexType, RowPtrType>*>(
+            heap);
 
     // first sweep: count nnz for each row
 #pragma omp parallel for
@@ -593,10 +609,10 @@ void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
                     return std::make_pair(zero<ValueType>(), c_row_ptrs[row]);
                 },
                 [](ValueType val, IndexType,
-                   std::pair<ValueType, IndexType>& state) {
+                   std::pair<ValueType, RowPtrType>& state) {
                     state.first += val;
                 },
-                [&](IndexType col, std::pair<ValueType, IndexType>& state) {
+                [&](IndexType col, std::pair<ValueType, RowPtrType>& state) {
                     // handle smaller elements from d
                     ValueType part_d_val{};
                     while (d_col <= col) {
@@ -631,16 +647,17 @@ void advanced_spgemm(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
-                  matrix::view::csr<const ValueType, const IndexType> a,
-                  matrix::view::csr<const ValueType, const IndexType> b,
-                  const matrix::csr::lookup_data<IndexType>& c_lookup,
-                  matrix::view::csr<ValueType, IndexType> c)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgemm_reuse(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     const auto num_rows = static_cast<IndexType>(c.size[0]);
     const auto a_row_ptrs = a.row_ptrs;
@@ -683,20 +700,20 @@ void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void advanced_spgemm_reuse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::dense<const ValueType> alpha,
-    matrix::view::csr<const ValueType, const IndexType> a,
-    matrix::view::csr<const ValueType, const IndexType> b,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
     matrix::view::dense<const ValueType> beta,
-    matrix::view::csr<const ValueType, const IndexType> d,
-    const matrix::csr::lookup_data<IndexType>& c_lookup,
-    matrix::view::csr<ValueType, IndexType> c)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    const matrix::csr::lookup_data<RowPtrType>& c_lookup,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     const auto num_rows = static_cast<IndexType>(c.size[0]);
     const auto a_row_ptrs = a.row_ptrs;
@@ -758,17 +775,18 @@ void advanced_spgemm_reuse(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void spgeam(std::shared_ptr<const OmpExecutor> exec,
-            matrix::view::dense<const ValueType> alpha,
-            matrix::view::csr<const ValueType, const IndexType> a,
-            matrix::view::dense<const ValueType> beta,
-            matrix::view::csr<const ValueType, const IndexType> b,
-            matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgeam(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 {
     auto num_rows = a.size[0];
     auto valpha = alpha(0, 0);
@@ -800,24 +818,26 @@ void spgeam(std::shared_ptr<const OmpExecutor> exec,
     abstract_spgeam(
         a, b, [&](IndexType row) { return c_row_ptrs[row]; },
         [&](IndexType, IndexType col, ValueType a_val, ValueType b_val,
-            IndexType& nz) {
+            RowPtrType& nz) {
             c_vals[nz] = valpha * a_val + vbeta * b_val;
             c_col_idxs[nz] = col;
             ++nz;
         },
-        [](IndexType, IndexType) {});
+        [](IndexType, RowPtrType) {});
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_SPGEAM_KERNEL);
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+    GKO_DECLARE_CSR_SPGEAM_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void spgeam_numeric(std::shared_ptr<const OmpExecutor> exec,
-                    matrix::view::dense<const ValueType> alpha,
-                    matrix::view::csr<const ValueType, const IndexType> a,
-                    matrix::view::dense<const ValueType> beta,
-                    matrix::view::csr<const ValueType, const IndexType> b,
-                    matrix::view::csr<ValueType, IndexType> c)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void spgeam_numeric(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 {
     auto valpha = alpha(0, 0);
     auto vbeta = beta(0, 0);
@@ -827,21 +847,23 @@ void spgeam_numeric(std::shared_ptr<const OmpExecutor> exec,
     abstract_spgeam(
         a, b, [&](IndexType row) { return c_row_ptrs[row]; },
         [&](IndexType, IndexType col, ValueType a_val, ValueType b_val,
-            IndexType& nz) {
+            RowPtrType& nz) {
             c_vals[nz] = valpha * a_val + vbeta * b_val;
             ++nz;
         },
-        [](IndexType, IndexType) {});
+        [](IndexType, RowPtrType) {});
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void fill_in_dense(std::shared_ptr<const OmpExecutor> exec,
-                   matrix::view::csr<const ValueType, const IndexType> source,
-                   matrix::view::dense<ValueType> result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void fill_in_dense(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    matrix::view::dense<ValueType> result)
 {
     auto num_rows = source.size[0];
     auto row_ptrs = source.row_ptrs;
@@ -857,15 +879,16 @@ void fill_in_dense(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void convert_to_fbcsr(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source, int bs,
-    array<IndexType>& row_ptrs, array<IndexType>& col_idxs,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    int bs, array<IndexType>& row_ptrs, array<IndexType>& col_idxs,
     array<ValueType>& values)
 {
     using entry = matrix_data_entry<ValueType, IndexType>;
@@ -925,15 +948,16 @@ void convert_to_fbcsr(
     std::copy(col_idx_vec.begin(), col_idx_vec.end(), col_idxs.get_data());
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL);
 
 
-template <typename ValueType, typename IndexType, typename UnaryOperator>
-inline void convert_csr_to_csc(size_type num_rows, const IndexType* row_ptrs,
+template <typename ValueType, typename IndexType, typename RowPtrType,
+          typename UnaryOperator>
+inline void convert_csr_to_csc(size_type num_rows, const RowPtrType* row_ptrs,
                                const IndexType* col_idxs,
                                const ValueType* csr_vals, IndexType* row_idxs,
-                               IndexType* col_ptrs, ValueType* csc_vals,
+                               RowPtrType* col_ptrs, ValueType* csc_vals,
                                UnaryOperator op)
 {
     for (size_type row = 0; row < num_rows; ++row) {
@@ -946,11 +970,13 @@ inline void convert_csr_to_csc(size_type num_rows, const IndexType* row_ptrs,
 }
 
 
-template <typename ValueType, typename IndexType, typename UnaryOperator>
+template <typename ValueType, typename IndexType, typename UnaryOperator,
+          typename RowPtrType>
 void transpose_and_transform(
     std::shared_ptr<const OmpExecutor> exec,
-    matrix::view::csr<ValueType, IndexType> trans,
-    matrix::view::csr<const ValueType, const IndexType> orig, UnaryOperator op)
+    matrix::view::csr<ValueType, IndexType, RowPtrType> trans,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    UnaryOperator op)
 {
     auto trans_row_ptrs = trans.row_ptrs;
     auto orig_row_ptrs = orig.row_ptrs;
@@ -964,7 +990,7 @@ void transpose_and_transform(
     auto orig_nnz = orig_row_ptrs[orig_num_rows];
 
     components::fill_array(exec, trans_row_ptrs, orig_num_cols + 1,
-                           IndexType{});
+                           RowPtrType{});
     for (size_type i = 0; i < orig_nnz; i++) {
         trans_row_ptrs[orig_col_idxs[i] + 1]++;
     }
@@ -975,42 +1001,46 @@ void transpose_and_transform(
 }
 
 
-template <typename ValueType, typename IndexType>
-void transpose(std::shared_ptr<const OmpExecutor> exec,
-               matrix::view::csr<const ValueType, const IndexType> orig,
-               matrix::view::csr<ValueType, IndexType> trans)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void transpose(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 {
     transpose_and_transform(exec, trans, orig,
                             [](const ValueType x) { return x; });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_TRANSPOSE_KERNEL);
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+    GKO_DECLARE_CSR_TRANSPOSE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void conj_transpose(std::shared_ptr<const OmpExecutor> exec,
-                    matrix::view::csr<const ValueType, const IndexType> orig,
-                    matrix::view::csr<ValueType, IndexType> trans)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void conj_transpose(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 {
     transpose_and_transform(exec, trans, orig,
                             [](const ValueType x) { return conj(x); });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void calculate_nonzeros_per_row_in_span(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
-    const span& row_span, const span& col_span, array<IndexType>& row_nnz)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
+    const span& row_span, const span& col_span, array<RowPtrType>& row_nnz)
 {
     const auto row_ptrs = source.row_ptrs;
     const auto col_idxs = source.col_idxs;
 #pragma omp parallel for
     for (size_type row = row_span.begin; row < row_span.end; ++row) {
-        row_nnz.get_data()[row - row_span.begin] = zero<IndexType>();
+        row_nnz.get_data()[row - row_span.begin] = zero<RowPtrType>();
         for (auto nnz = row_ptrs[row]; nnz < row_ptrs[row + 1]; ++nnz) {
             if (col_idxs[nnz] >= col_span.begin &&
                 col_idxs[nnz] < col_span.end) {
@@ -1020,16 +1050,17 @@ void calculate_nonzeros_per_row_in_span(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void calculate_nonzeros_per_row_in_index_set(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     const gko::index_set<IndexType>& row_index_set,
-    const gko::index_set<IndexType>& col_index_set, IndexType* row_nnz)
+    const gko::index_set<IndexType>& col_index_set, RowPtrType* row_nnz)
 {
     auto num_row_subsets = row_index_set.get_num_subsets();
     auto num_col_subsets = col_index_set.get_num_subsets();
@@ -1045,7 +1076,7 @@ void calculate_nonzeros_per_row_in_index_set(
         size_type res_row = row_superset_indices[set];
         for (auto row = row_subset_begin[set]; row < row_subset_end[set];
              ++row) {
-            row_nnz[res_row] = zero<IndexType>();
+            row_nnz[res_row] = zero<RowPtrType>();
             for (size_type i = src_ptrs[row]; i < src_ptrs[row + 1]; ++i) {
                 auto index = source.col_idxs[i];
                 if (index >= col_index_set.get_size()) {
@@ -1067,16 +1098,17 @@ void calculate_nonzeros_per_row_in_index_set(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void compute_submatrix(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     gko::span row_span, gko::span col_span,
-    matrix::view::csr<ValueType, IndexType> result)
+    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     auto row_offset = row_span.begin;
     auto col_offset = col_span.begin;
@@ -1101,17 +1133,18 @@ void compute_submatrix(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void compute_submatrix_from_index_set(
     std::shared_ptr<const DefaultExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> source,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        source,
     const gko::index_set<IndexType>& row_index_set,
     const gko::index_set<IndexType>& col_index_set,
-    matrix::view::csr<ValueType, IndexType> result)
+    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     auto num_row_subsets = row_index_set.get_num_subsets();
     auto row_subset_begin = row_index_set.get_subsets_begin();
@@ -1158,29 +1191,29 @@ void compute_submatrix_from_index_set(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void inv_symm_permute(std::shared_ptr<const DefaultExecutor> exec,
-                      const IndexType* perm,
-                      matrix::view::csr<const ValueType, const IndexType> orig,
-                      matrix::view::csr<ValueType, IndexType> permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void inv_symm_permute(
+    std::shared_ptr<const DefaultExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     inv_nonsymm_permute(exec, perm, perm, orig, permuted);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_nonsymm_permute(
     std::shared_ptr<const DefaultExecutor> exec, const IndexType* row_perm,
     const IndexType* column_perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto in_row_ptrs = orig.row_ptrs;
     auto in_col_idxs = orig.col_idxs;
@@ -1211,14 +1244,15 @@ void inv_nonsymm_permute(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void row_permute(std::shared_ptr<const OmpExecutor> exec, const IndexType* perm,
-                 matrix::view::csr<const ValueType, const IndexType> orig,
-                 matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void row_permute(
+    std::shared_ptr<const OmpExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto orig_row_ptrs = orig.row_ptrs;
     auto orig_col_idxs = orig.col_idxs;
@@ -1249,15 +1283,15 @@ void row_permute(std::shared_ptr<const OmpExecutor> exec, const IndexType* perm,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void inv_row_permute(std::shared_ptr<const OmpExecutor> exec,
-                     const IndexType* perm,
-                     matrix::view::csr<const ValueType, const IndexType> orig,
-                     matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void inv_row_permute(
+    std::shared_ptr<const OmpExecutor> exec, const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto orig_row_ptrs = orig.row_ptrs;
     auto orig_col_idxs = orig.col_idxs;
@@ -1288,31 +1322,31 @@ void inv_row_permute(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_symm_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,
     const IndexType* perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     inv_nonsymm_scale_permute(exec, scale, perm, scale, perm, orig, permuted);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_nonsymm_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* row_scale,
     const IndexType* row_perm, const ValueType* col_scale,
     const IndexType* col_perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 {
     auto in_row_ptrs = orig.row_ptrs;
     auto in_col_idxs = orig.col_idxs;
@@ -1345,15 +1379,16 @@ void inv_nonsymm_scale_permute(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void row_scale_permute(std::shared_ptr<const OmpExecutor> exec,
-                       const ValueType* scale, const IndexType* perm,
-                       matrix::view::csr<const ValueType, const IndexType> orig,
-                       matrix::view::csr<ValueType, IndexType> row_permuted)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void row_scale_permute(
+    std::shared_ptr<const OmpExecutor> exec, const ValueType* scale,
+    const IndexType* perm,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto orig_row_ptrs = orig.row_ptrs;
     auto orig_col_idxs = orig.col_idxs;
@@ -1386,16 +1421,16 @@ void row_scale_permute(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void inv_row_scale_permute(
     std::shared_ptr<const OmpExecutor> exec, const ValueType* scale,
     const IndexType* perm,
-    matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> row_permuted)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 {
     auto orig_row_ptrs = orig.row_ptrs;
     auto orig_col_idxs = orig.col_idxs;
@@ -1428,13 +1463,14 @@ void inv_row_scale_permute(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void sort_by_column_index(std::shared_ptr<const OmpExecutor> exec,
-                          matrix::view::csr<ValueType, IndexType> to_sort)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void sort_by_column_index(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> to_sort)
 {
     auto values = to_sort.values;
     auto row_ptrs = to_sort.row_ptrs;
@@ -1451,14 +1487,15 @@ void sort_by_column_index(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void is_sorted_by_column_index(
     std::shared_ptr<const OmpExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> to_check,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType>
+        to_check,
     bool& is_sorted)
 {
     const auto row_ptrs = to_check.row_ptrs;
@@ -1480,14 +1517,15 @@ void is_sorted_by_column_index(
     is_sorted = local_is_sorted;
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX);
 
 
-template <typename ValueType, typename IndexType>
-void extract_diagonal(std::shared_ptr<const OmpExecutor> exec,
-                      matrix::view::csr<const ValueType, const IndexType> orig,
-                      matrix::Diagonal<ValueType>* diag)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void extract_diagonal(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> orig,
+    matrix::Diagonal<ValueType>* diag)
 {
     const auto row_ptrs = orig.row_ptrs;
     const auto col_idxs = orig.col_idxs;
@@ -1506,13 +1544,14 @@ void extract_diagonal(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_EXTRACT_DIAGONAL);
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+    GKO_DECLARE_CSR_EXTRACT_DIAGONAL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void check_diagonal_entries_exist(
     std::shared_ptr<const OmpExecutor> exec,
-    matrix::view::csr<const ValueType, const IndexType> mtx,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> mtx,
     bool& has_all_diags)
 {
     bool l_has_all_diags = true;
@@ -1522,7 +1561,7 @@ void check_diagonal_entries_exist(
 #pragma omp parallel for reduction(&& : l_has_all_diags)
     for (size_type row = 0; row < minsize; row++) {
         bool row_diag = false;
-        for (IndexType iz = row_ptrs[row]; iz < row_ptrs[row + 1]; iz++) {
+        for (auto iz = row_ptrs[row]; iz < row_ptrs[row + 1]; iz++) {
             if (col_idxs[iz] == row) {
                 row_diag = true;
             }
@@ -1534,15 +1573,16 @@ void check_diagonal_entries_exist(
     has_all_diags = l_has_all_diags;
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST);
 
 
-template <typename ValueType, typename IndexType>
-void add_scaled_identity(std::shared_ptr<const OmpExecutor> exec,
-                         matrix::view::dense<const ValueType> alpha,
-                         matrix::view::dense<const ValueType> beta,
-                         matrix::view::csr<ValueType, IndexType> mtx)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void add_scaled_identity(
+    std::shared_ptr<const OmpExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> mtx)
 {
     const auto nrows = static_cast<IndexType>(mtx.size[0]);
     const auto row_ptrs = mtx.row_ptrs;
@@ -1551,7 +1591,7 @@ void add_scaled_identity(std::shared_ptr<const OmpExecutor> exec,
     const auto alpha_val = alpha.values[0];
 #pragma omp parallel for
     for (IndexType row = 0; row < nrows; row++) {
-        for (IndexType iz = row_ptrs[row]; iz < row_ptrs[row + 1]; iz++) {
+        for (auto iz = row_ptrs[row]; iz < row_ptrs[row + 1]; iz++) {
             if (beta_val != one<ValueType>()) {
                 vals[iz] *= beta_val;
             }
@@ -1562,7 +1602,7 @@ void add_scaled_identity(std::shared_ptr<const OmpExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL);
 
 
@@ -1647,20 +1687,22 @@ void csr_lookup_build_hash(IndexType row_len, IndexType available_storage,
 }
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 void build_lookup(std::shared_ptr<const DefaultExecutor> exec,
-                  const IndexType* row_ptrs, const IndexType* col_idxs,
+                  const RowPtrType* row_ptrs, const IndexType* col_idxs,
                   size_type num_rows, matrix::csr::sparsity_type allowed,
-                  const IndexType* storage_offsets, int64* row_desc,
+                  const RowPtrType* storage_offsets, int64* row_desc,
                   int32* storage)
 {
     using matrix::csr::sparsity_type;
 #pragma omp parallel for
     for (size_type row = 0; row < num_rows; row++) {
         const auto row_begin = row_ptrs[row];
-        const auto row_len = row_ptrs[row + 1] - row_begin;
+        const auto row_len =
+            static_cast<IndexType>(row_ptrs[row + 1] - row_begin);
         const auto storage_begin = storage_offsets[row];
-        const auto available_storage = storage_offsets[row + 1] - storage_begin;
+        const auto available_storage =
+            static_cast<IndexType>(storage_offsets[row + 1] - storage_begin);
         const auto local_storage = storage + storage_begin;
         const auto local_cols = col_idxs + row_begin;
         const auto min_col = row_len > 0 ? local_cols[0] : 0;
@@ -1684,7 +1726,8 @@ void build_lookup(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL);
+GKO_INSTANTIATE_FOR_EACH_INDEX_AND_ROW_PTR_TYPE(
+    GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL);
 
 
 }  // namespace csr
