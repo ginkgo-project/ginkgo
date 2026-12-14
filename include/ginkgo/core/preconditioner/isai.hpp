@@ -61,6 +61,9 @@ enum struct isai_type { lower, upper, general, spd };
  * \f$ L \f$ and \f$ U \f$ is the same as the sparsity pattern of the
  * respective matrix. For \f$ B \f$, the sparsity pattern of \f$ M_C \f$
  * matches the sparsity pattern of the lower triangular half of \f$ B \f$.
+ * Each row of \f$ M_C \f$ with \f$ k \f$ entries is computed by a dense
+ * Cholesky factorization that stores \f$ k (k + 1) / 2 \f$ values, so very
+ * long rows, e.g. from a large `sparsity_power`, need much working memory.
  *
  * Note that, except for the s.p.d case, in general
  * \f$ \mathrm{ISAI}(A)^T \ne \mathrm{ISAI}(A^T) \f$.

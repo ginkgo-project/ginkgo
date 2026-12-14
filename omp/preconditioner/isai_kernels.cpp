@@ -265,12 +265,12 @@ void generate_general_inverse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> mtx,
     matrix::view::csr<ValueType, IndexType> inverse_mtx,
-    IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool spd)
+    IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs)
 {
     using std::swap;
-    auto general_solve = [spd](const range<accessor::row_major<ValueType, 2>>
-                                   transposed_system_range,
-                               ValueType* rhs, const IndexType rhs_one_idx) {
+    auto general_solve = [](const range<accessor::row_major<ValueType, 2>>
+                                transposed_system_range,
+                            ValueType* rhs, const IndexType rhs_one_idx) {
         const IndexType size = transposed_system_range.length(0);
         if (size <= 0) {
             return;
@@ -311,13 +311,6 @@ void generate_general_inverse(
             }
             rhs[col] /= d;
             transposed_system[col * size + col] = one<ValueType>() / d;
-        }
-
-        if (spd) {
-            const auto scal = one<ValueType>() / sqrt(rhs[size - 1]);
-            for (IndexType row = 0; row < size; row++) {
-                rhs[row] *= scal;
-            }
         }
     };
 
@@ -390,33 +383,6 @@ void generate_excess_system(
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL);
-
-
-template <typename ValueType, typename IndexType>
-void scale_excess_solution(std::shared_ptr<const DefaultExecutor>,
-                           const IndexType* excess_block_ptrs,
-                           matrix::view::dense<ValueType> excess_solution,
-                           size_type e_start, size_type e_end)
-{
-    auto excess_values = excess_solution.values;
-    auto offset = excess_block_ptrs[e_start];
-#pragma omp parallel for
-    for (size_type row = e_start; row < e_end; ++row) {
-        IndexType block_start = excess_block_ptrs[row] - offset;
-        IndexType block_end = excess_block_ptrs[row + 1] - offset;
-        if (block_end == block_start) {
-            continue;
-        }
-        const ValueType diag = excess_values[block_end - 1];
-        const ValueType scal = one<ValueType>() / sqrt(diag);
-        for (size_type i = block_start; i < block_end; i++) {
-            excess_values[i] *= scal;
-        }
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
 
 
 template <typename ValueType, typename IndexType>

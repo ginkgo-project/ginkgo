@@ -29,7 +29,7 @@ namespace kernels {
         std::shared_ptr<const DefaultExecutor> exec,                           \
         matrix::view::csr<const ValueType, const IndexType> input,             \
         matrix::view::csr<ValueType, IndexType> inverse,                       \
-        IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool spd)
+        IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs)
 
 #define GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL(ValueType, IndexType) \
     void generate_excess_system(                                             \
@@ -41,12 +41,6 @@ namespace kernels {
         matrix::view::dense<ValueType> excess_rhs, size_type e_start,        \
         size_type e_end)
 
-#define GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL(ValueType, IndexType)    \
-    void scale_excess_solution(std::shared_ptr<const DefaultExecutor> exec,    \
-                               const IndexType* excess_block_ptrs,             \
-                               matrix::view::dense<ValueType> excess_solution, \
-                               size_type e_start, size_type e_end)
-
 #define GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL(ValueType, IndexType) \
     void scatter_excess_solution(                                             \
         std::shared_ptr<const DefaultExecutor> exec,                          \
@@ -55,6 +49,8 @@ namespace kernels {
         matrix::view::csr<ValueType, IndexType> inverse, size_type e_start,   \
         size_type e_end)
 
+// workspace_bytes bounds the device workspace of long rows, 0 lets the kernel
+// choose; reference and OpenMP ignore it, device tests pass small values.
 #define GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_KERNEL(ValueType, IndexType) \
     void generate_spd_inverse(                                             \
         std::shared_ptr<const DefaultExecutor> exec,                       \
@@ -78,8 +74,6 @@ namespace kernels {
     GKO_DECLARE_ISAI_GENERATE_GENERAL_INVERSE_KERNEL(ValueType, IndexType); \
     template <typename ValueType, typename IndexType>                       \
     GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL(ValueType, IndexType);   \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL(ValueType, IndexType);    \
     template <typename ValueType, typename IndexType>                       \
     GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL(ValueType, IndexType);  \
     template <typename ValueType, typename IndexType>                       \

@@ -248,37 +248,13 @@ TEST_F(Isai, IsaiGenerateAinverseShortIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, r<value_type>::value);
-    GKO_ASSERT_ARRAY_EQ(a1, da1);
-    GKO_ASSERT_ARRAY_EQ(a2, da2);
-    ASSERT_EQ(a1.get_const_data()[num_rows], 0);
-}
-
-
-TEST_F(Isai, IsaiGenerateSpdinverseShortIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 15);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::array<index_type> da1(exec, num_rows + 1);
-    auto da2 = da1;
-
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
-        exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), true);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
-    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 15 * r<value_type>::value);
     GKO_ASSERT_ARRAY_EQ(a1, da1);
     GKO_ASSERT_ARRAY_EQ(a2, da2);
     ASSERT_EQ(a1.get_const_data()[num_rows], 0);
@@ -344,10 +320,10 @@ TEST_F(Isai, IsaiGenerateAinverseLongIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 100 * r<value_type>::value);
@@ -368,10 +344,10 @@ TEST_F(Isai, IsaiGenerateSpdinverseLongIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 10 * r<value_type>::value);
@@ -459,42 +435,7 @@ TEST_F(Isai, IsaiGenerateExcessAinverseLongIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
-    gko::array<index_type> da1(exec, a1);
-    gko::array<index_type> da2(exec, a2);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_nnz = a2.get_data()[num_rows];
-    auto excess = Csr::create(ref, gko::dim<2>(e_dim, e_dim), e_nnz);
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    auto dexcess = Csr::create(exec, gko::dim<2>(e_dim, e_dim), e_nnz);
-    auto de_rhs = MultiVector::create(exec, gko::dim<2>(e_dim, 1));
-
-    gko::kernels::reference::isai::generate_excess_system(
-        ref, mtx->get_const_device_view(), inverse->get_const_device_view(),
-        a1.get_const_data(), a2.get_const_data(), excess->get_device_view(),
-        e_rhs->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_excess_system(
-        exec, d_mtx->get_const_device_view(),
-        d_inverse->get_const_device_view(), da1.get_const_data(),
-        da2.get_const_data(), dexcess->get_device_view(),
-        de_rhs->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(excess, dexcess);
-    GKO_ASSERT_MTX_NEAR(excess, dexcess, 0);
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
-    ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiGenerateExcessSpdinverseLongIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     gko::array<index_type> da2(exec, a2);
     auto e_dim = a1.get_data()[num_rows];
@@ -529,7 +470,7 @@ TEST_F(Isai, IsaiGeneratePartialExcessIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     gko::array<index_type> da2(exec, a2);
     auto e_dim = a1.get_data()[10] - a1.get_data()[5];
@@ -553,55 +494,6 @@ TEST_F(Isai, IsaiGeneratePartialExcessIsEquivalentToRef)
     GKO_ASSERT_MTX_NEAR(excess, dexcess, 0);
     GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
     ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiScaleExcessSolutionIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-    d_inverse->copy_from(inverse);
-
-    gko::kernels::reference::isai::scale_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scale_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
-}
-
-
-TEST_F(Isai, IsaiScalePartialExcessSolutionIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[10] - a1.get_data()[5];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-
-    gko::kernels::reference::isai::scale_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_device_view(), 5u, 10u);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scale_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_device_view(), 5u, 10u);
-
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
 }
 
 
@@ -670,36 +562,7 @@ TEST_F(Isai, IsaiScatterExcessSolutionAIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-    // overwrite -1 values with inverse
-    d_inverse->copy_from(inverse);
-
-    gko::kernels::reference::isai::scatter_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_const_device_view(),
-        inverse->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scatter_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_const_device_view(),
-        d_inverse->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 0);
-    ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiScatterExcessSolutionSpdIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     auto e_dim = a1.get_data()[num_rows];
     auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
@@ -728,7 +591,7 @@ TEST_F(Isai, IsaiScatterPartialExcessSolutionIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     auto e_dim = a1.get_data()[10] - a1.get_data()[5];
     auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));

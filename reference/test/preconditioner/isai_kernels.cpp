@@ -409,7 +409,7 @@ TYPED_TEST(Isai, KernelGenerateA)
 
     gko::kernels::reference::isai::generate_general_inverse(
         this->exec, this->a_csr->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), false);
+        result->get_device_view(), a1.get_data(), a2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(result, this->a_csr_inv);
     GKO_ASSERT_MTX_NEAR(result, this->a_csr_inv, r<value_type>::value);
@@ -435,7 +435,7 @@ TYPED_TEST(Isai, KernelGenerateA2)
 
     gko::kernels::reference::isai::generate_general_inverse(
         this->exec, a_transpose->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), false);
+        result->get_device_view(), a1.get_data(), a2.get_data());
 
     const auto expected = this->transpose(this->a_csr_inv);
     GKO_ASSERT_MTX_EQ_SPARSITY(result, expected);
@@ -461,7 +461,7 @@ TYPED_TEST(Isai, KernelGenerateAsparse)
 
     gko::kernels::reference::isai::generate_general_inverse(
         this->exec, this->a_sparse->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), false);
+        result->get_device_view(), a1.get_data(), a2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(result, this->a_sparse_inv);
     GKO_ASSERT_MTX_NEAR(result, this->a_sparse_inv, r<value_type>::value);
@@ -493,7 +493,7 @@ TYPED_TEST(Isai, KernelGenerateALongrow)
 
     gko::kernels::reference::isai::generate_general_inverse(
         this->exec, this->a_csr_longrow->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), false);
+        result->get_device_view(), a1.get_data(), a2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(result, this->a_csr_longrow_inv_partial);
     GKO_ASSERT_MTX_NEAR(result, this->a_csr_longrow_inv_partial,
@@ -933,86 +933,6 @@ TYPED_TEST(Isai, KernelGenerateExcessULongrow)
     GKO_ASSERT_MTX_EQ_SPARSITY(result, this->u_csr_longrow_e);
     GKO_ASSERT_MTX_NEAR(result, this->u_csr_longrow_e, 0);
     GKO_ASSERT_MTX_NEAR(result_rhs, this->u_csr_longrow_e_rhs, 0);
-}
-
-
-TYPED_TEST(Isai, KernelGenerateSpd)
-{
-    using Csr = typename TestFixture::Csr;
-    using value_type = typename TestFixture::value_type;
-    using index_type = typename TestFixture::index_type;
-    auto result = this->clone_allocations(this->spd_csr_inv);
-    auto num_rows = result->get_size()[0];
-    gko::array<index_type> a1(this->exec, num_rows + 1);
-    gko::array<index_type> a2(this->exec, num_rows + 1);
-    // zero-filled array
-    gko::array<index_type> zeros(this->exec, num_rows + 1);
-    std::fill_n(zeros.get_data(), num_rows + 1, 0);
-
-    gko::kernels::reference::isai::generate_general_inverse(
-        this->exec, this->spd_csr->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), true);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(result, this->spd_csr_inv);
-    GKO_ASSERT_MTX_NEAR(result, this->spd_csr_inv, r<value_type>::value);
-    // no row above the size limit -> zero array
-    GKO_ASSERT_ARRAY_EQ(a1, zeros);
-    GKO_ASSERT_ARRAY_EQ(a2, zeros);
-}
-
-
-TYPED_TEST(Isai, KernelGenerateSpdsparse)
-{
-    using Csr = typename TestFixture::Csr;
-    using value_type = typename TestFixture::value_type;
-    using index_type = typename TestFixture::index_type;
-    auto result = this->clone_allocations(this->spd_sparse_inv);
-    auto num_rows = result->get_size()[0];
-    gko::array<index_type> a1(this->exec, num_rows + 1);
-    gko::array<index_type> a2(this->exec, num_rows + 1);
-    // zero-filled array
-    gko::array<index_type> zeros(this->exec, num_rows + 1);
-    std::fill_n(zeros.get_data(), num_rows + 1, 0);
-
-    gko::kernels::reference::isai::generate_general_inverse(
-        this->exec, this->spd_sparse->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), true);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(result, this->spd_sparse_inv);
-    GKO_ASSERT_MTX_NEAR(result, this->spd_sparse_inv, r<value_type>::value);
-    // no row above the size limit -> zero array
-    GKO_ASSERT_ARRAY_EQ(a1, zeros);
-    GKO_ASSERT_ARRAY_EQ(a2, zeros);
-}
-
-
-TYPED_TEST(Isai, KernelGenerateSpdLongrow)
-{
-    using Csr = typename TestFixture::Csr;
-    using value_type = typename TestFixture::value_type;
-    using index_type = typename TestFixture::index_type;
-    auto result = this->clone_allocations(this->spd_csr_longrow_inv);
-    auto num_rows = result->get_size()[0];
-    gko::array<index_type> a1(this->exec, num_rows + 1);
-    gko::array<index_type> a2(this->exec, num_rows + 1);
-    // zero-filled array
-    gko::array<index_type> zeros(this->exec, num_rows + 1);
-    std::fill_n(zeros.get_data(), num_rows + 1, 0);
-    // only the 36th row has some excess storage
-    auto a1_expect = zeros;
-    std::fill_n(a1_expect.get_data() + 36, 65, 36);
-    auto a2_expect = zeros;
-    std::fill_n(a2_expect.get_data() + 36, 65, 338);
-
-    gko::kernels::reference::isai::generate_general_inverse(
-        this->exec, this->spd_csr_longrow->get_const_device_view(),
-        result->get_device_view(), a1.get_data(), a2.get_data(), true);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(result, this->spd_csr_longrow_inv_partial);
-    GKO_ASSERT_MTX_NEAR(result, this->spd_csr_longrow_inv_partial,
-                        r<value_type>::value);
-    GKO_ASSERT_ARRAY_EQ(a1, a1_expect);
-    GKO_ASSERT_ARRAY_EQ(a2, a2_expect);
 }
 
 
@@ -1811,8 +1731,17 @@ TYPED_TEST(Isai, GenerateSpdInverseMatchesGaussJordanForShortRows)
             cholesky->get_device_view(), 0);
         gko::kernels::reference::isai::generate_general_inverse(
             this->exec, mtx->get_const_device_view(),
-            gauss_jordan->get_device_view(), a1.get_data(), a2.get_data(),
-            true);
+            gauss_jordan->get_device_view(), a1.get_data(), a2.get_data());
+        // the scaled rows y / sqrt(y_k) of the SPD ISAI
+        const auto row_ptrs = gauss_jordan->get_const_row_ptrs();
+        const auto values = gauss_jordan->get_values();
+        for (gko::size_type row = 0; row < num_rows; ++row) {
+            const auto scale = gko::one<value_type>() /
+                               gko::sqrt(values[row_ptrs[row + 1] - 1]);
+            for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+                values[nz] *= scale;
+            }
+        }
 
         GKO_ASSERT_MTX_NEAR(cholesky, gauss_jordan, 10 * r<value_type>::value);
     }

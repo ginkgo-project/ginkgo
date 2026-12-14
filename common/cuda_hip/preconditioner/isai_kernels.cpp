@@ -273,17 +273,12 @@ __global__ __launch_bounds__(default_block_size) void generate_general_inverse(
     const IndexType* __restrict__ i_row_ptrs,
     const IndexType* __restrict__ i_col_idxs, ValueType* __restrict__ i_values,
     IndexType* __restrict__ excess_rhs_sizes,
-    IndexType* __restrict__ excess_nnz, bool spd)
+    IndexType* __restrict__ excess_nnz)
 {
-    // __device__ is important to hip. Without __device__, hip might consider it
-    // is a normal function first such that it ends up some ambiguous sqrt from
-    // the system header for bfloat16. Using __device__ helps only search the
-    // device part and we will not use float/long double from the system for
-    // bfloat16.
     auto general_solve =
-        [spd] __device__(IndexType num_elems, ValueType* __restrict__ local_row,
-                         group::thread_block_tile<subwarp_size> & subwarp,
-                         size_type rhs_one_idx) {
+        [] __device__(IndexType num_elems, ValueType* __restrict__ local_row,
+                      group::thread_block_tile<subwarp_size> & subwarp,
+                      size_type rhs_one_idx) {
             const int local_id = subwarp.thread_rank();
             ValueType rhs =
                 local_id == rhs_one_idx ? one<ValueType>() : zero<ValueType>();
@@ -304,11 +299,6 @@ __global__ __launch_bounds__(default_block_size) void generate_general_inverse(
             }
 
             ValueType sol = subwarp.shfl(rhs, perm);
-
-            if (spd) {
-                auto diag = subwarp.shfl(sol, num_elems - 1);
-                sol /= sqrt(diag);
-            }
 
             return sol;
         };
@@ -390,36 +380,6 @@ __global__ __launch_bounds__(default_block_size) void generate_excess_system(
             // store row pointers
             excess_row_ptrs[out_ptrs_begin + nz + 1] = out_nz_begin;
         }
-    }
-}
-
-template <int subwarp_size, typename ValueType, typename IndexType>
-__global__ __launch_bounds__(default_block_size) void scale_excess_solution(
-    const IndexType* __restrict__ excess_block_ptrs,
-    ValueType* __restrict__ excess_solution, size_type e_start, size_type e_end)
-{
-    const auto warp_id = thread::get_subwarp_id_flat<subwarp_size, IndexType>();
-    auto subwarp =
-        group::tiled_partition<subwarp_size>(group::this_thread_block());
-    const int local_id = subwarp.thread_rank();
-    const auto row = warp_id + e_start;
-
-    if (row >= e_end) {
-        return;
-    }
-
-    const IndexType offset = excess_block_ptrs[e_start];
-    const IndexType block_begin = excess_block_ptrs[row] - offset;
-    const IndexType block_end = excess_block_ptrs[row + 1] - offset;
-    if (block_end == block_begin) {
-        return;
-    }
-    const auto diag = excess_solution[block_end - 1];
-    const ValueType scal = one<ValueType>() / sqrt(diag);
-
-    for (size_type i = block_begin + local_id; i < block_end;
-         i += subwarp_size) {
-        excess_solution[i] *= scal;
     }
 }
 
@@ -838,7 +798,7 @@ void generate_general_inverse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> input,
     matrix::view::csr<ValueType, IndexType> inverse, IndexType* excess_rhs_ptrs,
-    IndexType* excess_nz_ptrs, bool spd)
+    IndexType* excess_nz_ptrs)
 {
     const auto num_rows = input.size[0];
 
@@ -850,7 +810,7 @@ void generate_general_inverse(
                 static_cast<IndexType>(num_rows), input.row_ptrs,
                 input.col_idxs, as_device_type(input.values), inverse.row_ptrs,
                 inverse.col_idxs, as_device_type(inverse.values),
-                excess_rhs_ptrs, excess_nz_ptrs, spd);
+                excess_rhs_ptrs, excess_nz_ptrs);
     }
     components::prefix_sum_nonnegative(exec, excess_rhs_ptrs, num_rows + 1);
     components::prefix_sum_nonnegative(exec, excess_nz_ptrs, num_rows + 1);
@@ -888,26 +848,6 @@ void generate_excess_system(
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_GENERATE_EXCESS_SYSTEM_KERNEL);
-
-
-template <typename ValueType, typename IndexType>
-void scale_excess_solution(std::shared_ptr<const DefaultExecutor> exec,
-                           const IndexType* excess_block_ptrs,
-                           matrix::view::dense<ValueType> excess_solution,
-                           size_type e_start, size_type e_end)
-{
-    const auto block = default_block_size;
-    const auto grid = ceildiv(e_end - e_start, block / subwarp_size);
-    if (grid > 0) {
-        kernel::scale_excess_solution<subwarp_size>
-            <<<grid, block, 0, exec->get_stream()>>>(
-                excess_block_ptrs, as_device_type(excess_solution.values),
-                e_start, e_end);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
 
 
 template <typename ValueType, typename IndexType>

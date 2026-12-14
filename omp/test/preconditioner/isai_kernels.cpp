@@ -10,7 +10,9 @@
 
 #include <gtest/gtest.h>
 
+#ifdef __linux__
 #include <sys/resource.h>
+#endif
 
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
@@ -21,11 +23,16 @@
 namespace {
 
 
+// peak resident memory in KiB (ru_maxrss is in KiB only on Linux), or -1
 long peak_rss_kib()
 {
+#ifdef __linux__
     rusage usage{};
     getrusage(RUSAGE_SELF, &usage);
     return usage.ru_maxrss;
+#else
+    return -1;
+#endif
 }
 
 
@@ -55,6 +62,9 @@ TEST(SpdIsai, ScratchDoesNotGrowWithThreadCount)
     l->read(lower);
     omp_set_num_threads(8);
     const auto before = peak_rss_kib();
+    if (before < 0) {
+        GTEST_SKIP() << "peak memory is only measured on Linux";
+    }
 
     gko::kernels::omp::isai::generate_spd_inverse(
         exec, a->get_const_device_view(), l->get_device_view(), 0);

@@ -38,7 +38,6 @@ GKO_REGISTER_OPERATION(generate_tri_inverse, isai::generate_tri_inverse);
 GKO_REGISTER_OPERATION(generate_general_inverse,
                        isai::generate_general_inverse);
 GKO_REGISTER_OPERATION(generate_excess_system, isai::generate_excess_system);
-GKO_REGISTER_OPERATION(scale_excess_solution, isai::scale_excess_solution);
 GKO_REGISTER_OPERATION(scatter_excess_solution, isai::scatter_excess_solution);
 GKO_REGISTER_OPERATION(generate_spd_inverse, isai::generate_spd_inverse);
 GKO_REGISTER_OPERATION(initialize_row_ptrs_l,
@@ -171,7 +170,7 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
     if (is_spd) {
         exec->run(isai::make_generate_spd_inverse(
             to_invert->get_const_device_view(), inverted->get_device_view(),
-            size_type{}));
+            /* workspace_bytes */ size_type{}));
     } else {
         // This stores the beginning of the RHS for the sparse block associated
         // with each row of inverted_l
@@ -183,8 +182,7 @@ void Isai<IsaiType, ValueType, IndexType>::generate_inverse(
         if (is_general) {
             exec->run(isai::make_generate_general_inverse(
                 to_invert->get_const_device_view(), inverted->get_device_view(),
-                excess_block_ptrs.get_data(), excess_row_ptrs_full.get_data(),
-                false));
+                excess_block_ptrs.get_data(), excess_row_ptrs_full.get_data()));
         } else {
             exec->run(isai::make_generate_tri_inverse(
                 to_invert->get_const_device_view(), inverted->get_device_view(),
