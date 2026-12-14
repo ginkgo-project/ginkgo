@@ -1,0 +1,98 @@
+name: CMake-Warnings
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # --warn-uninitialized is for CMake < 4.4, -Werror=uninitialized for CMake >= 4.4.
+  # The test and benchmark dependencies have to come from the system, so that their
+  # CMake projects are not configured.
+  CMAKE_FLAGS: >-
+    --warn-uninitialized -Werror=uninitialized -Werror=dev -Werror=deprecated
+    -DCMAKE_REQUIRE_FIND_PACKAGE_GTest=ON -DCMAKE_REQUIRE_FIND_PACKAGE_gflags=ON
+    -DCMAKE_REQUIRE_FIND_PACKAGE_nlohmann_json=ON -DCMAKE_REQUIRE_FIND_PACKAGE_yaml-cpp=ON
+
+# the jobs configure without building and fail on any CMake warning
+jobs:
+  cmake-warnings:
+    strategy:
+      fail-fast: false
+      matrix:
+        # the minimum version Ginkgo supports and the latest release
+        cmake: ["3.22.6", "4.5.1"]
+    name: cmake-${{ matrix.cmake }}
+    runs-on: [ubuntu-24.04]
+
+    steps:
+      - name: Checkout the latest code (shallow clone)
+        uses: actions/checkout@v7
+
+      - name: setup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libopenmpi-dev openmpi-bin libmetis-dev libgtest-dev libgflags-dev nlohmann-json3-dev libyaml-cpp-dev
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${{ matrix.cmake }}/cmake-${{ matrix.cmake }}-linux-x86_64.tar.gz" | tar -xz -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/cmake-${{ matrix.cmake }}-linux-x86_64/bin" >> "${GITHUB_PATH}"
+
+      - name: info
+        run: cmake --version
+
+      - name: configure shared debug with OpenMP and MPI
+        run: cmake -S . -B build-shared -G Ninja ${CMAKE_FLAGS} -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DGINKGO_MIXED_PRECISION=ON
+
+      - name: configure static release without OpenMP and MPI
+        run: cmake -S . -B build-static -G Ninja ${CMAKE_FLAGS} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGINKGO_BUILD_OMP=OFF -DGINKGO_BUILD_MPI=OFF -DGINKGO_ENABLE_HALF=OFF -DGINKGO_ENABLE_BFLOAT16=OFF
+
+  # configures the GPU backends in the vendors' images
+  cmake-warnings-backends:
+    strategy:
+      fail-fast: false
+      matrix:
+        cmake: ["3.22.6", "4.5.1"]
+        backend:
+          - name: cuda
+            image: nvidia/cuda:13.3.1-devel-ubuntu24.04
+            packages: ""
+            flags: -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=80
+          - name: hip
+            image: rocm/dev-ubuntu-24.04:7.2.4
+            packages: hipblas-dev hipsparse-dev hiprand-dev rocrand-dev rocthrust-dev rocprim-dev hipfft-dev
+            flags: -DGINKGO_BUILD_HIP=ON -DCMAKE_HIP_ARCHITECTURES=gfx90a -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_PREFIX_PATH=/opt/rocm
+          - name: dpcpp
+            image: intel/oneapi-basekit:2025.3.2-0-devel-ubuntu24.04
+            packages: ""
+            flags: -DCMAKE_CXX_COMPILER=icpx -DGINKGO_BUILD_SYCL=ON
+    name: ${{ matrix.backend.name }}/cmake-${{ matrix.cmake }}
+    runs-on: [ubuntu-24.04]
+    env:
+      IMAGE: ${{ matrix.backend.image }}
+      CMAKE_VERSION: ${{ matrix.cmake }}
+      PACKAGES: ${{ matrix.backend.packages }}
+      BACKEND_FLAGS: ${{ matrix.backend.flags }}
+
+    steps:
+      - name: Checkout the latest code (shallow clone)
+        uses: actions/checkout@v7
+
+      # the images are large, so remove preinstalled software first
+      - name: setup
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker pull "${IMAGE}"
+
+      - name: configure release with OpenMP
+        run: |
+          docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${GITHUB_WORKSPACE}" -e CMAKE_FLAGS -e CMAKE_VERSION -e PACKAGES -e BACKEND_FLAGS "${IMAGE}" bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y --no-install-recommends build-essential ninja-build git ca-certificates curl python3 libgtest-dev libgflags-dev nlohmann-json3-dev libyaml-cpp-dev ${PACKAGES}
+            curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz" | tar -xz -C /opt
+            export PATH="/opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin:${PATH}"
+            git config --global --add safe.directory "$PWD"
+            cmake --version
+            cmake -S . -B build -G Ninja ${CMAKE_FLAGS} ${BACKEND_FLAGS} -DCMAKE_BUILD_TYPE=Release -DGINKGO_BUILD_OMP=ON'
