@@ -223,6 +223,19 @@ The function `Executor::get_master()` is renamed to `Executor::get_host()`. Addi
 `Sellp::get_slice_lengths()` and `Sellp::get_const_slice_lengths()` are removed.
 Use `Sellp::get_const_slice_sets()` instead: the length of slice `i` is `slice_sets[i + 1] - slice_sets[i]`.
 
+## HIP no longer supports NVIDIA GPUs [#2232](https://github.com/ginkgo-project/ginkgo/pull/2232)
+The HIP backend only supports AMD GPUs now. Use the CUDA backend (`GINKGO_BUILD_CUDA`) for NVIDIA GPUs.
+Configuring with `GINKGO_BUILD_HIP` and an NVIDIA HIP compiler, e.g. `HIPCXX=nvcc`, fails with an error.
+This also removes:
+- the macros `GINKGO_HIP_PLATFORM_HCC` and `GINKGO_HIP_PLATFORM_NVCC` from `ginkgo/config.hpp`. Code that checks them
+  can assume an AMD GPU whenever HIP is used.
+- the macros `GKO_HIP_STREAM_STRUCT` and `GKO_HIP_EVENT_STRUCT`. Use `ihipStream_t` and `ihipEvent_t` instead, or
+  `hipStream_t` and `hipEvent_t` for the pointer types.
+- the CMake variable `GINKGO_HIP_PLATFORM` from `GinkgoConfig.cmake`.
+
+Copying data between a `CudaExecutor` and a `HipExecutor` now always throws `NotSupported`, and `memory_accessible`
+between them always returns `false`. This was already the case for HIP on AMD GPUs.
+
 # Changed Interface
 ## Clone related function is not longer belonging to PolymorphicObject [#2005](https://github.com/ginkgo-project/ginkgo/pull/2005)
 For those classes supporting clone, the clone is still available under concreate type or via `Cloneable` class.
