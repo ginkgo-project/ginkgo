@@ -1,0 +1,27 @@
+hip/solver/common_trs_kernels.hip.hpp
+  h_0aeb61ed714320 23,288,304,337
+  s_abae4005dc313e::t_29497be25804bd 257,296-298,301,324-328,333-334,349-352
+omp/components/atomic.hpp
+  h_0aeb61ed714320 8-23,40,95,101,107,113,121,129,146,154,162,170,179,188,205,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1e98cdf873ab40625c37b976dfa2eec27e195c4a",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  },
+  "sessions": {
+    "s_abae4005dc313e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ae27fbb-af11-438c-9bf2-6092334f4f62",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
