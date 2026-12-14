@@ -70,15 +70,6 @@ Identity<ValueType>::Identity(std::shared_ptr<const Executor> exec,
 
 template <typename ValueType>
 std::unique_ptr<Identity<ValueType>> Identity<ValueType>::create(
-    std::shared_ptr<const Executor> exec, dim<2> size)
-{
-    GKO_ASSERT_IS_SQUARE_MATRIX(size);
-    return std::unique_ptr<Identity>{new Identity{exec, size[0]}};
-}
-
-
-template <typename ValueType>
-std::unique_ptr<Identity<ValueType>> Identity<ValueType>::create(
     std::shared_ptr<const Executor> exec, size_type size)
 {
     return std::unique_ptr<Identity>{new Identity{exec, size}};

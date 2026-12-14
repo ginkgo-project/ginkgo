@@ -22,9 +22,6 @@
 #include "core/test/utils.hpp"
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
 namespace {
 
 
@@ -42,7 +39,7 @@ protected:
         gko::experimental::reorder::ScaledReordered<value_type, index_type>;
     using Cg = gko::solver::Cg<value_type>;
     using Bicgstab = gko::solver::Bicgstab<value_type>;
-    using Rcm = gko::reorder::Rcm<value_type, index_type>;
+    using Rcm = gko::experimental::reorder::Rcm<index_type>;
 
     ScaledReordered()
         : exec(gko::ReferenceExecutor::create()),
@@ -126,7 +123,7 @@ protected:
     std::shared_ptr<Diag> diag;
     std::shared_ptr<Diag> diag2;
     std::shared_ptr<Diag> diag3;
-    std::shared_ptr<typename Rcm::Factory> rcm_factory;
+    std::shared_ptr<Rcm> rcm_factory;
     std::shared_ptr<typename Bicgstab::Factory> solver_factory;
     std::shared_ptr<Vec> b;
     std::shared_ptr<Vec> x;
@@ -491,6 +488,3 @@ TYPED_TEST(ScaledReordered, SolvesMultipleRhs)
 
 
 }  // namespace
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS

@@ -2,12 +2,6 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-// clang-format off
-#include <ginkgo/core/base/types.hpp>
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-// clang-format on
-
-
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -36,18 +30,6 @@ struct DummyLoggedClass : gko::log::EnableLogging<DummyLoggedClass> {
         this->log<gko::log::Logger::iteration_complete>(
             nullptr, nullptr, nullptr, num_iters, nullptr, nullptr, nullptr,
             nullptr, false);
-    }
-
-    void deprecated_apply_1()
-    {
-        this->log<gko::log::Logger::iteration_complete>(
-            nullptr, num_iters, nullptr, nullptr, nullptr);
-    }
-
-    void deprecated_apply_2()
-    {
-        this->log<gko::log::Logger::iteration_complete>(
-            nullptr, num_iters, nullptr, nullptr, nullptr, nullptr);
     }
 
     std::shared_ptr<const gko::Executor> get_executor() const { return exec; }
@@ -140,11 +122,15 @@ struct DummyLogger : gko::log::Logger {
         : Logger(enabled_events), propagate_(propagate)
     {}
 
-    void on_iteration_complete(
-        const gko::LinOp* solver, const gko::size_type& num_iterations,
-        const gko::AbstractMultiVector* residual,
-        const gko::AbstractMultiVector* solution = nullptr,
-        const gko::AbstractMultiVector* residual_norm = nullptr) const override
+    void on_iteration_complete(const gko::LinOp* solver,
+                               const gko::AbstractMultiVector* b,
+                               const gko::AbstractMultiVector* x,
+                               const gko::size_type& num_iterations,
+                               const gko::AbstractMultiVector* r,
+                               const gko::AbstractMultiVector* tau,
+                               const gko::AbstractMultiVector* implicit_tau_sq,
+                               const gko::array<gko::stopping_status>* status,
+                               bool stopped) const override
     {
         this->num_iterations_ = num_iterations;
     }
@@ -165,34 +151,6 @@ TEST(DummyLogged, CanLogEvents)
     c.add_logger(l);
 
     c.apply();
-
-    ASSERT_EQ(num_iters, l->num_iterations_);
-}
-
-
-TEST(DummyLogged, CanLogEventsDeprecated1)
-{
-    auto exec = gko::ReferenceExecutor::create();
-    auto l = std::make_shared<DummyLogger>(
-        false, gko::log::Logger::iteration_complete_mask);
-    DummyLoggedClass c{exec};
-    c.add_logger(l);
-
-    c.deprecated_apply_1();
-
-    ASSERT_EQ(num_iters, l->num_iterations_);
-}
-
-
-TEST(DummyLogged, CanLogEventsDeprecated2)
-{
-    auto exec = gko::ReferenceExecutor::create();
-    auto l = std::make_shared<DummyLogger>(
-        false, gko::log::Logger::iteration_complete_mask);
-    DummyLoggedClass c{exec};
-    c.add_logger(l);
-
-    c.deprecated_apply_2();
 
     ASSERT_EQ(num_iters, l->num_iterations_);
 }
@@ -241,94 +199,4 @@ TEST(DummyLogged, DoesNotPropagateEventsWhenDisabled)
 }
 
 
-struct DummyLoggerExtended : gko::log::Logger {
-    using Logger = gko::log::Logger;
-
-    explicit DummyLoggerExtended() : Logger(Logger::iteration_complete_mask) {}
-
-    void on_iteration_complete(
-        const gko::LinOp* solver, const gko::size_type& num_iterations,
-        const gko::AbstractMultiVector* residual,
-        const gko::AbstractMultiVector* solution = nullptr,
-        const gko::AbstractMultiVector* residual_norm = nullptr) const override
-    {
-        this->logged_deprecated_1 = true;
-    }
-
-    void on_iteration_complete(
-        const gko::LinOp* solver, const gko::size_type& it,
-        const gko::AbstractMultiVector* r, const gko::AbstractMultiVector* x,
-        const gko::AbstractMultiVector* tau,
-        const gko::AbstractMultiVector* implicit_tau_sq) const override
-    {
-        this->logged_deprecated_2 = true;
-    }
-
-    void on_iteration_complete(const gko::LinOp* solver,
-                               const gko::AbstractMultiVector* b,
-                               const gko::AbstractMultiVector* x,
-                               const gko::size_type& it,
-                               const gko::AbstractMultiVector* r,
-                               const gko::AbstractMultiVector* tau,
-                               const gko::AbstractMultiVector* implicit_tau_sq,
-                               const gko::array<gko::stopping_status>* status,
-                               bool stopped) const override
-    {
-        this->logged_current = true;
-    }
-
-    mutable bool logged_deprecated_1 = false;
-    mutable bool logged_deprecated_2 = false;
-    mutable bool logged_current = false;
-};
-
-
-TEST(IterationCompleteOverload, CanLogFirstDeprecated)
-{
-    auto exec = gko::ReferenceExecutor::create();
-    auto l = std::make_shared<DummyLoggerExtended>();
-    DummyLoggedClass c{exec};
-    c.add_logger(l);
-
-    c.deprecated_apply_1();
-
-    ASSERT_TRUE(l->logged_deprecated_1);
-    ASSERT_FALSE(l->logged_deprecated_2);
-    ASSERT_FALSE(l->logged_current);
-}
-
-
-TEST(IterationCompleteOverload, CanLogSecondDeprecated)
-{
-    auto exec = gko::ReferenceExecutor::create();
-    auto l = std::make_shared<DummyLoggerExtended>();
-    DummyLoggedClass c{exec};
-    c.add_logger(l);
-
-    c.deprecated_apply_2();
-
-    ASSERT_FALSE(l->logged_deprecated_1);
-    ASSERT_TRUE(l->logged_deprecated_2);
-    ASSERT_FALSE(l->logged_current);
-}
-
-
-TEST(IterationCompleteOverload, CanLogCurrent)
-{
-    auto exec = gko::ReferenceExecutor::create();
-    auto l = std::make_shared<DummyLoggerExtended>();
-    DummyLoggedClass c{exec};
-    c.add_logger(l);
-
-    c.apply();
-
-    ASSERT_FALSE(l->logged_deprecated_1);
-    ASSERT_FALSE(l->logged_deprecated_2);
-    ASSERT_TRUE(l->logged_current);
-}
-
-
 }  // namespace
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS

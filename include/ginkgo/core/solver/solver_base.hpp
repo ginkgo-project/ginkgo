@@ -26,9 +26,6 @@
 #include <ginkgo/core/stop/criterion.hpp>
 
 
-GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-
 namespace gko {
 namespace solver {
 
@@ -333,32 +330,27 @@ private:
 };
 
 
-namespace detail {
-
-
 /**
  * A LinOp implementing this interface stores a system matrix.
- *
- * @note This class will replace SolverBase in a future release
  *
  * @ingroup solvers
  * @ingroup LinOp
  */
-class SolverBaseLinOp {
+class SolverBase {
 public:
-    SolverBaseLinOp(std::shared_ptr<const Executor> exec)
+    SolverBase(std::shared_ptr<const Executor> exec)
         : workspace_{std::move(exec)}
     {}
 
-    virtual ~SolverBaseLinOp() = default;
+    virtual ~SolverBase() = default;
 
-    SolverBaseLinOp(const SolverBaseLinOp&) = delete;
+    SolverBase(const SolverBase&) = delete;
 
-    SolverBaseLinOp(SolverBaseLinOp&&) = delete;
+    SolverBase(SolverBase&&) = delete;
 
-    SolverBaseLinOp& operator=(const SolverBaseLinOp&) = delete;
+    SolverBase& operator=(const SolverBase&) = delete;
 
-    SolverBaseLinOp& operator=(SolverBaseLinOp&&) = delete;
+    SolverBase& operator=(SolverBase&&) = delete;
 
     /**
      * Returns the system matrix used by the solver.
@@ -491,39 +483,6 @@ private:
 };
 
 
-}  // namespace detail
-
-
-template <typename MatrixType>
-class
-    // clang-format off
-    GKO_DEPRECATED("This class will be replaced by the template-less detail::SolverBaseLinOp in a future release") SolverBase
-    // clang-format on
-    : public detail::SolverBaseLinOp {
-public:
-    using detail::SolverBaseLinOp::SolverBaseLinOp;
-
-    /**
-     * Returns the system matrix, with its concrete type, used by the
-     * solver.
-     *
-     * @return the system matrix operator, with its concrete type, used by
-     * the solver
-     */
-    std::shared_ptr<const MatrixType> get_system_matrix() const
-    {
-        return std::dynamic_pointer_cast<const MatrixType>(
-            SolverBaseLinOp::get_system_matrix());
-    }
-
-protected:
-    void set_system_matrix_base(std::shared_ptr<const MatrixType> system_matrix)
-    {
-        SolverBaseLinOp::set_system_matrix_base(std::move(system_matrix));
-    }
-};
-
-
 /**
  * A LinOp deriving from this CRTP class stores a system matrix.
  *
@@ -534,12 +493,25 @@ protected:
  * @ingroup LinOp
  */
 template <typename DerivedType, typename MatrixType = LinOp>
-class EnableSolverBase : public SolverBase<MatrixType> {
+class EnableSolverBase : public SolverBase {
 public:
-    EnableSolverBase() : SolverBase<MatrixType>{self()->get_executor()} {}
+    /**
+     * Returns the system matrix, with its concrete type, used by the
+     * solver.
+     *
+     * @return the system matrix operator, with its concrete type, used by
+     * the solver
+     */
+    std::shared_ptr<const MatrixType> get_system_matrix() const
+    {
+        return std::dynamic_pointer_cast<const MatrixType>(
+            SolverBase::get_system_matrix());
+    }
+
+    EnableSolverBase() : SolverBase{self()->get_executor()} {}
 
     EnableSolverBase(std::shared_ptr<const MatrixType> system_matrix)
-        : SolverBase<MatrixType>{self()->get_executor()}
+        : SolverBase{self()->get_executor()}
     {
         set_system_matrix(std::move(system_matrix));
     }
@@ -965,8 +937,9 @@ private:
         } else if (params.preconditioner) {
             return params.preconditioner->generate(system_matrix);
         } else {
+            GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
             return matrix::Identity<ValueType>::create(
-                system_matrix->get_executor(), system_matrix->get_size());
+                system_matrix->get_executor(), system_matrix->get_size()[0]);
         }
     }
 
@@ -1050,9 +1023,6 @@ struct enable_preconditioned_iterative_solver_factory_parameters
 
 }  // namespace solver
 }  // namespace gko
-
-
-GKO_END_DISABLE_DEPRECATION_WARNINGS
 
 
 #endif  // GKO_PUBLIC_CORE_SOLVER_SOLVER_BASE_HPP_

@@ -211,81 +211,6 @@ public:
 
     void move_to(Csr* result) override;
 
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::<strategy>")
-        strategy_type {
-    public:
-        virtual ~strategy_type() = default;
-
-        // return the corresponding enum in incoming release
-        virtual csr::spmv_strategy get_enum() const = 0;
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::classical") classical
-        : public strategy_type {
-    public:
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::classical;
-        }
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::merge_path")
-        merge_path : public strategy_type {
-    public:
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::merge_path;
-        }
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::sparselib") cusparse
-        : public strategy_type {
-    public:
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::sparselib;
-        }
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::sparselib") sparselib
-        : public strategy_type {
-    public:
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::sparselib;
-        }
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::load_balance")
-        load_balance : public strategy_type {
-    public:
-        load_balance(std::shared_ptr<const Executor>) {}
-
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::load_balance;
-        }
-    };
-
-    class GKO_DEPRECATED(
-        "please use enum gko::matrix::csr::spmv_strategy::automatic")
-        automatical : public strategy_type {
-    public:
-        automatical(std::shared_ptr<const Executor>) {}
-
-        csr::spmv_strategy get_enum() const override
-        {
-            return csr::spmv_strategy::automatic;
-        }
-    };
-
-
     friend class Csr<previous_precision<ValueType>, IndexType>;
 
     void convert_to(
@@ -1022,26 +947,6 @@ public:
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
 
     /**
-     * @copydoc std::unique_ptr<Csr> create(std::shared_ptr<const Executor>,
-     * const dim<2>&, array<value_type>, array<index_type>, array<index_type>)
-     */
-    template <typename InputValueType, typename InputColumnIndexType,
-              typename InputRowPtrType>
-    GKO_DEPRECATED(
-        "explicitly construct the gko::array argument instead of passing "
-        "initializer lists")
-    static std::unique_ptr<Csr> create(
-        std::shared_ptr<const Executor> exec, const dim<2>& size,
-        std::initializer_list<InputValueType> values,
-        std::initializer_list<InputColumnIndexType> col_idxs,
-        std::initializer_list<InputRowPtrType> row_ptrs)
-    {
-        return create(exec, size, array<value_type>{exec, std::move(values)},
-                      array<index_type>{exec, std::move(col_idxs)},
-                      array<index_type>{exec, std::move(row_ptrs)});
-    }
-
-    /**
      * Creates a constant (immutable) Csr matrix from a set of constant arrays.
      *
      * @param exec  the executor to create the matrix on
@@ -1063,41 +968,6 @@ public:
         gko::detail::const_array_view<IndexType>&& col_idxs,
         gko::detail::const_array_view<IndexType>&& row_ptrs,
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
-
-    GKO_BEGIN_DISABLE_DEPRECATION_WARNINGS
-
-    /**
-     * @copydoc std::unique_ptr<Csr> create(std::shared_ptr<const Executor>,
-     * csr::spmv_strategy)
-     */
-    [[deprecated("please use enum version")]] static std::unique_ptr<Csr>
-    create(std::shared_ptr<const Executor> exec,
-           std::shared_ptr<strategy_type> strategy);
-
-    /**
-     * @copydoc std::unique_ptr<Csr> create(std::shared_ptr<const Executor>,
-     * const dim<2>&, array<value_type>, array<index_type>, array<index_type>,
-     * csr::spmv_strategy)
-     */
-    [[deprecated("please use enum version")]] static std::unique_ptr<Csr>
-    create(std::shared_ptr<const Executor> exec, const dim<2>& size,
-           array<value_type> values, array<index_type> col_idxs,
-           array<index_type> row_ptrs, std::shared_ptr<strategy_type> strategy);
-
-    /**
-     * @copydoc std::unique_ptr<const Csr> create_const(std::shared_ptr<const
-     * Executor>, const dim<2>&, gko::detail::const_array_view<ValueType>&&,
-     * gko::detail::const_array_view<IndexType>&&,
-     * gko::detail::const_array_view<IndexType>&&, csr::spmv_strategy)
-     */
-    [[deprecated("please use enum version")]] static std::unique_ptr<const Csr>
-    create_const(std::shared_ptr<const Executor> exec, const dim<2>& size,
-                 gko::detail::const_array_view<ValueType>&& values,
-                 gko::detail::const_array_view<IndexType>&& col_idxs,
-                 gko::detail::const_array_view<IndexType>&& row_ptrs,
-                 std::shared_ptr<strategy_type> strategy);
-
-    GKO_END_DISABLE_DEPRECATION_WARNINGS
 
     /**
      * Creates a submatrix from this Csr matrix given row and column index_set

@@ -151,11 +151,8 @@ public:
     using transposed_type = Dense;
     using mat_data64 = matrix_data<value_type, int64>;
     using mat_data32 = matrix_data<value_type, int32>;
-    using mat_data [[deprecated("Use mat_data64 instead.")]] = mat_data64;
     using device_mat_data64 = device_matrix_data<value_type, int64>;
     using device_mat_data32 = device_matrix_data<value_type, int32>;
-    using device_mat_data [[deprecated("Use device_mat_data64 instead.")]] =
-        device_mat_data64;
     using device_view = view::dense<value_type>;
     using const_device_view = view::dense<const value_type>;
 

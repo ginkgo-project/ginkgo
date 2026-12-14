@@ -102,8 +102,8 @@ TYPED_TEST(Papi, CatchesCriterionCheckCompleted)
 
     this->start();
     this->logger->template on<gko::log::Logger::criterion_check_completed>(
-        criterion.get(), 0, nullptr, residual_norm.get(), nullptr, 0, false,
-        nullptr, false, false);
+        criterion.get(), 0, nullptr, residual_norm.get(), nullptr, nullptr, 0,
+        false, nullptr, false, false);
     long long int values[2];
     this->stop(values);
     double* sde_ptr = GET_SDE_RECORDER_ADDRESS(values[1], double);

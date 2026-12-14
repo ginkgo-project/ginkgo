@@ -55,7 +55,7 @@ public:
         const AbstractMultiVector* implicit_sq_residual_norm,
         const array<stopping_status>* status, bool stopped) const override
     {
-        using solver_base = solver::detail::SolverBaseLinOp;
+        using solver_base = solver::SolverBase;
         auto dynamic_type = name_demangling::get_dynamic_type(*solver);
         auto& stream = *output_;
         auto base = gko::as<solver_base>(solver);
@@ -101,34 +101,6 @@ public:
             print_scalar(implicit_sq_residual_norm, stream);
         }
         stream << '\n';
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm, nullptr, nullptr, false);
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm,
-                              implicit_sq_residual_norm, nullptr, false);
     }
 
 private:
@@ -186,7 +158,7 @@ public:
                                 const AbstractMultiVector* in,
                                 const AbstractMultiVector* out) const override
     {
-        using solver_base = solver::detail::SolverBaseLinOp;
+        using solver_base = solver::SolverBase;
         auto dynamic_type = name_demangling::get_dynamic_type(*solver);
         auto base = gko::as<solver_base>(solver);
         store_vector(base->get_system_matrix().get(), "system_matrix");
@@ -202,7 +174,7 @@ public:
         const AbstractMultiVector* implicit_sq_residual_norm,
         const array<stopping_status>* status, bool stopped) const override
     {
-        using solver_base = solver::detail::SolverBaseLinOp;
+        using solver_base = solver::SolverBase;
         auto base = gko::as<solver_base>(solver);
         const auto num_vectors = base->get_num_workspace_ops();
         const auto names = base->get_workspace_op_names();
@@ -215,34 +187,6 @@ public:
         store_vector(residual_norm, num_iterations, "residual_norm");
         store_vector(implicit_sq_residual_norm, num_iterations,
                      "implicit_sq_residual_norm");
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm, nullptr, nullptr, false);
-    }
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override
-    {
-        on_iteration_complete(solver, nullptr, solution, num_iterations,
-                              residual, residual_norm,
-                              implicit_sq_residual_norm, nullptr, false);
     }
 
 private:

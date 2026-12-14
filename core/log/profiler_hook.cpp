@@ -235,19 +235,6 @@ void ProfilerHook::on_criterion_check_completed(
     const stop::Criterion* criterion, const size_type& num_iterations,
     const AbstractMultiVector* residual,
     const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* solution, const uint8& stopping_id,
-    const bool& set_finalized, const array<stopping_status>* status,
-    const bool& one_changed, const bool& all_converged) const
-{
-    this->on_criterion_check_completed(
-        criterion, num_iterations, residual, residual_norm, nullptr, solution,
-        stopping_id, set_finalized, status, one_changed, all_converged);
-}
-
-void ProfilerHook::on_criterion_check_completed(
-    const stop::Criterion* criterion, const size_type& num_iterations,
-    const AbstractMultiVector* residual,
-    const AbstractMultiVector* residual_norm,
     const AbstractMultiVector* implicit_sq_resnorm,
     const AbstractMultiVector* solution, const uint8& stopping_id,
     const bool& set_finalized, const array<stopping_status>* status,
@@ -272,28 +259,6 @@ void ProfilerHook::on_iteration_complete(
         this->end_hook_("iteration", profile_event_category::solver);
         this->begin_hook_("iteration", profile_event_category::solver);
     }
-}
-
-
-void ProfilerHook::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm) const
-{
-    on_iteration_complete(solver, nullptr, solution, num_iterations, residual,
-                          residual_norm, nullptr, nullptr, false);
-}
-
-
-void ProfilerHook::on_iteration_complete(
-    const LinOp* solver, const size_type& num_iterations,
-    const AbstractMultiVector* residual, const AbstractMultiVector* solution,
-    const AbstractMultiVector* residual_norm,
-    const AbstractMultiVector* implicit_sq_residual_norm) const
-{
-    on_iteration_complete(solver, nullptr, solution, num_iterations, residual,
-                          residual_norm, implicit_sq_residual_norm, nullptr,
-                          false);
 }
 
 

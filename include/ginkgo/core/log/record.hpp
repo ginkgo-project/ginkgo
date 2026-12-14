@@ -379,13 +379,6 @@ public:
         const bool& set_finalized, const array<stopping_status>* status,
         const bool& one_changed, const bool& all_converged) const override;
 
-    void on_criterion_check_completed(
-        const stop::Criterion* criterion, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* solution, const uint8& stopping_id,
-        const bool& set_finalized, const array<stopping_status>* status,
-        const bool& one_changed, const bool& all_converged) const override;
 
     /* Internal solver events */
     void on_iteration_complete(const LinOp* solver,
@@ -398,53 +391,10 @@ public:
                                const array<stopping_status>* status,
                                bool stopped) const override;
 
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm) const override;
-
-    GKO_DEPRECATED(
-        "Please use the version with the additional stopping "
-        "information.")
-    void on_iteration_complete(
-        const LinOp* solver, const size_type& num_iterations,
-        const AbstractMultiVector* residual,
-        const AbstractMultiVector* solution,
-        const AbstractMultiVector* residual_norm,
-        const AbstractMultiVector* implicit_sq_residual_norm) const override;
-
     /**
      * Creates a Record logger. This dynamically allocates the memory,
      * constructs the object and returns an std::unique_ptr to this object.
      *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     * @param max_storage  the size of storage (i.e. history) wanted by the
-     *                     user. By default 0 is used, which means unlimited
-     *                     storage. It is advised to control this to reduce
-     *                     memory overhead of this logger.
-     *
-     * @return an std::unique_ptr to the the constructed object
-     */
-    GKO_DEPRECATED("use two-parameter create")
-    static std::unique_ptr<Record> create(
-        std::shared_ptr<const Executor> exec,
-        const mask_type& enabled_events = Logger::all_events_mask,
-        size_type max_storage = 1)
-    {
-        return std::unique_ptr<Record>(new Record(enabled_events, max_storage));
-    }
-
-    /**
-     * Creates a Record logger. This dynamically allocates the memory,
-     * constructs the object and returns an std::unique_ptr to this object.
-     *
-     * @param exec  the executor
      * @param enabled_events  the events enabled for this logger. By default all
      *                        events.
      * @param max_storage  the size of storage (i.e. history) wanted by the
@@ -474,24 +424,6 @@ public:
     logged_data& get() noexcept { return data_; }
 
 protected:
-    /**
-     * Creates a Record logger.
-     *
-     * @param exec  the executor
-     * @param enabled_events  the events enabled for this logger. By default all
-     *                        events.
-     * @param max_storage  the size of storage (i.e. history) wanted by the
-     *                     user. By default 0 is used, which means unlimited
-     *                     storage. It is advised to control this to reduce
-     *                     memory overhead of this logger.
-     */
-    GKO_DEPRECATED("use two-parameter constructor")
-    explicit Record(std::shared_ptr<const gko::Executor> exec,
-                    const mask_type& enabled_events = Logger::all_events_mask,
-                    size_type max_storage = 0)
-        : Record(enabled_events, max_storage)
-    {}
-
     /**
      * Creates a Record logger.
      *
