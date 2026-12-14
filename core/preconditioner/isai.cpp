@@ -165,6 +165,9 @@ Isai<IsaiType, ValueType, IndexType>::parse(
         params.with_excess_solver_reduction(
             config::get_value<remove_complex<ValueType>>(obj));
     }
+    if (auto& obj = config_check.get("filter_budget")) {
+        params.with_filter_budget(config::get_value<double>(obj));
+    }
 
     return params;
 }
