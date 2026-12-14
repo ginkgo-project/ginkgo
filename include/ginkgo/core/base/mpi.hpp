@@ -932,6 +932,63 @@ public:
     }
 
     /**
+     * Reduce data from all calling processes on the same communicator and
+     * scatter the result in blocks of equal size, the i-th block to rank i.
+     *
+     * @param exec  The executor, on which the message buffers are located.
+     * @param send_buffer  the data to reduce, recv_count elements per rank
+     * @param recv_buffer  the reduced block of this rank
+     * @param recv_count  the number of elements in each block
+     * @param operation  the reduce operation. See @MPI_Op
+     *
+     * @tparam ReduceType  the type of the data to reduce. Has to be a type
+     *                     which has a specialization of type_impl that defines
+     *                     its MPI_Datatype.
+     */
+    template <typename ReduceType>
+    void reduce_scatter_block(std::shared_ptr<const Executor> exec,
+                              const ReduceType* send_buffer,
+                              ReduceType* recv_buffer, int recv_count,
+                              MPI_Op operation) const
+    {
+        auto guard = exec->get_scoped_device_id_guard();
+        GKO_ASSERT_NO_MPI_ERRORS(MPI_Reduce_scatter_block(
+            send_buffer, recv_buffer, recv_count,
+            type_impl<ReduceType>::get_type(), operation, this->get()));
+    }
+
+    /**
+     * Reduce data from all calling processes on the same communicator and
+     * scatter the result in blocks of equal size, the i-th block to rank i.
+     *
+     * @param exec  The executor, on which the message buffers are located.
+     * @param send_buffer  the data to reduce, recv_count elements per rank
+     * @param recv_buffer  the reduced block of this rank
+     * @param recv_count  the number of elements in each block
+     * @param operation  the reduce operation. See @MPI_Op
+     *
+     * @tparam ReduceType  the type of the data to reduce. Has to be a type
+     *                     which has a specialization of type_impl that defines
+     *                     its MPI_Datatype.
+     *
+     * @return  the request handle for the call
+     */
+    template <typename ReduceType>
+    request i_reduce_scatter_block(std::shared_ptr<const Executor> exec,
+                                   const ReduceType* send_buffer,
+                                   ReduceType* recv_buffer, int recv_count,
+                                   MPI_Op operation) const
+    {
+        auto guard = exec->get_scoped_device_id_guard();
+        request req;
+        GKO_ASSERT_NO_MPI_ERRORS(
+            MPI_Ireduce_scatter_block(send_buffer, recv_buffer, recv_count,
+                                      type_impl<ReduceType>::get_type(),
+                                      operation, this->get(), req.get()));
+        return req;
+    }
+
+    /**
      * Gather data onto the root rank from all ranks in the communicator.
      *
      * @param exec  The executor, on which the message buffers are located.

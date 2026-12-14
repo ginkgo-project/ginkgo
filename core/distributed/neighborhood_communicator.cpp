@@ -46,8 +46,8 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
     }
     // the collective also keeps messages of consecutive calls apart
     int num_sources = 0;
-    GKO_ASSERT_NO_MPI_ERRORS(MPI_Reduce_scatter_block(
-        is_target.data(), &num_sources, 1, MPI_INT, MPI_SUM, comm.get()));
+    comm.reduce_scatter_block(host_exec, is_target.data(), &num_sources, 1,
+                              MPI_SUM);
     vector<request> requests(host_exec);
     requests.reserve(targets.size());
     for (size_type i = 0; i < targets.size(); ++i) {
