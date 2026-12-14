@@ -1,0 +1,19 @@
+hip/solver/common_trs_kernels.hip.hpp
+  s_abae4005dc313e::t_29497be25804bd 257,296-298,301,324-328,333-334,349-352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8340682b57d5367bb7064b940c6a1fbb1653e3f",
+  "prompts": {},
+  "sessions": {
+    "s_abae4005dc313e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ae27fbb-af11-438c-9bf2-6092334f4f62",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
