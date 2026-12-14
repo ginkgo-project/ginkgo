@@ -11,7 +11,6 @@ if(CMAKE_HIP_COMPILER_ID STREQUAL "NVIDIA")
         "Use GINKGO_BUILD_CUDA for NVIDIA GPUs."
     )
 endif()
-set(GINKGO_HIP_PLATFORM "amd")
 
 ginkgo_find_hip_version()
 
