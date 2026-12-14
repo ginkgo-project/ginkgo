@@ -337,10 +337,10 @@ const std::map<std::string, std::function<std::shared_ptr<gko::Executor>(bool)>>
                                              create_hip_allocator());
          }},
         {"dpcpp", [](bool use_gpu_timer) {
-             auto property = dpcpp_queue_property::in_order;
+             auto property = sycl_queue_property::in_order;
              if (use_gpu_timer) {
-                 property = dpcpp_queue_property::in_order |
-                            dpcpp_queue_property::enable_profiling;
+                 property = sycl_queue_property::in_order |
+                            sycl_queue_property::enable_profiling;
              }
              return gko::SyclExecutor::create(
                  FLAGS_device_id, gko::OmpExecutor::create(), "all", property);

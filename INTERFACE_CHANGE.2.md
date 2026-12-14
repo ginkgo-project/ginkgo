@@ -376,6 +376,10 @@ The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`
 ## DpcppTimer is now called SyclTimer
 The timer class for the `SyclExecutor` is now called `SyclTimer`, previously `DpcppTimer`.
 
+## `dpcpp_queue_property` is now called `sycl_queue_property`
+The enum class for the properties of the SYCL queue, which is passed to `SyclExecutor::create`,
+is now called `sycl_queue_property`, previously `dpcpp_queue_property`.
+
 ## The distributed `Partition` is now called `partition`
 The class `distributed::Partition` is now called `distributed::partition`.
 It no longer derives from `PolymorphicObject` and `EnableCloneable`.

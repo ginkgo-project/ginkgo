@@ -50,10 +50,10 @@ enum class log_propagation_mode {
 
 
 /**
- * The enum class is for the dpcpp queue property. It's legal to use a binary
+ * The enum class is for the sycl queue property. It's legal to use a binary
  * or(|) operation to combine several properties.
  */
-enum class dpcpp_queue_property {
+enum class sycl_queue_property {
     /**
      * queue executes in order
      */
@@ -65,11 +65,11 @@ enum class dpcpp_queue_property {
     enable_profiling = 2
 };
 
-GKO_ATTRIBUTES GKO_INLINE dpcpp_queue_property operator|(dpcpp_queue_property a,
-                                                         dpcpp_queue_property b)
+GKO_ATTRIBUTES GKO_INLINE sycl_queue_property operator|(sycl_queue_property a,
+                                                        sycl_queue_property b)
 {
-    return static_cast<dpcpp_queue_property>(static_cast<int>(a) |
-                                             static_cast<int>(b));
+    return static_cast<sycl_queue_property>(static_cast<int>(a) |
+                                            static_cast<int>(b));
 }
 
 
@@ -1757,12 +1757,12 @@ public:
      *                     (accelerator, cpu, gpu or all).
      * @param property  the properties of the DPC++ queue, which may be
      *                  combined with the binary or operator. See
-     *                  @ref dpcpp_queue_property for more details
+     *                  @ref sycl_queue_property for more details
      */
     static std::shared_ptr<SyclExecutor> create(
         int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
-        dpcpp_queue_property property = dpcpp_queue_property::in_order);
+        sycl_queue_property property = sycl_queue_property::in_order);
 
     std::shared_ptr<Executor> get_host() noexcept override;
 
@@ -1866,11 +1866,11 @@ public:
 
 protected:
     void set_device_property(
-        dpcpp_queue_property property = dpcpp_queue_property::in_order);
+        sycl_queue_property property = sycl_queue_property::in_order);
 
     SyclExecutor(int device_id, std::shared_ptr<Executor> host,
                  std::string device_type = "all",
-                 dpcpp_queue_property property = dpcpp_queue_property::in_order)
+                 sycl_queue_property property = sycl_queue_property::in_order)
         : host_(host)
     {
         std::for_each(device_type.begin(), device_type.end(),

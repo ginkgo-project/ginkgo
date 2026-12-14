@@ -66,7 +66,7 @@ bool OmpExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
 
 std::shared_ptr<SyclExecutor> SyclExecutor::create(
     int device_id, std::shared_ptr<Executor> host, std::string device_type,
-    dpcpp_queue_property property)
+    sycl_queue_property property)
 {
     return std::shared_ptr<SyclExecutor>(
         new SyclExecutor(device_id, std::move(host), device_type, property));
@@ -223,12 +223,12 @@ void delete_queue(sycl::queue* queue)
 }
 
 
-sycl::property_list get_property_list(dpcpp_queue_property property)
+sycl::property_list get_property_list(sycl_queue_property property)
 {
-    if (property == dpcpp_queue_property::in_order) {
+    if (property == sycl_queue_property::in_order) {
         return {sycl::property::queue::in_order{}};
-    } else if (property == (dpcpp_queue_property::in_order |
-                            dpcpp_queue_property::enable_profiling)) {
+    } else if (property == (sycl_queue_property::in_order |
+                            sycl_queue_property::enable_profiling)) {
         return {sycl::property::queue::in_order{},
                 sycl::property::queue::enable_profiling{}};
     } else {
@@ -240,7 +240,7 @@ sycl::property_list get_property_list(dpcpp_queue_property property)
 }  // namespace detail
 
 
-void SyclExecutor::set_device_property(dpcpp_queue_property property)
+void SyclExecutor::set_device_property(sycl_queue_property property)
 {
     assert(this->get_exec_info().device_id <
            SyclExecutor::get_num_devices(this->get_exec_info().device_type));

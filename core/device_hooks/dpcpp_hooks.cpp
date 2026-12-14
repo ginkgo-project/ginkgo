@@ -26,7 +26,7 @@ version version_info::get_dpcpp_version() noexcept
 
 std::shared_ptr<SyclExecutor> SyclExecutor::create(
     int device_id, std::shared_ptr<Executor> host, std::string device_type,
-    dpcpp_queue_property property)
+    sycl_queue_property property)
 {
     return std::shared_ptr<SyclExecutor>(
         new SyclExecutor(device_id, std::move(host), device_type, property));
@@ -107,7 +107,7 @@ std::string SyclExecutor::get_description() const GKO_NOT_COMPILED(dpcpp);
 int SyclExecutor::get_num_devices(std::string) { return 0; }
 
 
-void SyclExecutor::set_device_property(dpcpp_queue_property property) {}
+void SyclExecutor::set_device_property(sycl_queue_property property) {}
 
 
 bool SyclExecutor::verify_memory_to(const OmpExecutor* dest_exec) const

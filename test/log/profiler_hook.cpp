@@ -17,8 +17,8 @@ public:
     ProfilerHook()
     {
         // require profiling capability
-        const auto property = dpcpp_queue_property::in_order |
-                              dpcpp_queue_property::enable_profiling;
+        const auto property = sycl_queue_property::in_order |
+                              sycl_queue_property::enable_profiling;
         if (gko::SyclExecutor::get_num_devices("gpu") > 0) {
             exec = gko::SyclExecutor::create(0, ref, "gpu", property);
         } else if (gko::SyclExecutor::get_num_devices("cpu") > 0) {
