@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
@@ -13,6 +14,7 @@
 #include <ginkgo/core/matrix/csr.hpp>
 
 #include "core/matrix/csr_builder.hpp"
+#include "core/preconditioner/isai_spd_row.hpp"
 
 
 namespace gko {
@@ -252,12 +254,12 @@ void generate_general_inverse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> mtx,
     matrix::view::csr<ValueType, IndexType> inverse_mtx,
-    IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool spd)
+    IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs)
 {
     using std::swap;
-    auto general_solve = [spd](const range<accessor::row_major<ValueType, 2>>
-                                   transposed_system_range,
-                               ValueType* rhs, const IndexType rhs_one_idx) {
+    auto general_solve = [](const range<accessor::row_major<ValueType, 2>>
+                                transposed_system_range,
+                            ValueType* rhs, const IndexType rhs_one_idx) {
         const IndexType size = transposed_system_range.length(0);
         if (size <= 0) {
             return;
@@ -299,13 +301,6 @@ void generate_general_inverse(
             }
             rhs[col] /= d;
             transposed_system[col * size + col] = one<ValueType>() / d;
-        }
-
-        if (spd) {
-            const auto scal = one<ValueType>() / sqrt(rhs[size - 1]);
-            for (IndexType row = 0; row < size; row++) {
-                rhs[row] *= scal;
-            }
         }
     };
 
@@ -380,34 +375,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void scale_excess_solution(std::shared_ptr<const DefaultExecutor>,
-                           const IndexType* excess_block_ptrs,
-                           matrix::view::dense<ValueType> excess_solution,
-                           size_type e_start, size_type e_end)
-{
-    auto excess_values = excess_solution.values;
-    IndexType block_start = 0;
-    IndexType block_end = 0;
-    auto offset = excess_block_ptrs[e_start];
-    for (size_type row = e_start; row < e_end; ++row) {
-        block_start = excess_block_ptrs[row] - offset;
-        block_end = excess_block_ptrs[row + 1] - offset;
-        if (block_end == block_start) {
-            continue;
-        }
-        const ValueType scal =
-            one<ValueType>() / sqrt(excess_values[block_end - 1]);
-        for (size_type i = block_start; i < block_end; i++) {
-            excess_values[i] *= scal;
-        }
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
-
-
-template <typename ValueType, typename IndexType>
 void scatter_excess_solution(
     std::shared_ptr<const DefaultExecutor>, const IndexType* excess_block_ptrs,
     matrix::view::dense<const ValueType> excess_solution,
@@ -430,6 +397,52 @@ void scatter_excess_solution(
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
+void generate_spd_inverse(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType> input,
+    matrix::view::csr<ValueType, IndexType> inverse, size_type)
+{
+    std::vector<ValueType> scratch;
+    for (IndexType row = 0; row < static_cast<IndexType>(inverse.size[0]);
+         ++row) {
+        isai_spd::generate_row(row, input, inverse, scratch);
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
+void generate_spd_inverse_rowwise(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType> input,
+    matrix::view::csr<ValueType, IndexType> inverse, size_type workspace_bytes)
+{
+    generate_spd_inverse(exec, input, inverse, workspace_bytes);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_ROWWISE_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
+void compute_filter_weights(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType> inverse,
+    const ValueType* diag, ValueType* weights)
+{
+    for (size_type nz = 0; nz < inverse.num_stored_elements; ++nz) {
+        weights[nz] =
+            abs(inverse.values[nz]) * sqrt(abs(diag[inverse.col_idxs[nz]]));
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_ISAI_COMPUTE_FILTER_WEIGHTS_KERNEL);
 
 
 }  // namespace isai

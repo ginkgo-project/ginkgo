@@ -333,14 +333,14 @@ void generate_general_inverse(IndexType num_rows,
                               const IndexType* __restrict__ i_col_idxs,
                               ValueType* __restrict__ i_values,
                               IndexType* __restrict__ excess_rhs_sizes,
-                              IndexType* __restrict__ excess_nnz, bool spd,
+                              IndexType* __restrict__ excess_nnz,
                               sycl::nd_item<3> item_ct1,
                               sycl::local_accessor<ValueType, 1> storage)
 {
-    auto general_solve = [spd](IndexType num_elems,
-                               ValueType* __restrict__ local_row,
-                               group::thread_block_tile<subwarp_size>& subwarp,
-                               size_type rhs_one_idx) {
+    auto general_solve = [](IndexType num_elems,
+                            ValueType* __restrict__ local_row,
+                            group::thread_block_tile<subwarp_size>& subwarp,
+                            size_type rhs_one_idx) {
         const int local_id = subwarp.thread_rank();
         ValueType rhs =
             local_id == rhs_one_idx ? one<ValueType>() : zero<ValueType>();
@@ -362,11 +362,6 @@ void generate_general_inverse(IndexType num_rows,
 
         ValueType sol = subwarp.shfl(rhs, perm);
 
-        if (spd) {
-            auto diag = subwarp.shfl(sol, num_elems - 1);
-            sol /= gko::sqrt(diag);
-        }
-
         return sol;
     };
 
@@ -383,8 +378,7 @@ void generate_general_inverse(
     IndexType num_rows, const IndexType* m_row_ptrs,
     const IndexType* m_col_idxs, const ValueType* m_values,
     const IndexType* i_row_ptrs, const IndexType* i_col_idxs,
-    ValueType* i_values, IndexType* excess_rhs_sizes, IndexType* excess_nnz,
-    bool spd)
+    ValueType* i_values, IndexType* excess_rhs_sizes, IndexType* excess_nnz)
 {
     queue->submit([&](sycl::handler& cgh) {
         sycl::local_accessor<ValueType, 1> storage(
@@ -396,7 +390,7 @@ void generate_general_inverse(
                 [[sycl::reqd_sub_group_size(subwarp_size)]] {
                     generate_general_inverse<subwarp_size, subwarps_per_block>(
                         num_rows, m_row_ptrs, m_col_idxs, m_values, i_row_ptrs,
-                        i_col_idxs, i_values, excess_rhs_sizes, excess_nnz, spd,
+                        i_col_idxs, i_values, excess_rhs_sizes, excess_nnz,
                         item_ct1, storage);
                 });
     });
@@ -504,54 +498,6 @@ void generate_excess_system(
 }
 
 template <int subwarp_size, typename ValueType, typename IndexType>
-void scale_excess_solution(const IndexType* __restrict__ excess_block_ptrs,
-                           ValueType* __restrict__ excess_solution,
-                           size_type e_start, size_type e_end,
-                           sycl::nd_item<3> item_ct1)
-{
-    const auto warp_id =
-        thread::get_subwarp_id_flat<subwarp_size, IndexType>(item_ct1);
-    auto subwarp = group::tiled_partition<subwarp_size>(
-        group::this_thread_block(item_ct1));
-    const int local_id = subwarp.thread_rank();
-    const auto row = warp_id + e_start;
-
-    if (row >= e_end) {
-        return;
-    }
-
-    const IndexType offset = excess_block_ptrs[e_start];
-    const IndexType block_begin = excess_block_ptrs[row] - offset;
-    const IndexType block_end = excess_block_ptrs[row + 1] - offset;
-    if (block_end == block_begin) {
-        return;
-    }
-    const auto diag = excess_solution[block_end - 1];
-    const ValueType scal = one<ValueType>() / gko::sqrt(diag);
-
-    for (size_type i = block_begin + local_id; i < block_end;
-         i += subwarp_size) {
-        excess_solution[i] *= scal;
-    }
-}
-
-template <int subwarp_size, typename ValueType, typename IndexType>
-void scale_excess_solution(dim3 grid, dim3 block,
-                           size_type dynamic_shared_memory, sycl::queue* queue,
-                           const IndexType* excess_block_ptrs,
-                           ValueType* excess_solution, size_type e_start,
-                           size_type e_end)
-{
-    queue->parallel_for(sycl_nd_range(grid, block),
-                        [=](sycl::nd_item<3> item_ct1)
-                            [[sycl::reqd_sub_group_size(subwarp_size)]] {
-                                scale_excess_solution<subwarp_size>(
-                                    excess_block_ptrs, excess_solution, e_start,
-                                    e_end, item_ct1);
-                            });
-}
-
-template <int subwarp_size, typename ValueType, typename IndexType>
 void copy_excess_solution(IndexType num_rows,
                           const IndexType* __restrict__ i_row_ptrs,
                           const IndexType* __restrict__ excess_rhs_ptrs,
@@ -647,7 +593,7 @@ void generate_general_inverse(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType> input,
     matrix::view::csr<ValueType, IndexType> inverse, IndexType* excess_rhs_ptrs,
-    IndexType* excess_nz_ptrs, bool spd)
+    IndexType* excess_nz_ptrs)
 {
     const auto num_rows = input.size[0];
 
@@ -658,7 +604,7 @@ void generate_general_inverse(
             grid, block, 0, exec->get_queue(), static_cast<IndexType>(num_rows),
             input.row_ptrs, input.col_idxs, as_device_type(input.values),
             inverse.row_ptrs, inverse.col_idxs, as_device_type(inverse.values),
-            excess_rhs_ptrs, excess_nz_ptrs, spd);
+            excess_rhs_ptrs, excess_nz_ptrs);
     }
     components::prefix_sum_nonnegative(exec, excess_rhs_ptrs, num_rows + 1);
     components::prefix_sum_nonnegative(exec, excess_nz_ptrs, num_rows + 1);
@@ -698,25 +644,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 template <typename ValueType, typename IndexType>
-void scale_excess_solution(std::shared_ptr<const DefaultExecutor> exec,
-                           const IndexType* excess_block_ptrs,
-                           matrix::view::dense<ValueType> excess_solution,
-                           size_type e_start, size_type e_end)
-{
-    const auto block = default_block_size;
-    const auto grid = ceildiv(e_end - e_start, block / subwarp_size);
-    if (grid > 0) {
-        kernel::scale_excess_solution<subwarp_size>(
-            grid, block, 0, exec->get_queue(), excess_block_ptrs,
-            as_device_type(excess_solution.values), e_start, e_end);
-    }
-}
-
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
-    GKO_DECLARE_ISAI_SCALE_EXCESS_SOLUTION_KERNEL);
-
-
-template <typename ValueType, typename IndexType>
 void scatter_excess_solution(
     std::shared_ptr<const DefaultExecutor> exec,
     const IndexType* excess_rhs_ptrs,
@@ -739,6 +666,20 @@ void scatter_excess_solution(
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_ISAI_SCATTER_EXCESS_SOLUTION_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
+void generate_spd_inverse(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType> input,
+    matrix::view::csr<ValueType, IndexType> inverse, size_type workspace_bytes)
+{
+    // the portable one-row-per-work-item kernel, untuned
+    generate_spd_inverse_rowwise(exec, input, inverse, workspace_bytes);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_ISAI_GENERATE_SPD_INVERSE_KERNEL);
 
 
 }  // namespace isai

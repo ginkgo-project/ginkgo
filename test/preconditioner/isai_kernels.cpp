@@ -12,6 +12,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/mtx_io.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/preconditioner/isai.hpp>
@@ -98,6 +99,87 @@ protected:
         }
     }
 
+    // the lower triangular pattern of mtx on ref, with invalid values
+    template <typename Mtx>
+    std::unique_ptr<Mtx> lower_pattern(const Mtx* mtx)
+    {
+        using value = typename Mtx::value_type;
+        using index = typename Mtx::index_type;
+        gko::matrix_data<value, index> data;
+        mtx->write(data);
+        gko::matrix_data<value, index> lower{data.size};
+        for (const auto& entry : data.nonzeros) {
+            if (entry.column <= entry.row) {
+                lower.nonzeros.emplace_back(entry.row, entry.column,
+                                            -gko::one<value>());
+            }
+        }
+        auto result = Mtx::create(ref);
+        result->read(lower);
+        return result;
+    }
+
+    // B B^H + b I with B random of bandwidth b: lower rows of length 1..2b+1
+    template <typename Value, typename Index = index_type>
+    std::unique_ptr<gko::matrix::Csr<Value, Index>> generate_hpd(
+        gko::size_type n, gko::size_type b)
+    {
+        using MtxDense = gko::matrix::Dense<Value>;
+        using MtxVector = gko::matrix::MultiVector<Value>;
+        auto band = gko::test::generate_random_band_matrix<MtxDense>(
+            n, b, b,
+            std::uniform_real_distribution<gko::remove_complex<Value>>(-1., 1.),
+            rand_engine, ref, gko::dim<2>{n, n});
+        auto band_h = gko::as<MtxDense>(band->conj_transpose());
+        auto hpd = MtxVector::create(ref, gko::dim<2>{n, n});
+        band->apply(band_h->as_const_multivector_view(), hpd);
+        for (gko::size_type i = 0; i < n; ++i) {
+            hpd->at(i, i) += static_cast<gko::remove_complex<Value>>(b);
+        }
+        auto result = gko::matrix::Csr<Value, Index>::create(ref);
+        hpd->as_const_dense_view()->convert_to(result);
+        return result;
+    }
+
+    // runs the reference generate_spd_inverse and `device_kernel` on exec
+    template <typename Mtx, typename Kernel>
+    void assert_spd_inverse_matches_ref(const Mtx* a, Kernel device_kernel,
+                                        gko::size_type workspace_bytes)
+    {
+        assert_spd_inverse_matches_ref(a, lower_pattern(a).get(), device_kernel,
+                                       workspace_bytes);
+    }
+
+    template <typename Mtx, typename Kernel>
+    void assert_spd_inverse_matches_ref(const Mtx* a, const Mtx* pattern,
+                                        Kernel device_kernel,
+                                        gko::size_type workspace_bytes)
+    {
+        auto ref_l = gko::clone(ref, pattern);
+        auto d_a = gko::clone(exec, a);
+        auto d_l = gko::clone(exec, ref_l);
+
+        gko::kernels::reference::isai::generate_spd_inverse(
+            ref, a->get_const_device_view(), ref_l->get_device_view(), 0);
+        device_kernel(exec, d_a->get_const_device_view(),
+                      d_l->get_device_view(), workspace_bytes);
+
+        GKO_ASSERT_MTX_EQ_SPARSITY(d_l, ref_l);
+        GKO_ASSERT_MTX_NEAR(d_l, ref_l,
+                            1e3 * r<typename Mtx::value_type>::value);
+    }
+
+    std::unique_ptr<Csr> indefinite_2x2()
+    {
+        auto result = Csr::create(ref);
+        gko::initialize<Dense>(
+            std::initializer_list<std::initializer_list<value_type>>{{1., 2.},
+                                                                     {2., 1.}},
+            ref)
+            ->convert_to(result);
+        return result;
+    }
+
     std::default_random_engine rand_engine;
 
     std::unique_ptr<Csr> mtx;
@@ -167,37 +249,13 @@ TEST_F(Isai, IsaiGenerateAinverseShortIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, r<value_type>::value);
-    GKO_ASSERT_ARRAY_EQ(a1, da1);
-    GKO_ASSERT_ARRAY_EQ(a2, da2);
-    ASSERT_EQ(a1.get_const_data()[num_rows], 0);
-}
-
-
-TEST_F(Isai, IsaiGenerateSpdinverseShortIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 15);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::array<index_type> da1(exec, num_rows + 1);
-    auto da2 = da1;
-
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
-        exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), true);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
-    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 15 * r<value_type>::value);
     GKO_ASSERT_ARRAY_EQ(a1, da1);
     GKO_ASSERT_ARRAY_EQ(a2, da2);
     ASSERT_EQ(a1.get_const_data()[num_rows], 0);
@@ -263,10 +321,10 @@ TEST_F(Isai, IsaiGenerateAinverseLongIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 100 * r<value_type>::value);
@@ -287,10 +345,10 @@ TEST_F(Isai, IsaiGenerateSpdinverseLongIsEquivalentToRef)
 
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_general_inverse(
         exec, d_mtx->get_const_device_view(), d_inverse->get_device_view(),
-        da1.get_data(), da2.get_data(), false);
+        da1.get_data(), da2.get_data());
 
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse, d_inverse);
     GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 10 * r<value_type>::value);
@@ -378,42 +436,7 @@ TEST_F(Isai, IsaiGenerateExcessAinverseLongIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
-    gko::array<index_type> da1(exec, a1);
-    gko::array<index_type> da2(exec, a2);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_nnz = a2.get_data()[num_rows];
-    auto excess = Csr::create(ref, gko::dim<2>(e_dim, e_dim), e_nnz);
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    auto dexcess = Csr::create(exec, gko::dim<2>(e_dim, e_dim), e_nnz);
-    auto de_rhs = MultiVector::create(exec, gko::dim<2>(e_dim, 1));
-
-    gko::kernels::reference::isai::generate_excess_system(
-        ref, mtx->get_const_device_view(), inverse->get_const_device_view(),
-        a1.get_const_data(), a2.get_const_data(), excess->get_device_view(),
-        e_rhs->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_excess_system(
-        exec, d_mtx->get_const_device_view(),
-        d_inverse->get_const_device_view(), da1.get_const_data(),
-        da2.get_const_data(), dexcess->get_device_view(),
-        de_rhs->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_EQ_SPARSITY(excess, dexcess);
-    GKO_ASSERT_MTX_NEAR(excess, dexcess, 0);
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
-    ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiGenerateExcessSpdinverseLongIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     gko::array<index_type> da2(exec, a2);
     auto e_dim = a1.get_data()[num_rows];
@@ -448,7 +471,7 @@ TEST_F(Isai, IsaiGeneratePartialExcessIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     gko::array<index_type> da2(exec, a2);
     auto e_dim = a1.get_data()[10] - a1.get_data()[5];
@@ -472,55 +495,6 @@ TEST_F(Isai, IsaiGeneratePartialExcessIsEquivalentToRef)
     GKO_ASSERT_MTX_NEAR(excess, dexcess, 0);
     GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
     ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiScaleExcessSolutionIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-    d_inverse->copy_from(inverse);
-
-    gko::kernels::reference::isai::scale_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scale_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
-}
-
-
-TEST_F(Isai, IsaiScalePartialExcessSolutionIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[10] - a1.get_data()[5];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-
-    gko::kernels::reference::isai::scale_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_device_view(), 5u, 10u);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scale_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_device_view(), 5u, 10u);
-
-    GKO_ASSERT_MTX_NEAR(e_rhs, de_rhs, 0);
 }
 
 
@@ -589,36 +563,7 @@ TEST_F(Isai, IsaiScatterExcessSolutionAIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), false);
-    gko::array<index_type> da1(exec, a1);
-    auto e_dim = a1.get_data()[num_rows];
-    auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
-    std::fill_n(e_rhs->get_values(), e_dim, 123456);
-    auto de_rhs = gko::clone(exec, e_rhs);
-    // overwrite -1 values with inverse
-    d_inverse->copy_from(inverse);
-
-    gko::kernels::reference::isai::scatter_excess_solution(
-        ref, a1.get_const_data(), e_rhs->get_const_device_view(),
-        inverse->get_device_view(), 0, num_rows);
-    gko::kernels::GKO_DEVICE_NAMESPACE::isai::scatter_excess_solution(
-        exec, da1.get_const_data(), de_rhs->get_const_device_view(),
-        d_inverse->get_device_view(), 0, num_rows);
-
-    GKO_ASSERT_MTX_NEAR(inverse, d_inverse, 0);
-    ASSERT_GT(e_dim, 0);
-}
-
-
-TEST_F(Isai, IsaiScatterExcessSolutionSpdIsEquivalentToRef)
-{
-    initialize_data(matrix_type::spd, 100, 64);
-    const auto num_rows = mtx->get_size()[0];
-    gko::array<index_type> a1(ref, num_rows + 1);
-    auto a2 = a1;
-    gko::kernels::reference::isai::generate_general_inverse(
-        ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     auto e_dim = a1.get_data()[num_rows];
     auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
@@ -647,7 +592,7 @@ TEST_F(Isai, IsaiScatterPartialExcessSolutionIsEquivalentToRef)
     auto a2 = a1;
     gko::kernels::reference::isai::generate_general_inverse(
         ref, mtx->get_const_device_view(), inverse->get_device_view(),
-        a1.get_data(), a2.get_data(), true);
+        a1.get_data(), a2.get_data());
     gko::array<index_type> da1(exec, a1);
     auto e_dim = a1.get_data()[10] - a1.get_data()[5];
     auto e_rhs = MultiVector::create(ref, gko::dim<2>(e_dim, 1));
@@ -708,4 +653,298 @@ TEST_F(Isai, IsaiGenerateGeneralSparsityPowerNIsEquivalentToRef)
     GKO_ASSERT_MTX_NEAR(isai->get_approximate_inverse(),
                         d_isai->get_approximate_inverse(),
                         10 * r<value_type>::value);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseRowwiseIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::
+                generate_spd_inverse_rowwise(args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseRowwiseComplexIsEquivalentToRef)
+{
+    auto a = generate_hpd<std::complex<value_type>>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::
+                generate_spd_inverse_rowwise(args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseRowwiseSmallWorkspaceIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::
+                generate_spd_inverse_rowwise(args...);
+        },
+        1);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseRowwiseFallsBackToIdentityRow)
+{
+    auto a = indefinite_2x2();
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::
+                generate_spd_inverse_rowwise(args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseComplexIsEquivalentToRef)
+{
+    auto a = generate_hpd<std::complex<value_type>>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseSmallWorkspaceIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 80);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        1);
+}
+
+
+TEST_F(Isai, GenerateSpdInversePower2IsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 8);
+    auto a2 = a->multiply(a);
+    // entries of the pattern outside the pattern of a
+    auto pattern = lower_pattern(a2.get());
+
+    assert_spd_inverse_matches_ref(
+        a.get(), pattern.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseFallsBackToIdentityRow)
+{
+    auto a = indefinite_2x2();
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseOfEmptyMatrix)
+{
+    auto a = Csr::create(ref, gko::dim<2>{0, 0});
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseOfDiagonalMatrix)
+{
+    auto a = Csr::create(ref);
+    gko::initialize<Dense>({{4., 0., 0.}, {0., 9., 0.}, {0., 0., 16.}}, ref)
+        ->convert_to(a);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseFloatInt64IsEquivalentToRef)
+{
+    // a value type smaller than the index type, rows of 1..41 entries
+    auto a = generate_hpd<float, gko::int64>(100, 20);
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        0);
+}
+
+
+TEST_F(Isai, GenerateSpdInverseFallsBackToIdentityRowInLongRows)
+{
+    auto a = generate_hpd<value_type>(300, 80);
+    // indefinite diagonals break the rows that contain them, in every tier
+    for (index_type row : {40, 150}) {
+        for (auto nz = a->get_const_row_ptrs()[row];
+             nz < a->get_const_row_ptrs()[row + 1]; ++nz) {
+            if (a->get_const_col_idxs()[nz] == row) {
+                a->get_values()[nz] = -1.0;
+            }
+        }
+    }
+
+    assert_spd_inverse_matches_ref(
+        a.get(),
+        [](auto... args) {
+            gko::kernels::GKO_DEVICE_NAMESPACE::isai::generate_spd_inverse(
+                args...);
+        },
+        1);
+}
+
+
+TEST_F(Isai, ComputeFilterWeightsIsEquivalentToRef)
+{
+    auto a = generate_hpd<value_type>(300, 8);
+    auto l = lower_pattern(a.get());
+    gko::kernels::reference::isai::generate_spd_inverse(
+        ref, a->get_const_device_view(), l->get_device_view(), 0);
+    const auto diag = a->extract_diagonal();
+    const auto nnz = l->get_num_stored_elements();
+    const gko::array<value_type> diag_values{
+        ref, diag->get_const_values(),
+        diag->get_const_values() + a->get_size()[0]};
+    auto d_l = gko::clone(exec, l);
+    const gko::array<value_type> d_diag_values{exec, diag_values};
+    gko::array<value_type> weights{ref, nnz};
+    gko::array<value_type> d_weights{exec, nnz};
+
+    gko::kernels::reference::isai::compute_filter_weights(
+        ref, l->get_const_device_view(), diag_values.get_const_data(),
+        weights.get_data());
+    gko::kernels::GKO_DEVICE_NAMESPACE::isai::compute_filter_weights(
+        exec, d_l->get_const_device_view(), d_diag_values.get_const_data(),
+        d_weights.get_data());
+
+    GKO_ASSERT_ARRAY_NEAR(d_weights, weights, r<value_type>::value);
+}
+
+
+TEST_F(Isai, SpdIsaiIsEquivalentToRef)
+{
+    using SpdIsai = gko::preconditioner::SpdIsai<value_type, index_type>;
+    for (int power : {1, 2}) {
+        auto a = gko::share(generate_hpd<value_type>(300, power == 1 ? 80 : 8));
+        auto d_a = gko::share(gko::clone(exec, a));
+
+        auto isai =
+            SpdIsai::build().with_sparsity_power(power).on(ref)->generate(a);
+        auto d_isai =
+            SpdIsai::build().with_sparsity_power(power).on(exec)->generate(d_a);
+
+        const auto ops = isai->get_approximate_inverse()->get_operators();
+        const auto d_ops = d_isai->get_approximate_inverse()->get_operators();
+        ASSERT_EQ(d_ops.size(), 2);
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[1]), gko::as<Csr>(ops[1]),
+                            1e3 * r<value_type>::value);
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[0]), gko::as<Csr>(ops[0]),
+                            1e3 * r<value_type>::value);
+    }
+}
+
+
+TEST_F(Isai, SpdIsaiFilteredIsEquivalentToRef)
+{
+    using SpdIsai = gko::preconditioner::SpdIsai<value_type, index_type>;
+    struct config {
+        int power;
+        gko::size_type bandwidth;
+        double budget;
+    };
+    // bandwidth 40 at power 2 gives rows above 128 entries (T2 on CUDA/HIP)
+    for (auto c : {config{2, 8, 1.0}, config{2, 8, 1.5}, config{2, 40, 1.0},
+                   config{1, 80, 0.5}}) {
+        SCOPED_TRACE(c.power);
+        SCOPED_TRACE(c.bandwidth);
+        SCOPED_TRACE(c.budget);
+        auto a = gko::share(generate_hpd<value_type>(300, c.bandwidth));
+        auto d_a = gko::share(gko::clone(exec, a));
+        auto unfiltered =
+            SpdIsai::build().with_sparsity_power(c.power).on(ref)->generate(a);
+
+        auto isai = SpdIsai::build()
+                        .with_sparsity_power(c.power)
+                        .with_filter_budget(c.budget)
+                        .on(ref)
+                        ->generate(a);
+        auto d_isai = SpdIsai::build()
+                          .with_sparsity_power(c.power)
+                          .with_filter_budget(c.budget)
+                          .on(exec)
+                          ->generate(d_a);
+
+        const auto ops = isai->get_approximate_inverse()->get_operators();
+        const auto d_ops = d_isai->get_approximate_inverse()->get_operators();
+        ASSERT_EQ(d_ops.size(), 2);
+        ASSERT_LT(gko::as<Csr>(ops[1])->get_num_stored_elements(),
+                  gko::as<Csr>(
+                      unfiltered->get_approximate_inverse()->get_operators()[1])
+                      ->get_num_stored_elements());
+        GKO_ASSERT_MTX_EQ_SPARSITY(gko::as<Csr>(d_ops[1]),
+                                   gko::as<Csr>(ops[1]));
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[1]), gko::as<Csr>(ops[1]),
+                            1e3 * r<value_type>::value);
+        GKO_ASSERT_MTX_NEAR(gko::as<Csr>(d_ops[0]), gko::as<Csr>(ops[0]),
+                            1e3 * r<value_type>::value);
+    }
 }

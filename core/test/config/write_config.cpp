@@ -445,6 +445,7 @@ struct write_case<gko::preconditioner::Isai<IsaiType, ValueType, IndexType>> {
             .with_excess_solver_factory(
                 gko::solver::Gmres<ValueType>::build().with_krylov_dim(5u))
             .with_excess_solver_reduction(gko::remove_complex<ValueType>{1e-4})
+            .with_filter_budget(0.5)
             .on(exec);
     }
 };

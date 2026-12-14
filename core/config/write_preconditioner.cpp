@@ -95,6 +95,7 @@ pnode parameter_writer<preconditioner::Isai<IsaiType, ValueType, IndexType>>::
     write_factory(map, "excess_solver_factory", params.excess_solver_factory);
     map["excess_solver_reduction"] =
         write_value(params.excess_solver_reduction);
+    map["filter_budget"] = write_value(params.filter_budget);
     return pnode{map};
 }
 

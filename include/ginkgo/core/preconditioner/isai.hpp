@@ -61,6 +61,9 @@ enum struct isai_type { lower, upper, general, spd };
  * \f$ L \f$ and \f$ U \f$ is the same as the sparsity pattern of the
  * respective matrix. For \f$ B \f$, the sparsity pattern of \f$ M_C \f$
  * matches the sparsity pattern of the lower triangular half of \f$ B \f$.
+ * Each row of \f$ M_C \f$ with \f$ k \f$ entries is computed by a dense
+ * Cholesky factorization that stores \f$ k (k + 1) / 2 \f$ values, so very
+ * long rows, e.g. from a large `sparsity_power`, need much working memory.
  *
  * Note that, except for the s.p.d case, in general
  * \f$ \mathrm{ISAI}(A)^T \ne \mathrm{ISAI}(A^T) \f$.
@@ -162,6 +165,7 @@ public:
          * as its size supersedes m. This is repeated until the complete excess
          * solution has been computed.
          * Must be at least 0, default value 0.
+         * Has no effect for spd ISAI, which solves every row directly.
          */
         size_type GKO_FACTORY_PARAMETER_SCALAR(excess_limit, 0u);
 
@@ -169,14 +173,33 @@ public:
          * @brief Factory for the Excess System solver.
          *
          * Defaults to using a triangular solver for upper and lower ISAI and
-         * to Block-Jacobi preconditioned GMRES for general and spd ISAI.
+         * to Block-Jacobi preconditioned GMRES for general ISAI.
+         * Has no effect for spd ISAI, which solves every row directly.
          */
         std::shared_ptr<const LinOpFactory> GKO_DEFERRED_FACTORY_PARAMETER(
             excess_solver_factory);
 
+        /**
+         * @brief Residual reduction of the default excess solver.
+         *
+         * Has no effect for spd ISAI, which solves every row directly.
+         */
         remove_complex<value_type> GKO_FACTORY_PARAMETER_SCALAR(
             excess_solver_reduction,
             static_cast<remove_complex<value_type>>(1e-6));
+
+        /**
+         * @brief Entry budget of the sparsity pattern, relative to
+         * nnz(tril(A)).
+         *
+         * If positive, the ceil(filter_budget * nnz(tril(A))) entries of the
+         * power-`sparsity_power` pattern with the largest
+         * |L(i, j)| * sqrt(|A(j, j)|) are kept, together with every diagonal
+         * entry and every entry whose weight ties the smallest kept one, and
+         * the inverse is computed again on them. 0 disables the filter; it
+         * must not be negative. Only supported for spd ISAI.
+         */
+        double GKO_FACTORY_PARAMETER_SCALAR(filter_budget, 0.0);
     };
 
     GKO_ENABLE_LIN_OP_FACTORY(Isai, parameters, Factory);
@@ -224,7 +247,8 @@ protected:
         const auto excess_limit = parameters_.excess_limit;
         generate_inverse(system_matrix, skip_sorting, power, excess_limit,
                          static_cast<remove_complex<value_type>>(
-                             parameters_.excess_solver_reduction));
+                             parameters_.excess_solver_reduction),
+                         parameters_.filter_budget);
         if (IsaiType == isai_type::spd) {
             auto inv = share(as<Csr>(approximate_inverse_));
             auto inv_transp = share(inv->conj_transpose());
@@ -257,10 +281,13 @@ private:
      *
      * @param skip_sorting  dictates if the sorting of the input matrix should
      *                      be skipped.
+     *
+     * @param filter_budget  see parameters_type::filter_budget
      */
     void generate_inverse(std::shared_ptr<const LinOp> to_invert,
                           bool skip_sorting, int power, index_type excess_limit,
-                          remove_complex<value_type> excess_solver_reduction);
+                          remove_complex<value_type> excess_solver_reduction,
+                          double filter_budget);
 
     std::shared_ptr<LinOp> approximate_inverse_;
 };

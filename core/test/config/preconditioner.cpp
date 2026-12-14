@@ -212,6 +212,8 @@ struct Isai
         config_map["excess_solver_reduction"] = pnode{1e-4};
         param.with_excess_solver_reduction(
             gko::remove_complex<typename changed_type::value_type>{1e-4});
+        config_map["filter_budget"] = pnode{0.5};
+        param.with_filter_budget(0.5);
         if (from_reg) {
             config_map["excess_solver_factory"] = pnode{"solver"};
             param.with_excess_solver_factory(
@@ -236,6 +238,7 @@ struct Isai
         ASSERT_EQ(res_param.excess_limit, ans_param.excess_limit);
         ASSERT_EQ(res_param.excess_solver_reduction,
                   ans_param.excess_solver_reduction);
+        ASSERT_EQ(res_param.filter_budget, ans_param.filter_budget);
         if (from_reg) {
             ASSERT_EQ(res_param.excess_solver_factory,
                       ans_param.excess_solver_factory);

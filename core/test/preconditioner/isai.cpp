@@ -211,6 +211,23 @@ TYPED_TEST(IsaiFactory, SetsExcessSolverReductionCorrectly)
 }
 
 
+TYPED_TEST(IsaiFactory, SetsFilterBudgetCorrectly)
+{
+    using SpdIsai = typename TestFixture::SpdIsai;
+
+    auto spd_isai_factory =
+        SpdIsai::build().with_filter_budget(1.5).on(this->exec);
+
+    ASSERT_EQ(spd_isai_factory->get_parameters().filter_budget, 1.5);
+}
+
+
+TYPED_TEST(IsaiFactory, SetsDefaultFilterBudgetCorrectly)
+{
+    ASSERT_EQ(this->spd_isai_factory->get_parameters().filter_budget, 0.0);
+}
+
+
 TYPED_TEST(IsaiFactory, SetsDefaultExcessSolverReductionCorrectly)
 {
     using value_type = typename TestFixture::value_type;
