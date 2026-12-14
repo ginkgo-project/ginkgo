@@ -6,18 +6,53 @@
 #define GKO_PUBLIC_CORE_BASE_WORKSPACE_HPP_
 
 
+#include <iostream>
+#include <map>
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <typeindex>
 #include <typeinfo>
+#include <vector>
 
+#include <ginkgo/core/base/array.hpp>
+#include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/exception_helpers.hpp>
+#include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/base/lin_op.hpp>
+#include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
 
 namespace gko {
-namespace solver {
+
+
+class LinOpFactory;
+class Workspace;
+
+
 namespace detail {
 
 
 /**
- * Type-erased object storing any kind of gko::array
+ * Prepares `node` for its next user, a LinOp of type `user`. Slot meanings
+ * are defined per type, so if a LinOp of another type set the node up last,
+ * its operators and arrays are cleared first. Its children are left alone;
+ * their own users claim them.
+ */
+void claim_workspace(Workspace& node, const std::type_info& user);
+
+
+// whether `op` is on another communicator than `vec`, which only distributed
+// vectors can be
+bool has_other_communicator(const AbstractMultiVector& op,
+                            const AbstractMultiVector& vec);
+
+
+/**
+ * Type-erased container for any gko::array<T>. Used internally by Workspace
+ * to back the workspace_array slots without templating the workspace itself
+ * on a value type.
  */
 class any_array {
 public:
@@ -74,43 +109,93 @@ private:
 };
 
 
-class workspace {
+}  // namespace detail
+
+
+/**
+ * The Workspace is a node in a solver's temporary-storage tree. Each node owns
+ * a flat slot container (operators and arrays sized by the solver) plus a map
+ * of named child Workspaces for sub-solvers. Every node is bound to an
+ * executor at construction; children initially inherit their parent's
+ * executor, and an inner solver may rebind its child node via
+ * set_executor(exec) (used by Multigrid to bind each level to its level
+ * executor).
+ *
+ * Top-level workspaces are constructed via Workspace::create and passed into
+ * LinOpFactory::generate(matrix, unique_ptr<Workspace>). The outer solver
+ * builds the child tree as it generates inner solvers; external users only
+ * ever construct and hand off a root workspace.
+ *
+ * One workspace per factory shape. Slot meanings are tied to a particular
+ * LinOp type, so a node used by a LinOp of a different type than before is
+ * cleared first: reusing a workspace across, e.g., a Cg and then a Gmres
+ * factory is correct, but allocates again. The old child subtree is kept.
+ * Hold one workspace per factory you want to amortize allocations for.
+ *
+ * Not thread-safe: A workspace (or any of its descendants) must not be
+ * used by two solvers concurrently.
+ *
+ * Non-copyable: a copy would either share scratch storage (unsafe) or
+ * silently produce an empty workspace (misleading).
+ *
+ * Move semantics transfer the full tree.
+ *
+ * Child nodes are shared: a LinOp borrowing a node keeps it alive, so inner
+ * LinOps stay usable after their outer solver is destroyed or its workspace
+ * extracted. After an extraction they share their nodes with the next LinOp
+ * generated from the workspace and must not be applied concurrently with it.
+ */
+class Workspace : public std::enable_shared_from_this<Workspace> {
 public:
-    workspace(std::shared_ptr<const Executor> exec) : exec_{std::move(exec)} {}
+    static std::unique_ptr<Workspace> create(
+        std::shared_ptr<const Executor> exec);
 
-    workspace(const workspace& other) : workspace{other.get_executor()} {}
+    Workspace(const Workspace&) = delete;
+    Workspace& operator=(const Workspace&) = delete;
+    Workspace(Workspace&&) = default;
+    Workspace& operator=(Workspace&&) = default;
 
-    workspace(workspace&& other) noexcept : workspace{other.get_executor()}
-    {
-        other.clear();
-    }
+    Workspace* get_or_create_child(const std::string& tag);
 
-    workspace& operator=(const workspace& other) { return *this; }
+    Workspace* get_child(const std::string& tag) const;
 
-    workspace& operator=(workspace&& other) noexcept
-    {
-        other.clear();
-        return *this;
-    }
+    bool has_child(const std::string& tag) const;
 
-    template <typename CreateOperation>
-    AbstractMultiVector* create_or_get_vector(
-        int op_id, CreateOperation create, const std::type_info& expected_type,
-        dim<2> size)
+    /**
+     * Dumps the workspace tree shape to `os`. The child tree is populated as
+     * solvers generate into the workspace, so describing a freshly-created
+     * (unused) workspace shows only the root.
+     */
+    void describe(std::ostream& os, int indent = 0) const;
+
+    std::shared_ptr<const Executor> get_executor() const { return exec_; }
+
+    /**
+     * Rebinds the workspace to a different executor. When the new executor
+     * differs from the current one, existing slot data would be stranded on
+     * the previous device, so the workspace is cleared before rebinding.
+     * When the executor is unchanged, this is a no-op and slot contents are
+     * preserved.
+     */
+    void set_executor(std::shared_ptr<const Executor> exec);
+
+    void set_size(int num_operators, int num_arrays);
+
+    int get_num_operators() const;
+
+    int get_num_arrays() const;
+
+    /**
+     * Returns vector slot `op_id`, recreated with `create()` if it is empty or
+     * `needs_new(vec)` holds for the stored vector.
+     */
+    template <typename NeedsNew, typename CreateOperation>
+    AbstractMultiVector* create_or_get_vector_if(int op_id, NeedsNew needs_new,
+                                                 CreateOperation create)
     {
         GKO_ASSERT(op_id >= 0 && op_id < vectors_.size());
-        // does the existing object have the wrong type?
-        // vector types may vary e.g. if users derive from MultiVector
         auto stored_op = vectors_[op_id].get();
-        AbstractMultiVector* op{};
-        if (!stored_op || typeid(*stored_op) != expected_type) {
-            auto new_op = create();
-            op = new_op.get();
-            vectors_[op_id] = std::move(new_op);
-            return op;
-        }
-        // does the existing object have the wrong dimensions?
-        if (stored_op->get_size() != size) {
+        if (!stored_op || needs_new(*stored_op)) {
             auto new_op = create();
             stored_op = new_op.get();
             vectors_[op_id] = std::move(new_op);
@@ -118,11 +203,23 @@ public:
         return stored_op;
     }
 
-    const AbstractMultiVector* get_vector(int op_id) const
+    template <typename CreateOperation>
+    AbstractMultiVector* create_or_get_vector(
+        int op_id, CreateOperation create, const std::type_info& expected_type,
+        dim<2> size)
     {
-        GKO_ASSERT(op_id >= 0 && op_id < vectors_.size());
-        return vectors_[op_id].get();
+        // vector types may vary e.g. if users derive from MultiVector
+        return this->create_or_get_vector_if(
+            op_id,
+            [&](const AbstractMultiVector& op) {
+                return typeid(op) != expected_type || op.get_size() != size;
+            },
+            std::move(create));
     }
+
+    const AbstractMultiVector* get_vector(int op_id) const;
+
+    AbstractMultiVector* get_mutable_vector(int op_id);
 
     template <typename ValueType>
     array<ValueType>& init_or_get_array(int array_id)
@@ -149,33 +246,239 @@ public:
         return result;
     }
 
-    std::shared_ptr<const Executor> get_executor() const { return exec_; }
+    bool empty() const;
 
-    void set_size(int num_operators, int num_arrays)
-    {
-        vectors_.resize(num_operators);
-        arrays_.resize(num_arrays);
-    }
-
-    void clear()
-    {
-        for (auto& op : vectors_) {
-            op.reset();
-        }
-        for (auto& array : arrays_) {
-            array.clear();
-        }
-    }
+    /**
+     * Drops the contents of all slots. The number of slots and the children
+     * are kept.
+     */
+    void clear();
 
 private:
+    // use Workspace::create
+    explicit Workspace(std::shared_ptr<const Executor> exec);
+
+    friend void detail::claim_workspace(Workspace&, const std::type_info&);
+
     std::shared_ptr<const Executor> exec_;
     std::vector<std::unique_ptr<AbstractMultiVector>> vectors_;
-    std::vector<any_array> arrays_;
+    std::vector<detail::any_array> arrays_;
+    std::map<std::string, std::shared_ptr<Workspace>> children_;
+    std::string tag_;
+    // the type of the LinOp that set up the slots last
+    std::type_index user_type_{typeid(void)};
 };
 
 
+/**
+ * Extracts the workspace from a LinOp that owns it (a top-level solver or
+ * preconditioner), invalidating the LinOp. The unique_ptr is consumed and reset
+ * to nullptr after extraction. Pass with std::move at the call site so the
+ * consumption is explicit.
+ *
+ * @param op  the LinOp to extract from (consumed by rvalue reference; reset to
+ *            nullptr on return)
+ *
+ * @return the extracted workspace
+ *
+ * @throws InvalidStateError if the LinOp does not keep a workspace or does not
+ *         own it (e.g., it is an inner solver)
+ */
+std::unique_ptr<Workspace> invalidate_and_extract_workspace(
+    std::unique_ptr<LinOp>&& op);
+
+
+namespace detail {
+
+
+/**
+ * Base of every LinOp that keeps temporaries in a workspace node. The node is
+ * either owned (a root, for a top-level LinOp) or borrowed (a child node of
+ * an outer LinOp's workspace). An owned workspace is created on first use.
+ *
+ * LinOps generated by a factory pass their LinOpGenerateComponents to the
+ * constructor, which takes over the owned workspace or borrows the view they
+ * carry.
+ */
+class WorkspaceHolder {
+public:
+    virtual ~WorkspaceHolder() = default;
+
+    WorkspaceHolder(const WorkspaceHolder&) = delete;
+
+    WorkspaceHolder(WorkspaceHolder&&) = delete;
+
+    WorkspaceHolder& operator=(const WorkspaceHolder&) = delete;
+
+    WorkspaceHolder& operator=(WorkspaceHolder&&) = delete;
+
+protected:
+    explicit WorkspaceHolder(std::shared_ptr<const Executor> exec);
+
+    WorkspaceHolder(std::shared_ptr<const Executor> exec,
+                    LinOpGenerateComponents& components);
+
+    /**
+     * Returns the workspace node, creating an owned one on first use.
+     *
+     * @throws InvalidStateError if the workspace was extracted
+     */
+    Workspace* get_workspace_node() const;
+
+    /** Claims the node for this LinOp's type and sizes its slots. */
+    void set_workspace_size(int num_operators, int num_arrays) const;
+
+    template <typename VectorType,
+              typename = std::enable_if_t<
+                  std::is_base_of_v<AbstractMultiVector, VectorType>>>
+    VectorType* create_workspace_op(int vector_id, dim<2> size) const
+    {
+        auto node = this->get_workspace_node();
+        return as<VectorType>(node->create_or_get_vector(
+            vector_id,
+            [&] { return VectorType::create(node->get_executor(), size); },
+            typeid(VectorType), size));
+    }
+
+    AbstractMultiVector* create_workspace_op_with_config_of(
+        int vector_id, const AbstractMultiVector* vec) const
+    {
+        // distributed vectors of the same global size may be partitioned
+        // differently or be on another communicator, so the local size and
+        // the communicator are compared as well
+        return this->create_workspace_op_if(
+            vector_id,
+            [vec](const AbstractMultiVector& op) {
+                return typeid(op) != typeid(*vec) ||
+                       op.get_size() != vec->get_size() ||
+                       op.get_local_size() != vec->get_local_size() ||
+                       has_other_communicator(op, *vec);
+            },
+            [vec] { return AbstractMultiVector::create_with_config_of(vec); });
+    }
+
+    AbstractMultiVector* create_workspace_op_with_type_of(
+        int vector_id, const AbstractMultiVector* vec, dim<2> global_size,
+        dim<2> local_size) const
+    {
+        auto node = this->get_workspace_node();
+        // the local size changes when the same global size is partitioned
+        // differently, and the communicator may change as well
+        return this->create_workspace_op_if(
+            vector_id,
+            [&](const AbstractMultiVector& op) {
+                return typeid(op) != typeid(*vec) ||
+                       op.get_size() != global_size ||
+                       op.get_local_size() != local_size ||
+                       has_other_communicator(op, *vec);
+            },
+            [&] {
+                return AbstractMultiVector::create_with_type_of(
+                    vec, node->get_executor(), global_size, local_size);
+            });
+    }
+
+    /**
+     * Returns vector slot `vector_id` as a VectorType, recreated with
+     * `create()` if it is empty, of another type, or `needs_new(vec)` holds.
+     */
+    template <typename VectorType = AbstractMultiVector, typename NeedsNew,
+              typename Create>
+    VectorType* create_workspace_op_if(int vector_id, NeedsNew needs_new,
+                                       Create create) const
+    {
+        return as<VectorType>(
+            this->get_workspace_node()->create_or_get_vector_if(
+                vector_id,
+                [&](const AbstractMultiVector& op) {
+                    auto vec = dynamic_cast<const VectorType*>(&op);
+                    return !vec || needs_new(*vec);
+                },
+                std::move(create)));
+    }
+
+    template <typename ValueType>
+    matrix::MultiVector<ValueType>* create_workspace_scalar(
+        int vector_id, size_type size) const
+    {
+        auto node = this->get_workspace_node();
+        return as<matrix::MultiVector<ValueType>>(node->create_or_get_vector(
+            vector_id,
+            [&] {
+                return matrix::MultiVector<ValueType>::create(
+                    node->get_executor(), dim<2>{1, size});
+            },
+            typeid(matrix::MultiVector<ValueType>), gko::dim<2>{1, size}));
+    }
+
+    template <typename ValueType>
+    const matrix::MultiVector<ValueType>* create_workspace_fixed_scalar(
+        int vector_id, size_type size, ValueType val) const
+    {
+        auto node = this->get_workspace_node();
+        return as<matrix::MultiVector<ValueType>>(node->create_or_get_vector(
+            vector_id,
+            [&] {
+                auto mat = matrix::MultiVector<ValueType>::create(
+                    node->get_executor(), dim<2>{1, size});
+                mat->fill(val);
+                return mat;
+            },
+            typeid(matrix::MultiVector<ValueType>), gko::dim<2>{1, size}));
+    }
+
+    template <typename ValueType>
+    array<ValueType>& create_workspace_array(int array_id, size_type size) const
+    {
+        return this->get_workspace_node()
+            ->template create_or_get_array<ValueType>(array_id, size);
+    }
+
+    template <typename ValueType>
+    array<ValueType>& create_workspace_array(int array_id) const
+    {
+        return this->get_workspace_node()
+            ->template init_or_get_array<ValueType>(array_id);
+    }
+
+private:
+    friend std::unique_ptr<Workspace> gko::invalidate_and_extract_workspace(
+        std::unique_ptr<LinOp>&& op);
+    friend void attach_workspace(LinOp* op, Workspace* node);
+    friend void give_workspace(LinOp* op, std::unique_ptr<Workspace> root);
+
+    void own(std::unique_ptr<Workspace> root);
+
+    void borrow(Workspace* node);
+
+    // the owned root, or nullptr when borrowing or after an extraction
+    std::unique_ptr<Workspace> extract_workspace();
+
+    std::shared_ptr<const Executor> exec_;
+    mutable std::unique_ptr<Workspace> owned_;
+    std::shared_ptr<Workspace> borrowed_;
+    mutable Workspace* node_ = nullptr;
+    bool extracted_ = false;
+};
+
+
+/**
+ * Internal: makes `op` borrow the child node `node`, if `op` keeps a
+ * workspace. Used by LinOps that create inner LinOps with create().
+ */
+void attach_workspace(LinOp* op, Workspace* node);
+
+
+/**
+ * Internal: makes `op` own the root workspace `root`, if `op` keeps a
+ * workspace; otherwise `root` is destroyed.
+ */
+void give_workspace(LinOp* op, std::unique_ptr<Workspace> root);
+
+
 }  // namespace detail
-}  // namespace solver
+
+
 }  // namespace gko
 
 #endif  // GKO_PUBLIC_CORE_BASE_WORKSPACE_HPP_
