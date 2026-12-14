@@ -1,0 +1,14 @@
+hip/solver/common_trs_kernels.hip.hpp
+  h_0aeb61ed714320 23,288,301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6604c8b0ec16f88c07deb84c85ffcc6e083a9d05",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
