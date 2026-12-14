@@ -141,21 +141,21 @@ void destroy_event(sycl::event* event) GKO_NOT_COMPILED(dpcpp);
 }  // namespace kernels
 
 
-DpcppTimer::DpcppTimer(std::shared_ptr<const SyclExecutor> exec)
+SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
     GKO_NOT_COMPILED(dpcpp);
 
 
-void DpcppTimer::init_time_point(time_point&) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::init_time_point(time_point&) GKO_NOT_COMPILED(dpcpp);
 
 
-void DpcppTimer::record(time_point&) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::record(time_point&) GKO_NOT_COMPILED(dpcpp);
 
 
-void DpcppTimer::wait(time_point& time) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::wait(time_point& time) GKO_NOT_COMPILED(dpcpp);
 
 
-std::chrono::nanoseconds DpcppTimer::difference_async(const time_point& start,
-                                                      const time_point& stop)
+std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
+                                                     const time_point& stop)
     GKO_NOT_COMPILED(dpcpp);
 
 

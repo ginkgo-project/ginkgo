@@ -373,6 +373,9 @@ Be aware that this may also require changes in your configuration!
 ## DpcppExecutor is now called SyclExecutor
 The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.
 
+## DpcppTimer is now called SyclTimer
+The timer class for the `SyclExecutor` is now called `SyclTimer`, previously `DpcppTimer`.
+
 ## The distributed `Partition` is now called `partition`
 The class `distributed::Partition` is now called `distributed::partition`.
 It no longer derives from `PolymorphicObject` and `EnableCloneable`.

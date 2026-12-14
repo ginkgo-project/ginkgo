@@ -211,7 +211,7 @@ std::shared_ptr<Timer> get_hip_timer(
 
 
 #ifdef HAS_DPCPP_TIMER
-std::shared_ptr<Timer> get_dpcpp_timer(
+std::shared_ptr<Timer> get_sycl_timer(
     std::shared_ptr<const gko::SyclExecutor> exec);
 #endif  // HAS_DPCPP_TIMER
 
@@ -252,9 +252,9 @@ inline std::shared_ptr<Timer> get_timer(
 #endif  // HAS_HIP_TIMER
 
 #ifdef HAS_DPCPP_TIMER
-        if (auto dpcpp =
+        if (auto sycl =
                 std::dynamic_pointer_cast<const gko::SyclExecutor>(exec)) {
-            return get_dpcpp_timer(dpcpp);
+            return get_sycl_timer(sycl);
         }
 #endif  // HAS_DPCPP_TIMER
     }
