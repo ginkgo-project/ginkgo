@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -112,18 +112,14 @@ public:
 namespace hip {
 
 
-#if (GINKGO_HIP_PLATFORM_NVCC == 0)
 class profiling_scope_guard : log::profiling_scope_guard {
 public:
     profiling_scope_guard(const char* name)
         : log::profiling_scope_guard{name,
                                      log::profile_event_category::internal,
-                                     log::begin_roctx, log::end_nvtx}
+                                     log::begin_roctx, log::end_roctx}
     {}
 };
-#else
-using profiling_scope_guard = log::default_profiling_scope_guard;
-#endif
 
 
 }  // namespace hip
