@@ -22,44 +22,45 @@ void ScaledReordered<ValueType, IndexType>::apply_impl(
     auto exec = this->get_executor();
     auto converted_b = b->as_precision(precision_v<ValueType>);
     auto converted_x = x->as_precision(precision_v<ValueType>);
-    this->set_cache_to(converted_b.get(), converted_x.get());
+    auto vecs = this->set_cache_to(converted_b.get(), converted_x.get());
+    auto inner_b = vecs.b;
+    auto inner_x = vecs.x;
+    auto intermediate = vecs.intermediate;
 
     // Preprocess the input vectors before applying the inner operator.
     if (row_scaling_) {
-        row_scaling_->apply(cache_.inner_b, cache_.intermediate);
-        std::swap(cache_.inner_b, cache_.intermediate);
+        row_scaling_->apply(inner_b, intermediate);
+        std::swap(inner_b, intermediate);
     }
     // Col scaling for x is only necessary if the inner operator uses an
     // initial guess. Otherwise x is overwritten anyway.
     if (col_scaling_ && inner_operator_->apply_uses_initial_guess()) {
-        col_scaling_->inverse_apply(cache_.inner_x, cache_.intermediate);
-        std::swap(cache_.inner_x, cache_.intermediate);
+        col_scaling_->inverse_apply(inner_x, intermediate);
+        std::swap(inner_x, intermediate);
     }
     if (permutation_array_.get_size() > 0) {
-        cache_.inner_b->row_permute(&permutation_array_, cache_.intermediate);
-        std::swap(cache_.inner_b, cache_.intermediate);
+        inner_b->row_permute(&permutation_array_, intermediate);
+        std::swap(inner_b, intermediate);
         if (inner_operator_->apply_uses_initial_guess()) {
-            cache_.inner_x->row_permute(&permutation_array_,
-                                        cache_.intermediate);
-            std::swap(cache_.inner_x, cache_.intermediate);
+            inner_x->row_permute(&permutation_array_, intermediate);
+            std::swap(inner_x, intermediate);
         }
     }
 
-    inner_operator_->apply(cache_.inner_b, cache_.inner_x);
+    inner_operator_->apply(inner_b, inner_x);
 
     // Permute and scale the solution vector back.
     if (permutation_array_.get_size() > 0) {
-        cache_.inner_x->inverse_row_permute(&permutation_array_,
-                                            cache_.intermediate);
-        std::swap(cache_.inner_x, cache_.intermediate);
+        inner_x->inverse_row_permute(&permutation_array_, intermediate);
+        std::swap(inner_x, intermediate);
     }
     if (col_scaling_) {
-        col_scaling_->apply(cache_.inner_x, cache_.intermediate);
-        std::swap(cache_.inner_x, cache_.intermediate);
+        col_scaling_->apply(inner_x, intermediate);
+        std::swap(inner_x, intermediate);
     }
     // @todo: this needs two copies in the mixed precision case:
     //        inner->converted and converted->x
-    converted_x->copy_from(cache_.inner_x);
+    converted_x->copy_from(inner_x);
 }
 
 

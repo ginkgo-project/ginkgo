@@ -22,6 +22,33 @@
 #include "matrices/config.hpp"
 
 
+// generates an Lu factorization that stores its factors as a Composition
+template <typename ValueType, typename IndexType>
+class UnpackedLu : public gko::LinOpFactory {
+public:
+    explicit UnpackedLu(std::shared_ptr<const gko::Executor> exec)
+        : gko::LinOpFactory(exec),
+          lu_{gko::experimental::factorization::Lu<ValueType,
+                                                   IndexType>::build()
+                  .with_symbolic_algorithm(gko::experimental::factorization::
+                                               symbolic_type::symmetric)
+                  .on(exec)}
+    {}
+
+protected:
+    std::unique_ptr<gko::LinOp> generate_impl(
+        gko::LinOpGenerateComponents components) const override
+    {
+        return lu_->generate(components.system_matrix)->unpack();
+    }
+
+private:
+    std::shared_ptr<
+        const gko::experimental::factorization::Lu<ValueType, IndexType>>
+        lu_;
+};
+
+
 template <typename ValueIndexType>
 class Direct : public ::testing::Test {
 protected:
@@ -103,5 +130,26 @@ TYPED_TEST(Direct, SolverGeneratedFromTheFactorizationSharesIt)
     second->apply(this->b, this->x);
 
     ASSERT_EQ(second->get_system_matrix(), this->solver->get_system_matrix());
+    GKO_ASSERT_MTX_NEAR(this->x, this->x_ref, r<value_type>::value);
+}
+
+
+TYPED_TEST(Direct, SolvesWithFactorsStoredAsComposition)
+{
+    using solver_type = typename TestFixture::solver_type;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    this->setup(gko::matrices::location_ani1_mtx);
+    auto solver = solver_type::build()
+                      .with_factorization(
+                          std::make_shared<UnpackedLu<value_type, index_type>>(
+                              this->exec))
+                      .on(this->exec)
+                      ->generate(this->mtx);
+
+    solver->apply(this->b, this->x);
+
+    ASSERT_EQ(solver->get_system_matrix()->get_storage_type(),
+              gko::experimental::factorization::storage_type::composition);
     GKO_ASSERT_MTX_NEAR(this->x, this->x_ref, r<value_type>::value);
 }
