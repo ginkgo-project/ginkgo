@@ -4,26 +4,27 @@
 
 #include "ginkgo/core/distributed/neighborhood_communicator.hpp"
 
+#include <algorithm>
 #include <numeric>
+#include <utility>
 
 #include "core/base/allocator.hpp"
+#include "core/distributed/inverse_envelope.hpp"
 
 
 namespace gko {
 namespace mpi {
+namespace {
 
 
-/**
- * @brief Computes the inverse envelope (target-ids, sizes) for a given
- *        one-directional communication pattern.
- *
- * @param exec the executor, this will always use the host executor
- * @param comm communicator
- * @param ids target ids of the one-directional operation
- * @param sizes number of elements send to each id
- *
- * @return the inverse envelope consisting of the target-ids and the sizes
- */
+constexpr int envelope_tag = 4712;
+
+
+}  // namespace
+
+
+// Personalized census (Hoefler, Siebert, Lumsdaine, PPoPP 2010): a collective
+// counts each rank's sources, then the sizes go point-to-point.
 std::tuple<std::vector<comm_index_type>, std::vector<comm_index_type>>
 communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              communicator comm,
@@ -31,23 +32,46 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              const std::vector<comm_index_type>& sizes)
 {
     auto host_exec = exec->get_host();
-    vector<comm_index_type> inverse_sizes_full(comm.size(), {host_exec});
-    vector<comm_index_type> send_inverse_sizes(comm.size(), {host_exec});
-    for (int i = 0; i < ids.size(); ++i) {
-        send_inverse_sizes[ids[i]] = sizes[i];
-    }
-    comm.all_to_all(host_exec, send_inverse_sizes.data(), 1,
-                    inverse_sizes_full.data(), 1);
-
-    std::vector<comm_index_type> inverse_sizes;
-    std::vector<comm_index_type> inverse_ids;
-    for (int i = 0; i < inverse_sizes_full.size(); ++i) {
-        if (inverse_sizes_full[i] > 0) {
-            inverse_ids.push_back(i);
-            inverse_sizes.push_back(inverse_sizes_full[i]);
+    vector<comm_index_type> targets(host_exec);
+    vector<comm_index_type> target_sizes(host_exec);
+    for (size_type i = 0; i < ids.size(); ++i) {
+        if (sizes[i] > 0) {
+            targets.push_back(ids[i]);
+            target_sizes.push_back(sizes[i]);
         }
     }
-
+    vector<int> is_target(comm.size(), 0, host_exec);
+    for (auto target : targets) {
+        is_target[target] = 1;
+    }
+    // the collective also keeps messages of consecutive calls apart
+    int num_sources = 0;
+    GKO_ASSERT_NO_MPI_ERRORS(MPI_Reduce_scatter_block(
+        is_target.data(), &num_sources, 1, MPI_INT, MPI_SUM, comm.get()));
+    vector<MPI_Request> requests(targets.size(), {host_exec});
+    for (size_type i = 0; i < targets.size(); ++i) {
+        GKO_ASSERT_NO_MPI_ERRORS(MPI_Isend(&target_sizes[i], 1, MPI_INT,
+                                           targets[i], envelope_tag, comm.get(),
+                                           &requests[i]));
+    }
+    vector<std::pair<comm_index_type, comm_index_type>> sources(num_sources,
+                                                                {host_exec});
+    for (auto& source : sources) {
+        MPI_Status status;
+        GKO_ASSERT_NO_MPI_ERRORS(MPI_Recv(&source.second, 1, MPI_INT,
+                                          MPI_ANY_SOURCE, envelope_tag,
+                                          comm.get(), &status));
+        source.first = status.MPI_SOURCE;
+    }
+    GKO_ASSERT_NO_MPI_ERRORS(MPI_Waitall(static_cast<int>(requests.size()),
+                                         requests.data(), MPI_STATUSES_IGNORE));
+    std::sort(sources.begin(), sources.end());
+    std::vector<comm_index_type> inverse_ids;
+    std::vector<comm_index_type> inverse_sizes;
+    for (const auto& source : sources) {
+        inverse_ids.push_back(source.first);
+        inverse_sizes.push_back(source.second);
+    }
     return std::make_tuple(std::move(inverse_ids), std::move(inverse_sizes));
 }
 

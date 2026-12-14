@@ -4,7 +4,11 @@
 
 #include "ginkgo/core/distributed/dense_communicator.hpp"
 
+#include <algorithm>
 #include <numeric>
+#include <vector>
+
+#include "core/distributed/inverse_envelope.hpp"
 
 namespace gko {
 namespace mpi {
@@ -45,14 +49,24 @@ DenseCommunicator::DenseCommunicator(
         make_temporary_clone(host_exec, &imap.get_remote_target_ids());
     auto remote_idx_offsets_arr = make_temporary_clone(
         host_exec, &imap.get_remote_global_idxs().get_offsets());
-    for (size_type seg_id = 0;
-         seg_id < imap.get_remote_global_idxs().get_segment_count(); ++seg_id) {
-        recv_sizes_[recv_target_ids_arr->get_const_data()[seg_id]] =
+    const auto num_segments = imap.get_remote_global_idxs().get_segment_count();
+    std::vector<comm_index_type> recv_ids(num_segments);
+    std::vector<comm_index_type> segment_sizes(num_segments);
+    for (size_type seg_id = 0; seg_id < num_segments; ++seg_id) {
+        recv_ids[seg_id] = recv_target_ids_arr->get_const_data()[seg_id];
+        segment_sizes[seg_id] =
             remote_idx_offsets_arr->get_const_data()[seg_id + 1] -
             remote_idx_offsets_arr->get_const_data()[seg_id];
+        recv_sizes_[recv_ids[seg_id]] = segment_sizes[seg_id];
     }
 
-    comm_.all_to_all(host_exec, recv_sizes_.data(), 1, send_sizes_.data(), 1);
+    auto send_envelope =
+        communicate_inverse_envelope(exec, comm_, recv_ids, segment_sizes);
+    std::fill(send_sizes_.begin(), send_sizes_.end(), 0);
+    for (size_type i = 0; i < std::get<0>(send_envelope).size(); ++i) {
+        send_sizes_[std::get<0>(send_envelope)[i]] =
+            std::get<1>(send_envelope)[i];
+    }
 
     std::partial_sum(send_sizes_.begin(), send_sizes_.end(),
                      send_offsets_.begin() + 1);
