@@ -22,7 +22,7 @@ constexpr int default_stride_factor = 1;
 template <typename ValueType>
 class Dense;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 /**

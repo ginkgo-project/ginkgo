@@ -171,13 +171,13 @@ spmv_strategy get_actual_strategy(std::shared_ptr<const Executor> exec,
 }  // namespace csr
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::validate_data() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::validate_data() const
 {
     GKO_VALIDATE(validation::is_sorted(row_ptrs_),
                  "row_ptrs must be non-descending");
     GKO_VALIDATE(validation::is_within_nonegative_bounds(
-                     row_ptrs_, static_cast<IndexType>(
+                     row_ptrs_, static_cast<RowPtrType>(
                                     this->get_num_stored_elements() + 1)),
                  "row_ptrs must be within bounds");
     GKO_VALIDATE(validation::is_within_nonegative_bounds(
@@ -190,13 +190,13 @@ void Csr<ValueType, IndexType>::validate_data() const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<const Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::create_const(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<const Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create_const(
     std::shared_ptr<const Executor> exec, const dim<2>& size,
     gko::detail::const_array_view<ValueType>&& values,
     gko::detail::const_array_view<IndexType>&& col_idxs,
-    gko::detail::const_array_view<IndexType>&& row_ptrs,
+    gko::detail::const_array_view<RowPtrType>&& row_ptrs,
     csr::spmv_strategy strategy)
 {
     // cast const-ness away, but return a const object afterwards,
@@ -207,16 +207,18 @@ Csr<ValueType, IndexType>::create_const(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::create(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create(
     std::shared_ptr<const Executor> exec, csr::spmv_strategy strategy)
 {
     return create(exec, dim<2>{}, size_type{}, std::move(strategy));
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::create(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create(
     std::shared_ptr<const Executor> exec, const dim<2>& size,
     size_type num_nonzeros, csr::spmv_strategy strategy)
 {
@@ -225,11 +227,12 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::create(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::create(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create(
     std::shared_ptr<const Executor> exec, const dim<2>& size,
     array<value_type> values, array<index_type> col_idxs,
-    array<index_type> row_ptrs, csr::spmv_strategy strategy)
+    array<row_ptr_type> row_ptrs, csr::spmv_strategy strategy)
 {
     return std::unique_ptr<Csr>{
         new Csr{exec, size, std::move(values), std::move(col_idxs),
@@ -237,10 +240,11 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::create(
 }
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::Csr(std::shared_ptr<const Executor> exec,
-                               const dim<2>& size, size_type num_nonzeros,
-                               csr::spmv_strategy strategy)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::Csr(std::shared_ptr<const Executor> exec,
+                                           const dim<2>& size,
+                                           size_type num_nonzeros,
+                                           csr::spmv_strategy strategy)
     : LinOp(exec, size),
       strategy_(strategy),
       values_(exec, num_nonzeros),
@@ -254,12 +258,13 @@ Csr<ValueType, IndexType>::Csr(std::shared_ptr<const Executor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::Csr(std::shared_ptr<const Executor> exec,
-                               const dim<2>& size, array<value_type> values,
-                               array<index_type> col_idxs,
-                               array<index_type> row_ptrs,
-                               csr::spmv_strategy strategy)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::Csr(std::shared_ptr<const Executor> exec,
+                                           const dim<2>& size,
+                                           array<value_type> values,
+                                           array<index_type> col_idxs,
+                                           array<row_ptr_type> row_ptrs,
+                                           csr::spmv_strategy strategy)
     : LinOp(exec, size),
       strategy_(strategy),
       values_{exec, std::move(values)},
@@ -273,8 +278,8 @@ Csr<ValueType, IndexType>::Csr(std::shared_ptr<const Executor> exec,
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(Csr* result) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(Csr* result) const
 {
     if (this != result) {
         result->set_size(this->get_size());
@@ -294,8 +299,8 @@ void Csr<ValueType, IndexType>::convert_to(Csr* result) const
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Csr* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(Csr* result)
 {
     if (this != result) {
         result->set_size(this->get_size());
@@ -320,9 +325,9 @@ void Csr<ValueType, IndexType>::move_to(Csr* result)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
-                                           AbstractMultiVector* x) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::apply_impl(
+    const AbstractMultiVector* b, AbstractMultiVector* x) const
 {
     apply_mixed_precision_dispatch<ValueType>(
         [this](auto view_b, auto view_x, auto...) {
@@ -335,8 +340,8 @@ void Csr<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::make_srow()
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::make_srow()
 {
     size_type max_nnz_per_row{};
     if (this->get_size()[0] > 0 && this->get_num_stored_elements() > 0) {
@@ -347,8 +352,9 @@ void Csr<ValueType, IndexType>::make_srow()
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::make_srow(index_type max_nnz_per_row)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::make_srow(
+    index_type max_nnz_per_row)
 {
     size_type srow_size = 0;
     int warp_size = 0;
@@ -412,11 +418,10 @@ void Csr<ValueType, IndexType>::make_srow(index_type max_nnz_per_row)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::apply_impl(const AbstractMultiVector* alpha,
-                                           const AbstractMultiVector* b,
-                                           const AbstractMultiVector* beta,
-                                           AbstractMultiVector* x) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::apply_impl(
+    const AbstractMultiVector* alpha, const AbstractMultiVector* b,
+    const AbstractMultiVector* beta, AbstractMultiVector* x) const
 {
     apply_mixed_precision_dispatch<ValueType>(
         [this](auto dense_alpha, auto view_b, auto dense_beta, auto view_x,
@@ -432,9 +437,9 @@ void Csr<ValueType, IndexType>::apply_impl(const AbstractMultiVector* alpha,
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
-    Csr<next_precision<ValueType>, IndexType>* result) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    Csr<next_precision<ValueType>, IndexType, RowPtrType>* result) const
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
@@ -449,17 +454,17 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(
-    Csr<next_precision<ValueType>, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Csr<next_precision<ValueType>, IndexType, RowPtrType>* result)
 {
     this->convert_to(result);
 }
 
 #if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
-    Csr<next_precision<ValueType, 2>, IndexType>* result) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>* result) const
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
@@ -474,9 +479,9 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(
-    Csr<next_precision<ValueType, 2>, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>* result)
 {
     this->convert_to(result);
 }
@@ -484,9 +489,9 @@ void Csr<ValueType, IndexType>::move_to(
 
 
 #if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
-    Csr<next_precision<ValueType, 3>, IndexType>* result) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>* result) const
 {
     result->values_ = this->values_;
     result->col_idxs_ = this->col_idxs_;
@@ -501,17 +506,17 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(
-    Csr<next_precision<ValueType, 3>, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>* result)
 {
     this->convert_to(result);
 }
 #endif
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     Coo<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
@@ -525,15 +530,17 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Coo<ValueType, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Coo<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(Dense<ValueType>* result) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    Dense<ValueType>* result) const
 {
     auto exec = this->get_executor();
     auto tmp_result = make_temporary_output_clone(exec, result);
@@ -544,15 +551,15 @@ void Csr<ValueType, IndexType>::convert_to(Dense<ValueType>* result) const
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Dense<ValueType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(Dense<ValueType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     Hybrid<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
@@ -580,15 +587,16 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Hybrid<ValueType, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Hybrid<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     Sellp<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
@@ -612,15 +620,16 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Sellp<ValueType, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Sellp<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     SparsityCsr<ValueType, IndexType>* result) const
 {
     result->col_idxs_ = this->col_idxs_;
@@ -633,16 +642,16 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
     SparsityCsr<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     Ell<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
@@ -663,15 +672,16 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Ell<ValueType, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Ell<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::convert_to(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
     Fbcsr<ValueType, IndexType>* result) const
 {
     auto exec = this->get_executor();
@@ -687,15 +697,16 @@ void Csr<ValueType, IndexType>::convert_to(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::move_to(Fbcsr<ValueType, IndexType>* result)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    Fbcsr<ValueType, IndexType>* result)
 {
     this->convert_to(result);
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::read(const mat_data& data)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::read(const mat_data& data)
 {
     auto size = data.size;
     auto exec = this->get_executor();
@@ -722,8 +733,8 @@ void Csr<ValueType, IndexType>::read(const mat_data& data)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::read(const device_mat_data& data)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::read(const device_mat_data& data)
 {
     auto size = data.get_size();
     auto exec = this->get_executor();
@@ -750,8 +761,8 @@ void Csr<ValueType, IndexType>::read(const device_mat_data& data)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::read(device_mat_data&& data)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::read(device_mat_data&& data)
 {
     auto size = data.get_size();
     auto exec = this->get_executor();
@@ -769,8 +780,8 @@ void Csr<ValueType, IndexType>::read(device_mat_data&& data)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::write(mat_data& data) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::write(mat_data& data) const
 {
     auto tmp = make_temporary_clone(this->get_executor()->get_host(), this);
 
@@ -788,8 +799,8 @@ void Csr<ValueType, IndexType>::write(mat_data& data) const
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::write(device_mat_data& data) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::write(device_mat_data& data) const
 {
     auto exec = this->get_executor();
     auto out_exec = data.get_executor();
@@ -808,8 +819,9 @@ void Csr<ValueType, IndexType>::write(device_mat_data& data) const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::multiply(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::multiply(
     ptr_param<const Csr> other) const
 {
     GKO_ASSERT_CONFORMANT(this, other);
@@ -824,47 +836,48 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::multiply(
 }
 
 
-template <typename ValueType, typename IndexType>
-struct Csr<ValueType, IndexType>::multiply_reuse_info::lookup_data {
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info::lookup_data {
     dim<2> size1;
     dim<2> size2;
     dim<2> size_out;
-    size_type nnz1;
-    size_type nnz2;
-    size_type nnz_out;
-    csr::lookup_data<IndexType> data;
+    size_type nnz1{};
+    size_type nnz2{};
+    size_type nnz_out{};
+    csr::lookup_data<RowPtrType> data;
 };
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_reuse_info::~multiply_reuse_info() =
-    default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::multiply_reuse_info::~multiply_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_reuse_info::multiply_reuse_info(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info::multiply_reuse_info(
     multiply_reuse_info&&) noexcept = default;
 
 
-template <typename ValueType, typename IndexType>
-typename Csr<ValueType, IndexType>::multiply_reuse_info&
-Csr<ValueType, IndexType>::multiply_reuse_info::operator=(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+typename Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info&
+Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info::operator=(
     multiply_reuse_info&&) noexcept = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_reuse_info::multiply_reuse_info() = default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::multiply_reuse_info::multiply_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_reuse_info::multiply_reuse_info(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info::multiply_reuse_info(
     std::unique_ptr<lookup_data> data)
     : internal{std::move(data)}
 {}
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::multiply_reuse_info::update_values(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info::update_values(
     ptr_param<const Csr> mtx1, ptr_param<const Csr> mtx2,
     ptr_param<Csr> out) const
 {
@@ -890,10 +903,11 @@ void Csr<ValueType, IndexType>::multiply_reuse_info::update_values(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::pair<std::unique_ptr<Csr<ValueType, IndexType>>,
-          typename Csr<ValueType, IndexType>::multiply_reuse_info>
-Csr<ValueType, IndexType>::multiply_reuse(ptr_param<const Csr> other) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::pair<std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>,
+          typename Csr<ValueType, IndexType, RowPtrType>::multiply_reuse_info>
+Csr<ValueType, IndexType, RowPtrType>::multiply_reuse(
+    ptr_param<const Csr> other) const
 {
     GKO_ASSERT_CONFORMANT(this, other);
     auto result_size = gko::dim<2>{this->get_size()[0], other->get_size()[1]};
@@ -917,9 +931,9 @@ Csr<ValueType, IndexType>::multiply_reuse(ptr_param<const Csr> other) const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::multiply_add(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::multiply_add(
     ptr_param<const MultiVector<value_type>> scale_mult,
     ptr_param<const Csr> mtx_mult,
     ptr_param<const MultiVector<value_type>> scale_add,
@@ -947,52 +961,55 @@ Csr<ValueType, IndexType>::multiply_add(
 }
 
 
-template <typename ValueType, typename IndexType>
-struct Csr<ValueType, IndexType>::multiply_add_reuse_info::lookup_data {
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct Csr<ValueType, IndexType,
+           RowPtrType>::multiply_add_reuse_info::lookup_data {
     dim<2> size1;
     dim<2> size2;
     dim<2> size_out;
-    size_type nnz1;
-    size_type nnz2;
-    size_type nnz3;
-    size_type nnz_out;
-    csr::lookup_data<IndexType> data;
+    size_type nnz1{};
+    size_type nnz2{};
+    size_type nnz3{};
+    size_type nnz_out{};
+    csr::lookup_data<RowPtrType> data;
 };
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_add_reuse_info::~multiply_add_reuse_info() =
-    default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::multiply_add_reuse_info::~multiply_add_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_add_reuse_info::multiply_add_reuse_info(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info::
+    multiply_add_reuse_info(multiply_add_reuse_info&&) noexcept = default;
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+typename Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info&
+Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info::operator=(
     multiply_add_reuse_info&&) noexcept = default;
 
 
-template <typename ValueType, typename IndexType>
-typename Csr<ValueType, IndexType>::multiply_add_reuse_info&
-Csr<ValueType, IndexType>::multiply_add_reuse_info::operator=(
-    multiply_add_reuse_info&&) noexcept = default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::multiply_add_reuse_info::multiply_add_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_add_reuse_info::multiply_add_reuse_info() =
-    default;
-
-
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::multiply_add_reuse_info::multiply_add_reuse_info(
-    std::unique_ptr<lookup_data> data)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info::
+    multiply_add_reuse_info(std::unique_ptr<lookup_data> data)
     : internal{std::move(data)}
 {}
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::multiply_add_reuse_info::update_values(
-    ptr_param<const Csr> mtx1, ptr_param<const MultiVector<value_type>> alpha,
-    ptr_param<const Csr> mtx2, ptr_param<const MultiVector<value_type>> beta,
-    ptr_param<const Csr> mtx3, ptr_param<Csr> out) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info::
+    update_values(ptr_param<const Csr> mtx1,
+                  ptr_param<const MultiVector<value_type>> alpha,
+                  ptr_param<const Csr> mtx2,
+                  ptr_param<const MultiVector<value_type>> beta,
+                  ptr_param<const Csr> mtx3, ptr_param<Csr> out) const
 {
     if (!internal) {
         throw InvalidStateError{
@@ -1026,10 +1043,11 @@ void Csr<ValueType, IndexType>::multiply_add_reuse_info::update_values(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::pair<std::unique_ptr<Csr<ValueType, IndexType>>,
-          typename Csr<ValueType, IndexType>::multiply_add_reuse_info>
-Csr<ValueType, IndexType>::multiply_add_reuse(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::pair<
+    std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>,
+    typename Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse_info>
+Csr<ValueType, IndexType, RowPtrType>::multiply_add_reuse(
     ptr_param<const MultiVector<value_type>> scale_mult,
     ptr_param<const Csr> mtx_mult,
     ptr_param<const MultiVector<value_type>> scale_add,
@@ -1066,8 +1084,9 @@ Csr<ValueType, IndexType>::multiply_add_reuse(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::scale_add(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::scale_add(
     ptr_param<const MultiVector<value_type>> scale_this,
     ptr_param<const MultiVector<value_type>> scale_other,
     ptr_param<const Csr> mtx_other) const
@@ -1089,36 +1108,36 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::scale_add(
 }
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::scale_add_reuse_info::scale_add_reuse_info() =
-    default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::scale_add_reuse_info::scale_add_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::scale_add_reuse_info::scale_add_reuse_info(
-    std::unique_ptr<lookup_data> data)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info::
+    scale_add_reuse_info(std::unique_ptr<lookup_data> data)
     : internal{std::move(data)}
 {}
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::scale_add_reuse_info::~scale_add_reuse_info() =
-    default;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::scale_add_reuse_info::~scale_add_reuse_info() = default;
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::scale_add_reuse_info::scale_add_reuse_info(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info::
+    scale_add_reuse_info(scale_add_reuse_info&&) noexcept = default;
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+typename Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info&
+Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info::operator=(
     scale_add_reuse_info&&) noexcept = default;
 
 
-template <typename ValueType, typename IndexType>
-typename Csr<ValueType, IndexType>::scale_add_reuse_info&
-Csr<ValueType, IndexType>::scale_add_reuse_info::operator=(
-    scale_add_reuse_info&&) noexcept = default;
-
-
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::scale_add_reuse_info::update_values(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info::update_values(
     ptr_param<const MultiVector<value_type>> scale1, ptr_param<const Csr> mtx1,
     ptr_param<const MultiVector<value_type>> scale2, ptr_param<const Csr> mtx2,
     ptr_param<Csr> out) const
@@ -1150,21 +1169,22 @@ void Csr<ValueType, IndexType>::scale_add_reuse_info::update_values(
 }
 
 
-template <typename ValueType, typename IndexType>
-struct Csr<ValueType, IndexType>::scale_add_reuse_info::lookup_data {
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct Csr<ValueType, IndexType,
+           RowPtrType>::scale_add_reuse_info::lookup_data {
     std::shared_ptr<const Executor> exec;
     dim<2> size;
-    size_type nnz1;
-    size_type nnz2;
-    size_type nnz_out;
+    size_type nnz1{};
+    size_type nnz2{};
+    size_type nnz_out{};
     // any potential future optimization data for repeated SpGEAM goes here
 };
 
 
-template <typename ValueType, typename IndexType>
-std::pair<std::unique_ptr<Csr<ValueType, IndexType>>,
-          typename Csr<ValueType, IndexType>::scale_add_reuse_info>
-Csr<ValueType, IndexType>::add_scale_reuse(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::pair<std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>,
+          typename Csr<ValueType, IndexType, RowPtrType>::scale_add_reuse_info>
+Csr<ValueType, IndexType, RowPtrType>::add_scale_reuse(
     ptr_param<const MultiVector<value_type>> scale_this,
     ptr_param<const MultiVector<value_type>> scale_other,
     ptr_param<const Csr> mtx_other) const
@@ -1193,26 +1213,29 @@ Csr<ValueType, IndexType>::add_scale_reuse(
 }
 
 
-template <typename ValueType, typename IndexType, typename TransformClosure>
-std::pair<std::unique_ptr<Csr<ValueType, IndexType>>,
-          typename Csr<ValueType, IndexType>::permuting_reuse_info>
-transform_reusable(const Csr<ValueType, IndexType>* input, gko::dim<2> out_size,
-                   size_type nnz, TransformClosure closure)
+template <typename ValueType, typename IndexType, typename RowPtrType,
+          typename TransformClosure>
+std::pair<std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>,
+          typename Csr<ValueType, IndexType, RowPtrType>::permuting_reuse_info>
+transform_reusable(const Csr<ValueType, IndexType, RowPtrType>* input,
+                   gko::dim<2> out_size, size_type nnz,
+                   TransformClosure closure)
 {
     using FloatIndexType =
-        std::conditional_t<std::is_same_v<IndexType, int32>, float, double>;
-    static_assert(sizeof(FloatIndexType) == sizeof(IndexType));
-    static_assert(alignof(FloatIndexType) == alignof(IndexType));
+        std::conditional_t<std::is_same_v<RowPtrType, int32>, float, double>;
+    static_assert(sizeof(FloatIndexType) == sizeof(RowPtrType));
+    static_assert(alignof(FloatIndexType) == alignof(RowPtrType));
     auto exec = input->get_executor();
     auto in_size = input->get_size();
-    auto transformed = Csr<ValueType, IndexType>::create(exec, out_size, nnz);
+    auto transformed =
+        Csr<ValueType, IndexType, RowPtrType>::create(exec, out_size, nnz);
     // transform matrix with integer values from 0 to nnz - 1 reinterpret_cast
     // as float
-    array<IndexType> iota_values{exec, nnz};
+    array<RowPtrType> iota_values{exec, nnz};
     exec->run(csr::make_fill_seq_array(iota_values.get_data(), nnz));
     auto iota_float_view = make_array_view(
         exec, nnz, reinterpret_cast<FloatIndexType*>(iota_values.get_data()));
-    auto iota_mtx = Csr<FloatIndexType, IndexType>::create_const(
+    auto iota_mtx = Csr<FloatIndexType, IndexType, RowPtrType>::create_const(
         exec, input->get_size(), iota_float_view.as_const_view(),
         make_const_array_view(exec, nnz, input->get_const_col_idxs()),
         make_const_array_view(exec, in_size[0] + 1,
@@ -1224,11 +1247,11 @@ transform_reusable(const Csr<ValueType, IndexType>* input, gko::dim<2> out_size,
     exec->copy(nnz, transformed_iota->get_const_col_idxs(),
                transformed->get_col_idxs());
     exec->copy(nnz,
-               reinterpret_cast<const IndexType*>(
+               reinterpret_cast<const RowPtrType*>(
                    transformed_iota->get_const_values()),
                iota_values.get_data());
     auto transform_permutation =
-        Permutation<IndexType>::create(exec, std::move(iota_values));
+        Permutation<RowPtrType>::create(exec, std::move(iota_values));
     transformed->set_strategy(input->get_strategy());
     // permute values into output matrix
     input->create_const_value_view()->permute(transform_permutation,
@@ -1237,26 +1260,28 @@ transform_reusable(const Csr<ValueType, IndexType>* input, gko::dim<2> out_size,
 
     return std::make_pair(
         std::move(transformed),
-        typename Csr<ValueType, IndexType>::permuting_reuse_info{
+        typename Csr<ValueType, IndexType, RowPtrType>::permuting_reuse_info{
             std::move(transform_permutation)});
 }
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::permuting_reuse_info::permuting_reuse_info()
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType,
+    RowPtrType>::permuting_reuse_info::permuting_reuse_info()
     : permuting_reuse_info{nullptr}
 {}
 
 
-template <typename ValueType, typename IndexType>
-Csr<ValueType, IndexType>::permuting_reuse_info::permuting_reuse_info(
-    std::unique_ptr<Permutation<index_type>> value_permutation)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+Csr<ValueType, IndexType, RowPtrType>::permuting_reuse_info::
+    permuting_reuse_info(
+        std::unique_ptr<Permutation<row_ptr_type>> value_permutation)
     : value_permutation{std::move(value_permutation)}
 {}
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::permuting_reuse_info::update_values(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::permuting_reuse_info::update_values(
     ptr_param<const Csr> input, ptr_param<Csr> output) const
 {
     if (!value_permutation) {
@@ -1267,8 +1292,8 @@ void Csr<ValueType, IndexType>::permuting_reuse_info::update_values(
 }
 
 
-template <typename ValueType, typename IndexType>
-auto Csr<ValueType, IndexType>::transpose_reuse() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+auto Csr<ValueType, IndexType, RowPtrType>::transpose_reuse() const
     -> std::pair<std::unique_ptr<Csr>, Csr::permuting_reuse_info>
 {
     return transform_reusable(
@@ -1279,8 +1304,8 @@ auto Csr<ValueType, IndexType>::transpose_reuse() const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::transpose() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::transpose() const
 {
     auto exec = this->get_executor();
     auto trans_cpy =
@@ -1294,8 +1319,9 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::transpose() const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::conj_transpose() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::conj_transpose()
+    const
 {
     auto exec = this->get_executor();
     auto trans_cpy =
@@ -1309,8 +1335,9 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::conj_transpose() const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::permute(
     ptr_param<const Permutation<IndexType>> permutation,
     permute_mode mode) const
 {
@@ -1376,8 +1403,9 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::permute(
     ptr_param<const Permutation<IndexType>> row_permutation,
     ptr_param<const Permutation<IndexType>> col_permutation, bool invert) const
 {
@@ -1408,8 +1436,8 @@ std::unique_ptr<Csr<ValueType, IndexType>> Csr<ValueType, IndexType>::permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-auto Csr<ValueType, IndexType>::permute_reuse(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+auto Csr<ValueType, IndexType, RowPtrType>::permute_reuse(
     ptr_param<const Permutation<index_type>> permutation,
     permute_mode mode) const
     -> std::pair<std::unique_ptr<Csr>, permuting_reuse_info>
@@ -1420,8 +1448,8 @@ auto Csr<ValueType, IndexType>::permute_reuse(
 }
 
 
-template <typename ValueType, typename IndexType>
-auto Csr<ValueType, IndexType>::permute_reuse(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+auto Csr<ValueType, IndexType, RowPtrType>::permute_reuse(
     ptr_param<const Permutation<index_type>> row_permutation,
     ptr_param<const Permutation<index_type>> column_permutation,
     bool invert) const -> std::pair<std::unique_ptr<Csr>, permuting_reuse_info>
@@ -1433,9 +1461,9 @@ auto Csr<ValueType, IndexType>::permute_reuse(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::scale_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::scale_permute(
     ptr_param<const ScaledPermutation<ValueType, IndexType>> permutation,
     permute_mode mode) const
 {
@@ -1504,9 +1532,9 @@ Csr<ValueType, IndexType>::scale_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::scale_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::scale_permute(
     ptr_param<const ScaledPermutation<ValueType, IndexType>> row_permutation,
     ptr_param<const ScaledPermutation<ValueType, IndexType>> col_permutation,
     bool invert) const
@@ -1551,8 +1579,8 @@ std::unique_ptr<const Permutation<IndexType>> create_permutation_view(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1560,8 +1588,8 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::inverse_permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1569,8 +1597,8 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::row_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::row_permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1578,8 +1606,8 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::row_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::column_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp> Csr<ValueType, IndexType, RowPtrType>::column_permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1587,8 +1615,9 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::column_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_row_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp>
+Csr<ValueType, IndexType, RowPtrType>::inverse_row_permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1596,8 +1625,9 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_row_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_column_permute(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<LinOp>
+Csr<ValueType, IndexType, RowPtrType>::inverse_column_permute(
     const array<IndexType>* permutation_indices) const
 {
     return permute(create_permutation_view(*permutation_indices),
@@ -1605,16 +1635,16 @@ std::unique_ptr<LinOp> Csr<ValueType, IndexType>::inverse_column_permute(
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::sort_by_column_index()
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::sort_by_column_index()
 {
     auto exec = this->get_executor();
     exec->run(csr::make_sort_by_column_index(this->get_device_view()));
 }
 
 
-template <typename ValueType, typename IndexType>
-bool Csr<ValueType, IndexType>::is_sorted_by_column_index() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+bool Csr<ValueType, IndexType, RowPtrType>::is_sorted_by_column_index() const
 {
     auto exec = this->get_executor();
     bool is_sorted;
@@ -1624,15 +1654,15 @@ bool Csr<ValueType, IndexType>::is_sorted_by_column_index() const
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::create_submatrix(const gko::span& row_span,
-                                            const gko::span& column_span) const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create_submatrix(
+    const gko::span& row_span, const gko::span& column_span) const
 {
-    using Mat = Csr<ValueType, IndexType>;
+    using Mat = Csr<ValueType, IndexType, RowPtrType>;
     auto exec = this->get_executor();
     auto sub_mat_size = gko::dim<2>(row_span.length(), column_span.length());
-    array<IndexType> row_ptrs(exec, row_span.length() + 1);
+    array<RowPtrType> row_ptrs(exec, row_span.length() + 1);
     exec->run(csr::make_calculate_nonzeros_per_row_in_span(
         this->get_const_device_view(), row_span, column_span, row_ptrs));
     exec->run(csr::make_prefix_sum_nonnegative(row_ptrs.get_data(),
@@ -1650,13 +1680,13 @@ Csr<ValueType, IndexType>::create_submatrix(const gko::span& row_span,
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<Csr<ValueType, IndexType>>
-Csr<ValueType, IndexType>::create_submatrix(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>>
+Csr<ValueType, IndexType, RowPtrType>::create_submatrix(
     const index_set<IndexType>& row_index_set,
     const index_set<IndexType>& col_index_set) const
 {
-    using Mat = Csr<ValueType, IndexType>;
+    using Mat = Csr<ValueType, IndexType, RowPtrType>;
     auto exec = this->get_executor();
     if (!row_index_set.get_size() || !col_index_set.get_size()) {
         return Mat::create(exec);
@@ -1677,7 +1707,7 @@ Csr<ValueType, IndexType>::create_submatrix(
         auto submat_num_rows = row_index_set.get_num_elems();
         auto submat_num_cols = col_index_set.get_num_elems();
         auto sub_mat_size = gko::dim<2>(submat_num_rows, submat_num_cols);
-        array<IndexType> row_ptrs(exec, submat_num_rows + 1);
+        array<RowPtrType> row_ptrs(exec, submat_num_rows + 1);
         exec->run(csr::make_calculate_nonzeros_per_row_in_index_set(
             this->get_const_device_view(), row_index_set, col_index_set,
             row_ptrs.get_data()));
@@ -1697,9 +1727,9 @@ Csr<ValueType, IndexType>::create_submatrix(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 std::unique_ptr<MultiVector<ValueType>>
-Csr<ValueType, IndexType>::create_value_view()
+Csr<ValueType, IndexType, RowPtrType>::create_value_view()
 {
     const auto nnz = this->get_num_stored_elements();
     const auto exec = this->get_executor();
@@ -1709,9 +1739,9 @@ Csr<ValueType, IndexType>::create_value_view()
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 std::unique_ptr<const MultiVector<ValueType>>
-Csr<ValueType, IndexType>::create_const_value_view() const
+Csr<ValueType, IndexType, RowPtrType>::create_const_value_view() const
 {
     const auto nnz = this->get_num_stored_elements();
     const auto exec = this->get_executor();
@@ -1721,9 +1751,9 @@ Csr<ValueType, IndexType>::create_const_value_view() const
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 std::unique_ptr<Diagonal<ValueType>>
-Csr<ValueType, IndexType>::extract_diagonal() const
+Csr<ValueType, IndexType, RowPtrType>::extract_diagonal() const
 {
     auto exec = this->get_executor();
 
@@ -1737,8 +1767,8 @@ Csr<ValueType, IndexType>::extract_diagonal() const
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::compute_absolute_inplace()
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::compute_absolute_inplace()
 {
     auto exec = this->get_executor();
 
@@ -1747,9 +1777,9 @@ void Csr<ValueType, IndexType>::compute_absolute_inplace()
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<typename Csr<ValueType, IndexType>::absolute_type>
-Csr<ValueType, IndexType>::compute_absolute() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<typename Csr<ValueType, IndexType, RowPtrType>::absolute_type>
+Csr<ValueType, IndexType, RowPtrType>::compute_absolute() const
 {
     auto exec = this->get_executor();
 
@@ -1767,8 +1797,9 @@ Csr<ValueType, IndexType>::compute_absolute() const
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::scale_impl(const AbstractMultiVector* alpha)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::scale_impl(
+    const AbstractMultiVector* alpha)
 {
     auto exec = this->get_executor();
     exec->run(csr::make_scale(
@@ -1778,8 +1809,9 @@ void Csr<ValueType, IndexType>::scale_impl(const AbstractMultiVector* alpha)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::inv_scale_impl(const AbstractMultiVector* alpha)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::inv_scale_impl(
+    const AbstractMultiVector* alpha)
 {
     auto exec = this->get_executor();
     exec->run(csr::make_inv_scale(
@@ -1789,8 +1821,8 @@ void Csr<ValueType, IndexType>::inv_scale_impl(const AbstractMultiVector* alpha)
 }
 
 
-template <typename ValueType, typename IndexType>
-void Csr<ValueType, IndexType>::add_scaled_identity_impl(
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::add_scaled_identity_impl(
     const AbstractMultiVector* a, const AbstractMultiVector* b)
 {
     bool has_diags{false};
@@ -1808,15 +1840,16 @@ void Csr<ValueType, IndexType>::add_scaled_identity_impl(
         this->get_device_view()));
 }
 
-template <typename ValueType, typename IndexType>
-csr::spmv_strategy Csr<ValueType, IndexType>::get_strategy() const noexcept
+template <typename ValueType, typename IndexType, typename RowPtrType>
+csr::spmv_strategy Csr<ValueType, IndexType, RowPtrType>::get_strategy()
+    const noexcept
 {
     return strategy_;
 }
 
 
-template <typename ValueType, typename IndexType>
-csr::spmv_strategy Csr<ValueType, IndexType>::get_actual_strategy()
+template <typename ValueType, typename IndexType, typename RowPtrType>
+csr::spmv_strategy Csr<ValueType, IndexType, RowPtrType>::get_actual_strategy()
     const noexcept
 {
     return csr::detail::get_actual_strategy(
@@ -1826,8 +1859,8 @@ csr::spmv_strategy Csr<ValueType, IndexType>::get_actual_strategy()
 }
 
 
-template <typename ValueType, typename IndexType>
-auto Csr<ValueType, IndexType>::get_device_view() -> device_view
+template <typename ValueType, typename IndexType, typename RowPtrType>
+auto Csr<ValueType, IndexType, RowPtrType>::get_device_view() -> device_view
 {
     return device_view{this->get_size(), this->get_num_stored_elements(),
                        this->get_values(), this->get_row_ptrs(),
@@ -1835,8 +1868,8 @@ auto Csr<ValueType, IndexType>::get_device_view() -> device_view
 }
 
 
-template <typename ValueType, typename IndexType>
-auto Csr<ValueType, IndexType>::get_const_device_view() const
+template <typename ValueType, typename IndexType, typename RowPtrType>
+auto Csr<ValueType, IndexType, RowPtrType>::get_const_device_view() const
     -> const_device_view
 {
     return const_device_view{this->get_size(), this->get_num_stored_elements(),
@@ -1847,7 +1880,7 @@ auto Csr<ValueType, IndexType>::get_const_device_view() const
 
 
 #define GKO_DECLARE_CSR_MATRIX(ValueType, IndexType) \
-    class Csr<ValueType, IndexType>
+    class Csr<ValueType, IndexType, IndexType>
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_CSR_MATRIX);
 
 

@@ -17,7 +17,7 @@ namespace gko {
 namespace matrix {
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 

@@ -20,7 +20,7 @@ class MultiVector;
 template <typename ValueType, typename IndexType>
 class Coo;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 template <typename ValueType>

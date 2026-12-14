@@ -18,7 +18,7 @@ namespace matrix {
 template <typename ValueType>
 class Dense;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 template <typename ValueType, typename IndexType>
