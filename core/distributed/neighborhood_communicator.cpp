@@ -48,23 +48,20 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
     int num_sources = 0;
     GKO_ASSERT_NO_MPI_ERRORS(MPI_Reduce_scatter_block(
         is_target.data(), &num_sources, 1, MPI_INT, MPI_SUM, comm.get()));
-    vector<MPI_Request> requests(targets.size(), {host_exec});
+    vector<request> requests(host_exec);
+    requests.reserve(targets.size());
     for (size_type i = 0; i < targets.size(); ++i) {
-        GKO_ASSERT_NO_MPI_ERRORS(MPI_Isend(&target_sizes[i], 1, MPI_INT,
-                                           targets[i], envelope_tag, comm.get(),
-                                           &requests[i]));
+        requests.push_back(comm.i_send(host_exec, &target_sizes[i], 1,
+                                       targets[i], envelope_tag));
     }
     vector<std::pair<comm_index_type, comm_index_type>> sources(num_sources,
                                                                 {host_exec});
     for (auto& source : sources) {
-        MPI_Status status;
-        GKO_ASSERT_NO_MPI_ERRORS(MPI_Recv(&source.second, 1, MPI_INT,
-                                          MPI_ANY_SOURCE, envelope_tag,
-                                          comm.get(), &status));
-        source.first = status.MPI_SOURCE;
+        auto st = comm.recv(host_exec, &source.second, 1, MPI_ANY_SOURCE,
+                            envelope_tag);
+        source.first = st.get()->MPI_SOURCE;
     }
-    GKO_ASSERT_NO_MPI_ERRORS(MPI_Waitall(static_cast<int>(requests.size()),
-                                         requests.data(), MPI_STATUSES_IGNORE));
+    wait_all(requests);
     std::sort(sources.begin(), sources.end());
     std::vector<comm_index_type> inverse_ids;
     std::vector<comm_index_type> inverse_sizes;

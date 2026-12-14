@@ -41,6 +41,7 @@
 #include "common/cuda_hip/components/merging.hpp"
 #include "common/cuda_hip/components/prefix_sum.hpp"
 #include "common/cuda_hip/components/reduction.hpp"
+#include "common/cuda_hip/components/searching.hpp"
 #include "common/cuda_hip/components/segment_scan.hpp"
 #include "common/cuda_hip/components/thread_ids.hpp"
 #include "common/cuda_hip/components/uninitialized_array.hpp"
@@ -146,17 +147,9 @@ __device__ __forceinline__ void find_next_row(
                     row_end = row_ptr[++row + 1];
                 }
                 if (ind >= row_end) {
-                    auto begin = row + 1;
-                    auto end = num_rows - 1;
-                    while (begin < end) {
-                        const auto mid = begin + (end - begin) / 2;
-                        if (row_ptr[mid + 1] <= ind) {
-                            begin = mid + 1;
-                        } else {
-                            end = mid;
-                        }
-                    }
-                    row = begin;
+                    row = binary_search(
+                        row + 1, num_rows - row - 2,
+                        [&](IndexType r) { return row_ptr[r + 1] > ind; });
                     row_end = row_ptr[row + 1];
                 }
             } else {

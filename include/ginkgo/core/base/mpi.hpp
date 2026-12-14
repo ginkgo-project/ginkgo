@@ -388,9 +388,12 @@ private:
  *
  * @param req  The vector of request handles to be waited on.
  *
+ * @tparam Allocator  the allocator of the request vector
+ *
  * @return status  The vector of status objects that can be queried.
  */
-inline std::vector<status> wait_all(std::vector<request>& req)
+template <typename Allocator>
+inline std::vector<status> wait_all(std::vector<request, Allocator>& req)
 {
     std::vector<status> stat;
     for (std::size_t i = 0; i < req.size(); ++i) {
