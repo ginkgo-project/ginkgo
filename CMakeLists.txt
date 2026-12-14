@@ -12,6 +12,9 @@ set(PROJECT_VERSION_TAG ${Ginkgo_VERSION_TAG})
 # Cuda and Hip also look for Threads. Set it before any find_package to ensure the Threads setting is not changed.
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
+# Fail on removed options
+include(cmake/removed_options.cmake)
+
 # Determine which modules can be compiled
 include(cmake/autodetect_executors.cmake)
 

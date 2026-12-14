@@ -250,7 +250,7 @@ Base:
   overloads taking an allocator, e.g. `CudaAllocator` or `CudaUnifiedAllocator`.
 - `get_cublas_handle()`, `get_cusparse_handle()`, `get_hipblas_handle()`, `get_hipsparse_handle()`: use
   `get_blas_handle()` and `get_sparselib_handle()`.
-- `gko::is_nan`: no replacement.
+- `gko::is_nan`: use `std::isnan`, on the real and imaginary part for complex values.
 - `matrix_data::ensure_row_major_order()`: use `sort_row_major()`.
 - `gko::uncaught_exception()`: use `std::uncaught_exceptions()`.
 - `gko::lend()`: pass the object directly.
@@ -304,7 +304,7 @@ Loggers:
 
 CMake:
 - `GINKGO_BUILD_DPCPP`, `GINKGO_COMPILER_FLAGS` and `GINKGO_CUDA_COMPILER_FLAGS`: use `GINKGO_BUILD_SYCL`,
-  `CMAKE_CXX_FLAGS` and `CMAKE_CUDA_FLAGS`.
+  `CMAKE_CXX_FLAGS` and `CMAKE_CUDA_FLAGS`. Configuring fails while one of them is set.
 
 # Changed Interface
 ## Clone related function is not longer belonging to PolymorphicObject [#2005](https://github.com/ginkgo-project/ginkgo/pull/2005)
