@@ -79,10 +79,11 @@ Ic<ValueType, IndexType>::parse(const config::pnode& config,
 }
 template <typename ValueType, typename IndexType>
 Ic<ValueType, IndexType>::Ic(const Factory* factory,
-                             std::shared_ptr<const gko::LinOp> system_matrix)
+                             LinOpGenerateComponents components)
     : Composition<ValueType>{factory->get_executor()},
       parameters_{factory->get_parameters()}
 {
+    auto system_matrix = std::move(components.system_matrix);
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
 
     const auto exec = this->get_executor();

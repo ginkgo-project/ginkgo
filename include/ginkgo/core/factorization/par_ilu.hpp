@@ -212,8 +212,7 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    explicit ParIlu(const Factory* factory,
-                    std::shared_ptr<const LinOp> system_matrix);
+    explicit ParIlu(const Factory* factory, LinOpGenerateComponents components);
 };
 
 

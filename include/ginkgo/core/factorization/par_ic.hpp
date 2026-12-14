@@ -185,8 +185,7 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    explicit ParIc(const Factory* factory,
-                   std::shared_ptr<const LinOp> system_matrix);
+    explicit ParIc(const Factory* factory, LinOpGenerateComponents components);
 };
 
 

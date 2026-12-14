@@ -86,7 +86,7 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    Direct(const Factory* factory, std::shared_ptr<const LinOp> system_matrix);
+    Direct(const Factory* factory, LinOpGenerateComponents components);
 
     void apply_impl(const AbstractMultiVector* b,
                     AbstractMultiVector* x) const override;

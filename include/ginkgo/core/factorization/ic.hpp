@@ -161,7 +161,7 @@ public:
             config::make_type_descriptor<ValueType, IndexType>());
 
 protected:
-    Ic(const Factory* factory, std::shared_ptr<const gko::LinOp> system_matrix);
+    Ic(const Factory* factory, LinOpGenerateComponents components);
 };
 
 
