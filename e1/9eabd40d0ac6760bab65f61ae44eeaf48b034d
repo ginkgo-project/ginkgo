@@ -1,0 +1,14 @@
+omp/components/atomic.hpp
+  h_0aeb61ed714320 205,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e19eabd40d0ac6760bab65f61ae44eeaf48b034d",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
