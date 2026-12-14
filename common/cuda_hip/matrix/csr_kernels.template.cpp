@@ -129,7 +129,7 @@ __device__ __forceinline__ bool block_segment_scan_reverse(const IndexType* ind,
 }
 
 
-template <bool overflow, typename IndexType>
+template <bool overflow, bool skip_empty_runs, typename IndexType>
 __device__ __forceinline__ void find_next_row(
     const IndexType num_rows, const IndexType data_size, const IndexType ind,
     IndexType& row, IndexType& row_end, const IndexType row_predict,
@@ -139,8 +139,30 @@ __device__ __forceinline__ void find_next_row(
         if (ind >= row_end) {
             row = row_predict;
             row_end = row_predict_end;
-            while (ind >= row_end) {
-                row_end = row_ptr[++row + 1];
+            if constexpr (skip_empty_runs) {
+                const auto limit =
+                    min(row + IndexType{config::warp_size}, num_rows - 1);
+                while (ind >= row_end && row < limit) {
+                    row_end = row_ptr[++row + 1];
+                }
+                if (ind >= row_end) {
+                    auto begin = row + 1;
+                    auto end = num_rows - 1;
+                    while (begin < end) {
+                        const auto mid = begin + (end - begin) / 2;
+                        if (row_ptr[mid + 1] <= ind) {
+                            begin = mid + 1;
+                        } else {
+                            end = mid;
+                        }
+                    }
+                    row = begin;
+                    row_end = row_ptr[row + 1];
+                }
+            } else {
+                while (ind >= row_end) {
+                    row_end = row_ptr[++row + 1];
+                }
             }
         }
 
@@ -170,9 +192,10 @@ __device__ __forceinline__ void warp_atomic_add(
 }
 
 
-template <bool last, unsigned subwarp_size, typename arithmetic_type,
-          typename matrix_accessor, typename IndexType, typename input_accessor,
-          typename output_accessor, typename Closure>
+template <bool last, bool skip_empty_runs, unsigned subwarp_size,
+          typename arithmetic_type, typename matrix_accessor,
+          typename IndexType, typename input_accessor, typename output_accessor,
+          typename Closure>
 __device__ __forceinline__ void process_window(
     const group::thread_block_tile<subwarp_size>& group,
     const IndexType num_rows, const IndexType data_size, const IndexType ind,
@@ -183,8 +206,8 @@ __device__ __forceinline__ void process_window(
     acc::range<output_accessor> c, const IndexType column_id, Closure scale)
 {
     const auto curr_row = row;
-    find_next_row<last>(num_rows, data_size, ind, row, row_end, nrow, nrow_end,
-                        row_ptrs);
+    find_next_row<last, skip_empty_runs>(num_rows, data_size, ind, row, row_end,
+                                         nrow, nrow_end, row_ptrs);
     // segmented scan
     if (group.any(curr_row != row)) {
         warp_atomic_add(group, curr_row != row, temp_val, curr_row, c,
@@ -209,9 +232,10 @@ __device__ __forceinline__ IndexType get_warp_start_idx(
 }
 
 
-template <typename matrix_accessor, typename input_accessor,
-          typename output_accessor, typename IndexType, typename Closure>
-__device__ __forceinline__ void spmv_kernel(
+template <bool skip_empty_runs, typename matrix_accessor,
+          typename input_accessor, typename output_accessor, typename IndexType,
+          typename Closure>
+__device__ __forceinline__ void spmv_warp(
     const IndexType nwarps, const IndexType num_rows,
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
     const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
@@ -235,20 +259,49 @@ __device__ __forceinline__ void spmv_kernel(
     auto nrow_end = row_end;
     auto temp_val = zero<arithmetic_type>();
     IndexType ind = start + threadIdx.x;
-    find_next_row<true>(num_rows, data_size, ind, row, row_end, nrow, nrow_end,
-                        row_ptrs);
+    find_next_row<true, skip_empty_runs>(num_rows, data_size, ind, row, row_end,
+                                         nrow, nrow_end, row_ptrs);
     const IndexType ind_end = end - wsize;
     const auto tile_block =
         group::tiled_partition<wsize>(group::this_thread_block());
     for (; ind < ind_end; ind += wsize) {
-        process_window<false>(tile_block, num_rows, data_size, ind, row,
-                              row_end, nrow, nrow_end, temp_val, val, col_idxs,
-                              row_ptrs, b, c, column_id, scale);
+        process_window<false, skip_empty_runs>(
+            tile_block, num_rows, data_size, ind, row, row_end, nrow, nrow_end,
+            temp_val, val, col_idxs, row_ptrs, b, c, column_id, scale);
     }
-    process_window<true>(tile_block, num_rows, data_size, ind, row, row_end,
-                         nrow, nrow_end, temp_val, val, col_idxs, row_ptrs, b,
-                         c, column_id, scale);
+    process_window<true, skip_empty_runs>(
+        tile_block, num_rows, data_size, ind, row, row_end, nrow, nrow_end,
+        temp_val, val, col_idxs, row_ptrs, b, c, column_id, scale);
     warp_atomic_add(tile_block, true, temp_val, row, c, column_id, scale);
+}
+
+
+template <typename matrix_accessor, typename input_accessor,
+          typename output_accessor, typename IndexType, typename Closure>
+__device__ __forceinline__ void spmv_kernel(
+    const IndexType nwarps, const IndexType num_rows,
+    acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
+    const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
+    acc::range<input_accessor> b, acc::range<output_accessor> c, Closure scale)
+{
+    const IndexType warp_idx = blockIdx.x * warps_in_block + threadIdx.y;
+    if (warp_idx >= nwarps) {
+        return;
+    }
+    const IndexType data_size = row_ptrs[num_rows];
+    const IndexType warp_nnz =
+        get_warp_start_idx(nwarps, data_size, warp_idx + 1) -
+        get_warp_start_idx(nwarps, data_size, warp_idx);
+    const IndexType last_row =
+        warp_idx + 1 < nwarps ? srow[warp_idx + 1] : num_rows - 1;
+    // a linear row search is only cheap if few of the warp's rows are empty
+    if (last_row - srow[warp_idx] > warp_nnz + IndexType{config::warp_size}) {
+        spmv_warp<true>(nwarps, num_rows, val, col_idxs, row_ptrs, srow, b, c,
+                        scale);
+    } else {
+        spmv_warp<false>(nwarps, num_rows, val, col_idxs, row_ptrs, srow, b, c,
+                         scale);
+    }
 }
 
 
