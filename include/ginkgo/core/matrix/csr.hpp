@@ -102,6 +102,38 @@ enum class spmv_strategy {
 }  // namespace csr
 
 
+namespace detail {
+
+
+/**
+ * The two Csr types with the same value type as
+ * Csr<ValueType, IndexType, RowPtrType>, but other index or row pointer types.
+ */
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct csr_other_index_types;
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int32, int32> {
+    using first = Csr<ValueType, int32, int64>;
+    using second = Csr<ValueType, int64, int64>;
+};
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int32, int64> {
+    using first = Csr<ValueType, int32, int32>;
+    using second = Csr<ValueType, int64, int64>;
+};
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int64, int64> {
+    using first = Csr<ValueType, int32, int32>;
+    using second = Csr<ValueType, int32, int64>;
+};
+
+
+}  // namespace detail
+
+
 /**
  * CSR is a matrix format which stores only the nonzero coefficients by
  * compressing each row of the matrix (compressed sparse row format).
@@ -155,6 +187,10 @@ class Csr : public LinOp,
             public ConvertibleTo<
                 Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>>,
 #endif
+            public ConvertibleTo<typename detail::csr_other_index_types<
+                ValueType, IndexType, RowPtrType>::first>,
+            public ConvertibleTo<typename detail::csr_other_index_types<
+                ValueType, IndexType, RowPtrType>::second>,
             public ConvertibleTo<Dense<ValueType>>,
             public ConvertibleTo<Coo<ValueType, IndexType>>,
             public ConvertibleTo<Ell<ValueType, IndexType>>,
@@ -186,6 +222,9 @@ class Csr : public LinOp,
                   "Unsupported row pointer type");
     static_assert(sizeof(RowPtrType) >= sizeof(IndexType),
                   "RowPtrType must be at least as wide as IndexType");
+
+    using other_index_types =
+        detail::csr_other_index_types<ValueType, IndexType, RowPtrType>;
 
 public:
     using ConvertibleTo<Csr>::convert_to;
@@ -260,6 +299,21 @@ public:
     void move_to(Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>*
                      result) override;
 #endif
+
+    friend typename other_index_types::first;
+    friend typename other_index_types::second;
+    using ConvertibleTo<typename other_index_types::first>::convert_to;
+    using ConvertibleTo<typename other_index_types::first>::move_to;
+    using ConvertibleTo<typename other_index_types::second>::convert_to;
+    using ConvertibleTo<typename other_index_types::second>::move_to;
+
+    void convert_to(typename other_index_types::first* result) const override;
+
+    void move_to(typename other_index_types::first* result) override;
+
+    void convert_to(typename other_index_types::second* result) const override;
+
+    void move_to(typename other_index_types::second* result) override;
 
     void convert_to(Dense<ValueType>* other) const override;
 
@@ -1048,6 +1102,10 @@ protected:
      * @param max_nnz_per_row  the maximum number of stored elements per row
      */
     void make_srow(index_type max_nnz_per_row);
+
+    template <typename OtherIndexType, typename OtherRowPtrType>
+    void convert_index_types_impl(
+        Csr<ValueType, OtherIndexType, OtherRowPtrType>* result) const;
 
     /**
      * @copydoc scale(ptr_param<const AbstractMultiVector>)

@@ -4,6 +4,9 @@
 
 #include "ginkgo/core/matrix/csr.hpp"
 
+#include <algorithm>
+#include <limits>
+
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
@@ -513,6 +516,65 @@ void Csr<ValueType, IndexType, RowPtrType>::move_to(
     this->convert_to(result);
 }
 #endif
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+template <typename OtherIndexType, typename OtherRowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_index_types_impl(
+    Csr<ValueType, OtherIndexType, OtherRowPtrType>* result) const
+{
+    const auto size = this->get_size();
+    if (std::max(size[0], size[1]) >
+        static_cast<size_type>(std::numeric_limits<OtherIndexType>::max())) {
+        throw OverflowError(__FILE__, __LINE__, "IndexType");
+    }
+    if (this->get_num_stored_elements() >
+        static_cast<size_type>(std::numeric_limits<OtherRowPtrType>::max())) {
+        throw OverflowError(__FILE__, __LINE__, "RowPtrType");
+    }
+    result->values_ = this->values_;
+    result->col_idxs_ = this->col_idxs_;
+    result->row_ptrs_ = this->row_ptrs_;
+    result->set_size(size);
+    result->strategy_ = this->get_strategy();
+    if (result->get_executor() == this->get_executor()) {
+        result->make_srow(static_cast<OtherIndexType>(this->max_nnz_per_row_));
+    } else {
+        result->make_srow();
+    }
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    typename other_index_types::first* result) const
+{
+    this->convert_index_types_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    typename other_index_types::first* result)
+{
+    this->convert_to(result);
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::convert_to(
+    typename other_index_types::second* result) const
+{
+    this->convert_index_types_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void Csr<ValueType, IndexType, RowPtrType>::move_to(
+    typename other_index_types::second* result)
+{
+    this->convert_to(result);
+}
 
 
 template <typename ValueType, typename IndexType, typename RowPtrType>

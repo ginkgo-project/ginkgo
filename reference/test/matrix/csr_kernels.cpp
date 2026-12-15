@@ -1208,6 +1208,63 @@ TYPED_TEST(Csr, MovesToPrecision)
 }
 
 
+TYPED_TEST(Csr, ConvertsToOtherIndexTypes)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr32 = gko::matrix::Csr<value_type, gko::int32>;
+    using Csr32Int64RowPtrs =
+        gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    using Csr64 = gko::matrix::Csr<value_type, gko::int64>;
+    auto res32 = Csr32::create(this->exec);
+    auto res32_int64_row_ptrs = Csr32Int64RowPtrs::create(this->exec);
+    auto res64 = Csr64::create(this->exec);
+
+    this->mtx->convert_to(res32);
+    this->mtx->convert_to(res32_int64_row_ptrs);
+    this->mtx->convert_to(res64);
+
+    GKO_ASSERT_MTX_NEAR(res32, this->mtx, 0.0);
+    GKO_ASSERT_MTX_NEAR(res32_int64_row_ptrs, this->mtx, 0.0);
+    GKO_ASSERT_MTX_NEAR(res64, this->mtx, 0.0);
+    ASSERT_EQ(res32->get_strategy(), this->mtx->get_strategy());
+    ASSERT_EQ(res32_int64_row_ptrs->get_strategy(), this->mtx->get_strategy());
+    ASSERT_EQ(res64->get_strategy(), this->mtx->get_strategy());
+}
+
+
+TYPED_TEST(Csr, MovesToOtherIndexTypes)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr32 = gko::matrix::Csr<value_type, gko::int32>;
+    using Csr32Int64RowPtrs =
+        gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    using Csr64 = gko::matrix::Csr<value_type, gko::int64>;
+    auto res32 = Csr32::create(this->exec);
+    auto res32_int64_row_ptrs = Csr32Int64RowPtrs::create(this->exec);
+    auto res64 = Csr64::create(this->exec);
+
+    this->mtx->clone()->move_to(res32);
+    this->mtx->clone()->move_to(res32_int64_row_ptrs);
+    this->mtx->clone()->move_to(res64);
+
+    GKO_ASSERT_MTX_NEAR(res32, this->mtx, 0.0);
+    GKO_ASSERT_MTX_NEAR(res32_int64_row_ptrs, this->mtx, 0.0);
+    GKO_ASSERT_MTX_NEAR(res64, this->mtx, 0.0);
+}
+
+
+TEST(CsrIndexTypes, ConvertToInt32IndicesThrowsOnOverflow)
+{
+    auto exec = gko::ReferenceExecutor::create();
+    auto mtx = gko::matrix::Csr<gko::default_precision, gko::int64>::create(
+        exec, gko::dim<2>{1, gko::size_type{1} << 31});
+    auto res = gko::matrix::Csr<gko::default_precision, gko::int32,
+                                gko::int64>::create(exec);
+
+    ASSERT_THROW(mtx->convert_to(res), gko::OverflowError);
+}
+
+
 TYPED_TEST(Csr, ConvertsToDense)
 {
     using Dense = typename TestFixture::Dense;

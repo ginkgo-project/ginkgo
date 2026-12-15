@@ -1300,6 +1300,43 @@ TYPED_TEST(Csr, MoveToDenseIsEquivalentToRef)
 }
 
 
+TYPED_TEST(Csr, ConvertToOtherIndexTypesIsEquivalentToRef)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr32 = gko::matrix::Csr<value_type, gko::int32>;
+    using Csr32Int64RowPtrs =
+        gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    using Csr64 = gko::matrix::Csr<value_type, gko::int64>;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
+    auto res32 = Csr32::create(this->ref);
+    auto dres32 = Csr32::create(this->exec);
+    auto res32_int64_row_ptrs = Csr32Int64RowPtrs::create(this->ref);
+    auto dres32_int64_row_ptrs = Csr32Int64RowPtrs::create(this->exec);
+    auto res64 = Csr64::create(this->ref);
+    auto dres64 = Csr64::create(this->exec);
+
+    this->mtx->convert_to(res32);
+    this->dmtx->convert_to(dres32);
+    this->mtx->convert_to(res32_int64_row_ptrs);
+    this->dmtx->convert_to(dres32_int64_row_ptrs);
+    this->mtx->convert_to(res64);
+    this->dmtx->convert_to(dres64);
+
+    GKO_ASSERT_MTX_NEAR(dres32, res32, 0);
+    GKO_ASSERT_MTX_NEAR(dres32_int64_row_ptrs, res32_int64_row_ptrs, 0);
+    GKO_ASSERT_MTX_NEAR(dres64, res64, 0);
+    GKO_ASSERT_ARRAY_EQ(
+        gko::make_const_array_view(this->exec, dres32->get_num_srow_elements(),
+                                   dres32->get_const_srow())
+            .copy_to_array(),
+        gko::make_const_array_view(this->exec,
+                                   this->dmtx->get_num_srow_elements(),
+                                   this->dmtx->get_const_srow())
+            .copy_to_array());
+}
+
+
 TYPED_TEST(Csr, ConvertToEllIsEquivalentToRef)
 {
     using value_type = typename TestFixture::value_type;
