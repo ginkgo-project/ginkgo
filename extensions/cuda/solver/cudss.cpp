@@ -313,9 +313,9 @@ void Cudss<ValueType, IndexType>::apply_impl(const AbstractMultiVector* alpha,
 
 template <typename ValueType, typename IndexType>
 typename Cudss<ValueType, IndexType>::parameters_type
-Cudss<ValueType, IndexType>::parse(const config::pnode& config,
-                                   const config::registry& context,
-                                   const config::type_descriptor& td_for_child)
+Cudss<ValueType, IndexType>::parse(
+    const ::gko::config::pnode& config, const ::gko::config::registry& context,
+    const ::gko::config::type_descriptor& td_for_child)
 {
     auto params = Cudss::build();
     // config_check_decorator is only available in core, so we manually
@@ -323,7 +323,7 @@ Cudss<ValueType, IndexType>::parse(const config::pnode& config,
     const std::set<std::string> allowed_keys = {
         "type",           "value_type",     "matrix_type",  "matrix_view",
         "reordering_alg", "hybrid_execute", "hybrid_memory"};
-    if (config.get_tag() == config::pnode::tag_t::map) {
+    if (config.get_tag() == ::gko::config::pnode::tag_t::map) {
         for (const auto& [key, _] : config.get_map()) {
             GKO_THROW_IF_INVALID(allowed_keys.count(key),
                                  key + " is not an allowed key.");
@@ -349,11 +349,12 @@ Cudss<ValueType, IndexType>::parse(const config::pnode& config,
 
 
 template <typename ValueType, typename IndexType>
-config::configuration_map Cudss<ValueType, IndexType>::get_config_map()
+::gko::config::configuration_map Cudss<ValueType, IndexType>::get_config_map()
 {
     return {{"ext::cuda::solver::Cudss",
-             [](const config::pnode& config, const config::registry& context,
-                config::type_descriptor td)
+             [](const ::gko::config::pnode& config,
+                const ::gko::config::registry& context,
+                ::gko::config::type_descriptor td)
                  -> deferred_factory_parameter<LinOpFactory> {
                  return Cudss<ValueType, IndexType>::parse(config, context, td);
              }}};

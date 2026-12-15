@@ -134,16 +134,17 @@ public:
      * Parse parameters from a configuration property tree.
      */
     static parameters_type parse(
-        const config::pnode& config, const config::registry& context,
-        const config::type_descriptor& td_for_child =
-            config::make_type_descriptor<ValueType, IndexType>());
+        const ::gko::config::pnode& config,
+        const ::gko::config::registry& context,
+        const ::gko::config::type_descriptor& td_for_child =
+            ::gko::config::make_type_descriptor<ValueType, IndexType>());
 
     /**
      * Returns a configuration_map for registering this type with a
-     * config::registry. Users can pass this to the registry constructor
+     * ::gko::config::registry. Users can pass this to the registry constructor
      * to enable JSON/YAML configuration of Cudss.
      */
-    static config::configuration_map get_config_map();
+    static ::gko::config::configuration_map get_config_map();
 
     /**
      * Re-run the numeric factorization with updated matrix values.
