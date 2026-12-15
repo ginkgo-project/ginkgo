@@ -256,8 +256,9 @@ void Dense<ValueType>::move_to(Coo<ValueType, int64>* result)
 
 
 template <typename ValueType>
-template <typename IndexType>
-void Dense<ValueType>::convert_impl(Csr<ValueType, IndexType>* result) const
+template <typename IndexType, typename RowPtrType>
+void Dense<ValueType>::convert_impl(
+    Csr<ValueType, IndexType, RowPtrType>* result) const
 {
     {
         auto exec = this->get_executor();
@@ -306,6 +307,23 @@ void Dense<ValueType>::convert_to(Csr<ValueType, int64>* result) const
 
 template <typename ValueType>
 void Dense<ValueType>::move_to(Csr<ValueType, int64>* result)
+{
+    this->convert_to(result);
+    this->set_size(dim<2>{0, 0});
+    this->stride_ = 0;
+    this->values_.resize_and_reset(0);
+}
+
+
+template <typename ValueType>
+void Dense<ValueType>::convert_to(Csr<ValueType, int32, int64>* result) const
+{
+    this->convert_impl(result);
+}
+
+
+template <typename ValueType>
+void Dense<ValueType>::move_to(Csr<ValueType, int32, int64>* result)
 {
     this->convert_to(result);
     this->set_size(dim<2>{0, 0});

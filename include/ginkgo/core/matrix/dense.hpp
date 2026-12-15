@@ -75,6 +75,7 @@ class Dense : public LinOp,
               public ConvertibleTo<Coo<ValueType, int64>>,
               public ConvertibleTo<Csr<ValueType, int32>>,
               public ConvertibleTo<Csr<ValueType, int64>>,
+              public ConvertibleTo<Csr<ValueType, int32, int64>>,
               public ConvertibleTo<Ell<ValueType, int32>>,
               public ConvertibleTo<Ell<ValueType, int64>>,
               public ConvertibleTo<Fbcsr<ValueType, int32>>,
@@ -126,6 +127,8 @@ public:
     using ConvertibleTo<Csr<ValueType, int32>>::move_to;
     using ConvertibleTo<Csr<ValueType, int64>>::convert_to;
     using ConvertibleTo<Csr<ValueType, int64>>::move_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::convert_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::move_to;
     using ConvertibleTo<Ell<ValueType, int32>>::convert_to;
     using ConvertibleTo<Ell<ValueType, int32>>::move_to;
     using ConvertibleTo<Ell<ValueType, int64>>::convert_to;
@@ -206,6 +209,10 @@ public:
     void convert_to(Csr<ValueType, int64>* result) const override;
 
     void move_to(Csr<ValueType, int64>* result) override;
+
+    void convert_to(Csr<ValueType, int32, int64>* result) const override;
+
+    void move_to(Csr<ValueType, int32, int64>* result) override;
 
     void convert_to(Ell<ValueType, int32>* result) const override;
 
@@ -395,8 +402,8 @@ protected:
     template <typename IndexType>
     void convert_impl(Coo<ValueType, IndexType>* result) const;
 
-    template <typename IndexType>
-    void convert_impl(Csr<ValueType, IndexType>* result) const;
+    template <typename IndexType, typename RowPtrType>
+    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
 
     template <typename IndexType>
     void convert_impl(Ell<ValueType, IndexType>* result) const;
