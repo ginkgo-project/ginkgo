@@ -193,6 +193,9 @@ endfunction()
 # The 2025.3 compiler's detectable version is 8.0.0 which is the same as the 2025.2 compiler.
 # However, `-fsycl-device-lib` is not deprecated in 2025.2, so we can only remove it from 2026 not 2025.3
 function(ginkgo_add_sycl_device_lib target)
+    if(GINKGO_SYCL_ACPP)
+        return()
+    endif()
     if(GINKGO_DPCPP_MAJOR_VERSION VERSION_LESS_EQUAL "8")
         # Note: add MKL as PRIVATE not PUBLIC (MKL example shows) to avoid propagating
         # find_package(MKL) everywhere when linking ginkgo (see the MKL example

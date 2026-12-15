@@ -26,6 +26,25 @@ struct ihipStream_t;
 struct ihipEvent_t;
 
 
+#if GKO_SYCL_ACPP
+// AdaptiveCpp defines its classes in hipsycl::sycl and exposes them through
+// `namespace sycl { using namespace hipsycl::sycl; }`
+namespace hipsycl {
+namespace sycl {
+
+
+class queue;
+class event;
+
+
+}  // namespace sycl
+}  // namespace hipsycl
+
+
+namespace sycl {
+using namespace hipsycl::sycl;
+}  // namespace sycl
+#else
 namespace sycl {
 inline namespace _V1 {
 
@@ -36,6 +55,7 @@ class event;
 
 }  // namespace _V1
 }  // namespace sycl
+#endif
 
 
 #endif  // GKO_PUBLIC_CORE_BASE_FWD_DECLS_HPP_

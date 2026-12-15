@@ -106,7 +106,7 @@ public:
         const int num_sg = sg.get_group_range().size();
 
         for (int irow = sg_id; irow < mat.num_rows; irow += num_sg) {
-            for (int j = mat.row_ptrs[irow] + sg.get_local_id();
+            for (int j = mat.row_ptrs[irow] + sg.get_local_linear_id();
                  j < mat.row_ptrs[irow + 1]; j += sg_size) {
                 const int found = (mat.col_idxs[j] == irow);
                 if (found) {

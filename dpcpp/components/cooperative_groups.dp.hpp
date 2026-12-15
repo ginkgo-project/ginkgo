@@ -153,7 +153,7 @@ public:
 #ifndef NDEBUG
         assert(this->get_local_range().get(0) == Size);
 #endif
-        data_.rank = this->get_local_id();
+        data_.rank = this->get_local_linear_id();
     }
 
 
@@ -227,7 +227,8 @@ public:
      */
     __dpct_inline__ bool any(int predicate) const noexcept
     {
-        return sycl::any_of_group(*this, (predicate != 0));
+        return sycl::any_of_group(static_cast<const sycl::sub_group&>(*this),
+                                  (predicate != 0));
     }
 
     /**
@@ -236,7 +237,8 @@ public:
      */
     __dpct_inline__ bool all(int predicate) const noexcept
     {
-        return sycl::all_of_group(*this, (predicate != 0));
+        return sycl::all_of_group(static_cast<const sycl::sub_group&>(*this),
+                                  (predicate != 0));
     }
 
 
@@ -464,7 +466,9 @@ __dpct_inline__ auto ballot(const Group& g, int predicate)
 }  // namespace gko
 
 
-// Enable group can directly use group function
+#if !GKO_SYCL_ACPP
+// Enable group can directly use group function (DPC++ internals; with
+// AdaptiveCpp the tile is always cast to sycl::sub_group explicitly)
 namespace sycl {
 namespace detail {
 
@@ -491,6 +495,7 @@ struct group_scope<
 }  // namespace spirv
 }  // namespace detail
 }  // namespace sycl
+#endif  // !GKO_SYCL_ACPP
 
 
 #endif  // GKO_DPCPP_COMPONENTS_COOPERATIVE_GROUPS_DP_HPP_

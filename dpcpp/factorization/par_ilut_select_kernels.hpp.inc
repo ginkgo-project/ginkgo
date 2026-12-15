@@ -46,10 +46,10 @@ void build_searchtree(const ValueType* __restrict__ input, IndexType size,
     if (idx > 0) {
         // root has level 0
         auto level =
-            sampleselect_searchtree_height - ffs(item_ct1.get_local_id(2));
+            sampleselect_searchtree_height - ffs(static_cast<uint32>(item_ct1.get_local_id(2)));
         // we get the in-level index by removing trailing 10000...
         auto idx_in_level =
-            item_ct1.get_local_id(2) >> ffs(item_ct1.get_local_id(2));
+            item_ct1.get_local_id(2) >> ffs(static_cast<uint32>(item_ct1.get_local_id(2)));
         // we get the global index by adding previous levels
         auto previous_levels = (1 << level) - 1;
         tree_output[idx_in_level + previous_levels] = samples[0];

@@ -2,7 +2,11 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include <oneapi/dpl/algorithm>
+#endif
 
 #include "core/multigrid/pgm_kernels.hpp"
 
@@ -11,7 +15,11 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
 
+#if GKO_SYCL_ACPP
+#include "dpcpp/base/host_fallback.hpp"
+#else
 #include "dpcpp/base/onedpl.hpp"
+#endif
 #include "dpcpp/components/atomic.dp.hpp"
 
 
@@ -52,6 +60,92 @@ void match_edge(std::shared_ptr<const DefaultExecutor> exec,
 }
 
 GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_MATCH_EDGE_KERNEL);
+
+
+#if GKO_SYCL_ACPP
+// no oneDPL: sort and segmented reduction of the coarse matrix on the host
+
+
+template <typename IndexType>
+void sort_agg(std::shared_ptr<const DefaultExecutor> exec, IndexType num,
+              IndexType* row_idxs, IndexType* col_idxs)
+{
+    using namespace host_fallback;
+    const auto n = static_cast<size_type>(num);
+    const auto rows = to_host(exec, row_idxs, n);
+    const auto cols = to_host(exec, col_idxs, n);
+    const auto perm = row_major_permutation(rows, cols);
+    to_device(exec, permute(rows, perm), row_idxs);
+    to_device(exec, permute(cols, perm), col_idxs);
+}
+
+GKO_INSTANTIATE_FOR_EACH_INDEX_TYPE(GKO_DECLARE_PGM_SORT_AGG_KERNEL);
+
+
+template <typename ValueType, typename IndexType>
+void sort_row_major_with_mapping(std::shared_ptr<const DefaultExecutor> exec,
+                                 size_type nnz, IndexType* row_idxs,
+                                 IndexType* col_idxs, ValueType* vals,
+                                 IndexType* mapping_cols)
+{
+    using namespace host_fallback;
+    const auto rows = to_host(exec, row_idxs, nnz);
+    const auto cols = to_host(exec, col_idxs, nnz);
+    const auto perm = row_major_permutation(rows, cols);
+    to_device(exec, permute(rows, perm), row_idxs);
+    to_device(exec, permute(cols, perm), col_idxs);
+    to_device(exec, permute(to_host(exec, vals, nnz), perm), vals);
+    to_device(exec, permute(to_host(exec, mapping_cols, nnz), perm),
+              mapping_cols);
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_PGM_SORT_ROW_MAJOR_WITH_MAPPING);
+
+
+template <typename ValueType, typename IndexType>
+void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
+                        size_type fine_nnz, const IndexType* row_idxs,
+                        const IndexType* col_idxs, const ValueType* vals,
+                        matrix::view::coo<ValueType, IndexType> coarse_coo,
+                        IndexType* mapping_rows)
+{
+    using namespace host_fallback;
+    if (fine_nnz == 0) {
+        return;
+    }
+    // input is sorted row-major: reduce runs of equal (row, col)
+    const auto rows = to_host(exec, row_idxs, fine_nnz);
+    const auto cols = to_host(exec, col_idxs, fine_nnz);
+    const auto fine_vals = to_host(exec, vals, fine_nnz);
+    std::vector<IndexType> c_rows;
+    std::vector<IndexType> c_cols;
+    std::vector<ValueType> c_vals;
+    std::vector<IndexType> counts;
+    for (size_type i = 0; i < fine_nnz; i++) {
+        if (i == 0 || rows[i] != rows[i - 1] || cols[i] != cols[i - 1]) {
+            c_rows.push_back(rows[i]);
+            c_cols.push_back(cols[i]);
+            c_vals.push_back(fine_vals[i]);
+            counts.push_back(one<IndexType>());
+        } else {
+            c_vals.back() += fine_vals[i];
+            counts.back() += one<IndexType>();
+        }
+    }
+    to_device(exec, c_rows, coarse_coo.row_idxs);
+    to_device(exec, c_cols, coarse_coo.col_idxs);
+    to_device(exec, c_vals, coarse_coo.values);
+    if (mapping_rows) {
+        to_device(exec, counts, mapping_rows);
+    }
+}
+
+GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+    GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
+
+
+#else  // GKO_SYCL_ACPP
 
 
 template <typename IndexType>
@@ -147,6 +241,9 @@ void compute_coarse_coo(std::shared_ptr<const DefaultExecutor> exec,
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_PGM_COMPUTE_COARSE_COO);
+
+
+#endif  // GKO_SYCL_ACPP
 
 
 }  // namespace pgm

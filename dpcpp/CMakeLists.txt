@@ -1,8 +1,10 @@
-find_package(MKL CONFIG REQUIRED HINTS "$ENV{MKLROOT}" "$ENV{MKL_ROOT}")
-find_package(oneDPL REQUIRED HINTS "$ENV{DPL_ROOT}" "$ENV{DPLROOT}")
-# use the parameter from cmake
-set(GINKGO_MKL_ROOT "${MKL_DIR}" PARENT_SCOPE)
-set(GINKGO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
+if(NOT GINKGO_SYCL_ACPP)
+    find_package(MKL CONFIG REQUIRED HINTS "$ENV{MKLROOT}" "$ENV{MKL_ROOT}")
+    find_package(oneDPL REQUIRED HINTS "$ENV{DPL_ROOT}" "$ENV{DPLROOT}")
+    # use the parameter from cmake
+    set(GINKGO_MKL_ROOT "${MKL_DIR}" PARENT_SCOPE)
+    set(GINKGO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
+endif()
 
 include(${PROJECT_SOURCE_DIR}/cmake/template_instantiation.cmake)
 add_instantiation_files(
@@ -149,7 +151,9 @@ gko_add_sycl_to_target(TARGET ginkgo_dpcpp)
 ginkgo_add_sycl_device_lib(ginkgo_dpcpp)
 # When building ginkgo as a static library, we need to use dpcpp and per_kernel
 # link option when the program uses a dpcpp related function.
-if(BUILD_SHARED_LIBS)
+if(GINKGO_SYCL_ACPP)
+    # AdaptiveCpp: no device code split, no oneDPL/oneMKL (GKO_SYCL_ACPP is in config.hpp)
+elseif(BUILD_SHARED_LIBS)
     target_link_options(
         ginkgo_dpcpp
         PRIVATE -fsycl-device-code-split=per_kernel
@@ -160,12 +164,14 @@ endif()
 # include path for generated headers like jacobi_common.hpp
 target_include_directories(ginkgo_dpcpp PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
 target_link_libraries(ginkgo_dpcpp PUBLIC ginkgo_device)
-target_link_libraries(ginkgo_dpcpp PRIVATE oneDPL)
-# MKL 2024.0+ provides the MKL::MKL_SYCL target, while older versions provide *_DPCPP
-if(MKL_VERSION_MAJOR VERSION_GREATER_EQUAL 2024)
-    target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_SYCL)
-else()
-    target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_DPCPP)
+if(NOT GINKGO_SYCL_ACPP)
+    target_link_libraries(ginkgo_dpcpp PRIVATE oneDPL)
+    # MKL 2024.0+ provides the MKL::MKL_SYCL target, while older versions provide *_DPCPP
+    if(MKL_VERSION_MAJOR VERSION_GREATER_EQUAL 2024)
+        target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_SYCL)
+    else()
+        target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_DPCPP)
+    endif()
 endif()
 if(GINKGO_DPCPP_SINGLE_MODE)
     target_compile_definitions(ginkgo_dpcpp PRIVATE GINKGO_DPCPP_SINGLE_MODE=1)

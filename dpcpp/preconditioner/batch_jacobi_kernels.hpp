@@ -44,7 +44,7 @@ __dpct_inline__ void extract_common_block_pattern_kernel(
 {
     const auto sg = item_ct1.get_sub_group();
     const int sg_size = sg.get_max_local_range().size();
-    const int sg_tid = sg.get_local_id();
+    const int sg_tid = sg.get_local_linear_id();
     const int sg_global_id = item_ct1.get_global_linear_id() / sg_size;
     const int num_sg_total = item_ct1.get_global_range().size() / sg_size;
 
@@ -87,7 +87,7 @@ __dpct_inline__ int choose_pivot(const int block_size,
     using real_type = remove_complex<ValueType>;
     const auto sg = item_ct1.get_sub_group();
     const int sg_size = sg.get_local_range().size();
-    const int sg_tid = sg.get_local_id();
+    const int sg_tid = sg.get_local_linear_id();
 
     real_type my_abs_ele = abs(block_row[k]);
     if (perm > -1) {
@@ -120,7 +120,7 @@ __dpct_inline__ void invert_dense_block(const int block_size,
 {
     const auto sg = item_ct1.get_sub_group();
     const int sg_size = sg.get_local_range().size();
-    const int sg_tid = sg.get_local_id();
+    const int sg_tid = sg.get_local_linear_id();
     // Gauss Jordan Elimination with implicit pivoting
     for (int k = 0; k < block_size; k++) {
         // implicit pivoting
@@ -170,7 +170,7 @@ __dpct_inline__ void compute_block_jacobi_kernel(
 {
     const auto sg = item_ct1.get_sub_group();
     constexpr int sg_size = config::warp_size;
-    const int sg_tid = sg.get_local_id();
+    const int sg_tid = sg.get_local_linear_id();
     const int sg_global_id = item_ct1.get_global_linear_id() / sg_size;
 
     // one subwarp per small diagonal block

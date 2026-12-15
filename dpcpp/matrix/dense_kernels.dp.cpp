@@ -4,7 +4,11 @@
 
 #include "core/matrix/dense_kernels.hpp"
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include <oneapi/mkl.hpp>
+#endif
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -14,7 +18,11 @@
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/helper.hpp"
 #include "dpcpp/base/math.hpp"
+#if GKO_SYCL_ACPP
+#include "common/unified/base/kernel_launch.hpp"
+#else
 #include "dpcpp/base/onemkl_bindings.hpp"
+#endif
 #include "dpcpp/base/types.hpp"
 #include "dpcpp/components/cooperative_groups.dp.hpp"
 #include "dpcpp/components/reduction.dp.hpp"
@@ -40,6 +48,23 @@ void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
                   matrix::view::dense<const ValueType> b,
                   matrix::view::dense<ValueType> c)
 {
+#if GKO_SYCL_ACPP
+    // no oneMKL: naive GEMM, one work-item per output entry
+    if (c.size[0] == 0 || c.size[1] == 0) {
+        return;
+    }
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto col, auto a, auto b, auto c, auto inner) {
+            using value_type = std::decay_t<decltype(c(row, col))>;
+            value_type sum{};
+            for (int64 k = 0; k < inner; k++) {
+                sum += a(row, k) * b(k, col);
+            }
+            c(row, col) = sum;
+        },
+        c.size, a, b, c, static_cast<int64>(a.size[1]));
+#else
     using namespace oneapi::mkl;
     if constexpr (onemkl::is_supported<ValueType>::value) {
         if (b.stride != 0 && c.stride != 0) {
@@ -57,6 +82,7 @@ void simple_apply(std::shared_ptr<const DefaultExecutor> exec,
     } else {
         GKO_NOT_IMPLEMENTED;
     }
+#endif
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_SIMPLE_APPLY_KERNEL);
@@ -70,6 +96,28 @@ void apply(std::shared_ptr<const DefaultExecutor> exec,
            matrix::view::dense<const ValueType> beta,
            matrix::view::dense<ValueType> c)
 {
+#if GKO_SYCL_ACPP
+    // no oneMKL: naive GEMM, one work-item per output entry
+    if (c.size[0] == 0 || c.size[1] == 0) {
+        return;
+    }
+    run_kernel(
+        exec,
+        [] GKO_KERNEL(auto row, auto col, auto alpha, auto a, auto b,
+                      auto beta, auto c, auto inner) {
+            using value_type = std::decay_t<decltype(c(row, col))>;
+            value_type sum{};
+            for (int64 k = 0; k < inner; k++) {
+                sum += a(row, k) * b(k, col);
+            }
+            const auto beta_val = beta(0, 0);
+            // beta == 0 must not propagate NaN/Inf from uninitialized c
+            c(row, col) = alpha(0, 0) * sum +
+                          (is_zero(beta_val) ? value_type{}
+                                             : beta_val * c(row, col));
+        },
+        c.size, alpha, a, b, beta, c, static_cast<int64>(a.size[1]));
+#else
     using namespace oneapi::mkl;
     if constexpr (onemkl::is_supported<ValueType>::value) {
         if (b.stride != 0 && c.stride != 0) {
@@ -89,6 +137,7 @@ void apply(std::shared_ptr<const DefaultExecutor> exec,
     } else {
         GKO_NOT_IMPLEMENTED;
     }
+#endif
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_DENSE_APPLY_KERNEL);

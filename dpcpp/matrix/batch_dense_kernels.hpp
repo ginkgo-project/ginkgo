@@ -43,7 +43,7 @@ __dpct_inline__ void simple_apply(
 
     for (int row = subgroup_id; row < mat.num_rows; row += num_subgroups) {
         ValueType temp = zero<ValueType>();
-        for (int j = subgroup.get_local_id(); j < mat.num_cols;
+        for (int j = subgroup.get_local_linear_id(); j < mat.num_cols;
              j += subgroup_size) {
             const ValueType val = mat.values[row * mat.stride + j];
             temp += val * b[j];
@@ -52,7 +52,7 @@ __dpct_inline__ void simple_apply(
         temp = ::gko::kernels::dpcpp::reduce(
             subg, temp, [](ValueType a, ValueType b) { return a + b; });
 
-        if (subgroup.get_local_id() == 0) {
+        if (subgroup.get_local_linear_id() == 0) {
             x[row] = temp;
         }
     }
@@ -76,7 +76,7 @@ __dpct_inline__ void advanced_apply(
 
     for (int row = subgroup_id; row < mat.num_rows; row += num_subgroup) {
         ValueType temp = zero<ValueType>();
-        for (int j = subgroup.get_local_id(); j < mat.num_cols;
+        for (int j = subgroup.get_local_linear_id(); j < mat.num_cols;
              j += subgroup_size) {
             const ValueType val = mat.values[row * mat.stride + j];
             temp += alpha * val * b[j];
@@ -85,7 +85,7 @@ __dpct_inline__ void advanced_apply(
         temp = ::gko::kernels::dpcpp::reduce(
             subg, temp, [](ValueType a, ValueType b) { return a + b; });
 
-        if (subgroup.get_local_id() == 0) {
+        if (subgroup.get_local_linear_id() == 0) {
             x[row] = temp + beta * x[row];
         }
     }
@@ -108,7 +108,7 @@ __dpct_inline__ void scale(
 
     for (int row = subgroup_id; row < mat.num_rows; row += num_subgroup) {
         const ValueType row_scalar = row_scale[row];
-        for (int col = subgroup.get_local_id(); col < mat.num_cols;
+        for (int col = subgroup.get_local_linear_id(); col < mat.num_cols;
              col += subgroup_size) {
             mat.values[row * mat.stride + col] *= row_scalar * col_scale[col];
         }
@@ -132,7 +132,7 @@ __dpct_inline__ void scale_add(
     const int num_subgroup = subgroup.get_group_range().size();
 
     for (int row = subgroup_id; row < mat.num_rows; row += num_subgroup) {
-        for (int col = subgroup.get_local_id(); col < mat.num_cols;
+        for (int col = subgroup.get_local_linear_id(); col < mat.num_cols;
              col += subgroup_size) {
             in_out.values[row * in_out.stride + col] =
                 alpha * in_out.values[row * in_out.stride + col] +
@@ -157,7 +157,7 @@ __dpct_inline__ void add_scaled_identity(
     const int num_subgroup = subgroup.get_group_range().size();
 
     for (int row = subgroup_id; row < mat.num_rows; row += num_subgroup) {
-        for (int col = subgroup.get_local_id(); col < mat.num_cols;
+        for (int col = subgroup.get_local_linear_id(); col < mat.num_cols;
              col += subgroup_size) {
             mat.values[row * mat.stride + col] *= beta;
             if (row == col) {

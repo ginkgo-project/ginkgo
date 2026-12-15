@@ -53,8 +53,14 @@ void launch_apply_kernel(
     auto res_tol = as_device_type(settings.residual_tol);
 
     exec->get_queue()->submit([&](sycl::handler& cgh) {
+#if GKO_SYCL_ACPP
+        // + scalars that DPC++ allocates with group_local_memory
+        constexpr int num_slm_scalars = 5 + 2;
+#else
+        constexpr int num_slm_scalars = 0;
+#endif
         sycl::local_accessor<device_type<ValueType>, 1> slm_values(
-            sycl::range<1>(shared_size), cgh);
+            sycl::range<1>(shared_size + num_slm_scalars), cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
@@ -74,7 +80,9 @@ void launch_apply_kernel(
                     b_global_entry, x_global_entry, num_rows,
                     mat.get_single_item_num_nnz(),
                     static_cast<device_type<ValueType>*>(&slm_values[0]),
-                    item_ct1, workspace);
+                    item_ct1, workspace,
+                    static_cast<device_type<ValueType>*>(&slm_values[0]) +
+                        shared_size);
             });
     });
 }

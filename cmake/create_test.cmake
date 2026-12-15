@@ -254,10 +254,12 @@ function(ginkgo_create_dpcpp_test test_name)
         TARGET ${test_target_name}
         SOURCES ${test_name}.dp.cpp
     )
-    target_link_options(
-        ${test_target_name}
-        PRIVATE -fsycl-device-code-split=per_kernel
-    )
+    if(NOT GINKGO_SYCL_ACPP)
+        target_link_options(
+            ${test_target_name}
+            PRIVATE -fsycl-device-code-split=per_kernel
+        )
+    endif()
     ginkgo_set_test_target_properties(${test_target_name} "_dpcpp" ${ARGN})
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN} RESOURCE_TYPE sycl)
     # Note: MKL_ENV is empty on linux. Maybe need to apply MKL_ENV to all test.
@@ -509,10 +511,12 @@ function(ginkgo_create_common_device_test test_name)
             TARGET ${test_target_name}_dpcpp
             SOURCES ${test_name}.dp.cpp
         )
-        target_link_options(
-            ${test_target_name}_dpcpp
-            PRIVATE -fsycl-device-code-split=per_kernel
-        )
+        if(NOT GINKGO_SYCL_ACPP)
+            target_link_options(
+                ${test_target_name}_dpcpp
+                PRIVATE -fsycl-device-code-split=per_kernel
+            )
+        endif()
         ginkgo_add_sycl_device_lib(${test_target_name}_dpcpp)
     endif()
     if(

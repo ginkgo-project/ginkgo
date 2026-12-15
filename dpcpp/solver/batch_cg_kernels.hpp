@@ -44,7 +44,7 @@ __dpct_inline__ void initialize(
     gko::remove_complex<ValueType>& rhs_norms, sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
-    const auto sg_id = sg.get_group_id();
+    const int sg_id = sg.get_group_linear_id();
     const auto tid = item_ct1.get_local_linear_id();
     const auto group_size = item_ct1.get_local_range().size();
 
@@ -109,7 +109,7 @@ __dpct_inline__ void update_x_and_r(
 {
     auto sg = item_ct1.get_sub_group();
     const auto tid = item_ct1.get_local_linear_id();
-    if (sg.get_group_id() == 0) {
+    if (sg.get_group_linear_id() == 0) {
         single_rhs_compute_conj_dot_sg(num_rows, p_shared_entry,
                                        Ap_shared_entry, alpha_shared_entry,
                                        item_ct1);
@@ -138,7 +138,7 @@ __dpct_inline__ void apply_kernel(
     const ValueType* const __restrict__ b_global_entry,
     ValueType* const __restrict__ x_global_entry, const size_type num_rows,
     const size_type nnz, ValueType* const slm_values, sycl::nd_item<3> item_ct1,
-    ValueType* const workspace = nullptr)
+    ValueType* const workspace = nullptr, ValueType* const slm_scalars = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
 
@@ -152,6 +152,12 @@ __dpct_inline__ void apply_kernel(
 
     // The whole workgroup have the same values for these variables, but
     // these variables are stored in reg. mem, not on SLM
+#if GKO_SYCL_ACPP
+    // no group_local_memory extension: the launch appends 3 values + 2 reals
+    // (stored in ValueType slots) to the work-group local memory
+    ValueType* const values = slm_scalars;
+    real_type* const reals = reinterpret_cast<real_type*>(slm_scalars + 3);
+#else
     using tile_value_t = ValueType[3];
     tile_value_t& values =
         *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_value_t>(
@@ -160,6 +166,7 @@ __dpct_inline__ void apply_kernel(
     tile_real_t& reals =
         *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_real_t>(
             group);
+#endif
     ValueType* rho_old_sh = &values[0];
     ValueType* rho_new_sh = &values[1];
     ValueType* alpha_sh = &values[2];

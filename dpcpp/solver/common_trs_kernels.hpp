@@ -10,7 +10,11 @@
 
 #include <ginkgo/core/base/math.hpp>
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include "dpcpp/base/onemkl_bindings.hpp"
+#endif
 #include "dpcpp/base/types.hpp"
 
 
@@ -29,6 +33,37 @@ struct SolveStruct {
 namespace kernels {
 namespace dpcpp {
 namespace {
+
+
+#if GKO_SYCL_ACPP
+// TODO: no oneMKL with AdaptiveCpp; needs a native (e.g. sync-free) SpTRSV
+template <typename ValueType, typename IndexType>
+void generate_kernel(std::shared_ptr<const DpcppExecutor> exec,
+                     matrix::view::csr<const ValueType, const IndexType> matrix,
+                     std::shared_ptr<solver::SolveStruct>& solve_struct,
+                     const gko::size_type num_rhs, bool is_upper,
+                     bool unit_diag)
+{
+    if (matrix.size[0] == 0) {
+        return;
+    }
+    GKO_NOT_IMPLEMENTED;
+}
+
+
+template <typename ValueType, typename IndexType>
+void solve_kernel(std::shared_ptr<const DpcppExecutor> exec,
+                  matrix::view::csr<const ValueType, const IndexType> matrix,
+                  const solver::SolveStruct* solve_struct,
+                  matrix::view::dense<const ValueType> b,
+                  matrix::view::dense<ValueType> x)
+{
+    if (matrix.size[0] == 0 || b.size[1] == 0) {
+        return;
+    }
+    GKO_NOT_IMPLEMENTED;
+}
+#else
 
 
 template <typename ValueType, typename IndexType>
@@ -153,6 +188,9 @@ void solve_kernel(std::shared_ptr<const DpcppExecutor> exec,
         GKO_NOT_IMPLEMENTED;
     }
 }
+
+
+#endif  // GKO_SYCL_ACPP
 
 
 }  // namespace

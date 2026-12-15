@@ -46,6 +46,11 @@
 
 /* What is the major version of dpcpp compiler */
 // clang-format off
+/* Is the SYCL backend compiled with AdaptiveCpp instead of DPC++? */
+// clang-format off
+#cmakedefine01 GKO_SYCL_ACPP
+// clang-format on
+
 #define GINKGO_DPCPP_MAJOR_VERSION @GINKGO_DPCPP_MAJOR_VERSION@
 #define GINKGO_DPCPP_MINOR_VERSION @GINKGO_DPCPP_MINOR_VERSION@
 // clang-format on

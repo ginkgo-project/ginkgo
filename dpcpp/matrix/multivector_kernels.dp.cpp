@@ -4,7 +4,11 @@
 
 #include "core/matrix/multivector_kernels.hpp"
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include <oneapi/mkl.hpp>
+#endif
 
 #include <sycl/sycl.hpp>
 
@@ -14,7 +18,9 @@
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/helper.hpp"
 #include "dpcpp/base/math.hpp"
+#if !GKO_SYCL_ACPP
 #include "dpcpp/base/onemkl_bindings.hpp"
+#endif
 #include "dpcpp/base/types.hpp"
 #include "dpcpp/components/atomic.dp.hpp"
 #include "dpcpp/components/cooperative_groups.dp.hpp"

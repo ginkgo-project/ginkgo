@@ -448,7 +448,12 @@ if(MSVC)
     endif()
 endif()
 
-if(GINKGO_BUILD_SYCL)
+if(GINKGO_BUILD_SYCL AND GINKGO_SYCL_ACPP)
+    set(GKO_SYCL_ACPP ON)
+    set(GINKGO_DPCPP_MAJOR_VERSION "0")
+    set(GINKGO_DPCPP_MINOR_VERSION "0")
+elseif(GINKGO_BUILD_SYCL)
+    set(GKO_SYCL_ACPP OFF)
     ginkgo_extract_dpcpp_version(
         ${CMAKE_CXX_COMPILER}
         GINKGO_DPCPP_MAJOR_VERSION

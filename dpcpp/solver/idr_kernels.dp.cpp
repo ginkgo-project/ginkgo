@@ -2,7 +2,14 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <ginkgo/config.hpp>
+
+#if GKO_SYCL_ACPP
+#include <random>
+#include <vector>
+#else
 #include <oneapi/dpl/random>
+#endif
 
 #include "core/solver/idr_kernels.hpp"
 
@@ -19,7 +26,9 @@
 #include "dpcpp/base/config.hpp"
 #include "dpcpp/base/dim3.dp.hpp"
 #include "dpcpp/base/math.hpp"
+#if !GKO_SYCL_ACPP
 #include "dpcpp/base/onemkl_bindings.hpp"
+#endif
 #include "dpcpp/base/types.hpp"
 #include "dpcpp/components/atomic.dp.hpp"
 #include "dpcpp/components/cooperative_groups.dp.hpp"
@@ -599,6 +608,16 @@ void initialize_subspace_vectors(
                                    std::is_same_v<real_type, bfloat16>,
                                float, real_type>;
         n = is_complex<ValueType>() ? 2 * n : n;
+#if GKO_SYCL_ACPP
+        // no oneDPL random engines: draw the numbers on the host
+        std::vector<real_type> host_work(n);
+        std::mt19937_64 engine(seed);
+        std::normal_distribution<rand_type> distr(0, 1);
+        for (auto& v : host_work) {
+            v = static_cast<real_type>(distr(engine));
+        }
+        exec->copy_from(exec->get_host(), n, host_work.data(), work);
+#else
         exec->get_queue()->submit([&](sycl::handler& cgh) {
             cgh.parallel_for(sycl::range<1>(n), [=](sycl::item<1> idx) {
                 std::uint64_t offset = idx.get_linear_id();
@@ -609,6 +628,7 @@ void initialize_subspace_vectors(
                 work[idx] = res;
             });
         });
+#endif
     }
 }
 
@@ -667,7 +687,7 @@ void update_g_and_u(std::shared_ptr<const DpcppExecutor> exec,
         if constexpr (sizeof(remove_complex<ValueType>) == sizeof(int16)) {
             GKO_NOT_SUPPORTED(alpha);
         } else {
-            if (nrhs > 1 || is_complex<ValueType>()) {
+            if (nrhs > 1 || is_complex<ValueType>() || GKO_SYCL_ACPP) {
                 components::fill_array(exec, alpha.values, nrhs,
                                        zero<ValueType>());
                 multidot_kernel(grid_dim, block_dim, 0, exec->get_queue(), size,
@@ -675,8 +695,10 @@ void update_g_and_u(std::shared_ptr<const DpcppExecutor> exec,
                                 g_k.stride, as_device_type(alpha.values),
                                 stop_status.get_const_data());
             } else {
+#if !GKO_SYCL_ACPP
                 onemkl::dot(*exec->get_queue(), size, p_i, 1, g_k.values,
                             g_k.stride, as_device_type(alpha.values));
+#endif
             }
         }
         update_g_k_and_u_kernel<default_block_size>(
@@ -717,15 +739,17 @@ void update_m(std::shared_ptr<const DpcppExecutor> exec, const size_type nrhs,
         if constexpr (sizeof(remove_complex<ValueType>) == sizeof(int16)) {
             GKO_NOT_SUPPORTED(m_i);
         } else {
-            if (nrhs > 1 || is_complex<ValueType>()) {
+            if (nrhs > 1 || is_complex<ValueType>() || GKO_SYCL_ACPP) {
                 components::fill_array(exec, m_i, nrhs, zero<ValueType>());
                 multidot_kernel(
                     grid_dim, block_dim, 0, exec->get_queue(), size, nrhs,
                     as_device_type(p_i), as_device_type(g_k.values), g_k.stride,
                     as_device_type(m_i), stop_status.get_const_data());
             } else {
+#if !GKO_SYCL_ACPP
                 onemkl::dot(*exec->get_queue(), size, as_device_type(p_i), 1,
                             g_k.values, g_k.stride, m_i);
+#endif
             }
         }
     }

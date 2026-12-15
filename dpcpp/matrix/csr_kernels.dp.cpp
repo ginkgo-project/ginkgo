@@ -7,7 +7,11 @@
 #include <algorithm>
 #include <optional>
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include <oneapi/mkl.hpp>
+#endif
 
 #include <sycl/sycl.hpp>
 
@@ -33,7 +37,9 @@
 #include "dpcpp/base/dpct.hpp"
 #include "dpcpp/base/helper.hpp"
 #include "dpcpp/base/math.hpp"
+#if !GKO_SYCL_ACPP
 #include "dpcpp/base/onemkl_bindings.hpp"
+#endif
 #include "dpcpp/base/types.hpp"
 #include "dpcpp/components/atomic.dp.hpp"
 #include "dpcpp/components/cooperative_groups.dp.hpp"
@@ -1426,6 +1432,10 @@ bool try_general_sparselib_spmv(
     matrix::view::dense<const ValueType> b, const ValueType host_beta,
     matrix::view::dense<ValueType> c)
 {
+#if GKO_SYCL_ACPP
+    // no oneMKL sparse with AdaptiveCpp, use Ginkgo's own SpMV kernels
+    return false;
+#else
     constexpr bool try_sparselib =
         !is_complex<ValueType>() &&
         !std::is_same<ValueType, gko::float16>::value &&
@@ -1459,6 +1469,7 @@ bool try_general_sparselib_spmv(
                                                    &mat_handle);
     }
     return try_sparselib;
+#endif
 }
 
 

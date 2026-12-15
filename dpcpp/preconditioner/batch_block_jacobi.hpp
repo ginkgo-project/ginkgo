@@ -103,7 +103,7 @@ public:
         const int sg_id = sg.get_group_id();
         const int sg_size = sg.get_local_range().size();
         const int num_sg = sg.get_group_range().size();
-        const int sg_tid = sg.get_local_id();
+        const int sg_tid = sg.get_local_linear_id();
 
         // one subgroup per row
         for (int row_idx = sg_id; row_idx < num_rows; row_idx += num_sg) {
@@ -136,7 +136,10 @@ public:
                           std::is_same_v<value_type,
                                          gko::complex<device_type<bfloat16>>> ||
                           std::is_same_v<value_type,
-                                         device_type<gko::bfloat16>>) {
+                                         device_type<gko::bfloat16>> ||
+                          // AdaptiveCpp only reduces arithmetic types
+                          (GKO_SYCL_ACPP &&
+                           !std::is_arithmetic_v<value_type>)) {
                 for (int i = sg_size / 2; i > 0; i /= 2) {
                     sum += sycl::shift_group_left(sg, sum, i);
                 }

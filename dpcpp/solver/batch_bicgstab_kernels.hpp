@@ -47,7 +47,7 @@ __dpct_inline__ void initialize(
     sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
-    const auto sg_id = sg.get_group_id();
+    const int sg_id = sg.get_group_linear_id();
     const auto tid = item_ct1.get_local_linear_id();
     const auto group_size = item_ct1.get_local_range().size();
 
@@ -114,7 +114,7 @@ __dpct_inline__ void compute_alpha(const int num_rows, const ValueType& rho_new,
                                    ValueType& alpha, sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
-    const auto sg_id = sg.get_group_id();
+    const int sg_id = sg.get_group_linear_id();
     const auto tid = item_ct1.get_local_linear_id();
     if (sg_id == 0) {
         single_rhs_compute_conj_dot_sg(num_rows, r_hat_shared_entry,
@@ -151,7 +151,7 @@ __dpct_inline__ void compute_omega(const int num_rows,
                                    sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
-    const auto sg_id = sg.get_group_id();
+    const int sg_id = sg.get_group_linear_id();
     const auto tid = item_ct1.get_local_linear_id();
     if (sg_id == 0) {
         single_rhs_compute_conj_dot_sg(num_rows, t_shared_entry, s_shared_entry,
@@ -208,7 +208,8 @@ void apply_kernel(const gko::kernels::batch_bicgstab::storage_config sconf,
                   ValueType* const __restrict__ x_global_entry,
                   const size_type num_rows, const size_type nnz,
                   ValueType* const slm_values, sycl::nd_item<3> item_ct1,
-                  ValueType* const workspace = nullptr)
+                  ValueType* const workspace = nullptr,
+                  ValueType* const slm_scalars = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
 
@@ -228,6 +229,12 @@ void apply_kernel(const gko::kernels::batch_bicgstab::storage_config sconf,
     real_type* norms_rhs_sh;
     real_type* norms_res_sh;
 
+#if GKO_SYCL_ACPP
+    // no group_local_memory extension: the launch appends 5 values + 2 reals
+    // (stored in ValueType slots) to the work-group local memory
+    ValueType* const values = slm_scalars;
+    real_type* const reals = reinterpret_cast<real_type*>(slm_scalars + 5);
+#else
     using tile_value_t = ValueType[5];
     tile_value_t& values =
         *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_value_t>(
@@ -236,6 +243,7 @@ void apply_kernel(const gko::kernels::batch_bicgstab::storage_config sconf,
     tile_real_t& reals =
         *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_real_t>(
             group);
+#endif
     rho_old_sh = &values[0];
     rho_new_sh = &values[1];
     alpha_sh = &values[2];

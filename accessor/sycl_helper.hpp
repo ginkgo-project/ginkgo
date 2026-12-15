@@ -42,7 +42,12 @@ struct sycl_type<gko::half> {
 
 template <>
 struct sycl_type<gko::bfloat16> {
+#if GKO_SYCL_ACPP
+    // AdaptiveCpp has no bfloat16 type, keep Ginkgo's own
+    using type = gko::bfloat16;
+#else
     using type = sycl::ext::oneapi::bfloat16;
+#endif
 };
 
 // Unpack cv and reference / pointer qualifiers

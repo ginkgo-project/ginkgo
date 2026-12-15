@@ -76,7 +76,7 @@ __dpct_inline__ void single_rhs_compute_conj_dot_sg(
     const auto subgroup = static_cast<sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
-    const auto subgroup_tid = subgroup.get_local_id();
+    const auto subgroup_tid = subgroup.get_local_linear_id();
 
     ValueType val = zero<ValueType>();
 
@@ -112,7 +112,7 @@ __dpct_inline__ void compute_gen_dot_product_kernel(
          rhs_index += num_subgroups) {
         ValueType val = zero<ValueType>();
 
-        for (int r = subgroup.get_local_id(); r < x.num_rows;
+        for (int r = subgroup.get_local_linear_id(); r < x.num_rows;
              r += subgroup_size) {
             val += conj_map(x.values[r * x.stride + rhs_index]) *
                    y.values[r * y.stride + rhs_index];
@@ -121,7 +121,7 @@ __dpct_inline__ void compute_gen_dot_product_kernel(
         val = ::gko::kernels::dpcpp::reduce(
             subg, val, [](ValueType a, ValueType b) { return a + b; });
 
-        if (subgroup.get_local_id() == 0) {
+        if (subgroup.get_local_linear_id() == 0) {
             result.values[rhs_index] = val;
         }
     }
@@ -142,14 +142,14 @@ __dpct_inline__ void single_rhs_compute_norm2_sg(
     using real_type = typename gko::remove_complex<ValueType>;
     real_type val = zero<real_type>();
 
-    for (int r = subgroup.get_local_id(); r < num_rows; r += subgroup_size) {
+    for (int r = subgroup.get_local_linear_id(); r < num_rows; r += subgroup_size) {
         val += squared_norm(x[r]);
     }
 
     val = ::gko::kernels::dpcpp::reduce(
         subg, val, [](real_type a, real_type b) { return a + b; });
 
-    if (subgroup.get_local_id() == 0) {
+    if (subgroup.get_local_linear_id() == 0) {
         result = sqrt(val);
     }
 }
@@ -175,14 +175,14 @@ __dpct_inline__ void compute_norm2_kernel(
          rhs_index += num_subgroups) {
         real_type val = zero<real_type>();
 
-        for (int r = subgroup.get_local_id(); r < x.num_rows;
+        for (int r = subgroup.get_local_linear_id(); r < x.num_rows;
              r += subgroup_size)
             val += squared_norm(x.values[r * x.stride + rhs_index]);
 
         val = ::gko::kernels::dpcpp::reduce(
             subg, val, [](real_type a, real_type b) { return a + b; });
 
-        if (subgroup.get_local_id() == 0) {
+        if (subgroup.get_local_linear_id() == 0) {
             result.values[rhs_index] = sqrt(val);
         }
     }

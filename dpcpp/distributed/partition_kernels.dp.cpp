@@ -2,14 +2,22 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <ginkgo/config.hpp>
+
+#if !GKO_SYCL_ACPP
 #include <oneapi/dpl/algorithm>
 #include <oneapi/dpl/iterator>
+#endif
 
 #include "core/distributed/partition_kernels.hpp"
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "core/components/fill_array_kernels.hpp"
+#if GKO_SYCL_ACPP
+#include "dpcpp/base/host_fallback.hpp"
+#else
 #include "dpcpp/base/onedpl.hpp"
+#endif
 #include "dpcpp/components/atomic.dp.hpp"
 
 
@@ -77,6 +85,66 @@ void compute_part_sizes_and_starting_indices(
 
 
 }  // namespace kernel
+
+
+#if GKO_SYCL_ACPP
+// no oneDPL: partition setup runs on the host
+
+
+template <typename LocalIndexType, typename GlobalIndexType>
+void build_starting_indices(std::shared_ptr<const DefaultExecutor> exec,
+                            const GlobalIndexType* range_offsets,
+                            const comm_index_type* range_parts,
+                            size_type num_ranges, comm_index_type num_parts,
+                            comm_index_type& num_empty_parts,
+                            LocalIndexType* starting_indices,
+                            LocalIndexType* part_sizes)
+{
+    using namespace host_fallback;
+    std::vector<LocalIndexType> sizes(num_parts, zero<LocalIndexType>());
+    if (num_ranges > 0) {
+        const auto offsets = to_host(exec, range_offsets, num_ranges + 1);
+        const auto parts = to_host(exec, range_parts, num_ranges);
+        std::vector<LocalIndexType> starts(num_ranges);
+        for (size_type i = 0; i < num_ranges; i++) {
+            starts[i] = sizes[parts[i]];
+            sizes[parts[i]] +=
+                static_cast<LocalIndexType>(offsets[i + 1] - offsets[i]);
+        }
+        to_device(exec, starts, starting_indices);
+    }
+    to_device(exec, sizes, part_sizes);
+    num_empty_parts = static_cast<comm_index_type>(
+        std::count(sizes.begin(), sizes.end(), zero<LocalIndexType>()));
+}
+
+GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
+    GKO_DECLARE_PARTITION_BUILD_STARTING_INDICES);
+
+
+void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
+                          const int* range_parts, size_type num_ranges,
+                          int num_parts, array<size_type>& range_ids,
+                          array<int64>& sizes)
+{
+    using namespace host_fallback;
+    const auto parts = to_host(exec, range_parts, num_ranges);
+    std::vector<size_type> ids(num_ranges);
+    std::iota(ids.begin(), ids.end(), size_type{});
+    std::stable_sort(ids.begin(), ids.end(),
+                     [&](auto a, auto b) { return parts[a] < parts[b]; });
+    std::vector<int64> counts(num_parts, 0);
+    for (const auto pid : parts) {
+        counts[pid]++;
+    }
+    range_ids.resize_and_reset(num_ranges);
+    sizes.resize_and_reset(num_parts);
+    to_device(exec, ids, range_ids.get_data());
+    to_device(exec, counts, sizes.get_data());
+}
+
+
+#else  // GKO_SYCL_ACPP
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
@@ -155,6 +223,9 @@ void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
                                 atomic_add(sizes_ptr + pid, int64(1));
                             });
 }
+
+
+#endif  // GKO_SYCL_ACPP
 
 
 }  // namespace partition

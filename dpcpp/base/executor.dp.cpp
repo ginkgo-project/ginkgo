@@ -275,10 +275,13 @@ void DpcppExecutor::set_device_property(dpcpp_queue_property property)
     }
 
     // Get the hardware threads per eu
+#if !GKO_SYCL_ACPP
     if (device.has(sycl::aspect::ext_intel_gpu_hw_threads_per_eu)) {
         this->get_exec_info().num_pu_per_cu = device.get_info<
             sycl::ext::intel::info::device::gpu_hw_threads_per_eu>();
-    } else {
+    } else
+#endif
+    {
         // To make the usage still valid.
         // TODO: check the value for other vendor gpu or cpu.
         this->get_exec_info().num_pu_per_cu = 1;

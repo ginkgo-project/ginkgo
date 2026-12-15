@@ -7,7 +7,13 @@
 
 #include <complex>
 
+#include <ginkgo/config.hpp>
+
+#if GKO_SYCL_ACPP
+#include <sycl/sycl.hpp>
+#else
 #include <sycl/half_type.hpp>
+#endif
 
 #include <ginkgo/config.hpp>
 

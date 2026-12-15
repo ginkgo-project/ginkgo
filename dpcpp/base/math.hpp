@@ -8,8 +8,14 @@
 #include <climits>
 #include <cmath>
 
+#include <ginkgo/config.hpp>
+
+#if GKO_SYCL_ACPP
+#include <sycl/sycl.hpp>
+#else
 #include <sycl/bit_cast.hpp>
 #include <sycl/half_type.hpp>
+#endif
 
 #include <ginkgo/core/base/math.hpp>
 
@@ -30,6 +36,7 @@ struct basic_float_traits<sycl::half> {
     static constexpr bool rounds_to_nearest = true;
 };
 
+#if !GKO_SYCL_ACPP
 template <>
 struct basic_float_traits<vendor_bf16> {
     using type = vendor_bf16;
@@ -38,13 +45,16 @@ struct basic_float_traits<vendor_bf16> {
     static constexpr int exponent_bits = 8;
     static constexpr bool rounds_to_nearest = true;
 };
+#endif
 
 
 template <>
 struct is_complex_or_scalar_impl<sycl::half> : public std::true_type {};
 
+#if !GKO_SYCL_ACPP
 template <>
 struct is_complex_or_scalar_impl<vendor_bf16> : public std::true_type {};
+#endif
 
 template <typename ValueType>
 struct complex_helper {
