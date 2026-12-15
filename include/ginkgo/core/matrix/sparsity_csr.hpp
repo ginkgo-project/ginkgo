@@ -56,6 +56,7 @@ class SparsityCsr : public LinOp,
                     public Transposable {
     friend class EnableCloneable<SparsityCsr>;
     friend class Csr<ValueType, IndexType>;
+    friend class Csr<ValueType, IndexType, int64>;
     friend class Dense<ValueType>;
     friend class Fbcsr<ValueType, IndexType>;
     GKO_ASSERT_SUPPORTED_VALUE_AND_INDEX_TYPE;

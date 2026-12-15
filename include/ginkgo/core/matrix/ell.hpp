@@ -69,6 +69,7 @@ class Ell : public LinOp,
     friend class Dense<ValueType>;
     friend class Coo<ValueType, IndexType>;
     friend class Csr<ValueType, IndexType>;
+    friend class Csr<ValueType, IndexType, int64>;
     friend class Ell<to_complex<ValueType>, IndexType>;
     friend class Ell<previous_precision<ValueType>, IndexType>;
     friend class Hybrid<ValueType, IndexType>;

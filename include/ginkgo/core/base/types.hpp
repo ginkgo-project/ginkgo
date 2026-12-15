@@ -831,6 +831,7 @@ using supported_value_types =
  */
 #define GKO_INSTANTIATE_FOR_EACH_INDEX_AND_ROW_PTR_TYPE(_macro) \
     template _macro(int32, int32);                              \
+    template _macro(int32, int64);                              \
     template _macro(int64, int64)
 
 
@@ -845,6 +846,7 @@ using supported_value_types =
  */
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(_macro) \
     GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int32);  \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int64);  \
     GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int64, int64)
 
 

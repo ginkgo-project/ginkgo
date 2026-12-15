@@ -65,6 +65,7 @@ class Coo : public LinOp,
                 remove_complex<Coo<ValueType, IndexType>>> {
     friend class EnableCloneable<Coo>;
     friend class Csr<ValueType, IndexType>;
+    friend class Csr<ValueType, IndexType, int64>;
     friend class Dense<ValueType>;
     friend class CooBuilder<ValueType, IndexType>;
     friend class Coo<to_complex<ValueType>, IndexType>;

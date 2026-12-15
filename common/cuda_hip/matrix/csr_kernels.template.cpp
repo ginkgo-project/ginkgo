@@ -2400,7 +2400,10 @@ bool try_sparselib_spmv(
     xstd::type_identity_t<std::optional<matrix::view::dense<const ValueType>>>
         beta = {})
 {
-    if (alpha) {
+    if constexpr (!std::is_same_v<IndexType, RowPtrType>) {
+        // the sparselib wrappers use one type for row pointers and columns
+        return false;
+    } else if (alpha) {
         return try_general_sparselib_spmv(exec, alpha->values, a, b,
                                           beta->values, c);
     } else {
@@ -2553,7 +2556,7 @@ constexpr float spgemm_fallback_chunk_fraction = 0.25f;
 
 
 template <typename ValueType, typename IndexType, typename RowPtrType>
-void spgemm(
+void sparselib_spgemm(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
     matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
@@ -2738,7 +2741,22 @@ void spgemm(
 
 
 template <typename ValueType, typename IndexType, typename RowPtrType>
-void advanced_spgemm(
+void spgemm(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
+{
+    if constexpr (std::is_same_v<IndexType, RowPtrType>) {
+        sparselib_spgemm(exec, a, b, c_builder);
+    } else {
+        GKO_NOT_IMPLEMENTED;
+    }
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void sparselib_advanced_spgemm(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::dense<const ValueType> alpha,
     matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
@@ -2953,6 +2971,24 @@ void advanced_spgemm(
         c_tmp_vals_array.get_const_data(), beta.values, d_row_ptrs, d_col_idxs,
         d_vals, c_builder);
 #endif  // GKO_COMPILING_CUDA
+}
+
+
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void advanced_spgemm(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> alpha,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    matrix::view::dense<const ValueType> beta,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> d,
+    matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
+{
+    if constexpr (std::is_same_v<IndexType, RowPtrType>) {
+        sparselib_advanced_spgemm(exec, alpha, a, b, beta, d, c_builder);
+    } else {
+        GKO_NOT_IMPLEMENTED;
+    }
 }
 
 
@@ -3227,7 +3263,8 @@ void transpose(
     if (orig.size[0] == 0) {
         return;
     }
-    if (sparselib::is_supported<ValueType, IndexType>::value) {
+    if constexpr (sparselib::is_supported<ValueType, IndexType>::value &&
+                  std::is_same_v<IndexType, RowPtrType>) {
 #ifdef GKO_COMPILING_HIP
         hipsparseAction_t copyValues = HIPSPARSE_ACTION_NUMERIC;
         hipsparseIndexBase_t idxBase = HIPSPARSE_INDEX_BASE_ZERO;
@@ -3290,7 +3327,8 @@ void sort_by_column_index(
     if (to_sort.num_stored_elements == 0) {
         return;
     }
-    if (sparselib::is_supported<ValueType, IndexType>::value) {
+    if constexpr (sparselib::is_supported<ValueType, IndexType>::value &&
+                  std::is_same_v<IndexType, RowPtrType>) {
         auto handle = exec->get_sparselib_handle();
         auto descr = sparselib::create_mat_descr();
         auto m = IndexType(to_sort.size[0]);

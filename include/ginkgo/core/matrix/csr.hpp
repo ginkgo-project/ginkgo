@@ -184,6 +184,8 @@ class Csr : public LinOp,
     GKO_ASSERT_SUPPORTED_VALUE_AND_INDEX_TYPE;
     static_assert(::gko::detail::is_supported_index_type<RowPtrType>::value,
                   "Unsupported row pointer type");
+    static_assert(sizeof(RowPtrType) >= sizeof(IndexType),
+                  "RowPtrType must be at least as wide as IndexType");
 
 public:
     using ConvertibleTo<Csr>::convert_to;

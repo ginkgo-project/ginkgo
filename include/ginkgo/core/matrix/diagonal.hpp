@@ -53,6 +53,7 @@ class Diagonal
       public EnableAbsoluteComputation<remove_complex<Diagonal<ValueType>>> {
     friend class EnableCloneable<Diagonal>;
     friend class Csr<ValueType, int32>;
+    friend class Csr<ValueType, int32, int64>;
     friend class Csr<ValueType, int64>;
     friend class Diagonal<to_complex<ValueType>>;
     GKO_ASSERT_SUPPORTED_VALUE_TYPE;

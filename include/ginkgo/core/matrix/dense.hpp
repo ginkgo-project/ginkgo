@@ -99,6 +99,7 @@ class Dense : public LinOp,
     friend class Coo<ValueType, int32>;
     friend class Coo<ValueType, int64>;
     friend class Csr<ValueType, int32>;
+    friend class Csr<ValueType, int32, int64>;
     friend class Csr<ValueType, int64>;
     friend class Ell<ValueType, int32>;
     friend class Ell<ValueType, int64>;
