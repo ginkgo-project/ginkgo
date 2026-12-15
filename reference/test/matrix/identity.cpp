@@ -128,4 +128,68 @@ TYPED_TEST(Identity, AppliesLinearCombinationToMultipleVectors)
 }
 
 
+template <typename T>
+class IdentityComplex : public ::testing::Test {
+protected:
+    using value_type = T;
+    using Id = gko::matrix::Identity;
+    using Vec = gko::matrix::MultiVector<value_type>;
+    using RealVec = gko::matrix::MultiVector<gko::remove_complex<value_type>>;
+
+    IdentityComplex() : exec(gko::ReferenceExecutor::create()) {}
+
+    std::shared_ptr<const gko::Executor> exec;
+};
+
+
+TYPED_TEST_SUITE(IdentityComplex, gko::test::ComplexValueTypes,
+                 TypenameNameGenerator);
+
+
+TYPED_TEST(IdentityComplex, AppliesLinearCombinationWithRealScalars)
+{
+    using Id = typename TestFixture::Id;
+    using Vec = typename TestFixture::Vec;
+    using RealVec = typename TestFixture::RealVec;
+    using T = typename TestFixture::value_type;
+    auto identity = Id::create(this->exec, 3);
+    auto alpha = gko::initialize<RealVec>({2.0}, this->exec);
+    auto beta = gko::initialize<RealVec>({1.0}, this->exec);
+    auto x = gko::initialize<Vec>({T{3.0, 0.0}, T{-1.0, 2.0}, T{2.0, 1.0}},
+                                  this->exec);
+    auto b = gko::initialize<Vec>({T{2.0, 1.0}, T{1.0, -1.0}, T{5.0, 0.0}},
+                                  this->exec);
+
+    identity->apply(alpha, b, beta, x);
+
+    GKO_ASSERT_MTX_NEAR(x, l<T>({T{7.0, 2.0}, T{1.0, 0.0}, T{12.0, 1.0}}), 0.0);
+}
+
+
+TYPED_TEST(IdentityComplex, ApplyToMixedRealAndComplexVectorsThrows)
+{
+    using Id = typename TestFixture::Id;
+    using Vec = typename TestFixture::Vec;
+    using RealVec = typename TestFixture::RealVec;
+    auto identity = Id::create(this->exec, 3);
+    auto alpha = gko::initialize<Vec>({2.0}, this->exec);
+    auto beta = gko::initialize<Vec>({1.0}, this->exec);
+    auto real_alpha = gko::initialize<RealVec>({2.0}, this->exec);
+    auto real_beta = gko::initialize<RealVec>({1.0}, this->exec);
+    auto x = gko::initialize<Vec>({3.0, -1.0, 2.0}, this->exec);
+    auto b = gko::initialize<Vec>({2.0, 1.0, 5.0}, this->exec);
+    auto real_x = gko::initialize<RealVec>({3.0, -1.0, 2.0}, this->exec);
+    auto real_b = gko::initialize<RealVec>({2.0, 1.0, 5.0}, this->exec);
+
+    ASSERT_THROW(identity->apply(b, real_x), gko::NotSupported);
+    ASSERT_THROW(identity->apply(real_b, x), gko::NotSupported);
+    ASSERT_THROW(identity->apply(alpha, real_b, beta, real_x),
+                 gko::NotImplemented);
+    ASSERT_THROW(identity->apply(real_alpha, b, real_beta, real_x),
+                 gko::NotImplemented);
+    ASSERT_THROW(identity->apply(real_alpha, real_b, real_beta, x),
+                 gko::NotImplemented);
+}
+
+
 }  // namespace
