@@ -1,0 +1,65 @@
+name: CMake-Warnings
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # --warn-uninitialized is for CMake < 4.4, -Werror=uninitialized for CMake >= 4.4.
+  # The test and benchmark dependencies have to come from the system, so that their
+  # CMake projects are not configured.
+  CMAKE_FLAGS: >-
+    --warn-uninitialized -Werror=uninitialized -Werror=dev -Werror=deprecated
+    -DCMAKE_REQUIRE_FIND_PACKAGE_GTest=ON -DCMAKE_REQUIRE_FIND_PACKAGE_gflags=ON
+    -DCMAKE_REQUIRE_FIND_PACKAGE_nlohmann_json=ON -DCMAKE_REQUIRE_FIND_PACKAGE_yaml-cpp=ON
+
+# the jobs configure without building and fail on any CMake warning
+jobs:
+  cmake-warnings:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the minimum CMake version Ginkgo supports
+          - name: cuda
+            cmake: "3.22.6"
+            image: nvidia/cuda:13.3.1-devel-ubuntu24.04
+            packages: libopenmpi-dev openmpi-bin
+            flags: -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=80
+          # the latest CMake release; the image ships Intel MPI
+          - name: sycl
+            cmake: "4.5.1"
+            image: intel/oneapi-basekit:2025.3.2-0-devel-ubuntu24.04
+            packages: ""
+            flags: -DCMAKE_CXX_COMPILER=icpx -DGINKGO_BUILD_SYCL=ON
+    name: ${{ matrix.name }}/cmake-${{ matrix.cmake }}
+    runs-on: [ubuntu-24.04]
+    container: ${{ matrix.image }}
+
+    steps:
+      # runs before the checkout, which needs git to clone the repository
+      - name: setup
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ninja-build git ca-certificates curl python3 libmetis-dev libgtest-dev libgflags-dev nlohmann-json3-dev libyaml-cpp-dev ${{ matrix.packages }}
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${{ matrix.cmake }}/cmake-${{ matrix.cmake }}-linux-x86_64.tar.gz" | tar -xz -C /opt
+          echo "/opt/cmake-${{ matrix.cmake }}-linux-x86_64/bin" >> "${GITHUB_PATH}"
+          # the workspace belongs to the runner's user, not to root in the container
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout the latest code (shallow clone)
+        uses: actions/checkout@v7
+
+      - name: info
+        run: cmake --version
+
+      - name: configure shared debug with ${{ matrix.name }}, OpenMP and MPI
+        run: cmake -S . -B build-shared -G Ninja ${CMAKE_FLAGS} ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DGINKGO_MIXED_PRECISION=ON
+
+      - name: configure static release without GPU backends, OpenMP and MPI
+        run: cmake -S . -B build-static -G Ninja ${CMAKE_FLAGS} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGINKGO_BUILD_CUDA=OFF -DGINKGO_BUILD_HIP=OFF -DGINKGO_BUILD_SYCL=OFF -DGINKGO_BUILD_OMP=OFF -DGINKGO_BUILD_MPI=OFF -DGINKGO_ENABLE_HALF=OFF -DGINKGO_ENABLE_BFLOAT16=OFF

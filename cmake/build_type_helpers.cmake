@@ -86,13 +86,14 @@ set(${PROJECT_NAME}_UBSAN_LINKER_FLAGS
 )
 
 get_property(ENABLED_LANGUAGES GLOBAL PROPERTY ENABLED_LANGUAGES)
+include(CMakePushCheckState)
 
 foreach(_LANG IN LISTS ENABLED_LANGUAGES ITEMS "HIP")
     include(Check${_LANG}CompilerFlag OPTIONAL)
     foreach(_TYPE IN LISTS ${PROJECT_NAME}_CUSTOM_BUILD_TYPES)
         # Required for check_<LANG>_compiler_flag. Caution, this can break several
         # CMake macros, therefore it is __important__ to reset this once we are done.
-        set(_CMAKE_REQUIRED_LIBRARIES ${CMAKE_REQUIRED_LIBRARIES})
+        cmake_push_check_state()
         set(CMAKE_REQUIRED_LIBRARIES ${${PROJECT_NAME}_${_TYPE}_LINKER_FLAGS})
 
         if(_LANG STREQUAL "C")
@@ -129,7 +130,7 @@ foreach(_LANG IN LISTS ENABLED_LANGUAGES ITEMS "HIP")
                 FORCE
             )
         endif()
-        set(CMAKE_REQUIRED_LIBRARIES ${_CMAKE_REQUIRED_LIBRARIES})
+        cmake_pop_check_state()
     endforeach()
 endforeach()
 

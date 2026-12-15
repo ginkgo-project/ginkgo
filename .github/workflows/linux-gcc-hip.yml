@@ -21,25 +21,29 @@ jobs:
           - {version: "7.2.4", name: "rocm-7.2/release/shared", arch: "gfx90a"}
     name: gcc/${{ matrix.config.name }} (only compile)
     runs-on: [ubuntu-24.04]
+    container: rocm/dev-ubuntu-24.04:${{ matrix.config.version }}
     # GitHub cancels jobs after 6 hours; stop earlier so that ccache is saved
     timeout-minutes: 330
     env:
-      # compiled objects are cached between runs, see the ccache steps
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 2G
-      IMAGE: rocm/dev-ubuntu-24.04:${{ matrix.config.version }}
 
     steps:
+      # runs before the checkout, which needs git to clone the repository
+      - name: setup
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential cmake ninja-build ccache git ca-certificates python3 zstd hipblas-dev hipsparse-dev hiprand-dev rocrand-dev rocthrust-dev rocprim-dev hipfft-dev
+          # the workspace belongs to the runner's user, not to root in the container
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          # compiled objects are cached between runs, see the ccache steps.
+          # github.workspace is the runner's path, not the container's.
+          echo "CCACHE_DIR=${GITHUB_WORKSPACE}/.ccache" >> "${GITHUB_ENV}"
+          echo "CCACHE_BASEDIR=${GITHUB_WORKSPACE}" >> "${GITHUB_ENV}"
+
       - name: Checkout the latest code (shallow clone)
         uses: actions/checkout@v7
-
-      # the ROCm image and libraries are large, so remove preinstalled software first
-      - name: setup
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
-          docker pull "${IMAGE}"
 
       # restores the cache of this branch or, as a fallback, of any branch
       # (e.g. develop for a new pull request)
@@ -58,24 +62,16 @@ jobs:
         with:
           limit-access-to-actor: true
 
-      # builds in the ROCm container; the workspace is mounted at the same path,
-      # so that ccache's base directory is the same inside and outside.
       # CMakeLists.txt only enables ccache for C++ and CUDA, so the HIP compiler
       # launcher is set here.
       - name: configure
         run: |
-          docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${GITHUB_WORKSPACE}" -e CCACHE_DIR -e CCACHE_BASEDIR -e CCACHE_MAXSIZE "${IMAGE}" bash -c '
-            set -e
-            export DEBIAN_FRONTEND=noninteractive
-            apt-get update
-            apt-get install -y --no-install-recommends build-essential cmake ninja-build ccache git ca-certificates python3 hipblas-dev hipsparse-dev hiprand-dev rocrand-dev rocthrust-dev rocprim-dev hipfft-dev
-            git config --global --add safe.directory "$PWD"
-            mkdir build
-            cd build
-            cmake .. -G Ninja -DGINKGO_BUILD_HIP=ON -DCMAKE_HIP_ARCHITECTURES=${{ matrix.config.arch }} -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH=/opt/rocm -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
-            ccache --zero-stats
-            cmake --build . -j4
-            ccache --show-stats'
+          mkdir build
+          cd build
+          cmake .. -G Ninja -DGINKGO_BUILD_HIP=ON -DCMAKE_HIP_ARCHITECTURES=${{ matrix.config.arch }} -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH=/opt/rocm -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
+          ccache --zero-stats
+          cmake --build . -j4
+          ccache --show-stats
 
       # saved even if the build fails or times out, so the next run is faster
       - name: save ccache

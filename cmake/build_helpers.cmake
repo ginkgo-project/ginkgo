@@ -148,7 +148,10 @@ endfunction()
 macro(ginkgo_modify_flags name)
     # add escape before "
     # the result var is ${name}_MODIFY
-    string(REPLACE "\"" "\\\"" ${name}_MODIFY "${${name}}")
+    set(${name}_MODIFY "")
+    if(DEFINED ${name})
+        string(REPLACE "\"" "\\\"" ${name}_MODIFY "${${name}}")
+    endif()
 endmacro()
 
 # Extract the DPC++ version

@@ -107,6 +107,11 @@ jobs:
     if: needs.select.outputs.mode != 'skip'
     uses: ./.github/workflows/linux-clang.yml
 
+  cmake-warnings:
+    needs: select
+    if: needs.select.outputs.mode != 'skip'
+    uses: ./.github/workflows/cmake-warnings.yml
+
   # only for forks, everything else gets GPU builds and tests from the TUM pipeline
   linux-gcc-cuda:
     needs: select

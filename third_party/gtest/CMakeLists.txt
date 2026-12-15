@@ -7,18 +7,12 @@ FetchContent_Declare(
 )
 # need to set the variables in CACHE due to CMP0077
 set(gtest_disable_pthreads ON CACHE INTERNAL "")
+set(INSTALL_GTEST OFF CACHE INTERNAL "")
 if(MSVC)
     set(gtest_force_shared_crt ON CACHE INTERNAL "")
 endif()
-FetchContent_GetProperties(googletest)
-if(NOT googletest_POPULATED)
-    FetchContent_Populate(googletest)
-    add_subdirectory(
-        ${googletest_SOURCE_DIR}
-        ${googletest_BINARY_DIR}
-        EXCLUDE_FROM_ALL
-    )
-endif()
+FetchContent_MakeAvailable(googletest)
+set_property(DIRECTORY "${googletest_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL ON)
 # make sure the tests DLLs are placed in the working path for CTest
 set_target_properties(
     gtest

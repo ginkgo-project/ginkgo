@@ -138,10 +138,14 @@ option(
     OFF
 )
 option(BUILD_SHARED_LIBS "Build shared (.so, .dylib, .dll) libraries" ON)
+set(GINKGO_BUILD_PAPI_SDE_DEFAULT OFF)
+if(PAPI_SDE_FOUND)
+    set(GINKGO_BUILD_PAPI_SDE_DEFAULT ON)
+endif()
 option(
     GINKGO_BUILD_PAPI_SDE
     "Build Ginkgo with PAPI SDE. Enabled if a system installation is found."
-    ${PAPI_SDE_FOUND}
+    ${GINKGO_BUILD_PAPI_SDE_DEFAULT}
 )
 option(
     GINKGO_DPCPP_SINGLE_MODE
@@ -308,6 +312,9 @@ endif()
 
 if(GINKGO_BUILD_TESTS)
     # Configure CTest
+    if(NOT DEFINED CUSTOM_COVERAGE_EXCLUDE)
+        set(CUSTOM_COVERAGE_EXCLUDE "")
+    endif()
     configure_file(
         ${CMAKE_CURRENT_LIST_DIR}/cmake/CTestCustom.cmake.in
         ${CMAKE_CURRENT_BINARY_DIR}/CTestCustom.cmake
@@ -353,6 +360,8 @@ set(GINKGO_HAVE_METIS 0)
 find_package(METIS)
 if(METIS_FOUND)
     set(GINKGO_HAVE_METIS 1)
+else()
+    set(METIS_HEADER "")
 endif()
 # Umpire is opt-in rather than auto-detected, because enabling it compiles one
 # translation unit at C++20 while the rest of Ginkgo stays at C++17.
@@ -611,7 +620,11 @@ set(GINKGO_TEST_EXPORTBUILD_CMD
 set(GINKGO_TEST_PKGCONFIG_CMD
     ${GINKGO_TEST_PKGCONFIG_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_pkgconfig
 )
+set(GINKGO_TEST_CUDA_COMPILER "")
+set(GINKGO_TEST_INSTALL_CUDA_CMD "")
+set(GINKGO_TEST_INSTALL_HIP_CMD "")
 if(GINKGO_BUILD_CUDA)
+    set(GINKGO_TEST_CUDA_COMPILER "${CMAKE_CUDA_COMPILER}")
     set(GINKGO_TEST_INSTALL_CUDA_CMD
         ${GINKGO_TEST_INSTALL_BIN_DIR}/${GINKGO_CONFIG_PREFIX}test_install_cuda
     )
@@ -636,7 +649,7 @@ add_custom_target(
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
         -DCMAKE_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-        -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+        -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
         -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
     # `--config cfg` is ignored by single-configuration generator.
     # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
@@ -659,7 +672,7 @@ add_custom_target(
         -S${GINKGO_TEST_EXPORTBUILD_SRC_DIR}
         -B${GINKGO_TEST_EXPORTBUILD_BIN_DIR}
         -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-        -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+        -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
         -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DGinkgo_ROOT=${Ginkgo_BINARY_DIR}
     # `--config cfg` is ignored by single-configuration generator.
     # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
@@ -681,7 +694,7 @@ if(BUILD_SHARED_LIBS OR NOT GINKGO_BUILD_HIP)
             -S${GINKGO_TEST_PKGCONFIG_SRC_DIR}
             -B${GINKGO_TEST_PKGCONFIG_BIN_DIR}
             -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-            -DCMAKE_CUDA_COMPILER=${CMAKE_CUDA_COMPILER}
+            -DCMAKE_CUDA_COMPILER=${GINKGO_TEST_CUDA_COMPILER}
             -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
         # `--config cfg` is ignored by single-configuration generator.
         # `$<CONFIG>` is always be the same as `CMAKE_BUILD_TYPE` in
