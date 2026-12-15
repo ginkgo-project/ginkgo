@@ -433,6 +433,34 @@ TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalance)
 }
 
 
+TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalanceAndEmptyRowRuns)
+{
+    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    const index_type num_rows = 30000;
+    auto data = gko::test::generate_random_matrix_data<value_type, index_type>(
+        40, mtx_size[1], std::uniform_int_distribution<>(1, 40),
+        std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
+    data.size = gko::dim<2>{static_cast<gko::size_type>(num_rows), mtx_size[1]};
+    for (auto& entry : data.nonzeros) {
+        entry.row = entry.row < 10   ? entry.row + 5
+                    : entry.row < 20 ? entry.row + 10000
+                    : entry.row < 30 ? entry.row + 10040
+                                     : entry.row + num_rows - 45;
+    }
+    mtx = Mtx::create(ref, gko::matrix::csr::spmv_strategy::load_balance);
+    mtx->read(data);
+    dmtx = Mtx::create(exec, gko::matrix::csr::spmv_strategy::load_balance);
+    dmtx->copy_from(mtx);
+    expected = gen_mtx<Vec>(num_rows, 1, 1);
+    dresult = gko::clone(exec, expected);
+
+    mtx->apply(alpha, y, beta, expected);
+    dmtx->apply(dalpha, dy, dbeta, dresult);
+
+    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+}
+
+
 TEST_F(Csr, SimpleApplyIsEquivalentToRefWithSparselib)
 {
     set_up_apply_data<gko::matrix::csr::spmv_strategy::sparselib>();

@@ -4,26 +4,33 @@
 
 #include "ginkgo/core/distributed/neighborhood_communicator.hpp"
 
+#include <algorithm>
 #include <numeric>
+#include <utility>
 
 #include "core/base/allocator.hpp"
+#include "core/distributed/inverse_envelope.hpp"
 
 
 namespace gko {
 namespace mpi {
+namespace {
 
 
-/**
- * @brief Computes the inverse envelope (target-ids, sizes) for a given
- *        one-directional communication pattern.
- *
- * @param exec the executor, this will always use the host executor
- * @param comm communicator
- * @param ids target ids of the one-directional operation
- * @param sizes number of elements send to each id
- *
- * @return the inverse envelope consisting of the target-ids and the sizes
- */
+constexpr int envelope_tag = 4712;
+
+
+struct envelope_source {
+    comm_index_type rank;
+    comm_index_type size;
+};
+
+
+}  // namespace
+
+
+// Personalized census (Hoefler, Siebert, Lumsdaine, PPoPP 2010): a collective
+// counts each rank's sources, then the sizes go point-to-point.
 std::tuple<std::vector<comm_index_type>, std::vector<comm_index_type>>
 communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              communicator comm,
@@ -31,23 +38,35 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              const std::vector<comm_index_type>& sizes)
 {
     auto host_exec = exec->get_host();
-    vector<comm_index_type> inverse_sizes_full(comm.size(), {host_exec});
-    vector<comm_index_type> send_inverse_sizes(comm.size(), {host_exec});
-    for (int i = 0; i < ids.size(); ++i) {
-        send_inverse_sizes[ids[i]] = sizes[i];
+    vector<int> is_target(comm.size(), 0, host_exec);
+    for (auto id : ids) {
+        is_target[id] = 1;
     }
-    comm.all_to_all(host_exec, send_inverse_sizes.data(), 1,
-                    inverse_sizes_full.data(), 1);
-
-    std::vector<comm_index_type> inverse_sizes;
+    // the collective also keeps messages of consecutive calls apart
+    int num_sources = 0;
+    comm.reduce_scatter_block(host_exec, is_target.data(), &num_sources, 1,
+                              MPI_SUM);
+    vector<request> requests(host_exec);
+    requests.reserve(ids.size());
+    for (size_type i = 0; i < ids.size(); ++i) {
+        requests.push_back(
+            comm.i_send(host_exec, &sizes[i], 1, ids[i], envelope_tag));
+    }
+    vector<envelope_source> sources(num_sources, {host_exec});
+    for (auto& source : sources) {
+        auto st =
+            comm.recv(host_exec, &source.size, 1, MPI_ANY_SOURCE, envelope_tag);
+        source.rank = st.get()->MPI_SOURCE;
+    }
+    wait_all(requests);
+    std::sort(sources.begin(), sources.end(),
+              [](const auto& a, const auto& b) { return a.rank < b.rank; });
     std::vector<comm_index_type> inverse_ids;
-    for (int i = 0; i < inverse_sizes_full.size(); ++i) {
-        if (inverse_sizes_full[i] > 0) {
-            inverse_ids.push_back(i);
-            inverse_sizes.push_back(inverse_sizes_full[i]);
-        }
+    std::vector<comm_index_type> inverse_sizes;
+    for (const auto& source : sources) {
+        inverse_ids.push_back(source.rank);
+        inverse_sizes.push_back(source.size);
     }
-
     return std::make_tuple(std::move(inverse_ids), std::move(inverse_sizes));
 }
 

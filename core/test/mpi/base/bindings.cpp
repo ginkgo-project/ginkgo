@@ -982,6 +982,64 @@ TYPED_TEST(MpiBindings, CanNonBlockingAllReduceValuesInPlace)
 }
 
 
+TYPED_TEST(MpiBindings, CanReduceScatterBlockValues)
+{
+    auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
+    auto my_rank = comm.rank();
+    auto send_array = gko::array<TypeParam>{this->ref};
+    auto recv_array = gko::array<TypeParam>{this->ref, 2};
+    auto ref_array = gko::array<TypeParam>{this->ref};
+    if (my_rank == 0) {
+        send_array = gko::array<TypeParam>(this->ref, {1, 2, 3, 4, 5, 6, 7, 8});
+        ref_array = gko::array<TypeParam>(this->ref, {6, 4});
+    } else if (my_rank == 1) {
+        send_array = gko::array<TypeParam>(this->ref, {2, 0, 1, 1, 0, 3, 2, 1});
+        ref_array = gko::array<TypeParam>(this->ref, {6, 7});
+    } else if (my_rank == 2) {
+        send_array = gko::array<TypeParam>(this->ref, {0, 1, 2, 0, 1, 1, 0, 2});
+        ref_array = gko::array<TypeParam>(this->ref, {7, 10});
+    } else if (my_rank == 3) {
+        send_array = gko::array<TypeParam>(this->ref, {3, 1, 0, 2, 1, 0, 1, 1});
+        ref_array = gko::array<TypeParam>(this->ref, {10, 12});
+    }
+
+    comm.reduce_scatter_block(this->ref, send_array.get_const_data(),
+                              recv_array.get_data(), 2, this->sum_op.get_op());
+
+    GKO_ASSERT_ARRAY_EQ(recv_array, ref_array);
+}
+
+
+TYPED_TEST(MpiBindings, CanNonBlockingReduceScatterBlockValues)
+{
+    auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
+    auto my_rank = comm.rank();
+    auto send_array = gko::array<TypeParam>{this->ref};
+    auto recv_array = gko::array<TypeParam>{this->ref, 2};
+    auto ref_array = gko::array<TypeParam>{this->ref};
+    if (my_rank == 0) {
+        send_array = gko::array<TypeParam>(this->ref, {1, 2, 3, 4, 5, 6, 7, 8});
+        ref_array = gko::array<TypeParam>(this->ref, {6, 4});
+    } else if (my_rank == 1) {
+        send_array = gko::array<TypeParam>(this->ref, {2, 0, 1, 1, 0, 3, 2, 1});
+        ref_array = gko::array<TypeParam>(this->ref, {6, 7});
+    } else if (my_rank == 2) {
+        send_array = gko::array<TypeParam>(this->ref, {0, 1, 2, 0, 1, 1, 0, 2});
+        ref_array = gko::array<TypeParam>(this->ref, {7, 10});
+    } else if (my_rank == 3) {
+        send_array = gko::array<TypeParam>(this->ref, {3, 1, 0, 2, 1, 0, 1, 1});
+        ref_array = gko::array<TypeParam>(this->ref, {10, 12});
+    }
+
+    auto req = comm.i_reduce_scatter_block(
+        this->ref, send_array.get_const_data(), recv_array.get_data(), 2,
+        this->sum_op.get_op());
+
+    req.wait();
+    GKO_ASSERT_ARRAY_EQ(recv_array, ref_array);
+}
+
+
 TYPED_TEST(MpiBindings, CanGatherValues)
 {
     auto comm = gko::mpi::communicator(MPI_COMM_WORLD);

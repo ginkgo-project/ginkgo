@@ -4,11 +4,15 @@
 
 #include "ginkgo/core/distributed/assembly.hpp"
 
+#include <algorithm>
+#include <vector>
+
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/distributed/partition.hpp>
 
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/distributed/assembly_kernels.hpp"
+#include "core/distributed/inverse_envelope.hpp"
 
 
 namespace gko {
@@ -53,7 +57,22 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
 
     std::partial_sum(send_sizes.get_data(), send_sizes.get_data() + num_parts,
                      send_offsets.get_data() + 1);
-    comm.all_to_all(exec, send_sizes.get_data(), 1, recv_sizes.get_data(), 1);
+    std::vector<comm_index_type> send_ids;
+    std::vector<comm_index_type> send_counts;
+    for (comm_index_type part = 0;
+         part < static_cast<comm_index_type>(num_parts); ++part) {
+        if (send_sizes.get_const_data()[part] > 0) {
+            send_ids.push_back(part);
+            send_counts.push_back(send_sizes.get_const_data()[part]);
+        }
+    }
+    auto recv_envelope =
+        mpi::communicate_inverse_envelope(exec, comm, send_ids, send_counts);
+    std::fill_n(recv_sizes.get_data(), num_parts, 0);
+    for (size_type i = 0; i < std::get<0>(recv_envelope).size(); ++i) {
+        recv_sizes.get_data()[std::get<0>(recv_envelope)[i]] =
+            std::get<1>(recv_envelope)[i];
+    }
     std::partial_sum(recv_sizes.get_data(), recv_sizes.get_data() + num_parts,
                      recv_offsets.get_data() + 1);
     send_offsets.get_data()[0] = 0;
