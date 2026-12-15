@@ -459,17 +459,70 @@ gko::remove_complex<ValueType> compute_norm2(const gko::AbstractMultiVector* b)
 }
 
 
+// create a solver from clone system matrix/factorization
+// nullptr returned if different type of solver
+template <typename ValueType = etype, typename IndexType = itype>
+std::unique_ptr<gko::LinOp> create_reference_solver(const gko::LinOp* solver)
+{
+    using lower_trs = gko::solver::LowerTrs<ValueType, IndexType>;
+    using upper_trs = gko::solver::UpperTrs<ValueType, IndexType>;
+    using direct = gko::experimental::solver::Direct<ValueType, IndexType>;
+    using factorization =
+        gko::experimental::factorization::Factorization<ValueType, IndexType>;
+    using gko::experimental::factorization::storage_type;
+    auto ref_exec = gko::ReferenceExecutor::create();
+    if (auto trs = dynamic_cast<const lower_trs*>(solver)) {
+        return lower_trs::build()
+            .with_num_rhs(trs->get_parameters().num_rhs)
+            .with_unit_diagonal(trs->get_parameters().unit_diagonal)
+            .on(ref_exec)
+            ->generate(gko::clone(ref_exec, trs->get_system_matrix()));
+    }
+    if (auto trs = dynamic_cast<const upper_trs*>(solver)) {
+        return upper_trs::build()
+            .with_num_rhs(trs->get_parameters().num_rhs)
+            .with_unit_diagonal(trs->get_parameters().unit_diagonal)
+            .on(ref_exec)
+            ->generate(gko::clone(ref_exec, trs->get_system_matrix()));
+    }
+    if (auto direct_solver = dynamic_cast<const direct*>(solver)) {
+        const auto factors = direct_solver->get_system_matrix();
+        std::unique_ptr<factorization> ref_factors;
+        switch (factors->get_storage_type()) {
+        case storage_type::combined_lu:
+            ref_factors = factorization::create_from_combined_lu(
+                gko::clone(ref_exec, factors->get_combined()));
+            break;
+        case storage_type::symm_combined_cholesky:
+            ref_factors = factorization::create_from_combined_cholesky(
+                gko::clone(ref_exec, factors->get_combined()));
+            break;
+        default:
+            return nullptr;
+        }
+        return direct::build()
+            .with_num_rhs(direct_solver->get_parameters().num_rhs)
+            .on(ref_exec)
+            ->generate(gko::share(std::move(ref_factors)));
+    }
+    return nullptr;
+}
+
+
+/**
+ * Computes the difference between the solution x and the solution that the
+ * given solver on the reference executor computes for the right-hand side b.
+ *
+ * @see create_reference_solver
+ */
 template <typename VectorType,
           typename ValueType = typename VectorType::value_type>
-gko::remove_complex<ValueType> compute_direct_error(const gko::LinOp* solver,
-                                                    const VectorType* b,
-                                                    const VectorType* x)
+gko::remove_complex<ValueType> compute_direct_error(
+    const gko::LinOp* ref_solver, const VectorType* b, const VectorType* x)
 {
-    auto ref_exec = gko::ReferenceExecutor::create();
-    auto exec = solver->get_executor();
-    auto ref_solver = gko::clone(ref_exec, solver);
-    auto one = gko::initialize<vec<ValueType>>({1.0}, exec);
-    auto neg_one = gko::initialize<vec<ValueType>>({-1.0}, exec);
+    auto ref_exec = ref_solver->get_executor();
+    auto one = gko::initialize<vec<ValueType>>({1.0}, ref_exec);
+    auto neg_one = gko::initialize<vec<ValueType>>({-1.0}, ref_exec);
     auto err = gko::clone(ref_exec, x);
     ref_solver->apply(one, b, neg_one, err);
     return compute_norm2(err.get());
