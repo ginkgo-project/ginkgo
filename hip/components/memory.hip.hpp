@@ -63,15 +63,16 @@ struct gcc_atomic_intrinsic_type_map<__half> {
 };
 
 
-// These intrinsics can be found used in clang/test/SemaCUDA/atomic-ops.cu
-// in the LLVM source code
+// These intrinsics are described in
+// https://github.com/llvm/llvm-project/pull/72280. The usage of them can be
+// found in clang/test/Sema/scoped-atomic-ops.c in the LLVM source code.
 
-#define HIP_ATOMIC_LOAD(ptr, memorder, scope) \
-    __hip_atomic_load(ptr, memorder, scope)
-#define HIP_ATOMIC_STORE(ptr, value, memorder, scope) \
-    __hip_atomic_store(ptr, value, memorder, scope)
-#define HIP_SCOPE_GPU __HIP_MEMORY_SCOPE_AGENT
-#define HIP_SCOPE_THREADBLOCK __HIP_MEMORY_SCOPE_WORKGROUP
+#define HIP_ATOMIC_LOAD(in_ptr, out_ptr, memorder, scope) \
+    __scoped_atomic_load(in_ptr, out_ptr, memorder, scope)
+#define HIP_ATOMIC_STORE(ptr, value_ptr, memorder, scope) \
+    __scoped_atomic_store(ptr, value_ptr, memorder, scope)
+#define HIP_SCOPE_GPU __MEMORY_SCOPE_DEVICE
+#define HIP_SCOPE_THREADBLOCK __MEMORY_SCOPE_WRKGRP
 
 
 /**
@@ -91,8 +92,9 @@ __device__ __forceinline__ ValueType load_generic(const ValueType* ptr)
     using atomic_type = typename gcc_atomic_intrinsic_type_map<ValueType>::type;
     static_assert(sizeof(atomic_type) == sizeof(ValueType), "invalid map");
     static_assert(alignof(atomic_type) == alignof(ValueType), "invalid map");
-    auto cast_value = HIP_ATOMIC_LOAD(reinterpret_cast<const atomic_type*>(ptr),
-                                      memorder, scope);
+    atomic_type cast_value;
+    HIP_ATOMIC_LOAD(reinterpret_cast<const atomic_type*>(ptr), &cast_value,
+                    memorder, scope);
     ValueType result{};
     memcpy(&result, &cast_value, sizeof(ValueType));
     return result;
@@ -118,7 +120,7 @@ __device__ __forceinline__ void store_generic(ValueType* ptr, ValueType value)
     static_assert(alignof(atomic_type) == alignof(ValueType), "invalid map");
     atomic_type cast_value{};
     memcpy(&cast_value, &value, sizeof(ValueType));
-    HIP_ATOMIC_STORE(reinterpret_cast<atomic_type*>(ptr), cast_value, memorder,
+    HIP_ATOMIC_STORE(reinterpret_cast<atomic_type*>(ptr), &cast_value, memorder,
                      scope);
 }
 
@@ -127,7 +129,8 @@ template <typename ValueType, typename AddType>
 __device__ __forceinline__ ValueType atomic_add_relaxed(ValueType* ptr,
                                                         AddType value)
 {
-    return __atomic_fetch_add(ptr, value, __ATOMIC_RELAXED);
+    return __scoped_atomic_fetch_add(ptr, value, __ATOMIC_RELAXED,
+                                     HIP_SCOPE_GPU);
 }
 
 
@@ -135,7 +138,8 @@ template <typename ValueType>
 __device__ __forceinline__ ValueType atomic_min_relaxed(ValueType* ptr,
                                                         ValueType value)
 {
-    return __atomic_fetch_min(ptr, value, __ATOMIC_RELAXED);
+    return __scoped_atomic_fetch_min(ptr, value, __ATOMIC_RELAXED,
+                                     HIP_SCOPE_GPU);
 }
 
 
@@ -143,7 +147,8 @@ template <typename ValueType>
 __device__ __forceinline__ ValueType atomic_max_relaxed(ValueType* ptr,
                                                         ValueType value)
 {
-    return __atomic_fetch_max(ptr, value, __ATOMIC_RELAXED);
+    return __scoped_atomic_fetch_max(ptr, value, __ATOMIC_RELAXED,
+                                     HIP_SCOPE_GPU);
 }
 
 
@@ -152,8 +157,9 @@ __device__ __forceinline__ ValueType atomic_cas_relaxed(ValueType* ptr,
                                                         ValueType old_val,
                                                         ValueType new_val)
 {
-    __atomic_compare_exchange_n(ptr, &old_val, new_val, false, __ATOMIC_RELAXED,
-                                __ATOMIC_RELAXED);
+    __scoped_atomic_compare_exchange_n(ptr, &old_val, new_val, false,
+                                       __ATOMIC_RELAXED, __ATOMIC_RELAXED,
+                                       HIP_SCOPE_GPU);
     return old_val;
 }
 
