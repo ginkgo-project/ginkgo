@@ -333,8 +333,8 @@ ResultWithLogData<typename MatrixType::value_type> solve_linear_system(
     if (precond_factory) {
         precond = precond_factory->generate(sys.matrix);
     } else {
-        precond = gko::batch::matrix::Identity<value_type>::create(
-            exec, sys.matrix->get_size());
+        precond =
+            gko::batch::matrix::Identity::create(exec, sys.matrix->get_size());
     }
 
     solve_lambda(settings, precond.get(), sys.matrix.get(), sys.rhs.get(),

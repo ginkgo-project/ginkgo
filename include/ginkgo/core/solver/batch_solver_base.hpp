@@ -253,9 +253,6 @@ protected:
     {
         GKO_ASSERT_BATCH_HAS_SQUARE_DIMENSIONS(system_matrix_);
 
-        using value_type = typename ConcreteSolver::value_type;
-        using Identity = matrix::Identity<value_type>;
-
         if (params.generated_preconditioner) {
             GKO_ASSERT_BATCH_EQUAL_DIMENSIONS(params.generated_preconditioner,
                                               this);
@@ -263,7 +260,7 @@ protected:
         } else if (params.preconditioner) {
             preconditioner_ = params.preconditioner->generate(system_matrix_);
         } else {
-            auto id = Identity::create(exec, system_matrix->get_size());
+            auto id = matrix::Identity::create(exec, system_matrix->get_size());
             preconditioner_ = std::move(id);
         }
         // We use a workspace here to store the logger data (iteration count

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -58,7 +58,7 @@ void Bicgstab<ValueType>::solver_apply(
 
     run<matrix::Dense<ValueType>, matrix::Csr<ValueType>,
         matrix::Ell<ValueType>>(this->system_matrix_.get(), [&](auto matrix) {
-        run<matrix::Identity<ValueType>, preconditioner::Jacobi<ValueType>>(
+        run<matrix::Identity, preconditioner::Jacobi<ValueType>>(
             this->preconditioner_.get(), [&](auto preconditioner) {
                 exec->run(bicgstab::make_apply(settings, matrix, preconditioner,
                                                b, x, *log_data));

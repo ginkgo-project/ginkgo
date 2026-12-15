@@ -22,7 +22,7 @@ protected:
     using size_type = gko::size_type;
     Identity()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::batch::matrix::Identity<value_type>::create(
+          mtx(gko::batch::matrix::Identity::create(
               exec, gko::batch_dim<2>(2, gko::dim<2>(3, 3)))),
           mvec(gko::batch::initialize<gko::batch::MultiVector<value_type>>(
               {{{-1.0, 2.0, 3.0}, {-1.0, 8.0, 3.0}, {-1.5, 2.5, 3.5}},
@@ -31,20 +31,19 @@ protected:
     {}
 
 
-    static void assert_equal_to_original_mtx(
-        gko::batch::matrix::Identity<value_type>* m)
+    static void assert_equal_to_original_mtx(gko::batch::matrix::Identity* m)
     {
         ASSERT_EQ(m->get_num_batch_items(), 2);
         ASSERT_EQ(m->get_common_size(), gko::dim<2>(3, 3));
     }
 
-    static void assert_empty(gko::batch::matrix::Identity<value_type>* m)
+    static void assert_empty(gko::batch::matrix::Identity* m)
     {
         ASSERT_EQ(m->get_num_batch_items(), 0);
     }
 
     std::shared_ptr<const gko::Executor> exec;
-    std::unique_ptr<gko::batch::matrix::Identity<value_type>> mtx;
+    std::unique_ptr<gko::batch::matrix::Identity> mtx;
     std::unique_ptr<gko::batch::MultiVector<value_type>> mvec;
 };
 
@@ -59,14 +58,14 @@ TYPED_TEST(Identity, KnowsItsSizeAndValues)
 
 TYPED_TEST(Identity, CanBeEmpty)
 {
-    auto empty = gko::batch::matrix::Identity<TypeParam>::create(this->exec);
+    auto empty = gko::batch::matrix::Identity::create(this->exec);
     this->assert_empty(empty.get());
 }
 
 
 TYPED_TEST(Identity, CanBeCopied)
 {
-    auto mtx_copy = gko::batch::matrix::Identity<TypeParam>::create(this->exec);
+    auto mtx_copy = gko::batch::matrix::Identity::create(this->exec);
 
     mtx_copy->copy_from(this->mtx.get());
 
@@ -77,7 +76,7 @@ TYPED_TEST(Identity, CanBeCopied)
 
 TYPED_TEST(Identity, CanBeMoved)
 {
-    auto mtx_copy = gko::batch::matrix::Identity<TypeParam>::create(this->exec);
+    auto mtx_copy = gko::batch::matrix::Identity::create(this->exec);
 
     mtx_copy->move_from(this->mtx.get());
 
@@ -96,7 +95,7 @@ TYPED_TEST(Identity, CanBeCloned)
 
 TYPED_TEST(Identity, CanBeConstructedWithSize)
 {
-    auto m = gko::batch::matrix::Identity<TypeParam>::create(
+    auto m = gko::batch::matrix::Identity::create(
         this->exec, gko::batch_dim<2>(4, gko::dim<2>{4, 4}));
 
     ASSERT_EQ(m->get_num_batch_items(), 4);
@@ -106,7 +105,7 @@ TYPED_TEST(Identity, CanBeConstructedWithSize)
 
 TYPED_TEST(Identity, FailsToConstructForRectangularSizes)
 {
-    ASSERT_THROW(gko::batch::matrix::Identity<TypeParam>::create(
+    ASSERT_THROW(gko::batch::matrix::Identity::create(
                      this->exec, gko::batch_dim<2>(4, gko::dim<2>{3, 4})),
                  gko::BadDimension);
 }

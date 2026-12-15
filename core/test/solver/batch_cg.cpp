@@ -70,8 +70,8 @@ TYPED_TEST(BatchCg, FactoryHasCorrectDefaults)
 
     ASSERT_NE(solver->get_system_matrix(), nullptr);
     ASSERT_NE(solver->get_preconditioner(), nullptr);
-    ASSERT_NO_THROW(gko::as<gko::batch::matrix::Identity<value_type>>(
-        solver->get_preconditioner()));
+    ASSERT_NO_THROW(
+        gko::as<gko::batch::matrix::Identity>(solver->get_preconditioner()));
     ASSERT_EQ(solver->get_tolerance(), 1e-11);
     ASSERT_EQ(solver->get_max_iterations(), 100);
     ASSERT_EQ(solver->get_tolerance_type(),
