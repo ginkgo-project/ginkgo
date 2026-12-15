@@ -390,3 +390,17 @@ It no longer derives from `PolymorphicObject` and `EnableCloneable`.
 Thus, a partition can no longer be cast to `PolymorphicObject` or have loggers attached.
 `partition` still implements the member functions `get_executor()`, `clone()` and `clone(exec)`.
 However, `copy_from`, `move_from`, `convert_to`, `move_to` and `create_default` are removed.
+
+## `matrix::Identity` and `batch::matrix::Identity` have no value type [#2196](https://github.com/ginkgo-project/ginkgo/issues/2196)
+`matrix::Identity`, `matrix::IdentityFactory`, and `batch::matrix::Identity` are no longer class templates.
+`matrix::Identity<ValueType>` has to be replaced by `matrix::Identity` (and likewise for the other two).
+The member type `value_type` is removed from all three classes,
+and `absolute_type` and `complex_type` are removed from `batch::matrix::Identity`.
+
+The advanced apply `x = alpha * b + beta * x` of `matrix::Identity` is now computed in the precision of `x`,
+instead of converting the vectors to the precision of the Identity first.
+Mixing real and complex vectors follows the rules of the vector classes:
+real scalars can be applied to complex vectors, everything else throws.
+
+`batch::matrix::Identity::apply` accepts (smart) pointers to `batch::MultiVector<ValueType>` of any value type,
+as long as all parameters share the same value type.
