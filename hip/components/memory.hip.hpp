@@ -51,6 +51,18 @@ struct gcc_atomic_intrinsic_type_map<double> {
 };
 
 
+template <>
+struct gcc_atomic_intrinsic_type_map<vendor_bf16> {
+    using type = int16;
+};
+
+
+template <>
+struct gcc_atomic_intrinsic_type_map<__half> {
+    using type = int16;
+};
+
+
 // These intrinsics can be found used in clang/test/SemaCUDA/atomic-ops.cu
 // in the LLVM source code
 

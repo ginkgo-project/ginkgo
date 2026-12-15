@@ -21,6 +21,7 @@
 #include "common/cuda_hip/base/types.hpp"
 #include "core/matrix/multivector_kernels.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
+#include "hip/components/memory.hip.hpp"
 
 
 namespace gko {
@@ -200,6 +201,206 @@ void solve_kernel(std::shared_ptr<const HipExecutor> exec,
     } else {
         GKO_NOT_IMPLEMENTED;
     }
+}
+
+
+constexpr int default_block_size = 32;
+
+
+/** Returns an unsigned type matching the size of the given float type. */
+template <typename T>
+struct float_to_unsigned_impl {};
+
+template <>
+struct float_to_unsigned_impl<double> {
+    using type = uint64;
+};
+
+template <>
+struct float_to_unsigned_impl<float> {
+    using type = uint32;
+};
+
+template <>
+struct float_to_unsigned_impl<__half> {
+    using type = uint16;
+};
+
+template <>
+struct float_to_unsigned_impl<vendor_bf16> {
+    using type = uint16;
+};
+
+/**
+ * Checks if a floating point number representation matches the representation
+ * of the quiet NaN with value gko::nan() exactly.
+ */
+template <typename T>
+GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<!is_complex_s<T>::value, bool>
+is_nan_exact(const T& value)
+{
+    using type = typename float_to_unsigned_impl<T>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    auto nan_value = nan<T>();
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__half>(const __half& value)
+{
+    using type = typename float_to_unsigned_impl<__half>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::half
+    auto nan_value = nan<gko::half>();
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<vendor_bf16>(
+    const vendor_bf16& value)
+{
+    using type = typename float_to_unsigned_impl<vendor_bf16>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::bfloat16
+    auto nan_value = nan<gko::bfloat16>();
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+/**
+ * Checks if any component of the complex value matches the quiet NaN with
+ * value gko::nan() exactly.
+ */
+template <typename T>
+GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<is_complex_s<T>::value, bool>
+is_nan_exact(const T& value)
+{
+    return is_nan_exact(value.real()) || is_nan_exact(value.imag());
+}
+
+
+template <bool is_upper, typename ArithmeticType, typename InputValueType,
+          typename MatrixValueType, typename OutputValueType,
+          typename IndexType>
+__global__ void sptrsv_naive_legacy_kernel(
+    const IndexType* const rowptrs, const IndexType* const colidxs,
+    const MatrixValueType* const vals, const InputValueType* const b,
+    size_type b_stride, OutputValueType* const x, size_type x_stride,
+    const size_type n, const size_type nrhs, bool unit_diag, bool* nan_produced,
+    IndexType* atomic_counter)
+{
+    __shared__ IndexType block_base_idx;
+    if (threadIdx.x == 0) {
+        block_base_idx = atomic_add_relaxed(atomic_counter, IndexType{1}) *
+                         default_block_size;
+    }
+    __syncthreads();
+    const auto full_gid = static_cast<IndexType>(threadIdx.x) + block_base_idx;
+    const auto rhs = full_gid % nrhs;
+    const auto gid = full_gid / nrhs;
+    const auto row = is_upper ? n - 1 - gid : gid;
+
+    if (gid >= n) {
+        return;
+    }
+
+    // lower tri matrix: start at beginning, run forward until last entry,
+    // (row_end - 1) which is the diagonal entry
+    // upper tri matrix: start at last entry (row_end - 1), run backward
+    // until first entry, which is the diagonal entry
+    const auto row_begin = is_upper ? rowptrs[row + 1] - 1 : rowptrs[row];
+    const auto row_diag = is_upper ? rowptrs[row] : rowptrs[row + 1] - 1;
+    const int row_step = is_upper ? -1 : 1;
+
+    auto sum = zero<ArithmeticType>();
+    auto j = row_begin;
+    while (j != row_diag + row_step) {
+        auto col = colidxs[j];
+        auto x_val = load_relaxed(x + col * x_stride + rhs);
+        while (!is_nan_exact(x_val)) {
+            sum += static_cast<ArithmeticType>(vals[j]) *
+                   static_cast<ArithmeticType>(x_val);
+            j += row_step;
+            col = colidxs[j];
+            x_val = load_relaxed(x + col * x_stride + rhs);
+        }
+        if (row == col) {
+            const auto diag = unit_diag
+                                  ? one<ArithmeticType>()
+                                  : static_cast<ArithmeticType>(vals[row_diag]);
+            const auto r =
+                (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
+                diag;
+            store_relaxed(x + row * x_stride + rhs,
+                          static_cast<OutputValueType>(r));
+            j += row_step;
+            if (is_nan_exact(r)) {
+                store_relaxed(x + row * x_stride + rhs,
+                              zero<OutputValueType>());
+                *nan_produced = true;
+            }
+        }
+    }
+}
+
+
+template <typename IndexType>
+__global__ void sptrsv_init_kernel(bool* const nan_produced,
+                                   IndexType* const atomic_counter)
+{
+    *nan_produced = false;
+    *atomic_counter = IndexType{};
+}
+
+
+template <bool is_upper, typename InputValueType, typename MatrixValueType,
+          typename OutputValueType, typename IndexType>
+void sptrsv_naive_caching(
+    std::shared_ptr<const HipExecutor> exec,
+    matrix::view::csr<const MatrixValueType, const IndexType> matrix,
+    bool unit_diag, matrix::view::dense<const InputValueType> b,
+    matrix::view::dense<OutputValueType> x)
+{
+    using ArithmeticType =
+        highest_precision<InputValueType, MatrixValueType, OutputValueType>;
+
+    const auto n = matrix.size[0];
+    const auto nrhs = b.size[1];
+
+    // Initialize x to all NaNs.
+    multivector::fill(exec, x, nan<OutputValueType>());
+
+    array<bool> nan_produced(exec, 1);
+    array<IndexType> atomic_counter(exec, 1);
+    sptrsv_init_kernel<<<1, 1>>>(nan_produced.get_data(),
+                                 atomic_counter.get_data());
+
+    const dim3 block_size(default_block_size, 1, 1);
+    const dim3 grid_size(ceildiv(n * nrhs, block_size.x), 1, 1);
+
+    sptrsv_naive_legacy_kernel<is_upper, hip_type<ArithmeticType>>
+        <<<grid_size, block_size>>>(
+            matrix.row_ptrs, matrix.col_idxs, as_hip_type(matrix.values),
+            as_hip_type(b.values), b.stride, as_hip_type(x.values), x.stride, n,
+            nrhs, unit_diag, nan_produced.get_data(),
+            atomic_counter.get_data());
+
+#if GKO_VERBOSE_LEVEL >= 1
+    if (exec->copy_val_to_host(nan_produced.get_const_data())) {
+        std::cerr
+            << "Error: triangular solve produced NaN, either not all diagonal "
+               "elements are nonzero, or the system is very ill-conditioned. "
+               "The NaN will be replaced with a zero.\n";
+    }
+#endif  // GKO_VERBOSE_LEVEL >= 1
 }
 
 
