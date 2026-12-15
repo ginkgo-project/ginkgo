@@ -32,13 +32,16 @@
 #include "test/utils/common_fixture.hpp"
 
 
+template <typename RowPtrType>
 class Csr : public CommonTestFixture {
 protected:
+    using row_ptr_type = RowPtrType;
     using Arr = gko::array<index_type>;
     using Vec = gko::matrix::MultiVector<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
-    using Mtx = gko::matrix::Csr<value_type>;
-    using ComplexMtx = gko::matrix::Csr<std::complex<value_type>>;
+    using Mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>;
+    using ComplexMtx =
+        gko::matrix::Csr<std::complex<value_type>, index_type, row_ptr_type>;
     using Perm = gko::matrix::Permutation<index_type>;
     using ScaledPerm = gko::matrix::ScaledPermutation<value_type, index_type>;
 
@@ -165,81 +168,121 @@ protected:
     std::unique_ptr<ScaledPerm> scpermutation;
 };
 
+TYPED_TEST_SUITE(Csr, gko::test::IndexTypes, TypenameNameGenerator);
 
-TEST_F(Csr, StrategyAfterCopyIsEquivalentToRef)
+
+// The vendor libraries that compute SpGEMM for CUDA and HIP don't support int32
+// indices with int64 row pointers.
+#if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
+#define SKIP_IF_SPGEMM_NOT_IMPLEMENTED                                       \
+    if (!std::is_same<typename TestFixture::index_type,                      \
+                      typename TestFixture::row_ptr_type>::value) {          \
+        GTEST_SKIP() << "SpGEMM is not implemented for int64 row pointers";  \
+    }                                                                        \
+    static_assert(true,                                                      \
+                  "This assert is used to counter the false positive extra " \
+                  "semi-colon warnings")
+#else
+#define SKIP_IF_SPGEMM_NOT_IMPLEMENTED                                       \
+    static_assert(true,                                                      \
+                  "This assert is used to counter the false positive extra " \
+                  "semi-colon warnings")
+#endif
+
+
+// The reuse functions store int64 nonzero indices as double values, which are
+// not available in single mode.
+#define SKIP_IF_REUSE_NOT_IMPLEMENTED                                          \
+    if (std::is_same<typename TestFixture::row_ptr_type, gko::int64>::value) { \
+        SKIP_IF_SINGLE_MODE;                                                   \
+    }                                                                          \
+    static_assert(true,                                                        \
+                  "This assert is used to counter the false positive extra "   \
+                  "semi-colon warnings")
+
+
+TYPED_TEST(Csr, StrategyAfterCopyIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>();
 
-    ASSERT_EQ(mtx->get_strategy(), dmtx->get_strategy());
+    ASSERT_EQ(this->mtx->get_strategy(), this->dmtx->get_strategy());
 }
 
 
-TEST_F(Csr, SrowIsCorrectFromLoadBalance)
+TYPED_TEST(Csr, SrowIsCorrectFromLoadBalance)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
 
-    if (std::dynamic_pointer_cast<const gko::OmpExecutor>(exec)) {
+    if (std::dynamic_pointer_cast<const gko::OmpExecutor>(this->exec)) {
         GTEST_SKIP() << "Csr does not have load balance on OmpExecutor";
     }
     int warp_size = 0;
-    if (auto dexec = std::dynamic_pointer_cast<const gko::CudaExecutor>(exec)) {
+    if (auto dexec =
+            std::dynamic_pointer_cast<const gko::CudaExecutor>(this->exec)) {
         warp_size = dexec->get_warp_size();
-    } else if (auto dexec =
-                   std::dynamic_pointer_cast<const gko::HipExecutor>(exec)) {
+    } else if (auto dexec = std::dynamic_pointer_cast<const gko::HipExecutor>(
+                   this->exec)) {
         warp_size = dexec->get_warp_size();
-    } else if (auto dexec =
-                   std::dynamic_pointer_cast<const gko::SyclExecutor>(exec)) {
+    } else if (auto dexec = std::dynamic_pointer_cast<const gko::SyclExecutor>(
+                   this->exec)) {
         warp_size = 32;
     }
-    const auto srow_size = dmtx->get_num_srow_elements();
+    const auto srow_size = this->dmtx->get_num_srow_elements();
     // group `warp_size` as a unit, num_lines means how many units we need to
     // handle
     const auto num_lines =
-        gko::ceildiv(dmtx->get_num_stored_elements(), warp_size);
+        gko::ceildiv(this->dmtx->get_num_stored_elements(), warp_size);
     ASSERT_GT(srow_size, 0);
-    ASSERT_EQ(exec->copy_val_to_host(dmtx->get_const_srow()), 0);
+    ASSERT_EQ(this->exec->copy_val_to_host(this->dmtx->get_const_srow()), 0);
     for (int i = 1; i < srow_size; i++) {
         auto start = (i * num_lines / srow_size) * warp_size;
-        auto srow_val = exec->copy_val_to_host(dmtx->get_const_srow() + i);
+        auto srow_val =
+            this->exec->copy_val_to_host(this->dmtx->get_const_srow() + i);
         if (srow_val > 0) {
             // the number of elements before this row should be less than the
             // assigned number
-            ASSERT_LE(exec->copy_val_to_host(dmtx->get_const_row_ptrs() +
-                                             srow_val - 1),
+            ASSERT_LE(this->exec->copy_val_to_host(
+                          this->dmtx->get_const_row_ptrs() + srow_val - 1),
                       start);
         }
         // the starting point should be in this row not the next row.
-        ASSERT_GE(start, exec->copy_val_to_host(dmtx->get_const_row_ptrs() +
-                                                srow_val));
-        ASSERT_LT(start, exec->copy_val_to_host(dmtx->get_const_row_ptrs() +
-                                                srow_val + 1));
+        ASSERT_GE(start, this->exec->copy_val_to_host(
+                             this->dmtx->get_const_row_ptrs() + srow_val));
+        ASSERT_LT(start, this->exec->copy_val_to_host(
+                             this->dmtx->get_const_row_ptrs() + srow_val + 1));
     }
 }
 
 
-TEST_F(Csr, ComputeLoadBalanceSrowIsEquivalentToRef)
+TYPED_TEST(Csr, ComputeLoadBalanceSrowIsEquivalentToRef)
 {
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
     auto data = gko::test::generate_random_matrix_data<value_type, index_type>(
-        mtx_size[0] - 5, mtx_size[1], std::uniform_int_distribution<>(0, 10),
-        std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
+        this->mtx_size[0] - 5, this->mtx_size[1],
+        std::uniform_int_distribution<>(0, 10),
+        std::normal_distribution<value_type>(-1.0, 1.0), this->rand_engine);
     // the starting rows need to skip leading empty rows
-    data.size = mtx_size;
+    data.size = this->mtx_size;
     for (auto& entry : data.nonzeros) {
         entry.row += 5;
     }
-    auto mtx = Mtx::create(ref);
+    auto mtx = Mtx::create(this->ref);
     mtx->read(data);
-    auto dmtx = gko::clone(exec, mtx);
+    auto dmtx = gko::clone(this->exec, mtx);
     for (gko::size_type num_warps : {1, 7, 64, 1000}) {
         SCOPED_TRACE(num_warps);
-        gko::array<index_type> srow{ref, num_warps};
-        gko::array<index_type> dsrow{exec, num_warps};
+        gko::array<index_type> srow{this->ref, num_warps};
+        gko::array<index_type> dsrow{this->exec, num_warps};
 
         gko::kernels::reference::csr::compute_load_balance_srow(
-            ref, mtx->get_const_row_ptrs(), mtx->get_size()[0],
+            this->ref, mtx->get_const_row_ptrs(), mtx->get_size()[0],
             mtx->get_num_stored_elements(), 32, srow);
         gko::kernels::GKO_DEVICE_NAMESPACE::csr::compute_load_balance_srow(
-            exec, dmtx->get_const_row_ptrs(), dmtx->get_size()[0],
+            this->exec, dmtx->get_const_row_ptrs(), dmtx->get_size()[0],
             dmtx->get_num_stored_elements(), 32, dsrow);
 
         GKO_ASSERT_ARRAY_EQ(dsrow, srow);
@@ -247,9 +290,12 @@ TEST_F(Csr, ComputeLoadBalanceSrowIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
+TYPED_TEST(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
     auto assert_matches_recomputation = [](auto mtx) {
         auto recomputed = gko::clone(mtx);
         recomputed->set_strategy(mtx->get_strategy());
@@ -267,24 +313,24 @@ TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
             gko::matrix::make_builder_unique_ptr(recomputed)
                 ->get_max_nnz_per_row());
     };
-    auto moved = Mtx::create(exec);
-    moved->move_from(gko::clone(ref, mtx));
+    auto moved = Mtx::create(this->exec);
+    moved->move_from(gko::clone(this->ref, this->mtx));
     // filling the arrays directly leaves a stale max_nnz_per_row behind
-    auto filled =
-        Mtx::create(ref, mtx->get_size(), mtx->get_num_stored_elements(),
-                    mtx->get_strategy());
-    ref->copy(mtx->get_size()[0] + 1, mtx->get_const_row_ptrs(),
-              filled->get_row_ptrs());
-    ref->copy(mtx->get_num_stored_elements(), mtx->get_const_col_idxs(),
-              filled->get_col_idxs());
-    ref->copy(mtx->get_num_stored_elements(), mtx->get_const_values(),
-              filled->get_values());
-    auto moved_filled = Mtx::create(exec);
+    auto filled = Mtx::create(this->ref, this->mtx->get_size(),
+                              this->mtx->get_num_stored_elements(),
+                              this->mtx->get_strategy());
+    this->ref->copy(this->mtx->get_size()[0] + 1,
+                    this->mtx->get_const_row_ptrs(), filled->get_row_ptrs());
+    this->ref->copy(this->mtx->get_num_stored_elements(),
+                    this->mtx->get_const_col_idxs(), filled->get_col_idxs());
+    this->ref->copy(this->mtx->get_num_stored_elements(),
+                    this->mtx->get_const_values(), filled->get_values());
+    auto moved_filled = Mtx::create(this->exec);
     moved_filled->move_from(gko::clone(filled));
 
     {
         SCOPED_TRACE("copy");
-        assert_matches_recomputation(dmtx.get());
+        assert_matches_recomputation(this->dmtx.get());
     }
     {
         SCOPED_TRACE("move");
@@ -292,7 +338,7 @@ TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
     }
     {
         SCOPED_TRACE("copy filled");
-        assert_matches_recomputation(gko::clone(exec, filled).get());
+        assert_matches_recomputation(gko::clone(this->exec, filled).get());
     }
     {
         SCOPED_TRACE("move filled");
@@ -301,15 +347,17 @@ TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
 #if !(GINKGO_COMMON_SINGLE_MODE)
     {
         SCOPED_TRACE("convert");
-        auto converted =
-            gko::matrix::Csr<gko::next_precision<value_type>>::create(exec);
-        dmtx->convert_to(converted);
+        auto converted = gko::matrix::Csr<
+            gko::next_precision<value_type>, typename TestFixture::index_type,
+            typename TestFixture::row_ptr_type>::create(this->exec);
+        this->dmtx->convert_to(converted);
         assert_matches_recomputation(converted.get());
     }
     {
         SCOPED_TRACE("convert filled");
-        auto converted =
-            gko::matrix::Csr<gko::next_precision<value_type>>::create(exec);
+        auto converted = gko::matrix::Csr<
+            gko::next_precision<value_type>, typename TestFixture::index_type,
+            typename TestFixture::row_ptr_type>::create(this->exec);
         filled->convert_to(converted);
         assert_matches_recomputation(converted.get());
     }
@@ -317,81 +365,95 @@ TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
     {
         SCOPED_TRACE("row permute");
         assert_matches_recomputation(
-            dmtx->permute(rpermutation, gko::matrix::permute_mode::rows).get());
+            this->dmtx
+                ->permute(this->rpermutation, gko::matrix::permute_mode::rows)
+                .get());
     }
     {
         SCOPED_TRACE("symmetric permute");
-        assert_matches_recomputation(dsquare_mtx->permute(rpermutation).get());
+        assert_matches_recomputation(
+            this->dsquare_mtx->permute(this->rpermutation).get());
     }
     {
         SCOPED_TRACE("scale permute");
         assert_matches_recomputation(
-            dsquare_mtx->scale_permute(srpermutation).get());
+            this->dsquare_mtx->scale_permute(this->srpermutation).get());
     }
     {
         SCOPED_TRACE("absolute");
-        assert_matches_recomputation(dmtx->compute_absolute().get());
+        assert_matches_recomputation(this->dmtx->compute_absolute().get());
     }
     {
         SCOPED_TRACE("submatrix");
         assert_matches_recomputation(
-            dmtx->create_submatrix(gko::span{7, 51}, gko::span{22, 88}).get());
+            this->dmtx->create_submatrix(gko::span{7, 51}, gko::span{22, 88})
+                .get());
     }
 }
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithClassical)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithClassical)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithClassicalUnsorted)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithClassicalUnsorted)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    unsort_mtx();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    this->unsort_mtx();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithClassical)
+TYPED_TEST(Csr, AdvancedApplyIsEquivalentToRefWithClassical)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
+TYPED_TEST(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>(3);
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
+TYPED_TEST(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>(3);
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
@@ -399,206 +461,246 @@ TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithClassical)
 #ifndef GKO_COMPILING_OMP
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithLoadBalance)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithLoadBalance)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithLoadBalanceUnsorted)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithLoadBalanceUnsorted)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
-    unsort_mtx();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
+    this->unsort_mtx();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalance)
+TYPED_TEST(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalance)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalanceAndEmptyRowRuns)
+TYPED_TEST(Csr, AdvancedApplyIsEquivalentToRefWithLoadBalanceAndEmptyRowRuns)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>();
+    using Mtx = typename TestFixture::Mtx;
+    using Vec = typename TestFixture::Vec;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>();
     const index_type num_rows = 30000;
     auto data = gko::test::generate_random_matrix_data<value_type, index_type>(
-        40, mtx_size[1], std::uniform_int_distribution<>(1, 40),
-        std::normal_distribution<value_type>(-1.0, 1.0), rand_engine);
-    data.size = gko::dim<2>{static_cast<gko::size_type>(num_rows), mtx_size[1]};
+        40, this->mtx_size[1], std::uniform_int_distribution<>(1, 40),
+        std::normal_distribution<value_type>(-1.0, 1.0), this->rand_engine);
+    data.size =
+        gko::dim<2>{static_cast<gko::size_type>(num_rows), this->mtx_size[1]};
     for (auto& entry : data.nonzeros) {
         entry.row = entry.row < 10   ? entry.row + 5
                     : entry.row < 20 ? entry.row + 10000
                     : entry.row < 30 ? entry.row + 10040
                                      : entry.row + num_rows - 45;
     }
-    mtx = Mtx::create(ref, gko::matrix::csr::spmv_strategy::load_balance);
-    mtx->read(data);
-    dmtx = Mtx::create(exec, gko::matrix::csr::spmv_strategy::load_balance);
-    dmtx->copy_from(mtx);
-    expected = gen_mtx<Vec>(num_rows, 1, 1);
-    dresult = gko::clone(exec, expected);
+    this->mtx =
+        Mtx::create(this->ref, gko::matrix::csr::spmv_strategy::load_balance);
+    this->mtx->read(data);
+    this->dmtx =
+        Mtx::create(this->exec, gko::matrix::csr::spmv_strategy::load_balance);
+    this->dmtx->copy_from(this->mtx);
+    this->expected = this->template gen_mtx<Vec>(num_rows, 1, 1);
+    this->dresult = gko::clone(this->exec, this->expected);
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithSparselib)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithSparselib)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::sparselib>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::sparselib>();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithSparselibUnsorted)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithSparselibUnsorted)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::sparselib>();
-    unsort_mtx();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::sparselib>();
+    this->unsort_mtx();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithSparselib)
+TYPED_TEST(Csr, AdvancedApplyIsEquivalentToRefWithSparselib)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::sparselib>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::sparselib>();
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithMergePath)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithMergePath)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithMergePathUnsorted)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithMergePathUnsorted)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>();
-    unsort_mtx();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>();
+    this->unsort_mtx();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyIsEquivalentToRefWithMergePath)
+TYPED_TEST(Csr, AdvancedApplyIsEquivalentToRefWithMergePath)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>();
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithAutomatic)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithAutomatic)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::automatic>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::automatic>();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyIsEquivalentToRefWithAutomaticUnsorted)
+TYPED_TEST(Csr, SimpleApplyIsEquivalentToRefWithAutomaticUnsorted)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::automatic>();
-    unsort_mtx();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::automatic>();
+    this->unsort_mtx();
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
+TYPED_TEST(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>(3);
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
+TYPED_TEST(Csr,
+           AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithLoadBalance)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::load_balance>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::load_balance>(3);
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
+TYPED_TEST(Csr, SimpleApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>(3);
 
-    mtx->apply(y, expected);
-    dmtx->apply(dy, dresult);
+    this->mtx->apply(this->y, this->expected);
+    this->dmtx->apply(this->dy, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
+TYPED_TEST(Csr, AdvancedApplyToMultiVectorMatrixIsEquivalentToRefWithMergePath)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::merge_path>(3);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::merge_path>(3);
 
-    mtx->apply(alpha, y, beta, expected);
-    dmtx->apply(dalpha, dy, dbeta, dresult);
+    this->mtx->apply(this->alpha, this->y, this->beta, this->expected);
+    this->dmtx->apply(this->dalpha, this->dy, this->dbeta, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->dresult, this->expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, OneAutomaticWorksWithDifferentMatrices)
+TYPED_TEST(Csr, OneAutomaticWorksWithDifferentMatrices)
 {
-    if (std::dynamic_pointer_cast<const gko::OmpExecutor>(exec)) {
+    using Mtx = typename TestFixture::Mtx;
+    if (std::dynamic_pointer_cast<const gko::OmpExecutor>(this->exec)) {
         GTEST_SKIP() << "Csr does not have load balance under automatic on "
                         "OmpExecutor";
     }
@@ -614,8 +716,8 @@ TEST_F(Csr, OneAutomaticWorksWithDifferentMatrices)
     int64_t row_len_limit = 25600;
 #endif
     auto load_balance_mtx =
-        gen_mtx<Mtx>(1, row_len_limit + 1000, row_len_limit + 1);
-    auto classical_mtx = gen_mtx<Mtx>(50, 50, 1);
+        this->template gen_mtx<Mtx>(1, row_len_limit + 1000, row_len_limit + 1);
+    auto classical_mtx = this->template gen_mtx<Mtx>(50, 50, 1);
     auto get_max_nnz_per_row = [](gko::size_type num_rows, auto row_ptrs) {
         int64_t max_row_nnz = 0;
         for (gko::size_type i = 0; i < num_rows; i++) {
@@ -630,19 +732,19 @@ TEST_F(Csr, OneAutomaticWorksWithDifferentMatrices)
                             load_balance_mtx->get_const_row_ptrs());
     auto classical_max_row_nnz = get_max_nnz_per_row(
         classical_mtx->get_size()[0], classical_mtx->get_const_row_ptrs());
-    auto load_balance_mtx_d = gko::clone(exec, load_balance_mtx);
-    auto classical_mtx_d = gko::clone(exec, classical_mtx);
+    auto load_balance_mtx_d = gko::clone(this->exec, load_balance_mtx);
+    auto classical_mtx_d = gko::clone(this->exec, classical_mtx);
 
     load_balance_mtx_d->set_strategy(automatic);
     classical_mtx_d->set_strategy(automatic);
 
     EXPECT_EQ(gko::matrix::csr::detail::get_actual_strategy(
-                  exec, load_balance_mtx_d->get_strategy(),
+                  this->exec, load_balance_mtx_d->get_strategy(),
                   load_balance_mtx_d->get_num_stored_elements(),
                   static_cast<gko::size_type>(load_balance_max_row_nnz)),
               gko::matrix::csr::spmv_strategy::load_balance);
     EXPECT_EQ(gko::matrix::csr::detail::get_actual_strategy(
-                  exec, classical_mtx_d->get_strategy(),
+                  this->exec, classical_mtx_d->get_strategy(),
                   classical_mtx_d->get_num_stored_elements(),
                   static_cast<gko::size_type>(classical_max_row_nnz)),
               gko::matrix::csr::spmv_strategy::classical);
@@ -652,14 +754,20 @@ TEST_F(Csr, OneAutomaticWorksWithDifferentMatrices)
 #endif
 
 
-TEST_F(Csr, MultiplyAddIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplyAddIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
-    auto dtrans = gko::as<Mtx>(dmtx->transpose());
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
+    auto dtrans = gko::as<Mtx>(this->dmtx->transpose());
 
-    auto result = mtx->multiply_add(alpha, trans, beta, square_mtx);
-    auto dresult = dmtx->multiply_add(dalpha, dtrans, dbeta, dsquare_mtx);
+    auto result = this->mtx->multiply_add(this->alpha, trans, this->beta,
+                                          this->square_mtx);
+    auto dresult = this->dmtx->multiply_add(this->dalpha, dtrans, this->dbeta,
+                                            this->dsquare_mtx);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(result, dresult);
     GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
@@ -667,117 +775,152 @@ TEST_F(Csr, MultiplyAddIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, MultiplyAddIsEquivalentToRefCrossExecutor)
+TYPED_TEST(Csr, MultiplyAddIsEquivalentToRefCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
 
-    auto result = mtx->multiply_add(alpha, trans, beta, square_mtx);
-    auto dresult = dmtx->multiply_add(alpha, trans, beta, square_mtx);
+    auto result = this->mtx->multiply_add(this->alpha, trans, this->beta,
+                                          this->square_mtx);
+    auto dresult = this->dmtx->multiply_add(this->alpha, trans, this->beta,
+                                            this->square_mtx);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(result, dresult);
     GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, MultiplyAddReuseCrossExecutor)
+TYPED_TEST(Csr, MultiplyAddReuseCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
 
-    auto [dresult, _dreuse] =
-        dmtx->multiply_add_reuse(alpha, trans, beta, square_mtx);
-    auto result = mtx->multiply_add(alpha, trans, beta, square_mtx);
+    auto [dresult, _dreuse] = this->dmtx->multiply_add_reuse(
+        this->alpha, trans, this->beta, this->square_mtx);
+    auto result = this->mtx->multiply_add(this->alpha, trans, this->beta,
+                                          this->square_mtx);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, result);
     GKO_ASSERT_MTX_NEAR(dresult, result, r<value_type>::value);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, MultiplyAddReuseUpdateCrossExecutor)
+TYPED_TEST(Csr, MultiplyAddReuseUpdateCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
-    auto [dresult, dreuse] =
-        dmtx->multiply_add_reuse(alpha, trans, beta, square_mtx);
-    auto result = mtx->multiply_add(alpha, trans, beta, square_mtx);
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
+    auto [dresult, dreuse] = this->dmtx->multiply_add_reuse(
+        this->alpha, trans, this->beta, this->square_mtx);
+    auto result = this->mtx->multiply_add(this->alpha, trans, this->beta,
+                                          this->square_mtx);
     // modify all involved matrices and scalars
-    trans->scale(alpha);
-    dmtx->scale(beta);
-    square_mtx->scale(alpha);
-    alpha->scale(alpha);
-    beta->scale(beta);
+    trans->scale(this->alpha);
+    this->dmtx->scale(this->beta);
+    this->square_mtx->scale(this->alpha);
+    this->alpha->scale(this->alpha);
+    this->beta->scale(this->beta);
 
-    auto expected = dmtx->multiply_add(alpha, trans, beta, square_mtx);
-    mtx = gko::clone(ref, dmtx);
-    dreuse.update_values(mtx, alpha, trans, beta, square_mtx, result);
+    auto expected = this->dmtx->multiply_add(this->alpha, trans, this->beta,
+                                             this->square_mtx);
+    this->mtx = gko::clone(this->ref, this->dmtx);
+    dreuse.update_values(this->mtx, this->alpha, trans, this->beta,
+                         this->square_mtx, result);
 
     GKO_ASSERT_MTX_NEAR(result, expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, MultiplyIsEquivalentToRefCrossExecutor)
+TYPED_TEST(Csr, MultiplyIsEquivalentToRefCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
 
-    auto result = mtx->multiply(trans);
-    auto dresult = dmtx->multiply(trans);
+    auto result = this->mtx->multiply(trans);
+    auto dresult = this->dmtx->multiply(trans);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, result);
     GKO_ASSERT_MTX_NEAR(dresult, result, r<value_type>::value);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, MultiplyWithSparseIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplyWithSparseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto mtx2 =
-        gen_mtx<Mtx>(mtx->get_size()[1], square_mtx->get_size()[1], 0, 10);
-    auto dmtx2 = gko::clone(exec, mtx2);
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto mtx2 = this->template gen_mtx<Mtx>(
+        this->mtx->get_size()[1], this->square_mtx->get_size()[1], 0, 10);
+    auto dmtx2 = gko::clone(this->exec, mtx2);
 
-    auto result = mtx->multiply(mtx2);
-    auto dresult = dmtx->multiply(dmtx2);
+    auto result = this->mtx->multiply(mtx2);
+    auto dresult = this->dmtx->multiply(dmtx2);
 
-    GKO_ASSERT_MTX_EQ_SPARSITY(dsquare_mtx, square_mtx);
-    GKO_ASSERT_MTX_NEAR(dsquare_mtx, square_mtx, r<value_type>::value);
-    ASSERT_TRUE(dsquare_mtx->is_sorted_by_column_index());
+    GKO_ASSERT_MTX_EQ_SPARSITY(this->dsquare_mtx, this->square_mtx);
+    GKO_ASSERT_MTX_NEAR(this->dsquare_mtx, this->square_mtx,
+                        r<value_type>::value);
+    ASSERT_TRUE(this->dsquare_mtx->is_sorted_by_column_index());
 }
 
 
-TEST_F(Csr, MultiplySparseWithSparseIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplySparseWithSparseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto mtx1 = gen_mtx<Mtx>(mtx->get_size()[0], mtx->get_size()[1], 0, 10);
-    auto mtx2 =
-        gen_mtx<Mtx>(mtx->get_size()[1], square_mtx->get_size()[1], 0, 10);
-    auto dmtx1 = gko::clone(exec, mtx1);
-    auto dmtx2 = gko::clone(exec, mtx2);
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto mtx1 = this->template gen_mtx<Mtx>(this->mtx->get_size()[0],
+                                            this->mtx->get_size()[1], 0, 10);
+    auto mtx2 = this->template gen_mtx<Mtx>(
+        this->mtx->get_size()[1], this->square_mtx->get_size()[1], 0, 10);
+    auto dmtx1 = gko::clone(this->exec, mtx1);
+    auto dmtx2 = gko::clone(this->exec, mtx2);
 
     auto result = mtx1->multiply(mtx2);
     auto dresult = dmtx1->multiply(dmtx2);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, result);
     GKO_ASSERT_MTX_NEAR(dresult, result, r<value_type>::value);
-    ASSERT_TRUE(dsquare_mtx->is_sorted_by_column_index());
+    ASSERT_TRUE(this->dsquare_mtx->is_sorted_by_column_index());
 }
 
 
-TEST_F(Csr, MultiplyWithEmptyIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplyWithEmptyIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto mtx2 =
-        gen_mtx<Mtx>(mtx->get_size()[1], square_mtx->get_size()[1], 0, 0);
-    auto dmtx2 = gko::clone(exec, mtx2);
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto mtx2 = this->template gen_mtx<Mtx>(
+        this->mtx->get_size()[1], this->square_mtx->get_size()[1], 0, 0);
+    auto dmtx2 = gko::clone(this->exec, mtx2);
 
-    auto result = mtx->multiply(mtx2);
-    auto dresult = dmtx->multiply(dmtx2);
+    auto result = this->mtx->multiply(mtx2);
+    auto dresult = this->dmtx->multiply(dmtx2);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, result);
     GKO_ASSERT_MTX_NEAR(dresult, result, 0);
@@ -785,55 +928,69 @@ TEST_F(Csr, MultiplyWithEmptyIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, MultiplyReuseCrossExecutor)
+TYPED_TEST(Csr, MultiplyReuseCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
 
-    auto [dresult, _dreuse] = dmtx->multiply_reuse(trans);
-    auto expected = mtx->multiply(trans);
+    auto [dresult, _dreuse] = this->dmtx->multiply_reuse(trans);
+    auto expected = this->mtx->multiply(trans);
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, expected);
     GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, MultiplyReuseUpdateCrossExecutor)
+TYPED_TEST(Csr, MultiplyReuseUpdateCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto trans = gko::as<Mtx>(mtx->transpose());
-    auto [dresult, dreuse] = dmtx->multiply_reuse(trans);
-    auto expected = mtx->multiply(trans);
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
+    auto [dresult, dreuse] = this->dmtx->multiply_reuse(trans);
+    auto expected = this->mtx->multiply(trans);
     auto result = expected->clone();
     // modify all involved matrices and scalars
-    mtx->scale(alpha);
-    trans->scale(beta);
+    this->mtx->scale(this->alpha);
+    trans->scale(this->beta);
 
-    dreuse.update_values(mtx, trans, result);
-    expected = mtx->multiply(trans);
+    dreuse.update_values(this->mtx, trans, result);
+    expected = this->mtx->multiply(trans);
 
     GKO_ASSERT_MTX_NEAR(result, expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, MultiplyReuseUpdateWithSparseIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplyReuseUpdateWithSparseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
     // the average row length is about max_nnz_row / 2, covering subwarps 1-32
     for (int max_nnz_row : {1, 3, 6, 10, 20, 40}) {
         SCOPED_TRACE(max_nnz_row);
-        auto mtx1 = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0, max_nnz_row);
-        auto mtx2 = gen_mtx<Mtx>(mtx_size[1], mtx_size[0], 0, max_nnz_row);
-        auto dmtx1 = gko::clone(exec, mtx1);
-        auto dmtx2 = gko::clone(exec, mtx2);
+        auto mtx1 = this->template gen_mtx<Mtx>(
+            this->mtx_size[0], this->mtx_size[1], 0, max_nnz_row);
+        auto mtx2 = this->template gen_mtx<Mtx>(
+            this->mtx_size[1], this->mtx_size[0], 0, max_nnz_row);
+        auto dmtx1 = gko::clone(this->exec, mtx1);
+        auto dmtx2 = gko::clone(this->exec, mtx2);
         auto [dresult, dreuse] = dmtx1->multiply_reuse(dmtx2);
         // modify all involved matrices
-        mtx1->scale(alpha);
-        mtx2->scale(beta);
-        dmtx1->scale(dalpha);
-        dmtx2->scale(dbeta);
+        mtx1->scale(this->alpha);
+        mtx2->scale(this->beta);
+        dmtx1->scale(this->dalpha);
+        dmtx2->scale(this->dbeta);
 
         dreuse.update_values(dmtx1, dmtx2, dresult);
         auto expected = mtx1->multiply(mtx2);
@@ -844,30 +1001,38 @@ TEST_F(Csr, MultiplyReuseUpdateWithSparseIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, MultiplyAddReuseUpdateWithSparseIsEquivalentToRef)
+TYPED_TEST(Csr, MultiplyAddReuseUpdateWithSparseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_SPGEMM_NOT_IMPLEMENTED;
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
     // the average row length is about max_nnz_row / 2, covering subwarps 1-32
     for (int max_nnz_row : {1, 3, 6, 10, 20, 40}) {
         SCOPED_TRACE(max_nnz_row);
-        auto mtx1 = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0, max_nnz_row);
-        auto mtx2 = gen_mtx<Mtx>(mtx_size[1], mtx_size[0], 0, max_nnz_row);
-        auto mtx3 = gen_mtx<Mtx>(mtx_size[0], mtx_size[0], 0, max_nnz_row);
-        auto dmtx1 = gko::clone(exec, mtx1);
-        auto dmtx2 = gko::clone(exec, mtx2);
-        auto dmtx3 = gko::clone(exec, mtx3);
+        auto mtx1 = this->template gen_mtx<Mtx>(
+            this->mtx_size[0], this->mtx_size[1], 0, max_nnz_row);
+        auto mtx2 = this->template gen_mtx<Mtx>(
+            this->mtx_size[1], this->mtx_size[0], 0, max_nnz_row);
+        auto mtx3 = this->template gen_mtx<Mtx>(
+            this->mtx_size[0], this->mtx_size[0], 0, max_nnz_row);
+        auto dmtx1 = gko::clone(this->exec, mtx1);
+        auto dmtx2 = gko::clone(this->exec, mtx2);
+        auto dmtx3 = gko::clone(this->exec, mtx3);
         auto [dresult, dreuse] =
-            dmtx1->multiply_add_reuse(dalpha, dmtx2, dbeta, dmtx3);
+            dmtx1->multiply_add_reuse(this->dalpha, dmtx2, this->dbeta, dmtx3);
         // modify all involved matrices
-        mtx1->scale(alpha);
-        mtx2->scale(beta);
-        mtx3->scale(alpha);
-        dmtx1->scale(dalpha);
-        dmtx2->scale(dbeta);
-        dmtx3->scale(dalpha);
+        mtx1->scale(this->alpha);
+        mtx2->scale(this->beta);
+        mtx3->scale(this->alpha);
+        dmtx1->scale(this->dalpha);
+        dmtx2->scale(this->dbeta);
+        dmtx3->scale(this->dalpha);
 
-        dreuse.update_values(dmtx1, dalpha, dmtx2, dbeta, dmtx3, dresult);
-        auto expected = mtx1->multiply_add(alpha, mtx2, beta, mtx3);
+        dreuse.update_values(dmtx1, this->dalpha, dmtx2, this->dbeta, dmtx3,
+                             dresult);
+        auto expected = mtx1->multiply_add(this->alpha, mtx2, this->beta, mtx3);
 
         GKO_ASSERT_MTX_EQ_SPARSITY(dresult, expected);
         GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
@@ -875,96 +1040,119 @@ TEST_F(Csr, MultiplyAddReuseUpdateWithSparseIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, ScaleAddZeroIsEquivalentToRef)
+TYPED_TEST(Csr, ScaleAddZeroIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto a = Mtx::create(ref);
-    auto b = Mtx::create(ref);
-    auto da = gko::clone(exec, a);
-    auto db = gko::clone(exec, b);
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto a = Mtx::create(this->ref);
+    auto b = Mtx::create(this->ref);
+    auto da = gko::clone(this->exec, a);
+    auto db = gko::clone(this->exec, b);
 
-    auto result = a->scale_add(alpha, beta, b);
-    auto dresult = da->scale_add(dalpha, dbeta, db);
+    auto result = a->scale_add(this->alpha, this->beta, b);
+    auto dresult = da->scale_add(this->dalpha, this->dbeta, db);
 
     GKO_ASSERT_MTX_NEAR(result, dresult, 0);
 }
 
 
-TEST_F(Csr, ScaleAddIsEquivalentToRefCrossExecutor)
+TYPED_TEST(Csr, ScaleAddIsEquivalentToRefCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto a = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    auto b = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    auto da = gko::clone(exec, a);
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto a =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    auto b =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    auto da = gko::clone(this->exec, a);
 
-    auto result = a->scale_add(alpha, beta, b);
-    auto dresult = da->scale_add(alpha, beta, b);
+    auto result = a->scale_add(this->alpha, this->beta, b);
+    auto dresult = da->scale_add(this->alpha, this->beta, b);
 
     GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
     GKO_ASSERT_MTX_EQ_SPARSITY(result, dresult);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, ScaleAddReuseCrossExecutor)
+TYPED_TEST(Csr, ScaleAddReuseCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    mtx = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    mtx2 = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    dmtx = gko::clone(exec, mtx);
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    this->mtx =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    this->mtx2 =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    this->dmtx = gko::clone(this->exec, this->mtx);
 
-    auto [dresult, _dreuse] = dmtx->add_scale_reuse(alpha, beta, mtx2);
-    auto expected = dmtx->scale_add(alpha, beta, mtx2);
+    auto [dresult, _dreuse] =
+        this->dmtx->add_scale_reuse(this->alpha, this->beta, this->mtx2);
+    auto expected = this->dmtx->scale_add(this->alpha, this->beta, this->mtx2);
     auto result = expected->clone();
 
     GKO_ASSERT_MTX_EQ_SPARSITY(dresult, expected);
     GKO_ASSERT_MTX_NEAR(dresult, expected, r<value_type>::value);
     ASSERT_TRUE(dresult->is_sorted_by_column_index());
-    ASSERT_EQ(dresult->get_executor(), exec);
+    ASSERT_EQ(dresult->get_executor(), this->exec);
 }
 
 
-TEST_F(Csr, ScaleAddReuseUpdateCrossExecutor)
+TYPED_TEST(Csr, ScaleAddReuseUpdateCrossExecutor)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    mtx = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    mtx2 = gen_mtx<Mtx>(mtx_size[0], mtx_size[1], 0);
-    dmtx = gko::clone(exec, mtx);
-    auto [dresult, dreuse] = dmtx->add_scale_reuse(alpha, beta, mtx2);
-    auto expected = dmtx->scale_add(alpha, beta, mtx2);
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    this->mtx =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    this->mtx2 =
+        this->template gen_mtx<Mtx>(this->mtx_size[0], this->mtx_size[1], 0);
+    this->dmtx = gko::clone(this->exec, this->mtx);
+    auto [dresult, dreuse] =
+        this->dmtx->add_scale_reuse(this->alpha, this->beta, this->mtx2);
+    auto expected = this->dmtx->scale_add(this->alpha, this->beta, this->mtx2);
     auto result = expected->clone();
     // modify all involved matrices and scalars
-    dmtx->scale(beta);
-    mtx2->scale(alpha);
-    alpha->scale(alpha);
-    beta->scale(beta);
+    this->dmtx->scale(this->beta);
+    this->mtx2->scale(this->alpha);
+    this->alpha->scale(this->alpha);
+    this->beta->scale(this->beta);
 
-    expected = dmtx->scale_add(alpha, beta, mtx2);
-    mtx = gko::clone(ref, dmtx);
-    dreuse.update_values(alpha, mtx, beta, mtx2, result);
+    expected = this->dmtx->scale_add(this->alpha, this->beta, this->mtx2);
+    this->mtx = gko::clone(this->ref, this->dmtx);
+    dreuse.update_values(this->alpha, this->mtx, this->beta, this->mtx2,
+                         result);
 
     GKO_ASSERT_MTX_NEAR(result, expected, r<value_type>::value);
 }
 
 
-TEST_F(Csr, TransposeIsEquivalentToRef)
+TYPED_TEST(Csr, TransposeIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto trans = gko::as<Mtx>(mtx->transpose());
-    auto dtrans = gko::as<Mtx>(dmtx->transpose());
+    auto trans = gko::as<Mtx>(this->mtx->transpose());
+    auto dtrans = gko::as<Mtx>(this->dmtx->transpose());
 
     GKO_ASSERT_MTX_NEAR(dtrans, trans, 0.0);
     ASSERT_TRUE(dtrans->is_sorted_by_column_index());
 }
 
 
-TEST_F(Csr, Transpose64IsEquivalentToRef)
+TYPED_TEST(Csr, Transpose64IsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
 
     auto trans = gko::as<Mtx64>(mtx->transpose());
     auto dtrans = gko::as<Mtx64>(dmtx->transpose());
@@ -974,9 +1162,51 @@ TEST_F(Csr, Transpose64IsEquivalentToRef)
 }
 
 
-TEST_F(Csr, TransposeReuseIsEquivalentToRef)
+TYPED_TEST(Csr, TransposeReuseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+
+    auto [trans, reuse] = this->mtx->transpose_reuse();
+    auto [dtrans, dreuse] = this->dmtx->transpose_reuse();
+
+    GKO_ASSERT_MTX_NEAR(dtrans, trans, 0);
+    ASSERT_TRUE(dtrans->is_sorted_by_column_index());
+    GKO_ASSERT_MTX_EQ_SPARSITY(dreuse.value_permutation,
+                               reuse.value_permutation);
+}
+
+
+TYPED_TEST(Csr, TransposeReuseUpdateIsEquivalentToRef)
+{
+    using Mtx = typename TestFixture::Mtx;
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto [trans, reuse] = this->mtx->transpose_reuse();
+    auto [dtrans, dreuse] = this->dmtx->transpose_reuse();
+    // test that the value permutation works: modify input values
+    this->mtx->create_value_view()->scale(this->alpha);
+    this->dmtx->create_value_view()->scale(this->dalpha);
+
+    reuse.update_values(this->mtx, trans);
+    dreuse.update_values(this->dmtx, dtrans);
+
+    GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(this->mtx->transpose()), trans, 0);
+    GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(this->dmtx->transpose()), dtrans, 0);
+}
+
+
+TYPED_TEST(Csr, TransposeReuse64IsEquivalentToRef)
+{
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_SINGLE_MODE;
+    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
 
     auto [trans, reuse] = mtx->transpose_reuse();
     auto [dtrans, dreuse] = dmtx->transpose_reuse();
@@ -988,53 +1218,20 @@ TEST_F(Csr, TransposeReuseIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, TransposeReuseUpdateIsEquivalentToRef)
+TYPED_TEST(Csr, TransposeReuse64UpdateIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    SKIP_IF_SINGLE_MODE;
+    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
     auto [trans, reuse] = mtx->transpose_reuse();
     auto [dtrans, dreuse] = dmtx->transpose_reuse();
     // test that the value permutation works: modify input values
-    mtx->create_value_view()->scale(alpha);
-    dmtx->create_value_view()->scale(dalpha);
-
-    reuse.update_values(mtx, trans);
-    dreuse.update_values(dmtx, dtrans);
-
-    GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(mtx->transpose()), trans, 0);
-    GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(dmtx->transpose()), dtrans, 0);
-}
-
-
-TEST_F(Csr, TransposeReuse64IsEquivalentToRef)
-{
-    SKIP_IF_SINGLE_MODE;
-    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
-
-    auto [trans, reuse] = mtx->transpose_reuse();
-    auto [dtrans, dreuse] = dmtx->transpose_reuse();
-
-    GKO_ASSERT_MTX_NEAR(dtrans, trans, 0);
-    ASSERT_TRUE(dtrans->is_sorted_by_column_index());
-    GKO_ASSERT_MTX_EQ_SPARSITY(dreuse.value_permutation,
-                               reuse.value_permutation);
-}
-
-
-TEST_F(Csr, TransposeReuse64UpdateIsEquivalentToRef)
-{
-    SKIP_IF_SINGLE_MODE;
-    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
-    auto [trans, reuse] = mtx->transpose_reuse();
-    auto [dtrans, dreuse] = dmtx->transpose_reuse();
-    // test that the value permutation works: modify input values
-    mtx->create_value_view()->scale(alpha);
-    dmtx->create_value_view()->scale(dalpha);
+    mtx->create_value_view()->scale(this->alpha);
+    dmtx->create_value_view()->scale(this->dalpha);
 
     reuse.update_values(mtx, trans);
     dreuse.update_values(dmtx, dtrans);
@@ -1044,23 +1241,26 @@ TEST_F(Csr, TransposeReuse64UpdateIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, ConjugateTransposeIsEquivalentToRef)
+TYPED_TEST(Csr, ConjugateTransposeIsEquivalentToRef)
 {
-    set_up_apply_complex_data<gko::matrix::csr::spmv_strategy::classical>();
+    using ComplexMtx = typename TestFixture::ComplexMtx;
+    this->template set_up_apply_complex_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto trans = gko::as<ComplexMtx>(complex_mtx->conj_transpose());
-    auto dtrans = gko::as<ComplexMtx>(dcomplex_mtx->conj_transpose());
+    auto trans = gko::as<ComplexMtx>(this->complex_mtx->conj_transpose());
+    auto dtrans = gko::as<ComplexMtx>(this->dcomplex_mtx->conj_transpose());
 
     GKO_ASSERT_MTX_NEAR(dtrans, trans, 0.0);
     ASSERT_TRUE(dtrans->is_sorted_by_column_index());
 }
 
 
-TEST_F(Csr, ConjugateTranspose64IsEquivalentToRef)
+TYPED_TEST(Csr, ConjugateTranspose64IsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
 
     auto trans = gko::as<Mtx64>(mtx->transpose());
     auto dtrans = gko::as<Mtx64>(dmtx->transpose());
@@ -1070,192 +1270,222 @@ TEST_F(Csr, ConjugateTranspose64IsEquivalentToRef)
 }
 
 
-TEST_F(Csr, ConvertToDenseIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToDenseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto dense_mtx = gko::matrix::Dense<value_type>::create(ref);
-    auto ddense_mtx = gko::matrix::Dense<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto dense_mtx = gko::matrix::Dense<value_type>::create(this->ref);
+    auto ddense_mtx = gko::matrix::Dense<value_type>::create(this->exec);
 
-    mtx->convert_to(dense_mtx);
-    dmtx->convert_to(ddense_mtx);
+    this->mtx->convert_to(dense_mtx);
+    this->dmtx->convert_to(ddense_mtx);
 
     GKO_ASSERT_MTX_NEAR(dense_mtx, ddense_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToDenseIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToDenseIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto dense_mtx = gko::matrix::Dense<value_type>::create(ref);
-    auto ddense_mtx = gko::matrix::Dense<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto dense_mtx = gko::matrix::Dense<value_type>::create(this->ref);
+    auto ddense_mtx = gko::matrix::Dense<value_type>::create(this->exec);
 
-    mtx->move_to(dense_mtx);
-    dmtx->move_to(ddense_mtx);
+    this->mtx->move_to(dense_mtx);
+    this->dmtx->move_to(ddense_mtx);
 
     GKO_ASSERT_MTX_NEAR(dense_mtx, ddense_mtx, 0);
 }
 
 
-TEST_F(Csr, ConvertToEllIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToEllIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto ell_mtx = gko::matrix::Ell<value_type>::create(ref);
-    auto dell_mtx = gko::matrix::Ell<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto ell_mtx = gko::matrix::Ell<value_type>::create(this->ref);
+    auto dell_mtx = gko::matrix::Ell<value_type>::create(this->exec);
 
-    mtx->convert_to(ell_mtx);
-    dmtx->convert_to(dell_mtx);
+    this->mtx->convert_to(ell_mtx);
+    this->dmtx->convert_to(dell_mtx);
 
     GKO_ASSERT_MTX_NEAR(ell_mtx, dell_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToEllIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToEllIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto ell_mtx = gko::matrix::Ell<value_type>::create(ref);
-    auto dell_mtx = gko::matrix::Ell<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto ell_mtx = gko::matrix::Ell<value_type>::create(this->ref);
+    auto dell_mtx = gko::matrix::Ell<value_type>::create(this->exec);
 
-    mtx->move_to(ell_mtx);
-    dmtx->move_to(dell_mtx);
+    this->mtx->move_to(ell_mtx);
+    this->dmtx->move_to(dell_mtx);
 
     GKO_ASSERT_MTX_NEAR(ell_mtx, dell_mtx, 0);
 }
 
 
-TEST_F(Csr, ConvertToSparsityCsrIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToSparsityCsrIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(ref);
-    auto d_sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(this->ref);
+    auto d_sparsity_mtx =
+        gko::matrix::SparsityCsr<value_type>::create(this->exec);
 
-    mtx->convert_to(sparsity_mtx);
-    dmtx->convert_to(d_sparsity_mtx);
+    this->mtx->convert_to(sparsity_mtx);
+    this->dmtx->convert_to(d_sparsity_mtx);
 
     GKO_ASSERT_MTX_NEAR(sparsity_mtx, d_sparsity_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToSparsityCsrIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToSparsityCsrIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(ref);
-    auto d_sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto sparsity_mtx = gko::matrix::SparsityCsr<value_type>::create(this->ref);
+    auto d_sparsity_mtx =
+        gko::matrix::SparsityCsr<value_type>::create(this->exec);
 
-    mtx->move_to(sparsity_mtx);
-    dmtx->move_to(d_sparsity_mtx);
+    this->mtx->move_to(sparsity_mtx);
+    this->dmtx->move_to(d_sparsity_mtx);
 
     GKO_ASSERT_MTX_NEAR(sparsity_mtx, d_sparsity_mtx, 0);
 }
 
 
-TEST_F(Csr, ConvertToCooIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToCooIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto coo_mtx = gko::matrix::Coo<value_type>::create(ref);
-    auto dcoo_mtx = gko::matrix::Coo<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto coo_mtx = gko::matrix::Coo<value_type>::create(this->ref);
+    auto dcoo_mtx = gko::matrix::Coo<value_type>::create(this->exec);
 
-    mtx->convert_to(coo_mtx);
-    dmtx->convert_to(dcoo_mtx);
+    this->mtx->convert_to(coo_mtx);
+    this->dmtx->convert_to(dcoo_mtx);
 
     GKO_ASSERT_MTX_NEAR(coo_mtx, dcoo_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToCooIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToCooIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto coo_mtx = gko::matrix::Coo<value_type>::create(ref);
-    auto dcoo_mtx = gko::matrix::Coo<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto coo_mtx = gko::matrix::Coo<value_type>::create(this->ref);
+    auto dcoo_mtx = gko::matrix::Coo<value_type>::create(this->exec);
 
-    mtx->move_to(coo_mtx);
-    dmtx->move_to(dcoo_mtx);
+    this->mtx->move_to(coo_mtx);
+    this->dmtx->move_to(dcoo_mtx);
 
     GKO_ASSERT_MTX_NEAR(coo_mtx, dcoo_mtx, 0);
 }
 
 
-TEST_F(Csr, ConvertToSellpIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToSellpIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto sellp_mtx = gko::matrix::Sellp<value_type>::create(ref);
-    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto sellp_mtx = gko::matrix::Sellp<value_type>::create(this->ref);
+    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(this->exec);
 
-    mtx->convert_to(sellp_mtx);
-    dmtx->convert_to(dsellp_mtx);
+    this->mtx->convert_to(sellp_mtx);
+    this->dmtx->convert_to(dsellp_mtx);
 
     GKO_ASSERT_MTX_NEAR(sellp_mtx, dsellp_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToSellpIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToSellpIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    auto sellp_mtx = gko::matrix::Sellp<value_type>::create(ref);
-    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(exec);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    auto sellp_mtx = gko::matrix::Sellp<value_type>::create(this->ref);
+    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(this->exec);
 
-    mtx->move_to(sellp_mtx);
-    dmtx->move_to(dsellp_mtx);
+    this->mtx->move_to(sellp_mtx);
+    this->dmtx->move_to(dsellp_mtx);
 
     GKO_ASSERT_MTX_NEAR(sellp_mtx, dsellp_mtx, 0);
 }
 
 
-TEST_F(Csr, ConvertsEmptyToSellp)
+TYPED_TEST(Csr, ConvertsEmptyToSellp)
 {
-    auto dempty_mtx = Mtx::create(exec);
-    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(exec);
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    auto dempty_mtx = Mtx::create(this->exec);
+    auto dsellp_mtx = gko::matrix::Sellp<value_type>::create(this->exec);
 
     dempty_mtx->convert_to(dsellp_mtx);
 
-    ASSERT_EQ(exec->copy_val_to_host(dsellp_mtx->get_const_slice_sets()), 0);
+    ASSERT_EQ(this->exec->copy_val_to_host(dsellp_mtx->get_const_slice_sets()),
+              0);
     ASSERT_FALSE(dsellp_mtx->get_size());
 }
 
 
-TEST_F(Csr, ConvertToHybridIsEquivalentToRef)
+TYPED_TEST(Csr, ConvertToHybridIsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using Hybrid_type = gko::matrix::Hybrid<value_type>;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
     auto hybrid_mtx = Hybrid_type::create(
-        ref, std::make_shared<Hybrid_type::column_limit>(2));
+        this->ref, std::make_shared<typename Hybrid_type::column_limit>(2));
     auto dhybrid_mtx = Hybrid_type::create(
-        exec, std::make_shared<Hybrid_type::column_limit>(2));
+        this->exec, std::make_shared<typename Hybrid_type::column_limit>(2));
 
-    mtx->convert_to(hybrid_mtx);
-    dmtx->convert_to(dhybrid_mtx);
+    this->mtx->convert_to(hybrid_mtx);
+    this->dmtx->convert_to(dhybrid_mtx);
 
     GKO_ASSERT_MTX_NEAR(hybrid_mtx, dhybrid_mtx, 0);
 }
 
 
-TEST_F(Csr, MoveToHybridIsEquivalentToRef)
+TYPED_TEST(Csr, MoveToHybridIsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using Hybrid_type = gko::matrix::Hybrid<value_type>;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
     auto hybrid_mtx = Hybrid_type::create(
-        ref, std::make_shared<Hybrid_type::column_limit>(2));
+        this->ref, std::make_shared<typename Hybrid_type::column_limit>(2));
     auto dhybrid_mtx = Hybrid_type::create(
-        exec, std::make_shared<Hybrid_type::column_limit>(2));
+        this->exec, std::make_shared<typename Hybrid_type::column_limit>(2));
 
-    mtx->move_to(hybrid_mtx);
-    dmtx->move_to(dhybrid_mtx);
+    this->mtx->move_to(hybrid_mtx);
+    this->dmtx->move_to(dhybrid_mtx);
 
     GKO_ASSERT_MTX_NEAR(hybrid_mtx, dhybrid_mtx, 0);
 }
 
 
-TEST_F(Csr, IsGenericPermutable)
+TYPED_TEST(Csr, IsGenericPermutable)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::none, permute_mode::rows, permute_mode::columns,
           permute_mode::symmetric, permute_mode::inverse_rows,
           permute_mode::inverse_columns, permute_mode::inverse_symmetric}) {
         SCOPED_TRACE(mode);
-        auto permuted = square_mtx->permute(rpermutation, mode);
-        auto dpermuted = dsquare_mtx->permute(rpermutation, mode);
+        auto permuted = this->square_mtx->permute(this->rpermutation, mode);
+        auto dpermuted = this->dsquare_mtx->permute(this->rpermutation, mode);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1264,19 +1494,22 @@ TEST_F(Csr, IsGenericPermutable)
 }
 
 
-TEST_F(Csr, IsGenericReusePermutable)
+TYPED_TEST(Csr, IsGenericReusePermutable)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::none, permute_mode::rows, permute_mode::columns,
           permute_mode::symmetric, permute_mode::inverse_rows,
           permute_mode::inverse_columns, permute_mode::inverse_symmetric}) {
         SCOPED_TRACE(mode);
-        auto [permuted, reuse] = square_mtx->permute_reuse(rpermutation, mode);
+        auto [permuted, reuse] =
+            this->square_mtx->permute_reuse(this->rpermutation, mode);
         auto [dpermuted, dreuse] =
-            dsquare_mtx->permute_reuse(rpermutation, mode);
+            this->dsquare_mtx->permute_reuse(this->rpermutation, mode);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1287,41 +1520,48 @@ TEST_F(Csr, IsGenericReusePermutable)
 }
 
 
-TEST_F(Csr, IsGenericReusePermuteUpdatable)
+TYPED_TEST(Csr, IsGenericReusePermuteUpdatable)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::none, permute_mode::rows, permute_mode::columns,
           permute_mode::symmetric, permute_mode::inverse_rows,
           permute_mode::inverse_columns, permute_mode::inverse_symmetric}) {
         SCOPED_TRACE(mode);
-        auto [permuted, reuse] = square_mtx->permute_reuse(rpermutation, mode);
+        auto [permuted, reuse] =
+            this->square_mtx->permute_reuse(this->rpermutation, mode);
         auto [dpermuted, dreuse] =
-            dsquare_mtx->permute_reuse(rpermutation, mode);
+            this->dsquare_mtx->permute_reuse(this->rpermutation, mode);
         // test that the value permutation works: modify input values
-        square_mtx->create_value_view()->scale(alpha);
-        dsquare_mtx->create_value_view()->scale(dalpha);
+        this->square_mtx->create_value_view()->scale(this->alpha);
+        this->dsquare_mtx->create_value_view()->scale(this->dalpha);
 
-        reuse.update_values(square_mtx, permuted);
-        dreuse.update_values(dsquare_mtx, dpermuted);
+        reuse.update_values(this->square_mtx, permuted);
+        dreuse.update_values(this->dsquare_mtx, dpermuted);
 
-        GKO_ASSERT_MTX_NEAR(square_mtx->permute(rpermutation, mode), permuted,
-                            0);
-        GKO_ASSERT_MTX_NEAR(dsquare_mtx->permute(rpermutation, mode), dpermuted,
-                            0);
+        GKO_ASSERT_MTX_NEAR(this->square_mtx->permute(this->rpermutation, mode),
+                            permuted, 0);
+        GKO_ASSERT_MTX_NEAR(
+            this->dsquare_mtx->permute(this->rpermutation, mode), dpermuted, 0);
     }
 }
 
 
-TEST_F(Csr, IsColPermutableHypersparse)
+TYPED_TEST(Csr, IsColPermutableHypersparse)
 {
+    using Mtx = typename TestFixture::Mtx;
+    using Perm = typename TestFixture::Perm;
+    using index_type = typename TestFixture::index_type;
     using gko::matrix::permute_mode;
     auto hypersparse_mtx = gko::initialize<Mtx>(
-        {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 2.0}}, ref);
+        {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 2.0}}, this->ref);
     auto dhypersparse_mtx = hypersparse_mtx->clone();
-    auto perm3 = Perm::create(ref, gko::array<index_type>{ref, {1, 2, 0}});
+    auto perm3 =
+        Perm::create(this->ref, gko::array<index_type>{this->ref, {1, 2, 0}});
 
     for (auto mode : {permute_mode::columns, permute_mode::inverse_columns}) {
         SCOPED_TRACE(mode);
@@ -1335,21 +1575,22 @@ TEST_F(Csr, IsColPermutableHypersparse)
 }
 
 
-TEST_F(Csr, IsGenericPermutableRectangular)
+TYPED_TEST(Csr, IsGenericPermutableRectangular)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::rows, permute_mode::columns, permute_mode::inverse_rows,
           permute_mode::inverse_columns}) {
         SCOPED_TRACE(mode);
         auto perm = (mode & permute_mode::rows) == permute_mode::rows
-                        ? rpermutation.get()
-                        : cpermutation.get();
+                        ? this->rpermutation.get()
+                        : this->cpermutation.get();
 
-        auto permuted = mtx->permute(perm, mode);
-        auto dpermuted = dmtx->permute(perm, mode);
+        auto permuted = this->mtx->permute(perm, mode);
+        auto dpermuted = this->dmtx->permute(perm, mode);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1358,14 +1599,17 @@ TEST_F(Csr, IsGenericPermutableRectangular)
 }
 
 
-TEST_F(Csr, IsNonsymmPermutable)
+TYPED_TEST(Csr, IsNonsymmPermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto invert : {false, true}) {
         SCOPED_TRACE(invert);
-        auto permuted = mtx->permute(rpermutation, cpermutation, invert);
-        auto dpermuted = dmtx->permute(rpermutation, cpermutation, invert);
+        auto permuted =
+            this->mtx->permute(this->rpermutation, this->cpermutation, invert);
+        auto dpermuted =
+            this->dmtx->permute(this->rpermutation, this->cpermutation, invert);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1374,17 +1618,19 @@ TEST_F(Csr, IsNonsymmPermutable)
 }
 
 
-TEST_F(Csr, IsNonsymmReusePermutable)
+TYPED_TEST(Csr, IsNonsymmReusePermutable)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto invert : {false, true}) {
         SCOPED_TRACE(invert);
-        auto [permuted, reuse] =
-            mtx->permute_reuse(rpermutation, cpermutation, invert);
-        auto [dpermuted, dreuse] =
-            dmtx->permute_reuse(rpermutation, cpermutation, invert);
+        auto [permuted, reuse] = this->mtx->permute_reuse(
+            this->rpermutation, this->cpermutation, invert);
+        auto [dpermuted, dreuse] = this->dmtx->permute_reuse(
+            this->rpermutation, this->cpermutation, invert);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1395,44 +1641,52 @@ TEST_F(Csr, IsNonsymmReusePermutable)
 }
 
 
-TEST_F(Csr, IsNonsymmReusePermuteUpdatable)
+TYPED_TEST(Csr, IsNonsymmReusePermuteUpdatable)
 {
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    SKIP_IF_REUSE_NOT_IMPLEMENTED;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto invert : {false, true}) {
         SCOPED_TRACE(invert);
-        auto [permuted, reuse] =
-            mtx->permute_reuse(rpermutation, cpermutation, invert);
-        auto [dpermuted, dreuse] =
-            dmtx->permute_reuse(rpermutation, cpermutation, invert);
+        auto [permuted, reuse] = this->mtx->permute_reuse(
+            this->rpermutation, this->cpermutation, invert);
+        auto [dpermuted, dreuse] = this->dmtx->permute_reuse(
+            this->rpermutation, this->cpermutation, invert);
         // test that the value permutation works: modify input values
-        mtx->create_value_view()->scale(alpha);
-        dmtx->create_value_view()->scale(dalpha);
+        this->mtx->create_value_view()->scale(this->alpha);
+        this->dmtx->create_value_view()->scale(this->dalpha);
 
-        reuse.update_values(mtx, permuted);
-        dreuse.update_values(dmtx, dpermuted);
+        reuse.update_values(this->mtx, permuted);
+        dreuse.update_values(this->dmtx, dpermuted);
 
-        GKO_ASSERT_MTX_NEAR(mtx->permute(rpermutation, cpermutation, invert),
-                            permuted, 0);
-        GKO_ASSERT_MTX_NEAR(dmtx->permute(rpermutation, cpermutation, invert),
-                            dpermuted, 0);
+        GKO_ASSERT_MTX_NEAR(
+            this->mtx->permute(this->rpermutation, this->cpermutation, invert),
+            permuted, 0);
+        GKO_ASSERT_MTX_NEAR(
+            this->dmtx->permute(this->rpermutation, this->cpermutation, invert),
+            dpermuted, 0);
     }
 }
 
 
-TEST_F(Csr, IsGenericScalePermutable)
+TYPED_TEST(Csr, IsGenericScalePermutable)
 {
+    using value_type = typename TestFixture::value_type;
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::none, permute_mode::rows, permute_mode::columns,
           permute_mode::symmetric, permute_mode::inverse_rows,
           permute_mode::inverse_columns, permute_mode::inverse_symmetric}) {
         SCOPED_TRACE(mode);
-        auto permuted = square_mtx->scale_permute(srpermutation, mode);
-        auto dpermuted = dsquare_mtx->scale_permute(srpermutation, mode);
+        auto permuted =
+            this->square_mtx->scale_permute(this->srpermutation, mode);
+        auto dpermuted =
+            this->dsquare_mtx->scale_permute(this->srpermutation, mode);
 
         GKO_EXPECT_MTX_NEAR(permuted, dpermuted, r<value_type>::value);
         GKO_EXPECT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1441,15 +1695,19 @@ TEST_F(Csr, IsGenericScalePermutable)
 }
 
 
-TEST_F(Csr, IsColScalePermutableHypersparse)
+TYPED_TEST(Csr, IsColScalePermutableHypersparse)
 {
+    using Mtx = typename TestFixture::Mtx;
+    using ScaledPerm = typename TestFixture::ScaledPerm;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
     using gko::matrix::permute_mode;
     auto hypersparse_mtx = gko::initialize<Mtx>(
-        {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 2.0}}, ref);
+        {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 2.0}}, this->ref);
     auto dhypersparse_mtx = hypersparse_mtx->clone();
-    auto perm3 =
-        ScaledPerm::create(ref, gko::array<value_type>{ref, {1.0, 2.0, 4.0}},
-                           gko::array<index_type>{ref, {1, 2, 0}});
+    auto perm3 = ScaledPerm::create(
+        this->ref, gko::array<value_type>{this->ref, {1.0, 2.0, 4.0}},
+        gko::array<index_type>{this->ref, {1, 2, 0}});
 
     for (auto mode : {permute_mode::columns, permute_mode::inverse_columns}) {
         SCOPED_TRACE(mode);
@@ -1463,21 +1721,23 @@ TEST_F(Csr, IsColScalePermutableHypersparse)
 }
 
 
-TEST_F(Csr, IsGenericScalePermutableRectangular)
+TYPED_TEST(Csr, IsGenericScalePermutableRectangular)
 {
+    using value_type = typename TestFixture::value_type;
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto mode :
          {permute_mode::rows, permute_mode::columns, permute_mode::inverse_rows,
           permute_mode::inverse_columns}) {
         SCOPED_TRACE(mode);
         auto perm = (mode & permute_mode::rows) == permute_mode::rows
-                        ? srpermutation.get()
-                        : scpermutation.get();
+                        ? this->srpermutation.get()
+                        : this->scpermutation.get();
 
-        auto permuted = mtx->scale_permute(perm, mode);
-        auto dpermuted = dmtx->scale_permute(perm, mode);
+        auto permuted = this->mtx->scale_permute(perm, mode);
+        auto dpermuted = this->dmtx->scale_permute(perm, mode);
 
         GKO_ASSERT_MTX_NEAR(permuted, dpermuted, r<value_type>::value);
         GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1486,17 +1746,19 @@ TEST_F(Csr, IsGenericScalePermutableRectangular)
 }
 
 
-TEST_F(Csr, IsNonsymmScalePermutable)
+TYPED_TEST(Csr, IsNonsymmScalePermutable)
 {
+    using value_type = typename TestFixture::value_type;
     using gko::matrix::permute_mode;
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     for (auto invert : {false, true}) {
         SCOPED_TRACE(invert);
-        auto permuted =
-            mtx->scale_permute(srpermutation, scpermutation, invert);
-        auto dpermuted =
-            dmtx->scale_permute(srpermutation, scpermutation, invert);
+        auto permuted = this->mtx->scale_permute(this->srpermutation,
+                                                 this->scpermutation, invert);
+        auto dpermuted = this->dmtx->scale_permute(this->srpermutation,
+                                                   this->scpermutation, invert);
 
         GKO_EXPECT_MTX_NEAR(permuted, dpermuted, r<value_type>::value);
         GKO_EXPECT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1505,27 +1767,16 @@ TEST_F(Csr, IsNonsymmScalePermutable)
 }
 
 
-TEST_F(Csr, IsPermutable)
+TYPED_TEST(Csr, IsPermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-
-    auto permuted = gko::as<Mtx>(square_mtx->permute(rpermute_idxs.get()));
-    auto dpermuted = gko::as<Mtx>(dsquare_mtx->permute(rpermute_idxs.get()));
-
-    ASSERT_TRUE(dpermuted->is_sorted_by_column_index());
-    GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
-    GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
-}
-
-
-TEST_F(Csr, IsInversePermutable)
-{
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     auto permuted =
-        gko::as<Mtx>(square_mtx->inverse_permute(rpermute_idxs.get()));
+        gko::as<Mtx>(this->square_mtx->permute(this->rpermute_idxs.get()));
     auto dpermuted =
-        gko::as<Mtx>(dsquare_mtx->inverse_permute(rpermute_idxs.get()));
+        gko::as<Mtx>(this->dsquare_mtx->permute(this->rpermute_idxs.get()));
 
     ASSERT_TRUE(dpermuted->is_sorted_by_column_index());
     GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
@@ -1533,12 +1784,33 @@ TEST_F(Csr, IsInversePermutable)
 }
 
 
-TEST_F(Csr, IsRowPermutable)
+TYPED_TEST(Csr, IsInversePermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto r_permute = gko::as<Mtx>(mtx->row_permute(rpermute_idxs.get()));
-    auto dr_permute = gko::as<Mtx>(dmtx->row_permute(rpermute_idxs.get()));
+    auto permuted = gko::as<Mtx>(
+        this->square_mtx->inverse_permute(this->rpermute_idxs.get()));
+    auto dpermuted = gko::as<Mtx>(
+        this->dsquare_mtx->inverse_permute(this->rpermute_idxs.get()));
+
+    ASSERT_TRUE(dpermuted->is_sorted_by_column_index());
+    GKO_ASSERT_MTX_EQ_SPARSITY(permuted, dpermuted);
+    GKO_ASSERT_MTX_NEAR(permuted, dpermuted, 0);
+}
+
+
+TYPED_TEST(Csr, IsRowPermutable)
+{
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+
+    auto r_permute =
+        gko::as<Mtx>(this->mtx->row_permute(this->rpermute_idxs.get()));
+    auto dr_permute =
+        gko::as<Mtx>(this->dmtx->row_permute(this->rpermute_idxs.get()));
 
     ASSERT_TRUE(dr_permute->is_sorted_by_column_index());
     GKO_ASSERT_MTX_EQ_SPARSITY(r_permute, dr_permute);
@@ -1546,12 +1818,16 @@ TEST_F(Csr, IsRowPermutable)
 }
 
 
-TEST_F(Csr, IsColPermutable)
+TYPED_TEST(Csr, IsColPermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto c_permute = gko::as<Mtx>(mtx->column_permute(cpermute_idxs.get()));
-    auto dc_permute = gko::as<Mtx>(dmtx->column_permute(cpermute_idxs.get()));
+    auto c_permute =
+        gko::as<Mtx>(this->mtx->column_permute(this->cpermute_idxs.get()));
+    auto dc_permute =
+        gko::as<Mtx>(this->dmtx->column_permute(this->cpermute_idxs.get()));
 
     ASSERT_TRUE(dc_permute->is_sorted_by_column_index());
     GKO_ASSERT_MTX_EQ_SPARSITY(c_permute, dc_permute);
@@ -1559,14 +1835,16 @@ TEST_F(Csr, IsColPermutable)
 }
 
 
-TEST_F(Csr, IsInverseRowPermutable)
+TYPED_TEST(Csr, IsInverseRowPermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
     auto inverse_r_permute =
-        gko::as<Mtx>(mtx->inverse_row_permute(rpermute_idxs.get()));
-    auto d_inverse_r_permute =
-        gko::as<Mtx>(dmtx->inverse_row_permute(rpermute_idxs.get()));
+        gko::as<Mtx>(this->mtx->inverse_row_permute(this->rpermute_idxs.get()));
+    auto d_inverse_r_permute = gko::as<Mtx>(
+        this->dmtx->inverse_row_permute(this->rpermute_idxs.get()));
 
     ASSERT_TRUE(d_inverse_r_permute->is_sorted_by_column_index());
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse_r_permute, d_inverse_r_permute);
@@ -1574,14 +1852,16 @@ TEST_F(Csr, IsInverseRowPermutable)
 }
 
 
-TEST_F(Csr, IsInverseColPermutable)
+TYPED_TEST(Csr, IsInverseColPermutable)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using Mtx = typename TestFixture::Mtx;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto inverse_c_permute =
-        gko::as<Mtx>(mtx->inverse_column_permute(cpermute_idxs.get()));
-    auto d_inverse_c_permute =
-        gko::as<Mtx>(dmtx->inverse_column_permute(cpermute_idxs.get()));
+    auto inverse_c_permute = gko::as<Mtx>(
+        this->mtx->inverse_column_permute(this->cpermute_idxs.get()));
+    auto d_inverse_c_permute = gko::as<Mtx>(
+        this->dmtx->inverse_column_permute(this->cpermute_idxs.get()));
 
     ASSERT_TRUE(d_inverse_c_permute->is_sorted_by_column_index());
     GKO_ASSERT_MTX_EQ_SPARSITY(inverse_c_permute, d_inverse_c_permute);
@@ -1589,52 +1869,56 @@ TEST_F(Csr, IsInverseColPermutable)
 }
 
 
-TEST_F(Csr, RecognizeSortedMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, RecognizeSortedMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
     bool is_sorted_exec{};
     bool is_sorted_ref{};
 
-    is_sorted_ref = mtx->is_sorted_by_column_index();
-    is_sorted_exec = dmtx->is_sorted_by_column_index();
+    is_sorted_ref = this->mtx->is_sorted_by_column_index();
+    is_sorted_exec = this->dmtx->is_sorted_by_column_index();
 
     ASSERT_EQ(is_sorted_ref, is_sorted_exec);
 }
 
 
-TEST_F(Csr, RecognizeUnsortedMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, RecognizeUnsortedMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    unsort_mtx();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    this->unsort_mtx();
     bool is_sorted_exec{};
     bool is_sorted_ref{};
 
-    is_sorted_ref = mtx->is_sorted_by_column_index();
-    is_sorted_exec = dmtx->is_sorted_by_column_index();
+    is_sorted_ref = this->mtx->is_sorted_by_column_index();
+    is_sorted_exec = this->dmtx->is_sorted_by_column_index();
 
     ASSERT_EQ(is_sorted_ref, is_sorted_exec);
 }
 
 
-TEST_F(Csr, SortSortedMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, SortSortedMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    ASSERT_TRUE(dmtx->is_sorted_by_column_index());
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    ASSERT_TRUE(this->dmtx->is_sorted_by_column_index());
 
-    mtx->sort_by_column_index();
-    dmtx->sort_by_column_index();
+    this->mtx->sort_by_column_index();
+    this->dmtx->sort_by_column_index();
 
-    ASSERT_TRUE(dmtx->is_sorted_by_column_index());
+    ASSERT_TRUE(this->dmtx->is_sorted_by_column_index());
     // Values must be unchanged, therefore, tolerance is `0`
-    GKO_ASSERT_MTX_NEAR(mtx, dmtx, 0);
+    GKO_ASSERT_MTX_NEAR(this->mtx, this->dmtx, 0);
 }
 
 
-TEST_F(Csr, SortSortedMatrixIsEquivalentToRef64)
+TYPED_TEST(Csr, SortSortedMatrixIsEquivalentToRef64)
 {
+    using value_type = typename TestFixture::value_type;
     using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_TRUE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1646,10 +1930,29 @@ TEST_F(Csr, SortSortedMatrixIsEquivalentToRef64)
 }
 
 
-TEST_F(Csr, SortUnsortedMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, SortUnsortedMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    unsort_mtx();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    this->unsort_mtx();
+    ASSERT_FALSE(this->dmtx->is_sorted_by_column_index());
+
+    this->mtx->sort_by_column_index();
+    this->dmtx->sort_by_column_index();
+
+    ASSERT_TRUE(this->dmtx->is_sorted_by_column_index());
+    // Values must be unchanged, therefore, tolerance is `0`
+    GKO_ASSERT_MTX_NEAR(this->mtx, this->dmtx, 0);
+}
+
+
+TYPED_TEST(Csr, SortUnsortedMatrixIsEquivalentToRef64)
+{
+    using value_type = typename TestFixture::value_type;
+    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
+    auto mtx = this->template gen_mtx<Mtx64>(123, 234, 0);
+    gko::test::unsort_matrix(mtx, this->rand_engine);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_FALSE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1661,27 +1964,11 @@ TEST_F(Csr, SortUnsortedMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SortUnsortedMatrixIsEquivalentToRef64)
+TYPED_TEST(Csr, SortEmptyMatrixIsEquivalentToRef)
 {
-    using Mtx64 = gko::matrix::Csr<value_type, gko::int64>;
-    auto mtx = gen_mtx<Mtx64>(123, 234, 0);
-    gko::test::unsort_matrix(mtx, rand_engine);
-    auto dmtx = gko::clone(exec, mtx);
-    ASSERT_FALSE(dmtx->is_sorted_by_column_index());
-
-    mtx->sort_by_column_index();
-    dmtx->sort_by_column_index();
-
-    ASSERT_TRUE(dmtx->is_sorted_by_column_index());
-    // Values must be unchanged, therefore, tolerance is `0`
-    GKO_ASSERT_MTX_NEAR(mtx, dmtx, 0);
-}
-
-
-TEST_F(Csr, SortEmptyMatrixIsEquivalentToRef)
-{
-    auto mtx = gen_mtx<Mtx>(123, 234, 0, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    using Mtx = typename TestFixture::Mtx;
+    auto mtx = this->template gen_mtx<Mtx>(123, 234, 0, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
 
     mtx->sort_by_column_index();
     dmtx->sort_by_column_index();
@@ -1692,10 +1979,11 @@ TEST_F(Csr, SortEmptyMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SortZeroSizeMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, SortZeroSizeMatrixIsEquivalentToRef)
 {
-    auto mtx = Mtx::create(ref);
-    auto dmtx = Mtx::create(exec);
+    using Mtx = typename TestFixture::Mtx;
+    auto mtx = Mtx::create(this->ref);
+    auto dmtx = Mtx::create(this->exec);
 
     mtx->sort_by_column_index();
     dmtx->sort_by_column_index();
@@ -1705,11 +1993,12 @@ TEST_F(Csr, SortZeroSizeMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SortSortedComplexMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, SortSortedComplexMatrixIsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using MtxComplex = gko::matrix::Csr<std::complex<value_type>, gko::int32>;
-    auto mtx = gen_mtx<MtxComplex>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<MtxComplex>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_TRUE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1721,11 +2010,12 @@ TEST_F(Csr, SortSortedComplexMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SortSortedComplexMatrixIsEquivalentToRef64)
+TYPED_TEST(Csr, SortSortedComplexMatrixIsEquivalentToRef64)
 {
+    using value_type = typename TestFixture::value_type;
     using MtxComplex64 = gko::matrix::Csr<std::complex<value_type>, gko::int64>;
-    auto mtx = gen_mtx<MtxComplex64>(123, 234, 0);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<MtxComplex64>(123, 234, 0);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_TRUE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1737,12 +2027,13 @@ TEST_F(Csr, SortSortedComplexMatrixIsEquivalentToRef64)
 }
 
 
-TEST_F(Csr, SortUnsortedComplexMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, SortUnsortedComplexMatrixIsEquivalentToRef)
 {
+    using value_type = typename TestFixture::value_type;
     using MtxComplex = gko::matrix::Csr<std::complex<value_type>, gko::int32>;
-    auto mtx = gen_mtx<MtxComplex>(123, 234, 0);
-    gko::test::unsort_matrix(mtx, rand_engine);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<MtxComplex>(123, 234, 0);
+    gko::test::unsort_matrix(mtx, this->rand_engine);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_FALSE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1754,12 +2045,13 @@ TEST_F(Csr, SortUnsortedComplexMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, SortUnsortedComplexMatrixIsEquivalentToRef64)
+TYPED_TEST(Csr, SortUnsortedComplexMatrixIsEquivalentToRef64)
 {
+    using value_type = typename TestFixture::value_type;
     using MtxComplex64 = gko::matrix::Csr<std::complex<value_type>, gko::int64>;
-    auto mtx = gen_mtx<MtxComplex64>(123, 234, 0);
-    gko::test::unsort_matrix(mtx, rand_engine);
-    auto dmtx = gko::clone(exec, mtx);
+    auto mtx = this->template gen_mtx<MtxComplex64>(123, 234, 0);
+    gko::test::unsort_matrix(mtx, this->rand_engine);
+    auto dmtx = gko::clone(this->exec, mtx);
     ASSERT_FALSE(dmtx->is_sorted_by_column_index());
 
     mtx->sort_by_column_index();
@@ -1771,70 +2063,83 @@ TEST_F(Csr, SortUnsortedComplexMatrixIsEquivalentToRef64)
 }
 
 
-TEST_F(Csr, ExtractDiagonalIsEquivalentToRef)
+TYPED_TEST(Csr, ExtractDiagonalIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto diag = mtx->extract_diagonal();
-    auto ddiag = dmtx->extract_diagonal();
+    auto diag = this->mtx->extract_diagonal();
+    auto ddiag = this->dmtx->extract_diagonal();
 
     GKO_ASSERT_MTX_NEAR(diag, ddiag, 0);
 }
 
 
-TEST_F(Csr, InplaceAbsoluteMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, InplaceAbsoluteMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    mtx->compute_absolute_inplace();
-    dmtx->compute_absolute_inplace();
+    this->mtx->compute_absolute_inplace();
+    this->dmtx->compute_absolute_inplace();
 
-    GKO_ASSERT_MTX_NEAR(mtx, dmtx, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->mtx, this->dmtx, r<value_type>::value);
 }
 
 
-TEST_F(Csr, OutplaceAbsoluteMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, OutplaceAbsoluteMatrixIsEquivalentToRef)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto abs_mtx = mtx->compute_absolute();
-    auto dabs_mtx = dmtx->compute_absolute();
+    auto abs_mtx = this->mtx->compute_absolute();
+    auto dabs_mtx = this->dmtx->compute_absolute();
 
     GKO_ASSERT_MTX_NEAR(abs_mtx, dabs_mtx, r<value_type>::value);
 }
 
 
-TEST_F(Csr, InplaceAbsoluteComplexMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, InplaceAbsoluteComplexMatrixIsEquivalentToRef)
 {
-    set_up_apply_complex_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_complex_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    complex_mtx->compute_absolute_inplace();
-    dcomplex_mtx->compute_absolute_inplace();
+    this->complex_mtx->compute_absolute_inplace();
+    this->dcomplex_mtx->compute_absolute_inplace();
 
-    GKO_ASSERT_MTX_NEAR(complex_mtx, dcomplex_mtx, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->complex_mtx, this->dcomplex_mtx,
+                        r<value_type>::value);
 }
 
 
-TEST_F(Csr, OutplaceAbsoluteComplexMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, OutplaceAbsoluteComplexMatrixIsEquivalentToRef)
 {
-    set_up_apply_complex_data<gko::matrix::csr::spmv_strategy::classical>();
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_complex_data<
+        gko::matrix::csr::spmv_strategy::classical>();
 
-    auto abs_mtx = complex_mtx->compute_absolute();
-    auto dabs_mtx = dcomplex_mtx->compute_absolute();
+    auto abs_mtx = this->complex_mtx->compute_absolute();
+    auto dabs_mtx = this->dcomplex_mtx->compute_absolute();
 
     GKO_ASSERT_MTX_NEAR(abs_mtx, dabs_mtx, r<value_type>::value);
 }
 
 
-TEST_F(Csr, CalculateNnzPerRowInSpanIsEquivalentToRef)
+TYPED_TEST(Csr, CalculateNnzPerRowInSpanIsEquivalentToRef)
 {
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
-    set_up_mat_data();
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    using Mtx = typename TestFixture::Mtx;
+    this->set_up_mat_data();
     gko::span rspan{7, 51};
     gko::span cspan{22, 88};
     auto size = this->mtx2->get_size();
-    auto row_nnz = gko::array<int>(this->ref, rspan.length() + 1);
-    auto drow_nnz = gko::array<int>(this->exec, row_nnz);
+    auto row_nnz = gko::array<row_ptr_type>(this->ref, rspan.length() + 1);
+    auto drow_nnz = gko::array<row_ptr_type>(this->exec, row_nnz);
 
     gko::kernels::reference::csr::calculate_nonzeros_per_row_in_span(
         this->ref, this->mtx2->get_const_device_view(), rspan, cspan, row_nnz);
@@ -1846,21 +2151,24 @@ TEST_F(Csr, CalculateNnzPerRowInSpanIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, ComputeSubmatrixIsEquivalentToRef)
+TYPED_TEST(Csr, ComputeSubmatrixIsEquivalentToRef)
 {
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
-    set_up_mat_data();
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    this->set_up_mat_data();
     gko::span rspan{7, 51};
     gko::span cspan{22, 88};
     auto size = this->mtx2->get_size();
-    auto row_nnz = gko::array<int>(this->ref, rspan.length() + 1);
-    row_nnz.fill(gko::zero<int>());
+    auto row_nnz = gko::array<row_ptr_type>(this->ref, rspan.length() + 1);
+    row_nnz.fill(gko::zero<row_ptr_type>());
     gko::kernels::reference::csr::calculate_nonzeros_per_row_in_span(
         this->ref, this->mtx2->get_const_device_view(), rspan, cspan, row_nnz);
     gko::kernels::reference::components::prefix_sum_nonnegative(
         this->ref, row_nnz.get_data(), row_nnz.get_size());
     auto num_nnz = row_nnz.get_data()[rspan.length()];
-    auto drow_nnz = gko::array<int>(this->exec, row_nnz);
+    auto drow_nnz = gko::array<row_ptr_type>(this->exec, row_nnz);
     auto smat1 =
         Mtx::create(this->ref, gko::dim<2>(rspan.length(), cspan.length()),
                     std::move(gko::array<value_type>(this->ref, num_nnz)),
@@ -1887,19 +2195,22 @@ TEST_F(Csr, ComputeSubmatrixIsEquivalentToRef)
 #ifdef GKO_COMPILING_OMP
 
 
-TEST_F(Csr, CalculateNnzPerRowInIndexSetIsEquivalentToRef)
+TYPED_TEST(Csr, CalculateNnzPerRowInIndexSetIsEquivalentToRef)
 {
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
-    set_up_mat_data();
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    using Mtx = typename TestFixture::Mtx;
+    this->set_up_mat_data();
     gko::index_set<index_type> rset{
         this->ref, {42, 7, 8, 9, 10, 22, 25, 26, 34, 35, 36, 51}};
     gko::index_set<index_type> cset{this->ref,
                                     {42, 22, 24, 26, 28, 30, 81, 82, 83, 88}};
     gko::index_set<index_type> drset(this->exec, rset);
     gko::index_set<index_type> dcset(this->exec, cset);
-    auto row_nnz = gko::array<int>(this->ref, rset.get_size() + 1);
-    row_nnz.fill(gko::zero<int>());
-    auto drow_nnz = gko::array<int>(this->exec, row_nnz);
+    auto row_nnz = gko::array<row_ptr_type>(this->ref, rset.get_size() + 1);
+    row_nnz.fill(gko::zero<row_ptr_type>());
+    auto drow_nnz = gko::array<row_ptr_type>(this->exec, row_nnz);
 
     gko::kernels::reference::csr::calculate_nonzeros_per_row_in_index_set(
         this->ref, this->mtx2->get_const_device_view(), rset, cset,
@@ -1913,25 +2224,28 @@ TEST_F(Csr, CalculateNnzPerRowInIndexSetIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, ComputeSubmatrixFromIndexSetIsEquivalentToRef)
+TYPED_TEST(Csr, ComputeSubmatrixFromIndexSetIsEquivalentToRef)
 {
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
-    set_up_mat_data();
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    this->set_up_mat_data();
     gko::index_set<index_type> rset{
         this->ref, {42, 7, 8, 9, 10, 22, 25, 26, 34, 35, 36, 51}};
     gko::index_set<index_type> cset{this->ref,
                                     {42, 22, 24, 26, 28, 30, 81, 82, 83, 88}};
     gko::index_set<index_type> drset(this->exec, rset);
     gko::index_set<index_type> dcset(this->exec, cset);
-    auto row_nnz = gko::array<int>(this->ref, rset.get_size() + 1);
-    row_nnz.fill(gko::zero<int>());
+    auto row_nnz = gko::array<row_ptr_type>(this->ref, rset.get_size() + 1);
+    row_nnz.fill(gko::zero<row_ptr_type>());
     gko::kernels::reference::csr::calculate_nonzeros_per_row_in_index_set(
         this->ref, this->mtx2->get_const_device_view(), rset, cset,
         row_nnz.get_data());
     gko::kernels::reference::components::prefix_sum_nonnegative(
         this->ref, row_nnz.get_data(), row_nnz.get_size());
     auto num_nnz = row_nnz.get_data()[rset.get_size()];
-    auto drow_nnz = gko::array<int>(this->exec, row_nnz);
+    auto drow_nnz = gko::array<row_ptr_type>(this->exec, row_nnz);
     auto smat1 =
         Mtx::create(this->ref, gko::dim<2>(rset.get_size(), cset.get_size()),
                     std::move(gko::array<value_type>(this->ref, num_nnz)),
@@ -1954,9 +2268,10 @@ TEST_F(Csr, ComputeSubmatrixFromIndexSetIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, CreateSubMatrixFromIndexSetIsEquivalentToRef)
+TYPED_TEST(Csr, CreateSubMatrixFromIndexSetIsEquivalentToRef)
 {
-    set_up_mat_data();
+    using index_type = typename TestFixture::index_type;
+    this->set_up_mat_data();
 
     gko::index_set<index_type> rset{
         this->ref, {42, 7, 8, 9, 10, 22, 25, 26, 34, 35, 36, 51}};
@@ -1974,10 +2289,12 @@ TEST_F(Csr, CreateSubMatrixFromIndexSetIsEquivalentToRef)
 #endif  // GKO_COMPILING_OMP
 
 
-TEST_F(Csr, CreateSubMatrixIsEquivalentToRef)
+TYPED_TEST(Csr, CreateSubMatrixIsEquivalentToRef)
 {
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
-    set_up_mat_data();
+    using value_type = typename TestFixture::value_type;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = typename TestFixture::Mtx;
+    this->set_up_mat_data();
     gko::span rspan{47, 81};
     gko::span cspan{2, 31};
 
@@ -1988,50 +2305,54 @@ TEST_F(Csr, CreateSubMatrixIsEquivalentToRef)
 }
 
 
-TEST_F(Csr, CanDetectMissingDiagonalEntry)
+TYPED_TEST(Csr, CanDetectMissingDiagonalEntry)
 {
+    using Mtx = typename TestFixture::Mtx;
     using T = double;
     using Csr = Mtx;
-    auto ref_mtx = gen_mtx<Csr>(103, 104, 10);
+    auto ref_mtx = this->template gen_mtx<Csr>(103, 104, 10);
     const auto rowptrs = ref_mtx->get_row_ptrs();
     const auto colidxs = ref_mtx->get_col_idxs();
     gko::utils::ensure_all_diagonal_entries(ref_mtx.get());
     // Choose the last row to ensure that kernel assign enough work
     const int testrow = 102;
     gko::utils::remove_diagonal_entry_from_row(ref_mtx.get(), testrow);
-    auto mtx = gko::clone(exec, ref_mtx);
+    auto mtx = gko::clone(this->exec, ref_mtx);
     bool has_diags = true;
 
     gko::kernels::GKO_DEVICE_NAMESPACE::csr::check_diagonal_entries_exist(
-        exec, mtx->get_const_device_view(), has_diags);
+        this->exec, mtx->get_const_device_view(), has_diags);
 
     ASSERT_FALSE(has_diags);
 }
 
 
-TEST_F(Csr, CanDetectWhenAllDiagonalEntriesArePresent)
+TYPED_TEST(Csr, CanDetectWhenAllDiagonalEntriesArePresent)
 {
+    using Mtx = typename TestFixture::Mtx;
     using Csr = Mtx;
-    auto ref_mtx = gen_mtx<Csr>(103, 98, 10);
+    auto ref_mtx = this->template gen_mtx<Csr>(103, 98, 10);
     gko::utils::ensure_all_diagonal_entries(ref_mtx.get());
-    auto mtx = gko::clone(exec, ref_mtx);
+    auto mtx = gko::clone(this->exec, ref_mtx);
     bool has_diags = true;
 
     gko::kernels::GKO_DEVICE_NAMESPACE::csr::check_diagonal_entries_exist(
-        exec, mtx->get_const_device_view(), has_diags);
+        this->exec, mtx->get_const_device_view(), has_diags);
 
     ASSERT_TRUE(has_diags);
 }
 
 
-TEST_F(Csr, AddScaledIdentityToNonSquare)
+TYPED_TEST(Csr, AddScaledIdentityToNonSquare)
 {
-    set_up_apply_data<gko::matrix::csr::spmv_strategy::classical>();
-    gko::utils::ensure_all_diagonal_entries(mtx.get());
-    dmtx->copy_from(mtx);
+    using value_type = typename TestFixture::value_type;
+    this->template set_up_apply_data<
+        gko::matrix::csr::spmv_strategy::classical>();
+    gko::utils::ensure_all_diagonal_entries(this->mtx.get());
+    this->dmtx->copy_from(this->mtx);
 
-    mtx->add_scaled_identity(alpha, beta);
-    dmtx->add_scaled_identity(dalpha, dbeta);
+    this->mtx->add_scaled_identity(this->alpha, this->beta);
+    this->dmtx->add_scaled_identity(this->dalpha, this->dbeta);
 
-    GKO_ASSERT_MTX_NEAR(mtx, dmtx, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->mtx, this->dmtx, r<value_type>::value);
 }

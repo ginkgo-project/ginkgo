@@ -35,15 +35,17 @@
 namespace {
 
 
-template <typename ValueIndexType>
+template <typename ValueIndexRowPtrType>
 class Csr : public ::testing::Test {
 protected:
     using value_type =
-        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+        typename std::tuple_element<0, decltype(ValueIndexRowPtrType())>::type;
     using index_type =
-        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
+        typename std::tuple_element<1, decltype(ValueIndexRowPtrType())>::type;
+    using row_ptr_type =
+        typename std::tuple_element<2, decltype(ValueIndexRowPtrType())>::type;
     using Coo = gko::matrix::Coo<value_type, index_type>;
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using Mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>;
     using Sellp = gko::matrix::Sellp<value_type, index_type>;
     using SparsityCsr = gko::matrix::SparsityCsr<value_type, index_type>;
     using Ell = gko::matrix::Ell<value_type, index_type>;
@@ -89,7 +91,7 @@ protected:
     {
         value_type* v = m->get_values();
         index_type* c = m->get_col_idxs();
-        index_type* r = m->get_row_ptrs();
+        row_ptr_type* r = m->get_row_ptrs();
         /*
          * 1   3   2
          * 0   5   0
@@ -113,7 +115,7 @@ protected:
     {
         value_type* v = m->get_values();
         index_type* c = m->get_col_idxs();
-        index_type* r = m->get_row_ptrs();
+        row_ptr_type* r = m->get_row_ptrs();
         // It keeps an explicit zero
         /*
          *  1    3   2
@@ -350,7 +352,8 @@ protected:
     index_type invalid_index = gko::invalid_index<index_type>();
 };
 
-TYPED_TEST_SUITE(Csr, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
+TYPED_TEST_SUITE(Csr, gko::test::ValueIndexRowPtrTypes,
+                 TupleTypenameNameGenerator);
 
 
 TYPED_TEST(Csr, AppliesToMultiVectorVector)
@@ -1157,7 +1160,8 @@ TYPED_TEST(Csr, ConvertsToPrecision)
     using IndexType = typename TestFixture::index_type;
     using OtherType = gko::next_precision<ValueType>;
     using Csr = typename TestFixture::Mtx;
-    using OtherCsr = gko::matrix::Csr<OtherType, IndexType>;
+    using OtherCsr = gko::matrix::Csr<OtherType, IndexType,
+                                      typename TestFixture::row_ptr_type>;
     auto tmp = OtherCsr::create(this->exec);
     auto res = Csr::create(this->exec);
     // If OtherType is more precise: 0, otherwise r
@@ -1183,7 +1187,8 @@ TYPED_TEST(Csr, MovesToPrecision)
     using IndexType = typename TestFixture::index_type;
     using OtherType = gko::next_precision<ValueType>;
     using Csr = typename TestFixture::Mtx;
-    using OtherCsr = gko::matrix::Csr<OtherType, IndexType>;
+    using OtherCsr = gko::matrix::Csr<OtherType, IndexType,
+                                      typename TestFixture::row_ptr_type>;
     auto tmp = OtherCsr::create(this->exec);
     auto res = Csr::create(this->exec);
     // If OtherType is more precise: 0, otherwise r
@@ -1361,7 +1366,8 @@ TYPED_TEST(Csr, ConvertsEmptyToPrecision)
     using IndexType = typename TestFixture::index_type;
     using OtherType = gko::next_precision<ValueType>;
     using Csr = typename TestFixture::Mtx;
-    using OtherCsr = gko::matrix::Csr<OtherType, IndexType>;
+    using OtherCsr = gko::matrix::Csr<OtherType, IndexType,
+                                      typename TestFixture::row_ptr_type>;
     auto empty = OtherCsr::create(this->exec);
     empty->get_row_ptrs()[0] = 0;
     auto res = Csr::create(this->exec);
@@ -1380,7 +1386,8 @@ TYPED_TEST(Csr, MovesEmptyToPrecision)
     using IndexType = typename TestFixture::index_type;
     using OtherType = gko::next_precision<ValueType>;
     using Csr = typename TestFixture::Mtx;
-    using OtherCsr = gko::matrix::Csr<OtherType, IndexType>;
+    using OtherCsr = gko::matrix::Csr<OtherType, IndexType,
+                                      typename TestFixture::row_ptr_type>;
     auto empty = OtherCsr::create(this->exec);
     empty->get_row_ptrs()[0] = 0;
     auto res = Csr::create(this->exec);
@@ -1646,9 +1653,9 @@ TYPED_TEST(Csr, NonSquareMtxIsTransposable)
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> csr_from_permutation(
-    gko::matrix::Permutation<IndexType>* perm, bool invert)
+template <typename ValueType, typename RowPtrType, typename IndexType>
+std::unique_ptr<gko::matrix::Csr<ValueType, IndexType, RowPtrType>>
+csr_from_permutation(gko::matrix::Permutation<IndexType>* perm, bool invert)
 {
     gko::matrix_data<double, IndexType> double_data;
     if (invert) {
@@ -1661,16 +1668,17 @@ std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> csr_from_permutation(
     for (auto entry : double_data.nonzeros) {
         data.nonzeros.emplace_back(entry.row, entry.column, 1.0);
     }
-    auto mtx =
-        gko::matrix::Csr<ValueType, IndexType>::create(perm->get_executor());
+    auto mtx = gko::matrix::Csr<ValueType, IndexType, RowPtrType>::create(
+        perm->get_executor());
     mtx->read(data);
     return mtx;
 }
 
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> csr_from_permutation(
-    gko::matrix::ScaledPermutation<ValueType, IndexType>* perm, bool invert)
+template <typename ValueType, typename RowPtrType, typename IndexType>
+std::unique_ptr<gko::matrix::Csr<ValueType, IndexType, RowPtrType>>
+csr_from_permutation(gko::matrix::ScaledPermutation<ValueType, IndexType>* perm,
+                     bool invert)
 {
     gko::matrix_data<ValueType, IndexType> data;
     if (invert) {
@@ -1678,22 +1686,23 @@ std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> csr_from_permutation(
     } else {
         perm->write(data);
     }
-    auto mtx =
-        gko::matrix::Csr<ValueType, IndexType>::create(perm->get_executor());
+    auto mtx = gko::matrix::Csr<ValueType, IndexType, RowPtrType>::create(
+        perm->get_executor());
     mtx->read(data);
     return mtx;
 }
 
 
-template <typename ValueType, typename IndexType, typename Permutation>
-std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> ref_permute(
-    gko::matrix::Csr<ValueType, IndexType>* input, Permutation* permutation,
-    gko::matrix::permute_mode mode)
+template <typename ValueType, typename IndexType, typename RowPtrType,
+          typename Permutation>
+std::unique_ptr<gko::matrix::Csr<ValueType, IndexType, RowPtrType>> ref_permute(
+    gko::matrix::Csr<ValueType, IndexType, RowPtrType>* input,
+    Permutation* permutation, gko::matrix::permute_mode mode)
 {
     using gko::matrix::permute_mode;
-    using Csr = gko::matrix::Csr<ValueType, IndexType>;
+    using Csr = gko::matrix::Csr<ValueType, IndexType, RowPtrType>;
     auto result = input->clone();
-    auto permutation_csr = csr_from_permutation<ValueType>(
+    auto permutation_csr = csr_from_permutation<ValueType, RowPtrType>(
         permutation, (mode & permute_mode::inverse) == permute_mode::inverse);
     if ((mode & permute_mode::rows) == permute_mode::rows) {
         // compute P * A
@@ -1709,17 +1718,18 @@ std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> ref_permute(
 }
 
 
-template <typename ValueType, typename IndexType, typename Permutation>
-std::unique_ptr<gko::matrix::Csr<ValueType, IndexType>> ref_permute(
-    gko::matrix::Csr<ValueType, IndexType>* input, Permutation* row_permutation,
-    Permutation* col_permutation, bool invert)
+template <typename ValueType, typename IndexType, typename RowPtrType,
+          typename Permutation>
+std::unique_ptr<gko::matrix::Csr<ValueType, IndexType, RowPtrType>> ref_permute(
+    gko::matrix::Csr<ValueType, IndexType, RowPtrType>* input,
+    Permutation* row_permutation, Permutation* col_permutation, bool invert)
 {
     using gko::matrix::permute_mode;
-    using Csr = gko::matrix::Csr<ValueType, IndexType>;
+    using Csr = gko::matrix::Csr<ValueType, IndexType, RowPtrType>;
     auto row_permutation_csr =
-        csr_from_permutation<ValueType>(row_permutation, invert);
+        csr_from_permutation<ValueType, RowPtrType>(row_permutation, invert);
     auto col_permutation_csr =
-        csr_from_permutation<ValueType>(col_permutation, invert);
+        csr_from_permutation<ValueType, RowPtrType>(col_permutation, invert);
     auto result = row_permutation_csr->multiply(input);
     auto tmp = gko::as<Csr>(result->transpose());
     auto tmp2 = col_permutation_csr->multiply(tmp);
@@ -2842,14 +2852,16 @@ TYPED_TEST(Csr, CanComputeRowWiseAbsoluteSum)
     GKO_ASSERT_ARRAY_EQ(sum, sum_result);
 }
 
-template <typename ValueIndexType>
+template <typename ValueIndexRowPtrType>
 class CsrLookup : public ::testing::Test {
 protected:
     using value_type =
-        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+        typename std::tuple_element<0, decltype(ValueIndexRowPtrType())>::type;
     using index_type =
-        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
+        typename std::tuple_element<1, decltype(ValueIndexRowPtrType())>::type;
+    using row_ptr_type =
+        typename std::tuple_element<2, decltype(ValueIndexRowPtrType())>::type;
+    using Mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>;
 
     CsrLookup() : exec(gko::ReferenceExecutor::create())
     {
@@ -2890,16 +2902,17 @@ protected:
     index_type invalid_index = gko::invalid_index<index_type>();
 };
 
-TYPED_TEST_SUITE(CsrLookup, gko::test::ValueIndexTypes,
-                 PairTypenameNameGenerator);
+TYPED_TEST_SUITE(CsrLookup, gko::test::ValueIndexRowPtrTypes,
+                 TupleTypenameNameGenerator);
 
 TYPED_TEST(CsrLookup, GeneratesLookupDataOffsets)
 {
     using IndexType = typename TestFixture::index_type;
+    using RowPtrType = typename TestFixture::row_ptr_type;
     using gko::matrix::csr::csr_lookup_allowed;
     using gko::matrix::csr::sparsity_type;
     const auto num_rows = this->mtx->get_size()[0];
-    gko::array<IndexType> storage_offset_array(this->exec, num_rows + 1);
+    gko::array<RowPtrType> storage_offset_array(this->exec, num_rows + 1);
     const auto storage_offsets = storage_offset_array.get_data();
     const auto row_ptrs = this->mtx->get_const_row_ptrs();
     const auto col_idxs = this->mtx->get_const_col_idxs();
@@ -2931,11 +2944,12 @@ TYPED_TEST(CsrLookup, GeneratesLookupDataOffsets)
 TYPED_TEST(CsrLookup, GeneratesLookupData)
 {
     using IndexType = typename TestFixture::index_type;
+    using RowPtrType = typename TestFixture::row_ptr_type;
     using gko::matrix::csr::sparsity_type;
     const auto num_rows = this->mtx->get_size()[0];
     const auto num_cols = this->mtx->get_size()[1];
     gko::array<gko::int64> row_desc_array(this->exec, num_rows);
-    gko::array<IndexType> storage_offset_array(this->exec, num_rows + 1);
+    gko::array<RowPtrType> storage_offset_array(this->exec, num_rows + 1);
     const auto row_descs = row_desc_array.get_data();
     const auto storage_offsets = storage_offset_array.get_data();
     const auto row_ptrs = this->mtx->get_const_row_ptrs();

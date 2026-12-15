@@ -15,23 +15,24 @@
 namespace {
 
 
-template <typename ValueIndexType>
+template <typename ValueIndexRowPtrType>
 class Csr : public ::testing::Test {
 protected:
     using value_type =
-        typename std::tuple_element<0, decltype(ValueIndexType())>::type;
+        typename std::tuple_element<0, decltype(ValueIndexRowPtrType())>::type;
     using index_type =
-        typename std::tuple_element<1, decltype(ValueIndexType())>::type;
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
+        typename std::tuple_element<1, decltype(ValueIndexRowPtrType())>::type;
+    using row_ptr_type =
+        typename std::tuple_element<2, decltype(ValueIndexRowPtrType())>::type;
+    using Mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>;
 
     Csr()
         : exec(gko::ReferenceExecutor::create()),
-          mtx(gko::matrix::Csr<value_type, index_type>::create(
-              exec, gko::dim<2>{2, 3}, 4))
+          mtx(Mtx::create(exec, gko::dim<2>{2, 3}, 4))
     {
         value_type* v = mtx->get_values();
         index_type* c = mtx->get_col_idxs();
-        index_type* r = mtx->get_row_ptrs();
+        row_ptr_type* r = mtx->get_row_ptrs();
         r[0] = 0;
         r[1] = 3;
         r[2] = 4;
@@ -90,7 +91,8 @@ protected:
     }
 };
 
-TYPED_TEST_SUITE(Csr, gko::test::ValueIndexTypes, PairTypenameNameGenerator);
+TYPED_TEST_SUITE(Csr, gko::test::ValueIndexRowPtrTypes,
+                 TupleTypenameNameGenerator);
 
 
 TYPED_TEST(Csr, KnowsItsSize)
@@ -144,11 +146,12 @@ TYPED_TEST(Csr, CanBeCreatedFromExistingData)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     value_type values[] = {1.0, 2.0, 3.0, 4.0};
     index_type col_idxs[] = {0, 1, 1, 0};
-    index_type row_ptrs[] = {0, 2, 3, 4};
+    row_ptr_type row_ptrs[] = {0, 2, 3, 4};
 
-    auto mtx = gko::matrix::Csr<value_type, index_type>::create(
+    auto mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>::create(
         this->exec, gko::dim<2>{3, 2},
         gko::make_array_view(this->exec, 4, values),
         gko::make_array_view(this->exec, 4, col_idxs),
@@ -170,16 +173,18 @@ TYPED_TEST(Csr, CanBeCreatedFromExistingConstData)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     const value_type values[] = {1.0, 2.0, 3.0, 4.0};
     const index_type col_idxs[] = {0, 1, 1, 0};
-    const index_type row_ptrs[] = {0, 2, 3, 4};
+    const row_ptr_type row_ptrs[] = {0, 2, 3, 4};
 
-    auto mtx = gko::matrix::Csr<value_type, index_type>::create_const(
-        this->exec, gko::dim<2>{3, 2},
-        gko::array<value_type>::const_view(this->exec, 4, values),
-        gko::array<index_type>::const_view(this->exec, 4, col_idxs),
-        gko::array<index_type>::const_view(this->exec, 4, row_ptrs),
-        gko::matrix::csr::spmv_strategy::load_balance);
+    auto mtx =
+        gko::matrix::Csr<value_type, index_type, row_ptr_type>::create_const(
+            this->exec, gko::dim<2>{3, 2},
+            gko::array<value_type>::const_view(this->exec, 4, values),
+            gko::array<index_type>::const_view(this->exec, 4, col_idxs),
+            gko::array<row_ptr_type>::const_view(this->exec, 4, row_ptrs),
+            gko::matrix::csr::spmv_strategy::load_balance);
 
     ASSERT_EQ(mtx->get_strategy(),
               gko::matrix::csr::spmv_strategy::load_balance);
@@ -242,7 +247,8 @@ TYPED_TEST(Csr, CanBeReadFromMatrixDataIntoViews)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     auto m = Mtx::create(this->exec, gko::dim<2>{2, 3}, values.as_view(),
@@ -263,7 +269,8 @@ TYPED_TEST(Csr, ThrowsOnIncompatibleReadFromMatrixDataIntoViews)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 1);
     auto values = gko::array<value_type>(this->exec, 1);
     auto m = Mtx::create(this->exec, gko::dim<2>{2, 3}, values.as_view(),
@@ -324,7 +331,8 @@ TYPED_TEST(Csr, CanBeReadFromDeviceMatrixDataIntoViews)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     auto m = Mtx::create(this->exec, gko::dim<2>{2, 3}, values.as_view(),
@@ -353,7 +361,8 @@ TYPED_TEST(Csr, ThrowsOnIncompatibleReadFromDeviceMatrixDataIntoViews)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 1);
     auto values = gko::array<value_type>(this->exec, 1);
     auto m = Mtx::create(this->exec, gko::dim<2>{2, 3}, values.as_view(),
@@ -399,7 +408,8 @@ TYPED_TEST(Csr, CanBeReadFromMovedDeviceMatrixDataIntoViews)
     using Mtx = typename TestFixture::Mtx;
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    using row_ptr_type = typename TestFixture::row_ptr_type;
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.fill(0);
@@ -478,8 +488,9 @@ TYPED_TEST(Csr, RecognizesInfiniteValue)
 {
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     using Mtx = typename TestFixture::Mtx;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.fill(0);
@@ -497,8 +508,9 @@ TYPED_TEST(Csr, RecognizesUnboundedRowPtr)
 {
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     using Mtx = typename TestFixture::Mtx;
-    auto row_ptrs = gko::array<index_type>(this->exec, 6);
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 6);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.get_data()[0] = 0;
@@ -520,8 +532,9 @@ TYPED_TEST(Csr, RecognizesUnboundedColumnIndex)
 {
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     using Mtx = typename TestFixture::Mtx;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.fill(0);
@@ -541,8 +554,9 @@ TYPED_TEST(Csr, RecognizesUnorderedRowPointer)
 {
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     using Mtx = typename TestFixture::Mtx;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.get_data()[0] = 0;
@@ -561,8 +575,9 @@ TYPED_TEST(Csr, AllowsRowPtrsGreaterThanNumRows)
 {
     using value_type = typename TestFixture::value_type;
     using index_type = typename TestFixture::index_type;
+    using row_ptr_type = typename TestFixture::row_ptr_type;
     using Mtx = typename TestFixture::Mtx;
-    auto row_ptrs = gko::array<index_type>(this->exec, 3);
+    auto row_ptrs = gko::array<row_ptr_type>(this->exec, 3);
     auto col_idxs = gko::array<index_type>(this->exec, 4);
     auto values = gko::array<value_type>(this->exec, 4);
     row_ptrs.get_data()[0] = 0;
