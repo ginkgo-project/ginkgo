@@ -914,7 +914,6 @@ TYPED_TEST(Csr, AppliesLinearCombinationToIdentityMatrix)
          I<T>{-15.0, 2.0, -3.0}, I<T>{-1.0, 0.0, -12.0}, I<T>{-6.0, 6.0, 0.0},
          I<T>{0.0, 0.0, 0.0}},
         this->exec);
-    auto id = gko::matrix::Identity<T>::create(this->exec, a->get_size()[1]);
 
     b = a->scale_add(alpha, beta, b);
 

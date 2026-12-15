@@ -938,8 +938,8 @@ private:
             return params.preconditioner->generate(system_matrix);
         } else {
             GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
-            return matrix::Identity<ValueType>::create(
-                system_matrix->get_executor(), system_matrix->get_size()[0]);
+            return matrix::Identity::create(system_matrix->get_executor(),
+                                            system_matrix->get_size()[0]);
         }
     }
 

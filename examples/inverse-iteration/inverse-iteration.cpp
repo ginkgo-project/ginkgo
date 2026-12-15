@@ -84,7 +84,7 @@ int main(int argc, char* argv[])
 
     auto system_matrix = share(gko::Combination<precision>::create(
         one, A, gko::initialize<vec>({-z}, exec),
-        gko::matrix::Identity<precision>::create(exec, A->get_size()[0])));
+        gko::matrix::Identity::create(exec, A->get_size()[0])));
 
     // Generate solver operator  (A - zI)^-1
     auto solver =

@@ -1111,10 +1111,9 @@ TEST_F(WriteConfigExamples, WritesCriteriaAsAFlatArray)
 TEST_F(WriteConfigExamples, OmitsIdentityIrSolver)
 {
     auto unset = gko::solver::Ir<double>::build().on(exec);
-    auto identity =
-        gko::solver::Ir<double>::build()
-            .with_solver(gko::matrix::IdentityFactory<double>::create(exec))
-            .on(exec);
+    auto identity = gko::solver::Ir<double>::build()
+                        .with_solver(gko::matrix::IdentityFactory::create(exec))
+                        .on(exec);
 
     ASSERT_EQ(write_config(*unset).get_map().count("solver"), 0);
     ASSERT_EQ(write_config(*identity), write_config(*unset));
@@ -1152,26 +1151,21 @@ TEST_F(WriteConfigExamples, WritesGmresAndTriangularEnumsAsStrings)
 
 TEST_F(WriteConfigExamples, OmitsIdentityPreconditioner)
 {
-    for (std::shared_ptr<const gko::LinOpFactory> identity :
-         {std::shared_ptr<const gko::LinOpFactory>{
-              gko::matrix::IdentityFactory<double>::create(exec)},
-          std::shared_ptr<const gko::LinOpFactory>{
-              gko::matrix::IdentityFactory<float>::create(exec)}}) {
-        auto solver =
-            gko::solver::Cg<double>::build().with_preconditioner(identity).on(
-                exec);
+    auto solver =
+        gko::solver::Cg<double>::build()
+            .with_preconditioner(gko::matrix::IdentityFactory::create(exec))
+            .on(exec);
 
-        auto written = write_config(*solver);
+    auto written = write_config(*solver);
 
-        ASSERT_EQ(written.get_map().count("preconditioner"), 0);
-        ASSERT_EQ(written,
-                  write_config(*gko::solver::Cg<double>::build().on(exec)));
-        auto parsed = parse(written, registry{}).on(exec);
-        ASSERT_NE(
-            dynamic_cast<const gko::solver::Cg<double>::Factory*>(parsed.get()),
-            nullptr);
-        ASSERT_EQ(write_config(*parsed), written);
-    }
+    ASSERT_EQ(written.get_map().count("preconditioner"), 0);
+    ASSERT_EQ(written,
+              write_config(*gko::solver::Cg<double>::build().on(exec)));
+    auto parsed = parse(written, registry{}).on(exec);
+    ASSERT_NE(
+        dynamic_cast<const gko::solver::Cg<double>::Factory*>(parsed.get()),
+        nullptr);
+    ASSERT_EQ(write_config(*parsed), written);
 }
 
 
@@ -1249,9 +1243,8 @@ TEST(WriteConfig, ThrowsForIdentityFactory)
 {
     auto exec = gko::ReferenceExecutor::create();
 
-    EXPECT_THROW(
-        write_config(*gko::matrix::IdentityFactory<double>::create(exec)),
-        gko::NotSupported);
+    EXPECT_THROW(write_config(*gko::matrix::IdentityFactory::create(exec)),
+                 gko::NotSupported);
 }
 
 
@@ -1270,10 +1263,9 @@ TEST(WriteConfig, ThrowsForIdentityIluSolver)
 {
     // an unset l_solver is a LowerTrs, so an IdentityFactory can't be written
     auto exec = gko::ReferenceExecutor::create();
-    auto ilu =
-        gko::preconditioner::Ilu<double, false, gko::int32>::build()
-            .with_l_solver(gko::matrix::IdentityFactory<double>::create(exec))
-            .on(exec);
+    auto ilu = gko::preconditioner::Ilu<double, false, gko::int32>::build()
+                   .with_l_solver(gko::matrix::IdentityFactory::create(exec))
+                   .on(exec);
 
     EXPECT_THROW(write_config(*ilu), gko::NotSupported);
 }

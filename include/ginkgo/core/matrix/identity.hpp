@@ -25,24 +25,22 @@ namespace matrix {
  *       example, it can be used instead of a preconditioner in Krylov solvers,
  *       if one wants to run a "plain" solver, without using a preconditioner.
  *
- * @tparam ValueType  precision of matrix elements
+ * The Identity has no value type: it can be applied to vectors of any
+ * precision, and the result is computed in the precision of the output vector.
  *
  * @ingroup mat_formats
  * @ingroup LinOp
  */
-template <typename ValueType = default_precision>
 class Identity : public LinOp,
-                 public EnableCloneable<Identity<ValueType>>,
+                 public EnableCloneable<Identity>,
                  public Transposable {
     friend class EnableCloneable<Identity>;
-    GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
     using ConvertibleTo<Identity>::convert_to;
     using ConvertibleTo<Identity>::move_to;
 
-    using value_type = ValueType;
-    using transposed_type = Identity<ValueType>;
+    using transposed_type = Identity;
 
     void convert_to(Identity* result) const override;
 
@@ -81,16 +79,11 @@ protected:
  * the passed in operator. It will throw an exception if the operator is not
  * square.
  *
- * @tparam ValueType  precision of matrix elements
- *
  * @ingroup mat_formats
  * @ingroup LinOp
  */
-template <typename ValueType = default_precision>
 class IdentityFactory : public LinOpFactory {
 public:
-    using value_type = ValueType;
-
     /**
      * Creates a new Identity factory.
      *

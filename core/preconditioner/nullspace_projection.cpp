@@ -84,7 +84,7 @@ NullspaceProjection<ValueType>::NullspaceProjection(
     } else if (parameters_.preconditioner) {
         preconditioner_ = parameters_.preconditioner->generate(system_matrix);
     } else {
-        preconditioner_ = matrix::Identity<ValueType>::create(exec, size);
+        preconditioner_ = matrix::Identity::create(exec, size);
     }
     GKO_ASSERT_EQUAL_DIMENSIONS(preconditioner_, this);
     if (preconditioner_->get_executor() != exec) {

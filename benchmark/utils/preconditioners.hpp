@@ -134,7 +134,7 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
     precond_factory{
         {"none",
          [](std::shared_ptr<const gko::Executor> exec) {
-             return gko::matrix::IdentityFactory<etype>::create(exec);
+             return gko::matrix::IdentityFactory::create(exec);
          }},
         {"jacobi",
          [](std::shared_ptr<const gko::Executor> exec) {

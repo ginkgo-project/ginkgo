@@ -7,77 +7,58 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
-#include "core/base/dispatch_helper.hpp"
-
 
 namespace gko {
 namespace matrix {
 
 
-template <typename ValueType>
-void Identity<ValueType>::apply_impl(const AbstractMultiVector* b,
-                                     AbstractMultiVector* x) const
+void Identity::apply_impl(const AbstractMultiVector* b,
+                          AbstractMultiVector* x) const
 {
     x->copy_from(b);
 }
 
 
-template <typename ValueType>
-void Identity<ValueType>::apply_impl(const AbstractMultiVector* alpha,
-                                     const AbstractMultiVector* b,
-                                     const AbstractMultiVector* beta,
-                                     AbstractMultiVector* x) const
+void Identity::apply_impl(const AbstractMultiVector* alpha,
+                          const AbstractMultiVector* b,
+                          const AbstractMultiVector* beta,
+                          AbstractMultiVector* x) const
 {
-    precision_dispatch<ValueType>(
-        [alpha, beta](auto b_, auto x_) {
-            x_->scale(beta);
-            x_->add_scaled(alpha, b_);
-        },
-        b, x);
+    x->scale(beta);
+    x->add_scaled(alpha, b);
 }
 
 
-template <typename ValueType>
-std::unique_ptr<LinOp> IdentityFactory<ValueType>::generate_impl(
+std::unique_ptr<LinOp> IdentityFactory::generate_impl(
     std::shared_ptr<const LinOp> base) const
 {
     GKO_ASSERT_EQUAL_DIMENSIONS(base, transpose(base->get_size()));
-    return Identity<ValueType>::create(this->get_executor(),
-                                       base->get_size()[0]);
+    return Identity::create(this->get_executor(), base->get_size()[0]);
 }
 
 
-template <typename ValueType>
-std::unique_ptr<LinOp> Identity<ValueType>::transpose() const
+std::unique_ptr<LinOp> Identity::transpose() const { return this->clone(); }
+
+
+std::unique_ptr<LinOp> Identity::conj_transpose() const
 {
     return this->clone();
 }
 
 
-template <typename ValueType>
-std::unique_ptr<LinOp> Identity<ValueType>::conj_transpose() const
-{
-    return this->clone();
-}
-
-
-template <typename ValueType>
-Identity<ValueType>::Identity(std::shared_ptr<const Executor> exec,
-                              size_type size)
+Identity::Identity(std::shared_ptr<const Executor> exec, size_type size)
     : LinOp(exec, dim<2>{size})
 {}
 
 
-template <typename ValueType>
-std::unique_ptr<Identity<ValueType>> Identity<ValueType>::create(
-    std::shared_ptr<const Executor> exec, size_type size)
+std::unique_ptr<Identity> Identity::create(std::shared_ptr<const Executor> exec,
+                                           size_type size)
 {
     return std::unique_ptr<Identity>{new Identity{exec, size}};
 }
 
 
-template <typename ValueType>
-void Identity<ValueType>::convert_to(Identity* result) const
+void Identity::convert_to(Identity* result) const
 {
     if (this != result) {
         result->set_size(this->get_size());
@@ -85,20 +66,13 @@ void Identity<ValueType>::convert_to(Identity* result) const
 }
 
 
-template <typename ValueType>
-void Identity<ValueType>::move_to(Identity* result)
+void Identity::move_to(Identity* result)
 {
     if (this != result) {
         result->set_size(this->get_size());
         this->set_size({});
     }
 }
-
-
-#define GKO_DECLARE_IDENTITY_MATRIX(ValueType) class Identity<ValueType>
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDENTITY_MATRIX);
-#define GKO_DECLARE_IDENTITY_FACTORY(ValueType) class IdentityFactory<ValueType>
-GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDENTITY_FACTORY);
 
 
 }  // namespace matrix

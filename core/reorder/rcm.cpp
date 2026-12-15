@@ -93,7 +93,6 @@ std::unique_ptr<LinOp> Rcm<IndexType>::generate_impl(
     size_type nnz{};
     auto convert = [&](auto op, auto value_type) {
         using ValueType = std::decay_t<decltype(value_type)>;
-        using Identity = matrix::Identity<ValueType>;
         using Mtx = matrix::Csr<ValueType, IndexType>;
         using Scalar = matrix::MultiVector<ValueType>;
         auto conv_csr = Mtx::create(work_exec);

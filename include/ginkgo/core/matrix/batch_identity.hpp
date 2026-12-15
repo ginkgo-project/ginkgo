@@ -39,7 +39,7 @@ public:
 
     using value_type = ValueType;
     using index_type = int32;
-    using unbatch_type = gko::matrix::Identity<ValueType>;
+    using unbatch_type = gko::matrix::Identity;
     using absolute_type = remove_complex<Identity>;
     using complex_type = to_complex<Identity>;
 

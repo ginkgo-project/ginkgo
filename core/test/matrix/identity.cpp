@@ -19,52 +19,37 @@
 namespace {
 
 
-template <typename T>
 class Identity : public ::testing::Test {
 protected:
-    using value_type = T;
-    using Id = gko::matrix::Identity<T>;
-    using Vec = gko::matrix::MultiVector<T>;
+    using Id = gko::matrix::Identity;
 
     Identity() : exec(gko::ReferenceExecutor::create()) {}
 
     std::shared_ptr<const gko::Executor> exec;
 };
 
-TYPED_TEST_SUITE(Identity, gko::test::ValueTypes, TypenameNameGenerator);
 
-
-TYPED_TEST(Identity, CanBeEmpty)
+TEST_F(Identity, CanBeEmpty)
 {
-    using Id = typename TestFixture::Id;
     auto empty = Id::create(this->exec);
+
     ASSERT_EQ(empty->get_size(), gko::dim<2>(0, 0));
 }
 
 
-TYPED_TEST(Identity, CanBeConstructedWithSize)
+TEST_F(Identity, CanBeConstructedWithSize)
 {
-    using Id = typename TestFixture::Id;
     auto identity = Id::create(this->exec, 5);
 
     ASSERT_EQ(identity->get_size(), gko::dim<2>(5, 5));
 }
 
 
-template <typename T>
-class IdentityFactory : public ::testing::Test {
-protected:
-    using value_type = T;
-};
-
-TYPED_TEST_SUITE(IdentityFactory, gko::test::ValueTypes, TypenameNameGenerator);
-
-
-TYPED_TEST(IdentityFactory, CanGenerateIdentityMatrix)
+TEST(IdentityFactory, CanGenerateIdentityMatrix)
 {
     auto exec = gko::ReferenceExecutor::create();
-    auto id_factory = gko::matrix::IdentityFactory<TypeParam>::create(exec);
-    auto mtx = gko::matrix::Dense<TypeParam>::create(exec, gko::dim<2>{5, 5});
+    auto id_factory = gko::matrix::IdentityFactory::create(exec);
+    auto mtx = gko::matrix::Dense<>::create(exec, gko::dim<2>{5, 5});
 
     auto id = id_factory->generate(std::move(mtx));
 
@@ -72,11 +57,11 @@ TYPED_TEST(IdentityFactory, CanGenerateIdentityMatrix)
 }
 
 
-TYPED_TEST(IdentityFactory, FailsToGenerateRectangularIdentityMatrix)
+TEST(IdentityFactory, FailsToGenerateRectangularIdentityMatrix)
 {
     auto exec = gko::ReferenceExecutor::create();
-    auto id_factory = gko::matrix::IdentityFactory<TypeParam>::create(exec);
-    auto mtx = gko::matrix::Dense<TypeParam>::create(exec, gko::dim<2>{5, 4});
+    auto id_factory = gko::matrix::IdentityFactory::create(exec);
+    auto mtx = gko::matrix::Dense<>::create(exec, gko::dim<2>{5, 4});
 
     ASSERT_THROW(id_factory->generate(std::move(mtx)), gko::DimensionMismatch);
 }

@@ -8,7 +8,6 @@
 #include <ginkgo/core/base/temporary_clone.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
-#include <ginkgo/core/matrix/identity.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/base/allocator.hpp"
@@ -143,7 +142,6 @@ void symbolic_lu_near_symm(
     using matrix_type = matrix::Csr<ValueType, IndexType>;
     using float_matrix_type = matrix::Csr<float, IndexType>;
     using scalar_type = gko::matrix::MultiVector<float>;
-    using id_type = gko::matrix::Identity<float>;
     GKO_ASSERT_IS_SQUARE_MATRIX(mtx);
     const auto exec = mtx->get_executor();
     const auto size = mtx->get_size();

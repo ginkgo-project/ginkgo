@@ -18,7 +18,7 @@ template <typename T>
 class Identity : public ::testing::Test {
 protected:
     using value_type = T;
-    using Id = gko::matrix::Identity<value_type>;
+    using Id = gko::matrix::Identity;
     using Vec = gko::matrix::MultiVector<value_type>;
     using MixedVec = gko::matrix::MultiVector<gko::next_precision<value_type>>;
 
@@ -64,9 +64,10 @@ TYPED_TEST(Identity, AppliesToMultipleVectors)
 TYPED_TEST(Identity, AppliesToMixedVector)
 {
     using Id = typename TestFixture::Id;
+    using Vec = typename TestFixture::Vec;
     using MixedVec = typename TestFixture::MixedVec;
     auto identity = Id::create(this->exec, 3);
-    auto x = gko::initialize<MixedVec>({3.0, -1.0, 2.0}, this->exec);
+    auto x = gko::initialize<Vec>({3.0, -1.0, 2.0}, this->exec);
     auto b = gko::initialize<MixedVec>({2.0, 1.0, 5.0}, this->exec);
 
     identity->apply(b, x);
@@ -94,11 +95,12 @@ TYPED_TEST(Identity, AppliesLinearCombinationToVector)
 TYPED_TEST(Identity, AppliesLinearCombinationToMixedVector)
 {
     using Id = typename TestFixture::Id;
+    using Vec = typename TestFixture::Vec;
     using MixedVec = typename TestFixture::MixedVec;
     auto identity = Id::create(this->exec, 3);
     auto alpha = gko::initialize<MixedVec>({2.0}, this->exec);
-    auto beta = gko::initialize<MixedVec>({1.0}, this->exec);
-    auto x = gko::initialize<MixedVec>({3.0, -1.0, 2.0}, this->exec);
+    auto beta = gko::initialize<Vec>({1.0}, this->exec);
+    auto x = gko::initialize<Vec>({3.0, -1.0, 2.0}, this->exec);
     auto b = gko::initialize<MixedVec>({2.0, 1.0, 5.0}, this->exec);
 
     identity->apply(alpha, b, beta, x);

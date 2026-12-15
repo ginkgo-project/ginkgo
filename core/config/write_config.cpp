@@ -106,23 +106,12 @@ bool try_write_value_and_index_type(const AbstractFactoryType& factory,
 }
 
 
-template <typename... ValueTypes>
-bool is_identity_factory_of(const LinOpFactory& factory,
-                            syn::type_list<ValueTypes...>)
-{
-    return ((dynamic_cast<const matrix::IdentityFactory<ValueTypes>*>(
-                 &factory) != nullptr) ||
-            ...);
-}
-
-
 }  // namespace
 
 
-// IdentityFactory is instantiated with GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE
 bool is_identity_factory(const LinOpFactory& factory)
 {
-    return is_identity_factory_of(factory, value_type_list());
+    return dynamic_cast<const matrix::IdentityFactory*>(&factory) != nullptr;
 }
 
 
