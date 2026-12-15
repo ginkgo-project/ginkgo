@@ -76,25 +76,22 @@ void solve(std::shared_ptr<const ReferenceExecutor> exec,
             auto row = matrix.size[0] - 1 - inv_row;
             auto diag = one<ArithmeticType>();
             bool found_diag = false;
-            x(row, j) = b(row, j);
+            auto acc = static_cast<ArithmeticType>(b(row, j));
             for (auto k = row_ptrs[row]; k < row_ptrs[row + 1]; ++k) {
                 auto col = col_idxs[k];
+                auto val_k = static_cast<ArithmeticType>(vals[k]);
                 if (col > row) {
-                    x(row, j) = static_cast<OutputValueType>(
-                        static_cast<ArithmeticType>(x(row, j)) -
-                        static_cast<ArithmeticType>(vals[k]) *
-                            static_cast<ArithmeticType>(x(col, j)));
+                    acc -= val_k * static_cast<ArithmeticType>(x(col, j));
                 }
                 if (col == row) {
-                    diag = static_cast<ArithmeticType>(vals[k]);
+                    diag = val_k;
                     found_diag = true;
                 }
             }
             if (!unit_diag) {
                 GKO_ASSERT(found_diag);
-                x(row, j) = static_cast<OutputValueType>(
-                    static_cast<ArithmeticType>(x(row, j)) / diag);
             }
+            x(row, j) = static_cast<OutputValueType>(acc / diag);
         }
     }
 }

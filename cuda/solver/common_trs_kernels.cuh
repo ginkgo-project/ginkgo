@@ -359,15 +359,19 @@ __global__ void sptrsv_naive_caching_kernel(
     const auto r =
         (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) / diag;
 
-    store_relaxed_shared(x_s + self_shid, r);
-    store_relaxed(x + row * x_stride + rhs, static_cast<OutputValueType>(r));
+    auto out_val = static_cast<OutputValueType>(r);
+    auto shared_val = static_cast<SharedValueType>(r);
 
     // This check to ensure no infinite loops happen.
-    if (is_nan_exact(r)) {
-        store_relaxed_shared(x_s + self_shid, zero<OutputValueType>());
-        store_relaxed(x + row * x_stride + rhs, zero<OutputValueType>());
+    // Never publish the NaN marking unsolved entries. A NaN in r may only turn
+    // into it after conversion to the storage type, so check the stored values.
+    if (is_nan_exact(r) || is_nan_exact(out_val) || is_nan_exact(shared_val)) {
+        out_val = zero<OutputValueType>();
+        shared_val = zero<SharedValueType>();
         *nan_produced = true;
     }
+    store_relaxed_shared(x_s + self_shid, shared_val);
+    store_relaxed(x + row * x_stride + rhs, out_val);
 }
 
 
@@ -425,16 +429,17 @@ __global__ void sptrsv_naive_legacy_kernel(
             const auto r =
                 (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
-            store_relaxed(x + row * x_stride + rhs,
-                          static_cast<OutputValueType>(r));
+            auto out_val = static_cast<OutputValueType>(r);
+            // Never publish the NaN marking unsolved entries, also when it
+            // only appears after conversion to the output type.
+            if (is_nan_exact(r) || is_nan_exact(out_val)) {
+                out_val = zero<OutputValueType>();
+                *nan_produced = true;
+            }
+            store_relaxed(x + row * x_stride + rhs, out_val);
             // after we encountered the diagonal, we are done
             // this also skips entries outside the triangle
             j = row_end;
-            if (is_nan_exact(r)) {
-                store_relaxed(x + row * x_stride + rhs,
-                              zero<OutputValueType>());
-                *nan_produced = true;
-            }
         }
     }
 }
