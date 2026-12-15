@@ -301,14 +301,15 @@ __global__ void sptrsv_naive_legacy_kernel(
             const auto r =
                 (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
-            store_relaxed(x + row * x_stride + rhs,
-                          static_cast<OutputValueType>(r));
-            j += row_step;
-            if (is_nan_exact(r)) {
-                store_relaxed(x + row * x_stride + rhs,
-                              zero<OutputValueType>());
+            auto out_val = static_cast<OutputValueType>(r);
+            // Never publish the NaN marking unsolved entries, also when it
+            // only appears after conversion to the output type.
+            if (is_nan_exact(r) || is_nan_exact(out_val)) {
+                out_val = zero<OutputValueType>();
                 *nan_produced = true;
             }
+            store_relaxed(x + row * x_stride + rhs, out_val);
+            j += row_step;
         }
     }
 }
@@ -342,14 +343,14 @@ void sptrsv_naive_caching(
 
     array<bool> nan_produced(exec, 1);
     array<IndexType> atomic_counter(exec, 1);
-    sptrsv_init_kernel<<<1, 1>>>(nan_produced.get_data(),
-                                 atomic_counter.get_data());
+    sptrsv_init_kernel<<<1, 1, 0, exec->get_stream()>>>(
+        nan_produced.get_data(), atomic_counter.get_data());
 
     const dim3 block_size(default_block_size, 1, 1);
     const dim3 grid_size(ceildiv(n * nrhs, block_size.x), 1, 1);
 
     sptrsv_naive_legacy_kernel<is_upper, hip_type<ArithmeticType>>
-        <<<grid_size, block_size>>>(
+        <<<grid_size, block_size, 0, exec->get_stream()>>>(
             matrix.row_ptrs, matrix.col_idxs, as_hip_type(matrix.values),
             as_hip_type(b.values), b.stride, as_hip_type(x.values), x.stride, n,
             nrhs, unit_diag, nan_produced.get_data(),
