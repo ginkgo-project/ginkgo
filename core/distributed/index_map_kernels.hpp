@@ -39,7 +39,7 @@ namespace kernels {
  */
 #define GKO_DECLARE_INDEX_MAP_BUILD_MAPPING(_ltype, _gtype)                \
     void build_mapping(std::shared_ptr<const DefaultExecutor> exec,        \
-                       const distributed::Partition<_ltype, _gtype>* part, \
+                       const distributed::partition<_ltype, _gtype>* part, \
                        distributed::comm_index_type rank,                  \
                        const array<_gtype>& recv_connections,              \
                        array<distributed::comm_index_type>& part_ids,      \
@@ -68,7 +68,7 @@ namespace kernels {
 #define GKO_DECLARE_INDEX_MAP_MAP_TO_LOCAL(_ltype, _gtype)                  \
     void map_to_local(                                                      \
         std::shared_ptr<const DefaultExecutor> exec,                        \
-        const distributed::Partition<_ltype, _gtype>* partition,            \
+        const distributed::partition<_ltype, _gtype>* partition,            \
         const array<distributed::comm_index_type>& remote_target_ids,       \
         device_segmented_array<const _gtype> remote_global_idxs,            \
         distributed::comm_index_type rank, const array<_gtype>& global_ids, \

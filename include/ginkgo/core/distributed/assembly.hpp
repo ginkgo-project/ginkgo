@@ -22,7 +22,7 @@ namespace distributed {
 
 
 template <typename LocalIndexType, typename GlobalIndexType>
-class Partition;
+class partition;
 
 
 /**
@@ -35,7 +35,7 @@ class Partition;
  *
  * @param comm  the communicator used to assemble the global matrix.
  * @param input  the device_matrix_data structure.
- * @param partition  the partition used to determine row owndership.
+ * @param part  the partition used to determine row owndership.
  *
  * @return the globally assembled device_matrix_data structure for this MPI
  * rank.
@@ -44,7 +44,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     mpi::communicator comm,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    ptr_param<const Partition<LocalIndexType, GlobalIndexType>> partition);
+    ptr_param<const partition<LocalIndexType, GlobalIndexType>> part);
 
 
 }  // namespace distributed

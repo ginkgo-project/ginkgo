@@ -68,7 +68,7 @@ enum class index_space {
 template <typename LocalIndexType, typename GlobalIndexType = int64>
 class index_map {
 public:
-    using partition_type = Partition<LocalIndexType, GlobalIndexType>;
+    using partition_type = partition<LocalIndexType, GlobalIndexType>;
 
     /**
      * @brief Maps global indices to local indices
@@ -120,15 +120,14 @@ public:
      * filtered out.
      *
      * @param exec  the executor
-     * @param partition  the partition of the global index set
+     * @param part  the partition of the global index set
      * @param rank  the id of the global index space subset
      * @param recv_connections  the global indices that are not owned by this
      *                          rank, but accessed by it. Indices that are owned
      *                          by this rank are ignored.
      */
     index_map(std::shared_ptr<const Executor> exec,
-              std::shared_ptr<const partition_type> partition,
-              comm_index_type rank,
+              std::shared_ptr<const partition_type> part, comm_index_type rank,
               const array<GlobalIndexType>& recv_connections);
 
     /**

@@ -16,7 +16,7 @@
  * The first step in using the Ginkgo library consists of creating an
  * executor. Executors are used to specify the location for the data of linear
  * algebra objects, and to determine where the operations will be executed.
- * Ginkgo currently supports three different executor types:
+ * Ginkgo currently supports five different executor types:
  *
  * +    @ref exec_omp specifies that the data should be stored and the
  *      associated operations executed on an OpenMP-supporting device (e.g. host
@@ -25,7 +25,7 @@
  *      operations executed on the NVIDIA GPU accelerator;
  * +    @ref exec_hip uses the HIP library to compile code for the AMD GPU
  *      accelerator;
- * +    @ref exec_dpcpp uses the DPC++ compiler for any DPC++ supported hardware
+ * +    @ref exec_sycl uses a SYCL compiler for any SYCL-supported hardware
  *      (e.g. Intel CPUs, GPU, FPGAs, ...);
  * +    @ref exec_ref executes a non-optimized reference implementation,
  *      which can be used to debug the library.

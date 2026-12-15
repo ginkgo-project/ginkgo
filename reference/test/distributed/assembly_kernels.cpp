@@ -71,7 +71,7 @@ TYPED_TEST(AssemblyHelpers, CountOverlapEntries)
         ga{this->ref, I<git>{2, 3, 7, 8, -1, -1, -1, -1, -1, 4, 5, 6}},
         ga{this->ref, I<git>{2, 3, 7, 8, 0, 1, 9, 10, 11, -1, -1, -1}}};
     comm_index_type num_parts = 3;
-    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+    auto partition = gko::distributed::partition<lit, git>::build_from_mapping(
         this->ref, this->mapping, num_parts);
     auto input = this->create_input();
 
@@ -121,7 +121,7 @@ TYPED_TEST(AssemblyHelpers, FillOverlapSendBuffers)
         va{this->ref, I<vt>{3, 4, 8, 9, 5, 6, 7}},
         va{this->ref, I<vt>{3, 4, 8, 9, 1, 2, 10, 11, 12}}};
     comm_index_type num_parts = 3;
-    auto partition = gko::distributed::Partition<lit, git>::build_from_mapping(
+    auto partition = gko::distributed::partition<lit, git>::build_from_mapping(
         this->ref, this->mapping, num_parts);
     auto input = this->create_input();
 

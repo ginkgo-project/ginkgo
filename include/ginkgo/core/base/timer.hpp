@@ -36,7 +36,7 @@ private:
     friend class CpuTimer;
     friend class CudaTimer;
     friend class HipTimer;
-    friend class DpcppTimer;
+    friend class SyclTimer;
 
     /** What kind of timer was used to generate the time point? */
     enum class type {
@@ -130,8 +130,8 @@ public:
      * @param exec  the executor to create a Timer for
      *
      * @return CpuTimer for ReferenceExecutor and OmpExecutor, CudaTimer for
-     *         CudaExecutor, HipTimer for HipExecutor or DpcppTimer for
-     *         DpcppExecutor.
+     *         CudaExecutor, HipTimer for HipExecutor or SyclTimer for
+     *         SyclExecutor.
      */
     static std::unique_ptr<Timer> create_for_executor(
         std::shared_ptr<const Executor> exec);
@@ -210,7 +210,7 @@ private:
 
 
 /**
- * A timer using kernels for timing on a DpcppExecutor in profiling mode.
+ * A timer using kernels for timing on a SyclExecutor in profiling mode.
  *
  * @note With the Level Zero backend, the SYCL runtime truncates the event
  *       timestamps to the valid bits of the GPU's kernel timestamps, so they
@@ -218,7 +218,7 @@ private:
  *       A770. A difference between two time points that spans a wrap-around
  *       is too small by one period, which usually makes it negative.
  */
-class DpcppTimer : public Timer {
+class SyclTimer : public Timer {
 public:
     void record(time_point& time) override;
 
@@ -227,7 +227,7 @@ public:
     std::chrono::nanoseconds difference_async(const time_point& start,
                                               const time_point& stop) override;
 
-    DpcppTimer(std::shared_ptr<const DpcppExecutor> exec);
+    SyclTimer(std::shared_ptr<const SyclExecutor> exec);
 
 protected:
     void init_time_point(time_point& time) override;

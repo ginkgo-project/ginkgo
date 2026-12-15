@@ -75,7 +75,7 @@ solver->apply(b, x);
 
 To run it on other hardware, change only the executor: `ReferenceExecutor`
 (sequential CPU), `OmpExecutor` (multicore CPU), `CudaExecutor` (NVIDIA GPU),
-`HipExecutor` (AMD GPU) or `DpcppExecutor` (Intel GPU). The
+`HipExecutor` (AMD GPU) or `SyclExecutor` (Intel GPU). The
 [`examples/`](examples) folder has complete programs, and the [online
 documentation](https://gko-project.org/examples/)
 explains them.

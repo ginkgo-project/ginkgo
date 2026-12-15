@@ -22,7 +22,7 @@ template <typename CommunicatorType>
 class CollectiveCommunicator : public ::testing::Test {
 protected:
     using communicator_type = CommunicatorType;
-    using part_type = gko::distributed::Partition<int, gko::int64>;
+    using part_type = gko::distributed::partition<int, gko::int64>;
     using map_type = gko::distributed::index_map<int, gko::int64>;
 
     void SetUp() override { ASSERT_EQ(comm.size(), 6); }

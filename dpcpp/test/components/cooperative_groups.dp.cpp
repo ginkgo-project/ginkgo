@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -35,7 +35,7 @@ class CooperativeGroups : public testing::TestWithParam<unsigned int> {
 protected:
     CooperativeGroups()
         : ref(gko::ReferenceExecutor::create()),
-          dpcpp(gko::DpcppExecutor::create(0, ref)),
+          dpcpp(gko::SyclExecutor::create(0, ref)),
           test_case(3),
           max_num(test_case * 64),
           result(ref, max_num),
@@ -73,7 +73,7 @@ protected:
     int test_case;
     int max_num;
     std::shared_ptr<gko::ReferenceExecutor> ref;
-    std::shared_ptr<gko::DpcppExecutor> dpcpp;
+    std::shared_ptr<gko::SyclExecutor> dpcpp;
     gko::array<bool> result;
     gko::array<bool> dresult;
 };

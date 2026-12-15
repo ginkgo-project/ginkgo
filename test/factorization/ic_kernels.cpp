@@ -105,9 +105,9 @@ TEST_F(Ic, ComputeICBySyncfreeIsEquivalentToRefSorted)
             ->generate(dmtx);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), dfact->get_l_factor(), 1e-14);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), dfact->get_lt_factor(), 1e-14);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), dfact->get_lh_factor(), 1e-14);
     GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_l_factor(), dfact->get_l_factor());
-    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lt_factor(), dfact->get_lt_factor());
+    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lh_factor(), dfact->get_lh_factor());
 }
 
 
@@ -136,10 +136,10 @@ TEST_F(Ic, ComputeICWithBitmapIsEquivalentToRefBySyncfree)
 
     GKO_ASSERT_MTX_NEAR(ic->get_l_factor(), dic->get_l_factor(),
                         r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(ic->get_lt_factor(), dic->get_lt_factor(),
+    GKO_ASSERT_MTX_NEAR(ic->get_lh_factor(), dic->get_lh_factor(),
                         r<value_type>::value);
     GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_l_factor(), dic->get_l_factor());
-    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lt_factor(), dic->get_lt_factor());
+    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lh_factor(), dic->get_lh_factor());
 }
 
 
@@ -179,10 +179,10 @@ TEST_F(Ic, ComputeICWithHashmapIsEquivalentToRefBySyncfree)
 
     GKO_ASSERT_MTX_NEAR(ic->get_l_factor(), dic->get_l_factor(),
                         r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(ic->get_lt_factor(), dic->get_lt_factor(),
+    GKO_ASSERT_MTX_NEAR(ic->get_lh_factor(), dic->get_lh_factor(),
                         r<value_type>::value);
     GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_l_factor(), dic->get_l_factor());
-    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lt_factor(), dic->get_lt_factor());
+    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lh_factor(), dic->get_lh_factor());
 }
 
 
@@ -197,7 +197,7 @@ TEST_F(Ic, SetsCorrectStrategy)
 
     ASSERT_EQ(dfact->get_l_factor()->get_strategy(),
               gko::matrix::csr::spmv_strategy::merge_path);
-    ASSERT_EQ(dfact->get_lt_factor()->get_strategy(),
+    ASSERT_EQ(dfact->get_lh_factor()->get_strategy(),
               gko::matrix::csr::spmv_strategy::merge_path);
 }
 
@@ -214,9 +214,9 @@ TEST_F(Ic, ComputeICIsEquivalentToRefSorted)
                      ->generate(dmtx);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), dfact->get_l_factor(), 1e-14);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), dfact->get_lt_factor(), 1e-14);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), dfact->get_lh_factor(), 1e-14);
     GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_l_factor(), dfact->get_l_factor());
-    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lt_factor(), dfact->get_lt_factor());
+    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lh_factor(), dfact->get_lh_factor());
 }
 
 
@@ -229,7 +229,7 @@ TEST_F(Ic, ComputeICIsEquivalentToRefUnsorted)
     auto dfact = gko::factorization::Ic<>::build().on(exec)->generate(dmtx);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), dfact->get_l_factor(), 1e-14);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), dfact->get_lt_factor(), 1e-14);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), dfact->get_lh_factor(), 1e-14);
     GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_l_factor(), dfact->get_l_factor());
-    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lt_factor(), dfact->get_lt_factor());
+    GKO_ASSERT_MTX_EQ_SPARSITY(fact->get_lh_factor(), dfact->get_lh_factor());
 }

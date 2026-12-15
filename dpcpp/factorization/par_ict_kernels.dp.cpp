@@ -132,7 +132,7 @@ void ict_tri_spgeam_init(const IndexType* __restrict__ llh_row_ptrs,
     auto lanemask_eq = config::lane_mask_type{1} << lane;
     auto lanemask_lt = lanemask_eq - 1;
 
-    // merge lower triangle of A, L*L^T (and L)
+    // merge lower triangle of A, L*L^H (and L)
     auto l_begin = l_row_ptrs[row];
     auto l_end = l_row_ptrs[row + 1];
 

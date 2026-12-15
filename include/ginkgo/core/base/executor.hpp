@@ -50,10 +50,10 @@ enum class log_propagation_mode {
 
 
 /**
- * The enum class is for the dpcpp queue property. It's legal to use a binary
+ * The enum class is for the sycl queue property. It's legal to use a binary
  * or(|) operation to combine several properties.
  */
-enum class dpcpp_queue_property {
+enum class sycl_queue_property {
     /**
      * queue executes in order
      */
@@ -65,11 +65,11 @@ enum class dpcpp_queue_property {
     enable_profiling = 2
 };
 
-GKO_ATTRIBUTES GKO_INLINE dpcpp_queue_property operator|(dpcpp_queue_property a,
-                                                         dpcpp_queue_property b)
+GKO_ATTRIBUTES GKO_INLINE sycl_queue_property operator|(sycl_queue_property a,
+                                                        sycl_queue_property b)
 {
-    return static_cast<dpcpp_queue_property>(static_cast<int>(a) |
-                                             static_cast<int>(b));
+    return static_cast<sycl_queue_property>(static_cast<int>(a) |
+                                            static_cast<int>(b));
 }
 
 
@@ -129,8 +129,8 @@ class ExecutorBase;
  *     void run(const gko::HipExecutor *exec) const override
  *     { os_ << "HIP(" << exec->get_device_id() << ")"; }
  *
- *     void run(const gko::DpcppExecutor *exec) const override
- *     { os_ << "DPC++(" << exec->get_device_id() << ")"; }
+ *     void run(const gko::SyclExecutor *exec) const override
+ *     { os_ << "SYCL(" << exec->get_device_id() << ")"; }
  *
  *     void run(const gko::ReferenceExecutor *) const override
  *     { os_ << "Reference CPU"; }
@@ -159,7 +159,7 @@ class ExecutorBase;
  * std::cout << *omp << std::endl
  *           << *gko::CudaExecutor::create(0, omp) << std::endl
  *           << *gko::HipExecutor::create(0, omp) << std::endl
- *           << *gko::DpcppExecutor::create(0, omp) << std::endl
+ *           << *gko::SyclExecutor::create(0, omp) << std::endl
  *           << *gko::ReferenceExecutor::create() << std::endl;
  * ```
  *
@@ -169,7 +169,7 @@ class ExecutorBase;
  * OMP
  * CUDA(0)
  * HIP(0)
- * DPC++(0)
+ * SYCL(0)
  * Reference CPU
  * ```
  *
@@ -177,7 +177,7 @@ class ExecutorBase;
  * Luckily, there is an overload of the Executor::run() method, which is
  * designed to facilitate writing simple operations like this one. The method
  * takes four closures as input: one which is run for OMP, one for CUDA
- * executors, one for HIP executors, and the last one for DPC++ executors. Using
+ * executors, one for HIP executors, and the last one for SYCL executors. Using
  * this method, there is no need to implement an Operation subclass:
  *
  * ```
@@ -192,9 +192,9 @@ class ExecutorBase;
  *         [&]() { os << "HIP("    // HIP closure
  *                    << static_cast<gko::HipExecutor&>(exec)
  *                         .get_device_id()
- *                    << ")"; });
- *         [&]() { os << "DPC++("    // DPC++ closure
- *                    << static_cast<gko::DpcppExecutor&>(exec)
+ *                    << ")"; },
+ *         [&]() { os << "SYCL("    // SYCL closure
+ *                    << static_cast<gko::SyclExecutor&>(exec)
  *                         .get_device_id()
  *                    << ")"; });
  *     return os;
@@ -273,7 +273,7 @@ public:
         op_(exec);
     }
 
-    void run(std::shared_ptr<const DpcppExecutor> exec) const override
+    void run(std::shared_ptr<const SyclExecutor> exec) const override
     {
         op_(exec);
     }
@@ -350,7 +350,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  *     auto omp = OmpExecutor::create();
  *     auto cuda = CudaExecutor::create(0, omp);
  *     auto hip = HipExecutor::create(0, omp);
- *     auto dpcpp = DpcppExecutor::create(0, omp);
+ *     auto sycl = SyclExecutor::create(0, omp);
  *     auto ref = ReferenceExecutor::create();
  *
  *     // create the operation
@@ -359,68 +359,68 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  *     omp->run(op);  // run omp kernel
  *     cuda->run(op);  // run cuda kernel
  *     hip->run(op);  // run hip kernel
- *     dpcpp->run(op);  // run DPC++ kernel
+ *     sycl->run(op);  // run sycl kernel
  *     ref->run(op);  // run reference kernel
  * }
  * ```
  *
  * @ingroup Executor
  */
-#define GKO_REGISTER_OPERATION(_name, _kernel)                                 \
-    template <typename... Args>                                                \
-    auto make_##_name(Args&&... args)                                          \
-    {                                                                          \
-        return ::gko::detail::make_register_operation(                         \
-            #_kernel, [&args...](auto exec) {                                  \
-                using exec_type = decltype(exec);                              \
-                if constexpr (std::is_same<                                    \
-                                  exec_type,                                   \
-                                  std::shared_ptr<                             \
-                                      const ::gko::ReferenceExecutor>>::       \
-                                  value) {                                     \
-                    ::gko::kernels::reference::_kernel(                        \
-                        std::dynamic_pointer_cast<                             \
-                            const ::gko::ReferenceExecutor>(exec),             \
-                        std::forward<Args>(args)...);                          \
-                } else if constexpr (                                          \
-                    std::is_same<                                              \
-                        exec_type,                                             \
-                        std::shared_ptr<const ::gko::OmpExecutor>>::value) {   \
-                    ::gko::kernels::omp::_kernel(                              \
-                        std::dynamic_pointer_cast<const ::gko::OmpExecutor>(   \
-                            exec),                                             \
-                        std::forward<Args>(args)...);                          \
-                } else if constexpr (                                          \
-                    std::is_same<                                              \
-                        exec_type,                                             \
-                        std::shared_ptr<const ::gko::CudaExecutor>>::value) {  \
-                    ::gko::kernels::cuda::_kernel(                             \
-                        std::dynamic_pointer_cast<const ::gko::CudaExecutor>(  \
-                            exec),                                             \
-                        std::forward<Args>(args)...);                          \
-                } else if constexpr (                                          \
-                    std::is_same<                                              \
-                        exec_type,                                             \
-                        std::shared_ptr<const ::gko::HipExecutor>>::value) {   \
-                    ::gko::kernels::hip::_kernel(                              \
-                        std::dynamic_pointer_cast<const ::gko::HipExecutor>(   \
-                            exec),                                             \
-                        std::forward<Args>(args)...);                          \
-                } else if constexpr (                                          \
-                    std::is_same<                                              \
-                        exec_type,                                             \
-                        std::shared_ptr<const ::gko::DpcppExecutor>>::value) { \
-                    ::gko::kernels::dpcpp::_kernel(                            \
-                        std::dynamic_pointer_cast<const ::gko::DpcppExecutor>( \
-                            exec),                                             \
-                        std::forward<Args>(args)...);                          \
-                } else {                                                       \
-                    GKO_NOT_IMPLEMENTED;                                       \
-                }                                                              \
-            });                                                                \
-    }                                                                          \
-    static_assert(true,                                                        \
-                  "This assert is used to counter the false positive extra "   \
+#define GKO_REGISTER_OPERATION(_name, _kernel)                                \
+    template <typename... Args>                                               \
+    auto make_##_name(Args&&... args)                                         \
+    {                                                                         \
+        return ::gko::detail::make_register_operation(                        \
+            #_kernel, [&args...](auto exec) {                                 \
+                using exec_type = decltype(exec);                             \
+                if constexpr (std::is_same<                                   \
+                                  exec_type,                                  \
+                                  std::shared_ptr<                            \
+                                      const ::gko::ReferenceExecutor>>::      \
+                                  value) {                                    \
+                    ::gko::kernels::reference::_kernel(                       \
+                        std::dynamic_pointer_cast<                            \
+                            const ::gko::ReferenceExecutor>(exec),            \
+                        std::forward<Args>(args)...);                         \
+                } else if constexpr (                                         \
+                    std::is_same<                                             \
+                        exec_type,                                            \
+                        std::shared_ptr<const ::gko::OmpExecutor>>::value) {  \
+                    ::gko::kernels::omp::_kernel(                             \
+                        std::dynamic_pointer_cast<const ::gko::OmpExecutor>(  \
+                            exec),                                            \
+                        std::forward<Args>(args)...);                         \
+                } else if constexpr (                                         \
+                    std::is_same<                                             \
+                        exec_type,                                            \
+                        std::shared_ptr<const ::gko::CudaExecutor>>::value) { \
+                    ::gko::kernels::cuda::_kernel(                            \
+                        std::dynamic_pointer_cast<const ::gko::CudaExecutor>( \
+                            exec),                                            \
+                        std::forward<Args>(args)...);                         \
+                } else if constexpr (                                         \
+                    std::is_same<                                             \
+                        exec_type,                                            \
+                        std::shared_ptr<const ::gko::HipExecutor>>::value) {  \
+                    ::gko::kernels::hip::_kernel(                             \
+                        std::dynamic_pointer_cast<const ::gko::HipExecutor>(  \
+                            exec),                                            \
+                        std::forward<Args>(args)...);                         \
+                } else if constexpr (                                         \
+                    std::is_same<                                             \
+                        exec_type,                                            \
+                        std::shared_ptr<const ::gko::SyclExecutor>>::value) { \
+                    ::gko::kernels::dpcpp::_kernel(                           \
+                        std::dynamic_pointer_cast<const ::gko::SyclExecutor>( \
+                            exec),                                            \
+                        std::forward<Args>(args)...);                         \
+                } else {                                                      \
+                    GKO_NOT_IMPLEMENTED;                                      \
+                }                                                             \
+            });                                                               \
+    }                                                                         \
+    static_assert(true,                                                       \
+                  "This assert is used to counter the false positive extra "  \
                   "semi-colon warnings")
 
 
@@ -488,8 +488,8 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  *      operations executed on the NVIDIA GPU accelerator;
  * +    HipExecutor specifies that the data should be stored and the
  *      operations executed on the AMD GPU accelerator;
- * +    DpcppExecutor specifies that the data should be stored and the
- *      operations executed on an hardware supporting DPC++;
+ * +    SyclExecutor specifies that the data should be stored and the
+ *      operations executed on an hardware supporting SYCL;
  * +    ReferenceExecutor executes a non-optimized reference implementation,
  *      which can be used to debug the library.
  *
@@ -599,7 +599,7 @@ public:
      * @param op_omp  functor to run in case of a OmpExecutor
      * @param op_cuda  functor to run in case of a CudaExecutor
      * @param op_hip  functor to run in case of a HipExecutor
-     * @param op_dpcpp  functor to run in case of a DpcppExecutor
+     * @param op_dpcpp  functor to run in case of a SyclExecutor
      */
     template <typename ClosureReference, typename ClosureOmp,
               typename ClosureCuda, typename ClosureHip, typename ClosureDpcpp>
@@ -1032,7 +1032,7 @@ private:
      *
      * The first object is called by the OmpExecutor, the second one by the
      * CudaExecutor, the third one by the HipExecutor and the last one by
-     * the DpcppExecutor. When run on the
+     * the SyclExecutor. When run on the
      * ReferenceExecutor, the implementation will launch the OpenMP version.
      *
      * @tparam ClosureOmp  the type of the first functor
@@ -1075,7 +1075,7 @@ private:
             op_hip_();
         }
 
-        void run(std::shared_ptr<const DpcppExecutor>) const override
+        void run(std::shared_ptr<const SyclExecutor>) const override
         {
             op_dpcpp_();
         }
@@ -1162,7 +1162,7 @@ class ExecutorBase : public Executor {
     // full name
     friend class ::gko::OmpExecutor;
     friend class ::gko::HipExecutor;
-    friend class ::gko::DpcppExecutor;
+    friend class ::gko::SyclExecutor;
     friend class ::gko::CudaExecutor;
     friend class ::gko::ReferenceExecutor;
 
@@ -1289,7 +1289,7 @@ protected:
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(CudaExecutor, false);
 
-    bool verify_memory_to(const DpcppExecutor* dest_exec) const override;
+    bool verify_memory_to(const SyclExecutor* dest_exec) const override;
 
     std::shared_ptr<CpuAllocatorBase> alloc_;
 };
@@ -1366,7 +1366,7 @@ protected:
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(OmpExecutor, false);
 
-    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(DpcppExecutor, false);
+    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(SyclExecutor, false);
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(CudaExecutor, false);
 
@@ -1543,7 +1543,7 @@ protected:
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(ReferenceExecutor, false);
 
-    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(DpcppExecutor, false);
+    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(SyclExecutor, false);
 
     bool verify_memory_to(const HipExecutor* dest_exec) const override;
 
@@ -1707,7 +1707,7 @@ protected:
 
     GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(ReferenceExecutor, false);
 
-    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(DpcppExecutor, false);
+    GKO_DEFAULT_OVERRIDE_VERIFY_MEMORY(SyclExecutor, false);
 
     bool verify_memory_to(const CudaExecutor* dest_exec) const override;
 
@@ -1735,34 +1735,34 @@ using DefaultExecutor = HipExecutor;
 
 
 /**
- * This is the Executor subclass which represents a DPC++ enhanced device.
+ * This is the Executor subclass which represents a SYCL enhanced device.
  *
- * @ingroup exec_dpcpp
+ * @ingroup exec_sycl
  * @ingroup Executor
  */
-class DpcppExecutor : public detail::ExecutorBase<DpcppExecutor>,
-                      public std::enable_shared_from_this<DpcppExecutor> {
-    friend class detail::ExecutorBase<DpcppExecutor>;
+class SyclExecutor : public detail::ExecutorBase<SyclExecutor>,
+                     public std::enable_shared_from_this<SyclExecutor> {
+    friend class detail::ExecutorBase<SyclExecutor>;
 
 public:
     using Executor::run;
 
     /**
-     * Creates a new DpcppExecutor.
+     * Creates a new SyclExecutor.
      *
      * @param device_id  the DPCPP device id of this device
      * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_type  a string representing the type of device to consider
      *                     (accelerator, cpu, gpu or all).
-     * @param property  the properties of the DPC++ queue, which may be
+     * @param property  the properties of the SYCL queue, which may be
      *                  combined with the binary or operator. See
-     *                  @ref dpcpp_queue_property for more details
+     *                  @ref sycl_queue_property for more details
      */
-    static std::shared_ptr<DpcppExecutor> create(
+    static std::shared_ptr<SyclExecutor> create(
         int device_id, std::shared_ptr<Executor> host,
         std::string device_type = "all",
-        dpcpp_queue_property property = dpcpp_queue_property::in_order);
+        sycl_queue_property property = sycl_queue_property::in_order);
 
     std::shared_ptr<Executor> get_host() noexcept override;
 
@@ -1866,12 +1866,11 @@ public:
 
 protected:
     void set_device_property(
-        dpcpp_queue_property property = dpcpp_queue_property::in_order);
+        sycl_queue_property property = sycl_queue_property::in_order);
 
-    DpcppExecutor(
-        int device_id, std::shared_ptr<Executor> host,
-        std::string device_type = "all",
-        dpcpp_queue_property property = dpcpp_queue_property::in_order)
+    SyclExecutor(int device_id, std::shared_ptr<Executor> host,
+                 std::string device_type = "all",
+                 sycl_queue_property property = sycl_queue_property::in_order)
         : host_(host)
     {
         std::for_each(device_type.begin(), device_type.end(),
@@ -1897,7 +1896,7 @@ protected:
 
     bool verify_memory_to(const OmpExecutor* dest_exec) const override;
 
-    bool verify_memory_to(const DpcppExecutor* dest_exec) const override;
+    bool verify_memory_to(const SyclExecutor* dest_exec) const override;
 
 private:
     std::shared_ptr<Executor> host_;
@@ -1910,7 +1909,7 @@ private:
 
 namespace kernels {
 namespace dpcpp {
-using DefaultExecutor = DpcppExecutor;
+using DefaultExecutor = SyclExecutor;
 }  // namespace dpcpp
 }  // namespace kernels
 

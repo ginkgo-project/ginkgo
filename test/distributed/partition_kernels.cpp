@@ -29,7 +29,7 @@ protected:
     using global_index_type =
         typename std::tuple_element<1, decltype(LocalGlobalIndexType())>::type;
     using part_type =
-        gko::distributed::Partition<local_index_type, global_index_type>;
+        gko::distributed::partition<local_index_type, global_index_type>;
 
     Partition() : rand_engine(96457) {}
 
@@ -306,6 +306,22 @@ TYPED_TEST(Partition, BuildsFromGlobalSizeMorePartsThanSize)
     auto dpart = part_type::build_from_global_size_uniform(
         this->exec, num_parts, global_size);
 
+    this->assert_equal(part, dpart);
+}
+
+
+TYPED_TEST(Partition, ClonesToOtherExecutor)
+{
+    using part_type = typename TestFixture::part_type;
+    comm_index_type num_parts = 7;
+    std::uniform_int_distribution<comm_index_type> part_dist{0, num_parts - 1};
+    auto mapping = gko::test::generate_random_array<comm_index_type>(
+        10000, part_dist, this->rand_engine, this->ref);
+    auto part = part_type::build_from_mapping(this->ref, mapping, num_parts);
+
+    auto dpart = part->clone(this->exec);
+
+    ASSERT_EQ(dpart->get_executor(), this->exec);
     this->assert_equal(part, dpart);
 }
 

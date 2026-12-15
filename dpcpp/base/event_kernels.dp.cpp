@@ -25,7 +25,7 @@ namespace detail {
  */
 class DpcppEvent : public Event {
 public:
-    DpcppEvent(std::shared_ptr<const gko::DpcppExecutor> exec) : exec_(exec)
+    DpcppEvent(std::shared_ptr<const gko::SyclExecutor> exec) : exec_(exec)
     {
         event_ = exec_->get_queue()->submit([&](sycl::handler& cgh) {
             cgh.parallel_for(1, [=](sycl::id<1> id) {});
@@ -37,7 +37,7 @@ public:
     void synchronize() const override { event_.wait_and_throw(); }
 
 private:
-    std::shared_ptr<const DpcppExecutor> exec_;
+    std::shared_ptr<const SyclExecutor> exec_;
     // wait_and_throw is not a const function. We use synchrnoize() const to
     // keep the same interface as executor->synchronize()
     mutable sycl::event event_;

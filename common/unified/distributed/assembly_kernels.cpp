@@ -19,7 +19,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void fill_send_buffers(
     std::shared_ptr<const DefaultExecutor> exec,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>*
+    const distributed::partition<LocalIndexType, GlobalIndexType>*
         row_partition,
     comm_index_type local_part, const array<GlobalIndexType>& send_positions,
     const array<GlobalIndexType>& original_positions,

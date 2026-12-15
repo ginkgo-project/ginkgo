@@ -68,7 +68,7 @@ struct transform_output {
 template <typename LocalIndexType, typename GlobalIndexType>
 array<size_type> compute_range_ids(
     std::shared_ptr<const DefaultExecutor> exec,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* part,
     const array<GlobalIndexType>& idxs)
 {
     const auto* range_bounds = part->get_range_bounds();
@@ -88,7 +88,7 @@ array<size_type> compute_range_ids(
 template <typename LocalIndexType, typename GlobalIndexType>
 void build_mapping(
     std::shared_ptr<const DefaultExecutor> exec,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* part,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* part,
     distributed::comm_index_type rank,
     const array<GlobalIndexType>& recv_connections,
     array<distributed::comm_index_type>& remote_part_ids,
@@ -198,7 +198,7 @@ GKO_INSTANTIATE_FOR_EACH_LOCAL_GLOBAL_INDEX_TYPE(
 template <typename LocalIndexType, typename GlobalIndexType>
 void map_to_local(
     std::shared_ptr<const DefaultExecutor> exec,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>* partition,
+    const distributed::partition<LocalIndexType, GlobalIndexType>* partition,
     const array<distributed::comm_index_type>& remote_target_ids,
     device_segmented_array<const GlobalIndexType> remote_global_idxs,
     distributed::comm_index_type rank, const array<GlobalIndexType>& global_ids,

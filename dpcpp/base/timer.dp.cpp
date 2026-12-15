@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,7 +12,7 @@
 namespace gko {
 
 
-DpcppTimer::DpcppTimer(std::shared_ptr<const DpcppExecutor> exec)
+SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
     : queue_{exec->get_queue()}
 {
     if (!queue_->template has_property<
@@ -22,14 +22,14 @@ DpcppTimer::DpcppTimer(std::shared_ptr<const DpcppExecutor> exec)
 }
 
 
-void DpcppTimer::init_time_point(time_point& time)
+void SyclTimer::init_time_point(time_point& time)
 {
     time.type_ = time_point::type::dpcpp;
     time.data_.dpcpp_event = new sycl::event{};
 }
 
 
-void DpcppTimer::record(time_point& time)
+void SyclTimer::record(time_point& time)
 {
     GKO_ASSERT(time.type_ == time_point::type::dpcpp);
     *time.data_.dpcpp_event = queue_->submit([&](sycl::handler& cgh) {
@@ -38,15 +38,15 @@ void DpcppTimer::record(time_point& time)
 }
 
 
-void DpcppTimer::wait(time_point& time)
+void SyclTimer::wait(time_point& time)
 {
     GKO_ASSERT(time.type_ == time_point::type::dpcpp);
     time.data_.dpcpp_event->wait_and_throw();
 }
 
 
-std::chrono::nanoseconds DpcppTimer::difference_async(const time_point& start,
-                                                      const time_point& stop)
+std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
+                                                     const time_point& stop)
 {
     GKO_ASSERT(start.type_ == time_point::type::dpcpp);
     GKO_ASSERT(stop.type_ == time_point::type::dpcpp);

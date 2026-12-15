@@ -26,7 +26,7 @@ template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void count_non_owning_entries(
     std::shared_ptr<const DefaultExecutor> exec,
     const device_matrix_data<ValueType, GlobalIndexType>& input,
-    const distributed::Partition<LocalIndexType, GlobalIndexType>*
+    const distributed::partition<LocalIndexType, GlobalIndexType>*
         row_partition,
     comm_index_type local_part, array<comm_index_type>& send_count,
     array<GlobalIndexType>& send_positions,

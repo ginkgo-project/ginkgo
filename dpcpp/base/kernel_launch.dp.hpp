@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -47,7 +47,7 @@ void generic_kernel_2d(sycl::handler& cgh, int64 rows, int64 cols,
 
 
 template <typename KernelFunction, typename... KernelArgs>
-void run_kernel(std::shared_ptr<const DpcppExecutor> exec, KernelFunction fn,
+void run_kernel(std::shared_ptr<const SyclExecutor> exec, KernelFunction fn,
                 size_type size, KernelArgs&&... args)
 {
     exec->get_queue()->submit([&](sycl::handler& cgh) {
@@ -57,7 +57,7 @@ void run_kernel(std::shared_ptr<const DpcppExecutor> exec, KernelFunction fn,
 }
 
 template <typename KernelFunction, typename... KernelArgs>
-void run_kernel(std::shared_ptr<const DpcppExecutor> exec, KernelFunction fn,
+void run_kernel(std::shared_ptr<const SyclExecutor> exec, KernelFunction fn,
                 dim<2> size, KernelArgs&&... args)
 {
     exec->get_queue()->submit([&](sycl::handler& cgh) {
