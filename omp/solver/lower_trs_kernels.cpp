@@ -100,10 +100,13 @@ void solve(std::shared_ptr<const OmpExecutor> exec,
             if (!unit_diag) {
                 val /= diag;
             }
-            if (is_nan_exact(val)) {
-                val = zero<ArithmeticType>();
+            auto out_val = static_cast<OutputValueType>(val);
+            // Never publish the NaN marking unsolved entries, also when it
+            // only appears after conversion to the output type.
+            if (is_nan_exact(val) || is_nan_exact(out_val)) {
+                out_val = zero<OutputValueType>();
             }
-            store_relaxed(&x(row, j), static_cast<OutputValueType>(val));
+            store_relaxed(&x(row, j), out_val);
         }
     }
 }

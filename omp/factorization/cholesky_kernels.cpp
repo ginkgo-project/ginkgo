@@ -189,7 +189,6 @@ void factorize_impl(std::shared_ptr<const DefaultExecutor> exec,
         for (auto lower_nz = row_begin; lower_nz < row_diag; lower_nz++) {
             const auto dep = cols[lower_nz];
             const auto dep_diag_idx = diag_idxs[dep];
-            const auto dep_diag = vals[dep_diag_idx];
             const auto dep_end = row_ptrs[dep + 1];
             while (!load_acquire(ready[dep])) {
             }
