@@ -32,27 +32,19 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
                              const std::vector<comm_index_type>& sizes)
 {
     auto host_exec = exec->get_host();
-    vector<comm_index_type> targets(host_exec);
-    vector<comm_index_type> target_sizes(host_exec);
-    for (size_type i = 0; i < ids.size(); ++i) {
-        if (sizes[i] > 0) {
-            targets.push_back(ids[i]);
-            target_sizes.push_back(sizes[i]);
-        }
-    }
     vector<int> is_target(comm.size(), 0, host_exec);
-    for (auto target : targets) {
-        is_target[target] = 1;
+    for (auto id : ids) {
+        is_target[id] = 1;
     }
     // the collective also keeps messages of consecutive calls apart
     int num_sources = 0;
     comm.reduce_scatter_block(host_exec, is_target.data(), &num_sources, 1,
                               MPI_SUM);
     vector<request> requests(host_exec);
-    requests.reserve(targets.size());
-    for (size_type i = 0; i < targets.size(); ++i) {
-        requests.push_back(comm.i_send(host_exec, &target_sizes[i], 1,
-                                       targets[i], envelope_tag));
+    requests.reserve(ids.size());
+    for (size_type i = 0; i < ids.size(); ++i) {
+        requests.push_back(
+            comm.i_send(host_exec, &sizes[i], 1, ids[i], envelope_tag));
     }
     vector<std::pair<comm_index_type, comm_index_type>> sources(num_sources,
                                                                 {host_exec});

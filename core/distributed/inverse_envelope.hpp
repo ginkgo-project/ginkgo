@@ -32,8 +32,7 @@ namespace mpi {
  * @param sizes  number of elements sent to each id
  *
  * @return the ids of the ranks that send to this rank, in ascending order,
- *         and the number of elements each of them sends. Ranks sending zero
- *         elements are left out.
+ *         and the number of elements each of them sends, including zero
  */
 std::tuple<std::vector<comm_index_type>, std::vector<comm_index_type>>
 communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
