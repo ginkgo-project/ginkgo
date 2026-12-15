@@ -20,6 +20,12 @@ namespace {
 constexpr int envelope_tag = 4712;
 
 
+struct envelope_source {
+    comm_index_type rank;
+    comm_index_type size;
+};
+
+
 }  // namespace
 
 
@@ -46,20 +52,20 @@ communicate_inverse_envelope(std::shared_ptr<const Executor> exec,
         requests.push_back(
             comm.i_send(host_exec, &sizes[i], 1, ids[i], envelope_tag));
     }
-    vector<std::pair<comm_index_type, comm_index_type>> sources(num_sources,
-                                                                {host_exec});
+    vector<envelope_source> sources(num_sources, {host_exec});
     for (auto& source : sources) {
-        auto st = comm.recv(host_exec, &source.second, 1, MPI_ANY_SOURCE,
-                            envelope_tag);
-        source.first = st.get()->MPI_SOURCE;
+        auto st =
+            comm.recv(host_exec, &source.size, 1, MPI_ANY_SOURCE, envelope_tag);
+        source.rank = st.get()->MPI_SOURCE;
     }
     wait_all(requests);
-    std::sort(sources.begin(), sources.end());
+    std::sort(sources.begin(), sources.end(),
+              [](const auto& a, const auto& b) { return a.rank < b.rank; });
     std::vector<comm_index_type> inverse_ids;
     std::vector<comm_index_type> inverse_sizes;
     for (const auto& source : sources) {
-        inverse_ids.push_back(source.first);
-        inverse_sizes.push_back(source.second);
+        inverse_ids.push_back(source.rank);
+        inverse_sizes.push_back(source.size);
     }
     return std::make_tuple(std::move(inverse_ids), std::move(inverse_sizes));
 }
