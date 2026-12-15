@@ -130,7 +130,7 @@ class ExecutorBase;
  *     { os_ << "HIP(" << exec->get_device_id() << ")"; }
  *
  *     void run(const gko::SyclExecutor *exec) const override
- *     { os_ << "DPC++(" << exec->get_device_id() << ")"; }
+ *     { os_ << "SYCL(" << exec->get_device_id() << ")"; }
  *
  *     void run(const gko::ReferenceExecutor *) const override
  *     { os_ << "Reference CPU"; }
@@ -169,7 +169,7 @@ class ExecutorBase;
  * OMP
  * CUDA(0)
  * HIP(0)
- * DPC++(0)
+ * SYCL(0)
  * Reference CPU
  * ```
  *
@@ -177,7 +177,7 @@ class ExecutorBase;
  * Luckily, there is an overload of the Executor::run() method, which is
  * designed to facilitate writing simple operations like this one. The method
  * takes four closures as input: one which is run for OMP, one for CUDA
- * executors, one for HIP executors, and the last one for DPC++ executors. Using
+ * executors, one for HIP executors, and the last one for SYCL executors. Using
  * this method, there is no need to implement an Operation subclass:
  *
  * ```
@@ -192,8 +192,8 @@ class ExecutorBase;
  *         [&]() { os << "HIP("    // HIP closure
  *                    << static_cast<gko::HipExecutor&>(exec)
  *                         .get_device_id()
- *                    << ")"; });
- *         [&]() { os << "DPC++("    // DPC++ closure
+ *                    << ")"; },
+ *         [&]() { os << "SYCL("    // SYCL closure
  *                    << static_cast<gko::SyclExecutor&>(exec)
  *                         .get_device_id()
  *                    << ")"; });
@@ -489,7 +489,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * +    HipExecutor specifies that the data should be stored and the
  *      operations executed on the AMD GPU accelerator;
  * +    SyclExecutor specifies that the data should be stored and the
- *      operations executed on an hardware supporting DPC++;
+ *      operations executed on an hardware supporting SYCL;
  * +    ReferenceExecutor executes a non-optimized reference implementation,
  *      which can be used to debug the library.
  *
@@ -1735,9 +1735,9 @@ using DefaultExecutor = HipExecutor;
 
 
 /**
- * This is the Executor subclass which represents a DPC++ enhanced device.
+ * This is the Executor subclass which represents a SYCL enhanced device.
  *
- * @ingroup exec_dpcpp
+ * @ingroup exec_sycl
  * @ingroup Executor
  */
 class SyclExecutor : public detail::ExecutorBase<SyclExecutor>,
@@ -1755,7 +1755,7 @@ public:
      *                kernels
      * @param device_type  a string representing the type of device to consider
      *                     (accelerator, cpu, gpu or all).
-     * @param property  the properties of the DPC++ queue, which may be
+     * @param property  the properties of the SYCL queue, which may be
      *                  combined with the binary or operator. See
      *                  @ref sycl_queue_property for more details
      */

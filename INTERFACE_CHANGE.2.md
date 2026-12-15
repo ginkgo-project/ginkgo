@@ -370,6 +370,10 @@ to `lh_strategy` and `with_lh_strategy`.
 The parameter gives the strategy which will be used by the L^H matrix in ParICT.
 Be aware that this may also require changes in your configuration!
 
+## `get_lt_factor` is now called `get_lh_factor`
+The member function `get_lt_factor()` of the factorizations `Ic`, `ParIc` and `ParIct` is now called
+`get_lh_factor()`. It returns the conjugate transpose L^H of the lower factor, as before.
+
 ## DpcppExecutor is now called SyclExecutor
 The SYCL executor class is now called `SyclExecutor`, previously `DpcppExecutor`.
 

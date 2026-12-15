@@ -113,7 +113,7 @@ int main(int argc, char* argv[])
                      device_id = gko::mpi::map_rank_to_device_id(
                          comm, gko::SyclExecutor::get_num_devices("cpu"));
                  } else {
-                     throw std::runtime_error("No suitable DPC++ devices");
+                     throw std::runtime_error("No suitable SYCL devices");
                  }
                  return gko::SyclExecutor::create(
                      device_id, gko::ReferenceExecutor::create());

@@ -83,7 +83,7 @@ public:
             this->get_operators()[0]);
     }
 
-    std::shared_ptr<const matrix_type> get_lt_factor() const
+    std::shared_ptr<const matrix_type> get_lh_factor() const
     {
         if (this->get_operators().size() == 2) {
             // Can be `static_cast` since the type is guaranteed in this class

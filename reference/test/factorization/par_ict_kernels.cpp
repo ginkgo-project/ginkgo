@@ -251,7 +251,7 @@ TYPED_TEST(ParIct, SetStrategies)
     ASSERT_EQ(factory->get_parameters().l_strategy, l_strategy);
     ASSERT_EQ(fact->get_l_factor()->get_strategy(), l_strategy);
     ASSERT_EQ(factory->get_parameters().lh_strategy, lh_strategy);
-    ASSERT_EQ(fact->get_lt_factor()->get_strategy(), lh_strategy);
+    ASSERT_EQ(fact->get_lh_factor()->get_strategy(), lh_strategy);
 }
 
 
@@ -260,7 +260,7 @@ TYPED_TEST(ParIct, IsConsistentWithComposition)
     auto fact = this->fact_fact->generate(this->mtx_system);
 
     auto lin_op_l_factor = gko::as<gko::LinOp>(fact->get_l_factor());
-    auto lin_op_lt_factor = gko::as<gko::LinOp>(fact->get_lt_factor());
+    auto lin_op_lt_factor = gko::as<gko::LinOp>(fact->get_lh_factor());
     auto first_operator = fact->get_operators()[0];
     auto second_operator = fact->get_operators()[1];
 
@@ -274,7 +274,7 @@ TYPED_TEST(ParIct, GenerateIdentity)
     auto fact = this->fact_fact->generate(this->identity);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->identity, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), this->identity, this->tol);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), this->identity, this->tol);
 }
 
 
@@ -287,7 +287,7 @@ TYPED_TEST(ParIct, GenerateDenseIdentity)
     auto fact = this->fact_fact->generate(dense_id);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->identity, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), this->identity, this->tol);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), this->identity, this->tol);
 }
 
 
@@ -303,9 +303,9 @@ TYPED_TEST(ParIct, GenerateWithExactSmallLimit)
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_small_expect,
                         this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
-                        gko::as<Csr>(this->mtx_l_small_expect->transpose()),
-                        this->tol);
+    GKO_ASSERT_MTX_NEAR(
+        fact->get_lh_factor(),
+        gko::as<Csr>(this->mtx_l_small_expect->conj_transpose()), this->tol);
 }
 
 
@@ -321,9 +321,9 @@ TYPED_TEST(ParIct, GenerateWithApproxSmallLimit)
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_small_expect,
                         this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
-                        gko::as<Csr>(this->mtx_l_small_expect->transpose()),
-                        this->tol);
+    GKO_ASSERT_MTX_NEAR(
+        fact->get_lh_factor(),
+        gko::as<Csr>(this->mtx_l_small_expect->conj_transpose()), this->tol);
 }
 
 
@@ -339,9 +339,9 @@ TYPED_TEST(ParIct, GenerateWithExactLargeLimit)
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_large_expect,
                         this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
-                        gko::as<Csr>(this->mtx_l_large_expect->transpose()),
-                        this->tol);
+    GKO_ASSERT_MTX_NEAR(
+        fact->get_lh_factor(),
+        gko::as<Csr>(this->mtx_l_large_expect->conj_transpose()), this->tol);
 }
 
 
@@ -357,9 +357,9 @@ TYPED_TEST(ParIct, GenerateWithApproxLargeLimit)
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_large_expect,
                         this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
-                        gko::as<Csr>(this->mtx_l_large_expect->transpose()),
-                        this->tol);
+    GKO_ASSERT_MTX_NEAR(
+        fact->get_lh_factor(),
+        gko::as<Csr>(this->mtx_l_large_expect->conj_transpose()), this->tol);
 }
 
 

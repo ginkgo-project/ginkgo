@@ -29,15 +29,15 @@ namespace factorization {
  * ParICT is an incomplete threshold-based Cholesky factorization which is
  * computed in parallel.
  *
- * \f$L\f$ is a lower triangular matrix which approximates a given symmetric
- * positive definite matrix \f$A\f$ with \f$A \approx LL^T\f$. Here, \f$L\f$ has
+ * \f$L\f$ is a lower triangular matrix which approximates a given Hermitian
+ * positive definite matrix \f$A\f$ with \f$A \approx LL^H\f$. Here, \f$L\f$ has
  * a sparsity pattern that is improved iteratively based on its element-wise
  * magnitude. The initial sparsity pattern is chosen based on the lower triangle
  * of \f$A\f$.
  *
  * One iteration of the ParICT algorithm consists of the following steps:
  *
- * 1. Calculate the residual \f$R = A - LL^T\f$.
+ * 1. Calculate the residual \f$R = A - LL^H\f$.
  * 2. Add new non-zero locations from \f$R\f$ to \f$L\f$. The new non-zero
  *    locations are initialized from the corresponding residual entries.
  * 3. Execute a fixed-point iteration on \f$L\f$ according to
@@ -45,9 +45,9 @@ namespace factorization {
  *    \f[
  *      F(L)_{ij} = \begin{cases}
  *        \frac{1}{l_{jj}}
- *          \left( a_{ij} - \sum_{k=1}^{j-1} l_{ik} l_{jk} \right),
+ *          \left( a_{ij} - \sum_{k=1}^{j-1} l_{ik} l_{jk}^* \right),
  *          & i \neq j, \\
- *        \sqrt{ a_{ij} - \sum_{k=1}^{j-1} l_{ik} l_{jk} },
+ *        \sqrt{ a_{ij} - \sum_{k=1}^{j-1} l_{ik} l_{jk}^* },
  *          & i = j.
  *      \end{cases}
  *    \f]
@@ -87,7 +87,7 @@ public:
             this->get_operators()[0]);
     }
 
-    std::shared_ptr<const matrix_type> get_lt_factor() const
+    std::shared_ptr<const matrix_type> get_lh_factor() const
     {
         // Can be `static_cast` since the type is guaranteed in this class
         return std::static_pointer_cast<const matrix_type>(

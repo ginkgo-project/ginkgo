@@ -134,7 +134,7 @@ TYPED_TEST(Ic, SetStrategy)
 
     ASSERT_EQ(factory->get_parameters().l_strategy, l_strategy);
     ASSERT_EQ(fact->get_l_factor()->get_strategy(), l_strategy);
-    ASSERT_EQ(fact->get_lt_factor()->get_strategy(), l_strategy);
+    ASSERT_EQ(fact->get_lh_factor()->get_strategy(), l_strategy);
 }
 
 
@@ -177,7 +177,7 @@ TYPED_TEST(Ic, IsConsistentWithComposition)
     auto fact = this->fact_fact->generate(this->mtx_system);
 
     auto lin_op_l_factor = gko::as<gko::LinOp>(fact->get_l_factor());
-    auto lin_op_lt_factor = gko::as<gko::LinOp>(fact->get_lt_factor());
+    auto lin_op_lt_factor = gko::as<gko::LinOp>(fact->get_lh_factor());
     auto first_operator = fact->get_operators()[0];
     auto second_operator = fact->get_operators()[1];
 
@@ -191,7 +191,7 @@ TYPED_TEST(Ic, GenerateIdentity)
     auto fact = this->fact_fact->generate(this->identity);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->identity, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), this->identity, this->tol);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), this->identity, this->tol);
 }
 
 
@@ -205,7 +205,7 @@ TYPED_TEST(Ic, GenerateDenseIdentity)
     auto fact = this->fact_fact->generate(dense_id);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->identity, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(), this->identity, this->tol);
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(), this->identity, this->tol);
 }
 
 
@@ -218,7 +218,7 @@ TYPED_TEST(Ic, GenerateBanded)
         factorization_type::build().on(this->exec)->generate(this->banded);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->banded_l_expect, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(),
                         gko::as<Csr>(this->banded_l_expect->conj_transpose()),
                         this->tol);
 }
@@ -233,7 +233,7 @@ TYPED_TEST(Ic, GenerateGeneral)
         factorization_type::build().on(this->exec)->generate(this->mtx_system);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_it_expect, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(),
                         gko::as<Csr>(this->mtx_l_it_expect->conj_transpose()),
                         this->tol);
 }
@@ -251,7 +251,7 @@ TYPED_TEST(Ic, GenerateGeneralBySyncfree)
             ->generate(this->mtx_system);
 
     GKO_ASSERT_MTX_NEAR(fact->get_l_factor(), this->mtx_l_it_expect, this->tol);
-    GKO_ASSERT_MTX_NEAR(fact->get_lt_factor(),
+    GKO_ASSERT_MTX_NEAR(fact->get_lh_factor(),
                         gko::as<Csr>(this->mtx_l_it_expect->conj_transpose()),
                         this->tol);
 }
@@ -284,8 +284,8 @@ TYPED_TEST(Ic, GenerateIcWithBitmapIsEquivalentToRefBySyncfree)
 
     GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_l_factor(), result_l);
     GKO_ASSERT_MTX_NEAR(ic->get_l_factor(), result_l, this->tol);
-    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lt_factor(), result_lt);
-    GKO_ASSERT_MTX_NEAR(ic->get_lt_factor(), result_lt, this->tol);
+    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lh_factor(), result_lt);
+    GKO_ASSERT_MTX_NEAR(ic->get_lh_factor(), result_lt, this->tol);
 }
 
 
@@ -331,6 +331,6 @@ TYPED_TEST(Ic, GenerateIcWithHashmapIsEquivalentToRefBySyncfree)
 
     GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_l_factor(), result_l);
     GKO_ASSERT_MTX_NEAR(ic->get_l_factor(), result_l, this->tol);
-    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lt_factor(), result_lt);
-    GKO_ASSERT_MTX_NEAR(ic->get_lt_factor(), result_lt, this->tol);
+    GKO_ASSERT_MTX_EQ_SPARSITY(ic->get_lh_factor(), result_lt);
+    GKO_ASSERT_MTX_NEAR(ic->get_lh_factor(), result_lt, this->tol);
 }

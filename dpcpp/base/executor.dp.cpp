@@ -107,7 +107,7 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
 void* SyclExecutor::raw_alloc(size_type num_bytes) const
 {
     void* dev_ptr = sycl::malloc_device(num_bytes, *queue_.get());
-    GKO_ENSURE_ALLOCATED(dev_ptr, "DPC++", num_bytes);
+    GKO_ENSURE_ALLOCATED(dev_ptr, "SYCL", num_bytes);
     return dev_ptr;
 }
 

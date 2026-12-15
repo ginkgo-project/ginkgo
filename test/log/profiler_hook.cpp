@@ -24,7 +24,7 @@ public:
         } else if (gko::SyclExecutor::get_num_devices("cpu") > 0) {
             exec = gko::SyclExecutor::create(0, ref, "cpu", property);
         } else {
-            throw std::runtime_error{"No suitable DPC++ devices"};
+            throw std::runtime_error{"No suitable SYCL devices"};
         }
     }
 #endif
