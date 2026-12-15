@@ -20,11 +20,53 @@
 #include "common/cuda_hip/base/sparselib_bindings.hpp"
 #include "common/cuda_hip/base/types.hpp"
 #include "core/matrix/multivector_kernels.hpp"
+#include "core/solver/common_trs_helpers.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
 #include "hip/components/memory.hip.hpp"
 
 
 namespace gko {
+
+
+template <>
+struct float_to_unsigned_impl<__half> {
+    using type = uint16;
+};
+
+template <>
+struct float_to_unsigned_impl<vendor_bf16> {
+    using type = uint16;
+};
+
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__half>(const __half& value)
+{
+    using type = typename float_to_unsigned_impl<__half>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::half
+    auto nan_value = nan<gko::half>();
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<vendor_bf16>(
+    const vendor_bf16& value)
+{
+    using type = typename float_to_unsigned_impl<vendor_bf16>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::bfloat16
+    auto nan_value = nan<gko::bfloat16>();
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+
 namespace solver {
 
 
@@ -207,86 +249,6 @@ void solve_kernel(std::shared_ptr<const HipExecutor> exec,
 constexpr int default_block_size = 32;
 
 
-/** Returns an unsigned type matching the size of the given float type. */
-template <typename T>
-struct float_to_unsigned_impl {};
-
-template <>
-struct float_to_unsigned_impl<double> {
-    using type = uint64;
-};
-
-template <>
-struct float_to_unsigned_impl<float> {
-    using type = uint32;
-};
-
-template <>
-struct float_to_unsigned_impl<__half> {
-    using type = uint16;
-};
-
-template <>
-struct float_to_unsigned_impl<vendor_bf16> {
-    using type = uint16;
-};
-
-/**
- * Checks if a floating point number representation matches the representation
- * of the quiet NaN with value gko::nan() exactly.
- */
-template <typename T>
-GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<!is_complex_s<T>::value, bool>
-is_nan_exact(const T& value)
-{
-    using type = typename float_to_unsigned_impl<T>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    auto nan_value = nan<T>();
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-template <>
-GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__half>(const __half& value)
-{
-    using type = typename float_to_unsigned_impl<__half>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    // we use nan from gko::half
-    auto nan_value = nan<gko::half>();
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-template <>
-GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<vendor_bf16>(
-    const vendor_bf16& value)
-{
-    using type = typename float_to_unsigned_impl<vendor_bf16>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    // we use nan from gko::bfloat16
-    auto nan_value = nan<gko::bfloat16>();
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-/**
- * Checks if any component of the complex value matches the quiet NaN with
- * value gko::nan() exactly.
- */
-template <typename T>
-GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<is_complex_s<T>::value, bool>
-is_nan_exact(const T& value)
-{
-    return is_nan_exact(value.real()) || is_nan_exact(value.imag());
-}
-
-
 template <bool is_upper, typename ArithmeticType, typename InputValueType,
           typename MatrixValueType, typename OutputValueType,
           typename IndexType>
@@ -339,14 +301,15 @@ __global__ void sptrsv_naive_legacy_kernel(
             const auto r =
                 (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
-            store_relaxed(x + row * x_stride + rhs,
-                          static_cast<OutputValueType>(r));
-            j += row_step;
-            if (is_nan_exact(r)) {
-                store_relaxed(x + row * x_stride + rhs,
-                              zero<OutputValueType>());
+            auto out_val = static_cast<OutputValueType>(r);
+            // Never publish the NaN marking unsolved entries, also when it
+            // only appears after conversion to the output type.
+            if (is_nan_exact(r) || is_nan_exact(out_val)) {
+                out_val = zero<OutputValueType>();
                 *nan_produced = true;
             }
+            store_relaxed(x + row * x_stride + rhs, out_val);
+            j += row_step;
         }
     }
 }
@@ -380,14 +343,14 @@ void sptrsv_naive_caching(
 
     array<bool> nan_produced(exec, 1);
     array<IndexType> atomic_counter(exec, 1);
-    sptrsv_init_kernel<<<1, 1>>>(nan_produced.get_data(),
-                                 atomic_counter.get_data());
+    sptrsv_init_kernel<<<1, 1, 0, exec->get_stream()>>>(
+        nan_produced.get_data(), atomic_counter.get_data());
 
     const dim3 block_size(default_block_size, 1, 1);
     const dim3 grid_size(ceildiv(n * nrhs, block_size.x), 1, 1);
 
     sptrsv_naive_legacy_kernel<is_upper, hip_type<ArithmeticType>>
-        <<<grid_size, block_size>>>(
+        <<<grid_size, block_size, 0, exec->get_stream()>>>(
             matrix.row_ptrs, matrix.col_idxs, as_hip_type(matrix.values),
             as_hip_type(b.values), b.stride, as_hip_type(x.values), x.stride, n,
             nrhs, unit_diag, nan_produced.get_data(),

@@ -75,7 +75,8 @@ std::unique_ptr<LinOp> LowerTrs<ValueType, IndexType>::conj_transpose() const
 template <typename ValueType, typename IndexType>
 void LowerTrs<ValueType, IndexType>::generate()
 {
-    if (this->get_system_matrix()) {
+    if (this->get_system_matrix() &&
+        this->parameters_.algorithm == trisolve_algorithm::sparselib) {
         this->get_executor()->run(lower_trs::make_generate(
             this->get_system_matrix()->get_const_device_view(),
             this->solve_struct_, this->get_parameters().unit_diagonal,
@@ -123,7 +124,8 @@ void LowerTrs<ValueType, IndexType>::apply_impl(const AbstractMultiVector* b,
             std::optional<typename InputVector::device_view>;
         using optional_output_view =
             std::optional<typename OutputVector::device_view>;
-        if (needs_transpose(exec)) {
+        if (this->parameters_.algorithm == trisolve_algorithm::sparselib &&
+            needs_transpose(exec)) {
             trans_b = this->template create_workspace_op<InputVector>(
                 ws::transposed_b, gko::transpose(dense_b->get_size()));
             trans_x = this->template create_workspace_op<OutputVector>(

@@ -890,7 +890,7 @@ using SolverTypes =
                      Ir, Chebyshev, CbGmres<2>, CbGmres<10>, Gmres<2>,
                      Gmres<10>, FGmres<2>, FGmres<10>, Gcr<2>, Gcr<10>, Minres,
                      LowerTrs, UpperTrs, LowerTrsUnitdiag, UpperTrsUnitdiag
-#ifdef GKO_COMPILING_CUDA
+#if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
                      ,
                      LowerTrsSyncfree, UpperTrsSyncfree,
                      LowerTrsSyncfreeUnitdiag, UpperTrsSyncfreeUnitdiag

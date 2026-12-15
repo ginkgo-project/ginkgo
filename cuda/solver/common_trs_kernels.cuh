@@ -28,10 +28,54 @@
 #include "common/cuda_hip/components/uninitialized_array.hpp"
 #include "core/base/array_access.hpp"
 #include "core/matrix/multivector_kernels.hpp"
+#include "core/solver/common_trs_helpers.hpp"
 #include "core/synthesizer/implementation_selection.hpp"
 
 
 namespace gko {
+
+
+template <>
+struct float_to_unsigned_impl<__half> {
+    using type = uint16;
+};
+
+template <>
+struct float_to_unsigned_impl<__nv_bfloat16> {
+    using type = uint16;
+};
+
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__half>(const __half& value)
+{
+    using type = typename float_to_unsigned_impl<__half>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::half
+    auto nan_value = nan<gko::half>();
+    using std::memcpy;
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+template <>
+GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__nv_bfloat16>(
+    const __nv_bfloat16& value)
+{
+    using type = typename float_to_unsigned_impl<__nv_bfloat16>::type;
+    type value_bytes{};
+    type nan_bytes{};
+    // we use nan from gko::bfloat16
+    auto nan_value = nan<gko::bfloat16>();
+    using std::memcpy;
+    memcpy(&value_bytes, &value, sizeof(value));
+    memcpy(&nan_bytes, &nan_value, sizeof(value));
+    return value_bytes == nan_bytes;
+}
+
+
 namespace solver {
 
 
@@ -220,89 +264,6 @@ constexpr int default_block_size = 512;
 constexpr int fallback_block_size = 32;
 
 
-/** Returns an unsigned type matching the size of the given float type. */
-template <typename T>
-struct float_to_unsigned_impl {};
-
-template <>
-struct float_to_unsigned_impl<double> {
-    using type = uint64;
-};
-
-template <>
-struct float_to_unsigned_impl<float> {
-    using type = uint32;
-};
-
-template <>
-struct float_to_unsigned_impl<__half> {
-    using type = uint16;
-};
-
-template <>
-struct float_to_unsigned_impl<__nv_bfloat16> {
-    using type = uint16;
-};
-
-/**
- * Checks if a floating point number representation matches the representation
- * of the quiet NaN with value gko::nan() exactly.
- */
-template <typename T>
-GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<!is_complex_s<T>::value, bool>
-is_nan_exact(const T& value)
-{
-    using type = typename float_to_unsigned_impl<T>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    auto nan_value = nan<T>();
-    using std::memcpy;
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-template <>
-GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__half>(const __half& value)
-{
-    using type = typename float_to_unsigned_impl<__half>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    // we use nan from gko::half
-    auto nan_value = nan<gko::half>();
-    using std::memcpy;
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-template <>
-GKO_INLINE GKO_ATTRIBUTES bool is_nan_exact<__nv_bfloat16>(
-    const __nv_bfloat16& value)
-{
-    using type = typename float_to_unsigned_impl<__nv_bfloat16>::type;
-    type value_bytes{};
-    type nan_bytes{};
-    // we use nan from gko::bfloat16
-    auto nan_value = nan<gko::bfloat16>();
-    using std::memcpy;
-    memcpy(&value_bytes, &value, sizeof(value));
-    memcpy(&nan_bytes, &nan_value, sizeof(value));
-    return value_bytes == nan_bytes;
-}
-
-/**
- * Checks if any component of the complex value matches the quiet NaN with
- * value gko::nan() exactly.
- */
-template <typename T>
-GKO_INLINE GKO_ATTRIBUTES std::enable_if_t<is_complex_s<T>::value, bool>
-is_nan_exact(const T& value)
-{
-    return is_nan_exact(value.real()) || is_nan_exact(value.imag());
-}
-
-
 template <bool is_upper, typename ArithmeticType, typename InputValueType,
           typename MatrixValueType, typename OutputValueType,
           typename IndexType>
@@ -398,15 +359,19 @@ __global__ void sptrsv_naive_caching_kernel(
     const auto r =
         (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) / diag;
 
-    store_relaxed_shared(x_s + self_shid, r);
-    store_relaxed(x + row * x_stride + rhs, static_cast<OutputValueType>(r));
+    auto out_val = static_cast<OutputValueType>(r);
+    auto shared_val = static_cast<SharedValueType>(r);
 
     // This check to ensure no infinite loops happen.
-    if (is_nan_exact(r)) {
-        store_relaxed_shared(x_s + self_shid, zero<OutputValueType>());
-        store_relaxed(x + row * x_stride + rhs, zero<OutputValueType>());
+    // Never publish the NaN marking unsolved entries. A NaN in r may only turn
+    // into it after conversion to the storage type, so check the stored values.
+    if (is_nan_exact(r) || is_nan_exact(out_val) || is_nan_exact(shared_val)) {
+        out_val = zero<OutputValueType>();
+        shared_val = zero<SharedValueType>();
         *nan_produced = true;
     }
+    store_relaxed_shared(x_s + self_shid, shared_val);
+    store_relaxed(x + row * x_stride + rhs, out_val);
 }
 
 
@@ -464,16 +429,17 @@ __global__ void sptrsv_naive_legacy_kernel(
             const auto r =
                 (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
-            store_relaxed(x + row * x_stride + rhs,
-                          static_cast<OutputValueType>(r));
+            auto out_val = static_cast<OutputValueType>(r);
+            // Never publish the NaN marking unsolved entries, also when it
+            // only appears after conversion to the output type.
+            if (is_nan_exact(r) || is_nan_exact(out_val)) {
+                out_val = zero<OutputValueType>();
+                *nan_produced = true;
+            }
+            store_relaxed(x + row * x_stride + rhs, out_val);
             // after we encountered the diagonal, we are done
             // this also skips entries outside the triangle
             j = row_end;
-            if (is_nan_exact(r)) {
-                store_relaxed(x + row * x_stride + rhs,
-                              zero<OutputValueType>());
-                *nan_produced = true;
-            }
         }
     }
 }
