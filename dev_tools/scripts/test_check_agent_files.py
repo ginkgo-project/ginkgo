@@ -85,6 +85,12 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("core/does_not_exist.hpp", out)
 
+    def test_missing_dot_directory_path_fails(self):
+        self.skill(GOOD_SKILL + "\nSee `.agents/skills/no-such-skill`.\n")
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn(".agents/skills/no-such-skill", out)
+
     def test_ctest_name_resolves(self):
         self.skill(GOOD_SKILL + "\nRun `core/test/base/foo`.\n")
         code, out = self.run_checker()

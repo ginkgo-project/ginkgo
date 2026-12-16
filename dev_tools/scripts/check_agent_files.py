@@ -86,7 +86,7 @@ class Checker:
         last = token.rstrip("/").split("/")[-1]
         if "." not in last:
             # extensionless: only a repo path if its first component exists
-            first = token.lstrip("./").split("/")[0]
+            first = token.removeprefix("./").split("/")[0]
             if not os.path.lexists(os.path.join(self.root, first)):
                 return False
         return True
