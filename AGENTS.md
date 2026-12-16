@@ -123,10 +123,33 @@ interface until the next major version. The ABI check in CI only reports.
 
 ## Skills
 
-Skills live in `.agents/skills`.
+Skills live in `.agents/skills`; load the one that matches the task.
+
+- [`ginkgo-build`](.agents/skills/ginkgo-build/SKILL.md): CMake options,
+  backends, building single targets, running tests, debugging aids.
+- [`ginkgo-test`](.agents/skills/ginkgo-test/SKILL.md): where a test goes,
+  registration in CMake, fixtures, assertions, test data.
+- [`ginkgo-new-kernel`](.agents/skills/ginkgo-new-kernel/SKILL.md): add or
+  change a kernel operation, unified or backend-specific.
+- [`ginkgo-new-algorithm`](.agents/skills/ginkgo-new-algorithm/SKILL.md): add
+  a solver, preconditioner, matrix format or factorization end to end.
+- [`ginkgo-distributed`](.agents/skills/ginkgo-distributed/SKILL.md): MPI
+  code, distributed matrices and vectors, MPI tests.
+- [`ginkgo-batched`](.agents/skills/ginkgo-batched/SKILL.md): the
+  `gko::batch` classes, kernels and batched solvers.
+- [`ginkgo-benchmark`](.agents/skills/ginkgo-benchmark/SKILL.md): run and
+  compare benchmarks, profiling.
+- [`ginkgo-code-review`](.agents/skills/ginkgo-code-review/SKILL.md): review a
+  diff, branch or PR against `REVIEWING.md`.
+- [`ginkgo-add-review-check`](.agents/skills/ginkgo-add-review-check/SKILL.md):
+  turn a bug fix or review discussion into a tested review rule.
+- [`ginkgo-address-pr-comments`](.agents/skills/ginkgo-address-pr-comments/SKILL.md):
+  work through the review threads of a PR.
+- [`ginkgo-sync-agent-files`](.agents/skills/ginkgo-sync-agent-files/SKILL.md):
+  update the agent files after renames, moves or workflow changes.
 
 ## Further reading
 
 [CONTRIBUTING.md](CONTRIBUTING.md), [TESTING.md](TESTING.md),
-[INSTALL.md](INSTALL.md), [REVIEWING.md](REVIEWING.md),
-[INTERFACE_CHANGE.2.md](INTERFACE_CHANGE.2.md).
+[INSTALL.md](INSTALL.md), [BENCHMARKING.md](BENCHMARKING.md),
+[REVIEWING.md](REVIEWING.md), [INTERFACE_CHANGE.2.md](INTERFACE_CHANGE.2.md).

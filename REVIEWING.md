@@ -306,12 +306,14 @@ class is not configurable.
 
 ## abi.unrecorded-interface-break (important, include/ginkgo/)
 
-Flag API or ABI breaks in installed headers: removed or renamed classes,
-functions or parameters, changed signatures or defaults, added or reordered
-data members or virtual functions in existing classes. During a major-version
-cycle each break needs an entry in `INTERFACE_CHANGE.2.md` with migration
-advice; outside one, a deprecation instead. The ABI workflow only reports and
-never fails, so nothing else catches it. Recorded breaks are fine.
+Flag API breaks in installed headers: removed or renamed classes, functions
+or parameters, changed signatures, defaults or behavior, new pure virtual
+functions in classes users derive from. During a major-version cycle each
+needs an entry in `INTERFACE_CHANGE.2.md` with migration advice; outside
+one, a deprecation, and added data members or virtual functions in existing
+classes are ABI breaks too. Pure additions (a class, function or factory
+parameter) need no entry, and recorded breaks are fine. The ABI workflow
+only reports and never fails, so nothing else catches these.
 
 ## test.reference-and-device-coverage (important, new or changed kernels)
 
