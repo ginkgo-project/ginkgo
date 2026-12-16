@@ -70,6 +70,9 @@ exec->run(make_row_wise_absolute_sum(
     off_diag_matrix->get_const_device_view(), l1_diag_arr));
 ```
 
+In a class file the operation lives in the class namespace, so the call is
+qualified: `exec->run(csr::make_<name>(...))` in `core/matrix/csr.cpp`.
+
 Never call a kernel function directly from core, and never create LinOps or
 factories inside a kernel (that is a circular dependency between libraries;
 call other kernels directly instead).

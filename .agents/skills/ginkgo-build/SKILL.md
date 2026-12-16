@@ -6,8 +6,8 @@ description: Configure, build and test Ginkgo for development. Use when choosing
 # Build and test Ginkgo for development
 
 Always build out of source. Full option lists are in
-[INSTALL.md](../../../INSTALL.md) ("Configuration options") and test details in
-[TESTING.md](../../../TESTING.md).
+[INSTALL.md](../../../INSTALL.md) ("Building" and "Backends") and test
+details in [TESTING.md](../../../TESTING.md).
 A full build of every backend and value type takes hours; configure only what
 the change needs and build single targets.
 

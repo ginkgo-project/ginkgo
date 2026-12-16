@@ -83,8 +83,9 @@ ctest --test-dir build -R 'core/test/matrix/csr$' --output-on-failure
 
 Test target names are the test path with `/` replaced by `_`; CTest names keep
 the path. Format with pre-commit before committing:
-`pre-commit run --from-ref origin/develop --to-ref HEAD`. The `ginkgo-build`
-skill covers backends, MPI tests and debugging aids.
+`pre-commit run --files <changed files>`; to check every commit on the
+branch, `pre-commit run --from-ref origin/develop --to-ref HEAD`. The
+`ginkgo-build` skill covers backends, MPI tests and debugging aids.
 
 ## Tests
 

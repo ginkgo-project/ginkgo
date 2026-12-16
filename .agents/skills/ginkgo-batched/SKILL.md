@@ -67,9 +67,13 @@ The whole iterative solve of one item runs inside a single kernel launch:
   vectors.
 - The launch code is in `common/cuda_hip/solver/batch_cg_launch.hpp` with
   instantiations in
-  `common/cuda_hip/solver/batch_cg_launch.instantiate.cpp`; `cuda/solver` and
-  `hip/solver` hold the thin backend entry points, `dpcpp/solver` the SYCL
-  version.
+  `common/cuda_hip/solver/batch_cg_launch.instantiate.cpp`. CUDA adds its own
+  `cuda/solver/batch_cg_launch.cuh` and
+  `cuda/solver/batch_cg_launch.instantiate.cu` (launch configuration used by
+  `cuda/solver/batch_cg_kernels.cu`); `hip/solver` has only the entry point,
+  `dpcpp/solver` the SYCL version. Each `.instantiate` file is registered with
+  `add_instantiation_files` in `cuda/CMakeLists.txt` or `hip/CMakeLists.txt`,
+  not as a plain source.
 - Preconditioners and stopping criteria are device structs applied inside the
   solver kernel: `common/cuda_hip/preconditioner/batch_identity.hpp`,
   `common/cuda_hip/preconditioner/batch_scalar_jacobi.hpp`,
@@ -107,9 +111,11 @@ Copy `Cg` (or `Bicgstab`) file by file, using
    memory requirements, kernel declaration;
 3. reference and OpenMP kernels (single-item implementation plus loop);
 4. `common/cuda_hip/solver/batch_<name>_kernels.hpp`, the launch header and
-   its `.instantiate.cpp`, the `cuda/solver` and `hip/solver` entry points;
+   its `.instantiate.cpp`, the CUDA launch `.cuh` and `.instantiate.cu`, the
+   `cuda/solver` and `hip/solver` entry points;
 5. the SYCL version in `dpcpp/solver`;
 6. stubs in `core/device_hooks/common_kernels.inc.cpp`, CMake source lists,
+   `add_instantiation_files` entries for the `.instantiate` files,
    `test/test_install/test_install.cpp`.
 
 ## Tests

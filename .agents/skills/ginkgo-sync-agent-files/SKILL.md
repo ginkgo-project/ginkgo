@@ -67,9 +67,10 @@ sections and decide whether they still hold:
 | `test/test_install/test_install.cpp` | `AGENTS.md`, `ginkgo-new-algorithm`, `ginkgo-batched` |
 | Top-level directory layout | `AGENTS.md`, `ginkgo-new-kernel` |
 
-Skills are named by their directory under `.agents/skills`. For an area not
-in the table, search the agent files for the directory name. If a new area
-gains agent documentation, add a row here.
+Skills are named by their directory under `.agents/skills`. The table is not
+complete: also search the agent files for each changed path
+(`git grep -n -F <path> -- AGENTS.md REVIEWING.md .agents/skills`). If a new
+area gains agent documentation, add a row here.
 
 For `REVIEWING.md`, also check each rule's "why it slips past CI" claim
 against CI changes: a rule CI now enforces can be dropped, and a rule whose

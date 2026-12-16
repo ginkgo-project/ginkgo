@@ -35,8 +35,10 @@ Add one line to the `CMakeLists.txt` in the test's directory:
   enabled backend (`_omp`, `_cuda`, `_hip`, `_dpcpp`), compiled with the host
   compiler. `DISABLE_EXECUTORS dpcpp` skips a backend that lacks the kernel.
 - `ginkgo_create_common_device_test(kernel_launch_generic)` in `test/`: the
-  same variants, but compiled with each backend's device compiler (`.cu`,
-  `.hip.cpp`, `.dp.cpp`), for tests that contain device code themselves.
+  same variants, but the CUDA, HIP and SYCL ones are compiled with the device
+  compiler (`.cu`, `.hip.cpp`, `.dp.cpp`), for tests that contain device code
+  themselves. Keep the `/*@GKO_PREPROCESSOR_FILENAME_HELPER@*/` comment on
+  line 5, as its siblings do; CMake replaces it with a `#line` directive.
 - `ginkgo_create_common_and_reference_test(...)`: the common variants plus a
   `_reference` one. Used in `test/base`, `test/distributed`, `test/log`,
   `test/reorder` and under `test/mpi`, e.g.
