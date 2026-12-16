@@ -1,0 +1,32 @@
+test/solver/solver.cpp
+  h_0aeb61ed714320 133-134
+core/base/vector_collection.cpp
+  h_0aeb61ed714320 44,195,199
+core/solver/pipe_cg.cpp
+  h_0aeb61ed714320 51,57-58
+core/solver/solver_base.cpp
+  h_0aeb61ed714320 12-33
+core/base/block_operator.cpp
+  h_0aeb61ed714320 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4d4dd66c58cdaefba99ced24380128c442b2cf6",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  },
+  "sessions": {
+    "s_5daae3cabe4bc7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "62e73ac3-ba4a-4598-8ab4-6303aab12606",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
