@@ -11,6 +11,7 @@
 
 #include "core/base/allocator.hpp"
 #include "core/base/index_range.hpp"
+#include "core/matrix/vector_collection.hpp"
 
 
 namespace gko {
@@ -20,7 +21,8 @@ namespace gko {
  * A class representing a collection of vectors.
  *
  * The vectors are stored non-overlapping. The storage of each vector is
- * fully distinct from any other vector's storage.
+ * fully distinct from any other vector's storage. All vectors have the same
+ * configuration, i.e. the same size, stride, precision, etc.
  *
  * @tparam ValueType ValueType of the vectors in the collection.
  */
@@ -59,6 +61,10 @@ public:
         ptr_param<const AbstractMultiVector> blueprint,
         size_type collection_size);
 
+    /** Returns views of the stored vectors. */
+    const std::vector<std::shared_ptr<AbstractMultiVector>>& get_vectors()
+        const noexcept;
+
     /**
      * Creates a subcollection view of vectors from this collection.
      *
@@ -68,7 +74,7 @@ public:
      */
     std::unique_ptr<VectorCollection> create_subcollection(span selection);
 
-    /** Returns the vector at the given index. */
+    /** Returns a view of the vector at the given index. */
     AbstractMultiVector* at(size_type index);
 
     /** @copydoc at(size_type) */
@@ -95,7 +101,8 @@ private:
     size_type size_;
     dim<2> element_size_;
     dim<2> element_local_size_;
-    vector<std::shared_ptr<AbstractMultiVector>> vectors_;
+    std::vector<std::shared_ptr<AbstractMultiVector>> vectors_;
+    std::vector<std::shared_ptr<AbstractMultiVector>> vector_views_;
     array<ValueType*> vectors_ptrs_;
 };
 

@@ -18,8 +18,10 @@
 #include "test/utils/common_fixture.hpp"
 
 
+template <typename T>
 class VectorCollection : public CommonTestFixture {
 protected:
+    using value_type = T;
     using Mtx = gko::matrix::MultiVector<value_type>;
     using NormVector =
         gko::matrix::MultiVector<gko::remove_complex<value_type>>;
@@ -61,63 +63,84 @@ protected:
     std::unique_ptr<NormVector> dresult;
 };
 
+TYPED_TEST_SUITE(VectorCollection, gko::test::ValueTypes,
+                 TypenameNameGenerator);
 
-TEST_F(VectorCollection, ComputeNorm2SingleColumnIsEquivalentToRef)
+
+TYPED_TEST(VectorCollection, ComputeNorm2SingleColumnIsEquivalentToRef)
 {
-    set_up_data(5, 1000, 1);
+    using value_type = typename TestFixture::value_type;
+    // the sequential bfloat16 accumulation in the reference kernel is too
+    // inaccurate for these vector lengths
+    SKIP_IF_BFLOAT16(value_type);
+    this->set_up_data(5, 1000, 1);
 
-    gko::compute_norm2<value_type>(collection, result);
-    gko::compute_norm2<value_type>(dcollection, dresult);
+    gko::compute_norm2<value_type>(this->collection, this->result);
+    gko::compute_norm2<value_type>(this->dcollection, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->result, this->dresult, r<value_type>::value);
 }
 
 
-TEST_F(VectorCollection, ComputeNorm2MultipleColumnsIsEquivalentToRef)
+TYPED_TEST(VectorCollection, ComputeNorm2MultipleColumnsIsEquivalentToRef)
 {
-    set_up_data(7, 1000, 3);
+    using value_type = typename TestFixture::value_type;
+    // the sequential bfloat16 accumulation in the reference kernel is too
+    // inaccurate for these vector lengths
+    SKIP_IF_BFLOAT16(value_type);
+    this->set_up_data(7, 1000, 3);
 
-    gko::compute_norm2<value_type>(collection, result);
-    gko::compute_norm2<value_type>(dcollection, dresult);
+    gko::compute_norm2<value_type>(this->collection, this->result);
+    gko::compute_norm2<value_type>(this->dcollection, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->result, this->dresult, r<value_type>::value);
 }
 
 
-TEST_F(VectorCollection, ComputeNorm2SingleVectorIsEquivalentToRef)
+TYPED_TEST(VectorCollection, ComputeNorm2SingleVectorIsEquivalentToRef)
 {
-    set_up_data(1, 1234, 2);
+    using value_type = typename TestFixture::value_type;
+    // the sequential bfloat16 accumulation in the reference kernel is too
+    // inaccurate for these vector lengths
+    SKIP_IF_BFLOAT16(value_type);
+    this->set_up_data(1, 1234, 2);
 
-    gko::compute_norm2<value_type>(collection, result);
-    gko::compute_norm2<value_type>(dcollection, dresult);
+    gko::compute_norm2<value_type>(this->collection, this->result);
+    gko::compute_norm2<value_type>(this->dcollection, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->result, this->dresult, r<value_type>::value);
 }
 
 
-TEST_F(VectorCollection, ComputeNorm2EmptyVectorsIsEquivalentToRef)
+TYPED_TEST(VectorCollection, ComputeNorm2EmptyVectorsIsEquivalentToRef)
 {
-    set_up_data(3, 0, 2);
+    using value_type = typename TestFixture::value_type;
+    this->set_up_data(3, 0, 2);
 
-    gko::compute_norm2<value_type>(collection, result);
-    gko::compute_norm2<value_type>(dcollection, dresult);
+    gko::compute_norm2<value_type>(this->collection, this->result);
+    gko::compute_norm2<value_type>(this->dcollection, this->dresult);
 
-    GKO_ASSERT_MTX_NEAR(result, dresult, 0.0);
+    GKO_ASSERT_MTX_NEAR(this->result, this->dresult, 0.0);
 }
 
 
-TEST_F(VectorCollection, ComputeSquaredNorm2IsEquivalentToRef)
+TYPED_TEST(VectorCollection, ComputeSquaredNorm2IsEquivalentToRef)
 {
-    set_up_data(7, 1000, 3);
-    gko::array<char> tmp{ref};
-    gko::array<char> dtmp{exec};
+    using value_type = typename TestFixture::value_type;
+    // the sequential bfloat16 accumulation in the reference kernel is too
+    // inaccurate for these vector lengths
+    SKIP_IF_BFLOAT16(value_type);
+    this->set_up_data(7, 1000, 3);
+    gko::array<char> tmp{this->ref};
+    gko::array<char> dtmp{this->exec};
 
     gko::kernels::reference::vector_collection::compute_squared_norm2(
-        ref, collection->get_const_device_view(), result->get_device_view(),
-        tmp);
+        this->ref, this->collection->get_const_device_view(),
+        this->result->get_device_view(), tmp);
     gko::kernels::GKO_DEVICE_NAMESPACE::vector_collection::
-        compute_squared_norm2(exec, dcollection->get_const_device_view(),
-                              dresult->get_device_view(), dtmp);
+        compute_squared_norm2(this->exec,
+                              this->dcollection->get_const_device_view(),
+                              this->dresult->get_device_view(), dtmp);
 
-    GKO_ASSERT_MTX_NEAR(result, dresult, r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(this->result, this->dresult, r<value_type>::value);
 }

@@ -96,6 +96,20 @@ protected:
         return inner_->template get_const_local_device_view<ValueType>();
     }
 
+    [[nodiscard]] std::unique_ptr<gko::AbstractMultiVector>
+    create_column_view_generic_impl(gko::span columns) override
+    {
+        return std::make_unique<WrappedVector>(
+            inner_->create_column_view(columns), num_norm2_calls_);
+    }
+
+    [[nodiscard]] std::unique_ptr<const gko::AbstractMultiVector>
+    create_column_view_generic_impl(gko::span columns) const override
+    {
+        return std::make_unique<WrappedVector>(
+            inner_->create_column_view(columns), num_norm2_calls_);
+    }
+
 private:
     std::shared_ptr<inner_type> inner_;
     std::shared_ptr<int> num_norm2_calls_;

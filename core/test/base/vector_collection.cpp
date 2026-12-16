@@ -105,6 +105,14 @@ TEST_F(VectorCollection, CanAccessVector)
 }
 
 
+TEST_F(VectorCollection, ThrowsOnResizingAccessedVector)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    ASSERT_THROW(collection->at(1)->copy_from(mtx), gko::NotSupported);
+}
+
+
 TEST_F(VectorCollection, CanAccessVectorConst)
 {
     std::unique_ptr<const gko::VectorCollection<value_type>> collection =
@@ -202,19 +210,6 @@ TEST_F(VectorCollection, ConvertToCreatesIndependentCopy)
 
 
 TEST_F(VectorCollection, CanConvertToEmpty)
-{
-    auto collection = create_collection(vectors.end(), vectors.end());
-    auto result = create_collection(vectors.begin(), vectors.end());
-
-    collection->convert_to(result);
-
-    ASSERT_EQ(result->get_size(), 0);
-    ASSERT_EQ(result->get_element_size(), gko::dim<2>{});
-    ASSERT_EQ(result->get_device_view().size, 0);
-}
-
-
-TEST_F(VectorCollection, CanConvertToFromEmpty)
 {
     auto collection = create_collection(vectors.end(), vectors.end());
     auto result = create_collection(vectors.begin(), vectors.end());
@@ -381,4 +376,52 @@ TEST_F(VectorCollection, ThrowsOnInvalidSubcollectionSpan)
                  gko::InvalidStateError);
     ASSERT_THROW(collection->create_subcollection(gko::span{2, 1}),
                  gko::InvalidStateError);
+}
+
+
+TEST_F(VectorCollection, CanCreateSubcollectionOfSubcollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto subcollection = collection->create_subcollection(gko::span{1, 3});
+
+    auto subsubcollection =
+        subcollection->create_subcollection(gko::span{1, 2});
+
+    ASSERT_EQ(subsubcollection->get_size(), 1);
+    ASSERT_EQ(subsubcollection->get_element_size(), gko::dim<2>(2, 2));
+    ASSERT_EQ(subsubcollection->at(0), collection->at(2));
+    assert_equal(subsubcollection->at(0), vectors[2].get());
+    auto view = subsubcollection->get_device_view();
+    ASSERT_EQ(view.size, 1);
+    EXPECT_EQ(view(0, 0, 0), 9.0);
+    EXPECT_EQ(view(0, 1, 1), 12.0);
+}
+
+
+TEST_F(VectorCollection, SubcollectionElementsShareDataWithCollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+
+    auto subcollection = collection->create_subcollection(gko::span{1, 3});
+    dynamic_cast<Vec*>(subcollection->at(0))->at(0, 1) = -1.0;
+    dynamic_cast<Vec*>(collection->at(2))->at(1, 0) = -2.0;
+
+    EXPECT_EQ(dynamic_cast<Vec*>(collection->at(1))->at(0, 1), -1.0);
+    EXPECT_EQ(collection->get_device_view()(1, 0, 1), -1.0);
+    EXPECT_EQ(dynamic_cast<Vec*>(subcollection->at(1))->at(1, 0), -2.0);
+    EXPECT_EQ(subcollection->get_device_view()(1, 1, 0), -2.0);
+}
+
+
+TEST_F(VectorCollection, SubcollectionOutlivesCollection)
+{
+    auto collection = create_collection(vectors.begin(), vectors.end());
+    auto subcollection = collection->create_subcollection(gko::span{0, 2});
+
+    collection.reset();
+
+    ASSERT_EQ(subcollection->get_size(), 2);
+    for (gko::size_type i = 0; i < 2; ++i) {
+        assert_equal(subcollection->at(i), vectors[i].get());
+    }
 }

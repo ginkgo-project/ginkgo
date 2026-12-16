@@ -40,11 +40,15 @@ void VectorCollection<ValueType>::convert_to(VectorCollection* result) const
     result->element_size_ = element_size_;
     result->element_local_size_ = element_local_size_;
     result->vectors_.clear();
+    result->vector_views_.clear();
 
     vector<ValueType*> result_vectors_ptrs(result->get_executor()->get_host());
 
     for (auto& vec : vectors_) {
         result->vectors_.emplace_back(clone(result->get_executor(), vec));
+        result->vector_views_.emplace_back(
+            result->vectors_.back()->create_column_view(
+                {0ul, element_size_[1]}));
         result_vectors_ptrs.push_back(
             result->vectors_.back()
                 ->template get_local_device_view<ValueType>()
@@ -64,13 +68,20 @@ void VectorCollection<ValueType>::move_to(VectorCollection* result)
         return;
     }
 
+    if (this->get_executor() != result->get_executor()) {
+        this->convert_to(result);
+    } else {
+        result->vectors_ = std::move(vectors_);
+        result->vector_views_ = std::move(vector_views_);
+        result->vectors_ptrs_ = std::move(vectors_ptrs_);
+    }
+
     result->size_ = std::exchange(size_, 0);
     result->element_size_ = std::exchange(element_size_, dim<2>{});
     result->element_local_size_ = std::exchange(element_local_size_, dim<2>{});
-    result->vectors_ = std::exchange(
-        vectors_,
-        vector<std::shared_ptr<AbstractMultiVector>>{this->get_executor()});
-    result->vectors_ptrs_ = std::move(vectors_ptrs_);
+    this->vectors_ = std::vector<std::shared_ptr<AbstractMultiVector>>{};
+    this->vector_views_ = std::vector<std::shared_ptr<AbstractMultiVector>>{};
+    this->vectors_ptrs_ = array<ValueType*>{this->get_executor()};
 }
 
 
@@ -94,6 +105,14 @@ VectorCollection<ValueType>::create_with_config_of(
 
 
 template <typename ValueType>
+const std::vector<std::shared_ptr<AbstractMultiVector>>&
+VectorCollection<ValueType>::get_vectors() const noexcept
+{
+    return vector_views_;
+}
+
+
+template <typename ValueType>
 std::unique_ptr<VectorCollection<ValueType>>
 VectorCollection<ValueType>::create_subcollection(span selection)
 {
@@ -106,9 +125,12 @@ VectorCollection<ValueType>::create_subcollection(span selection)
     subcollection->size_ = selection.length();
     subcollection->element_size_ = element_size_;
     subcollection->element_local_size_ = element_local_size_;
-    subcollection->vectors_ = vector<std::shared_ptr<AbstractMultiVector>>(
-        vectors_.begin() + static_cast<ptrdiff_t>(selection.begin),
-        vectors_.begin() + static_cast<ptrdiff_t>(selection.end), exec);
+    subcollection->vectors_ =
+        std::vector(vectors_.begin() + static_cast<ptrdiff_t>(selection.begin),
+                    vectors_.begin() + static_cast<ptrdiff_t>(selection.end));
+    subcollection->vector_views_ = std::vector(
+        vector_views_.begin() + static_cast<ptrdiff_t>(selection.begin),
+        vector_views_.begin() + static_cast<ptrdiff_t>(selection.end));
     subcollection->vectors_ptrs_ = make_array_view(
         exec, selection.length(), vectors_ptrs_.get_data() + selection.begin);
     return subcollection;
@@ -118,7 +140,7 @@ VectorCollection<ValueType>::create_subcollection(span selection)
 template <typename ValueType>
 AbstractMultiVector* VectorCollection<ValueType>::at(size_type index)
 {
-    return vectors_.at(index).get();
+    return vector_views_.at(index).get();
 }
 
 
@@ -126,7 +148,7 @@ template <typename ValueType>
 const AbstractMultiVector* VectorCollection<ValueType>::at(
     size_type index) const
 {
-    return vectors_.at(index).get();
+    return vector_views_.at(index).get();
 }
 
 
@@ -175,7 +197,8 @@ VectorCollection<ValueType>::VectorCollection(
       size_(),
       element_size_(),
       element_local_size_(),
-      vectors_(exec),
+      vectors_(),
+      vector_views_(),
       vectors_ptrs_(exec)
 {}
 
@@ -186,7 +209,8 @@ VectorCollection<ValueType>::VectorCollection(
     : PolymorphicObject(blueprint->get_executor()),
       size_{collection_size},
       element_size_{blueprint->get_size()},
-      vectors_(this->get_executor()->get_host())
+      vectors_(),
+      vector_views_()
 {
     element_local_size_ =
         blueprint->template get_const_local_device_view<ValueType>().size;
@@ -194,6 +218,8 @@ VectorCollection<ValueType>::VectorCollection(
     for (auto _ : irange(static_cast<int64_t>(collection_size))) {
         vectors_.emplace_back(
             AbstractMultiVector::create_with_config_of(blueprint));
+        vector_views_.emplace_back(
+            vectors_.back()->create_column_view({0ul, element_size_[1]}));
         vectors_ptrs_host.push_back(
             vectors_.back()
                 ->template get_local_device_view<ValueType>()
@@ -224,11 +250,12 @@ void compute_norm2(
         return;
     }
     auto exec = collection->get_executor();
+    const auto result_tmp = make_temporary_output_clone(exec, result);
     const auto first = collection->at(0);
     if (dynamic_cast<const matrix::MultiVector<ValueType>*>(first)) {
         array<char> tmp(exec);
         exec->run(vector_collection::make_compute_norm2(
-            collection->get_const_device_view(), result->get_device_view(),
+            collection->get_const_device_view(), result_tmp->get_device_view(),
             tmp));
         return;
     }
@@ -237,19 +264,19 @@ void compute_norm2(
             dynamic_cast<const distributed::Vector<ValueType>*>(first)) {
         array<char> tmp(exec);
         exec->run(vector_collection::make_compute_squared_norm2(
-            collection->get_const_device_view(), result->get_device_view(),
+            collection->get_const_device_view(), result_tmp->get_device_view(),
             tmp));
         gko::detail::DenseCache<remove_complex<ValueType>> host_buffer;
         distributed::detail::all_reduce_sum(dist_first->get_communicator(),
-                                            result.get(), host_buffer);
-        exec->run(
-            vector_collection::make_compute_sqrt(result->get_device_view()));
+                                            result_tmp.get(), host_buffer);
+        exec->run(vector_collection::make_compute_sqrt(
+            result_tmp->get_device_view()));
         return;
     }
 #endif
     for (size_type i = 0; i < num_vectors; ++i) {
-        auto result_view =
-            result->create_column_view(span{i * num_cols, (i + 1) * num_cols});
+        auto result_view = result_tmp->create_column_view(
+            span{i * num_cols, (i + 1) * num_cols});
         collection->at(i)->compute_norm2(result_view);
     }
 }

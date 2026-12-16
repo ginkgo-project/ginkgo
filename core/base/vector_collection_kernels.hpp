@@ -5,6 +5,8 @@
 #pragma once
 
 
+#include "core/matrix/vector_collection.hpp"
+
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
