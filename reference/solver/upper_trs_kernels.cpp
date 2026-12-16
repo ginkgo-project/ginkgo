@@ -83,7 +83,7 @@ void solve(std::shared_ptr<const ReferenceExecutor> exec,
                 if (col > row) {
                     acc -= val_k * static_cast<ArithmeticType>(x(col, j));
                 }
-                if (col == row) {
+                if (!unit_diag && col == row) {
                     diag = val_k;
                     found_diag = true;
                 }
