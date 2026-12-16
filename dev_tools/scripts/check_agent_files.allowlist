@@ -1,0 +1,4 @@
+# Backticked tokens that are intentionally not repository paths or symbols.
+# The umbrella header is generated into the build tree.
+ginkgo.hpp
+REVIEWING.md
