@@ -60,6 +60,7 @@ class Ell : public LinOp,
 #endif
             public ConvertibleTo<Dense<ValueType>>,
             public ConvertibleTo<Csr<ValueType, IndexType>>,
+            public ConvertibleTo<Csr<ValueType, int32, int64>>,
             public DiagonalExtractable<ValueType>,
             public ReadableFromMatrixData<ValueType, IndexType>,
             public WritableToMatrixData<ValueType, IndexType>,
@@ -84,6 +85,8 @@ public:
     using ConvertibleTo<Dense<ValueType>>::move_to;
     using ConvertibleTo<Csr<ValueType, IndexType>>::convert_to;
     using ConvertibleTo<Csr<ValueType, IndexType>>::move_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::convert_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::move_to;
     using ReadableFromMatrixData<ValueType, IndexType>::read;
 
     using value_type = ValueType;
@@ -135,6 +138,10 @@ public:
     void convert_to(Csr<ValueType, IndexType>* other) const override;
 
     void move_to(Csr<ValueType, IndexType>* other) override;
+
+    void convert_to(Csr<ValueType, int32, int64>* other) const override;
+
+    void move_to(Csr<ValueType, int32, int64>* other) override;
 
     void read(const mat_data& data) override;
 
@@ -362,6 +369,9 @@ protected:
     {
         return row + stride_ * col;
     }
+
+    template <typename RowPtrType>
+    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
 
 private:
     size_type num_stored_elements_per_row_;

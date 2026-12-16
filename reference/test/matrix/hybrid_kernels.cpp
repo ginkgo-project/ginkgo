@@ -369,6 +369,74 @@ TYPED_TEST(Hybrid, MovesToCsrWithoutZeros)
 }
 
 
+TYPED_TEST(Hybrid, ConvertsToCsrWithInt64RowPtrs)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto csr_mtx =
+        Csr::create(this->exec, gko::matrix::csr::spmv_strategy::merge_path);
+
+    this->mtx3->convert_to(csr_mtx);
+
+    // clang-format off
+    GKO_ASSERT_MTX_NEAR(csr_mtx,
+                        l({{1.0, 3.0, 2.0},
+                           {0.0, 5.0, 0.0}}), 0.0);
+    // clang-format on
+    ASSERT_EQ(csr_mtx->get_num_stored_elements(), 4);
+    ASSERT_EQ(csr_mtx->get_strategy(),
+              gko::matrix::csr::spmv_strategy::merge_path);
+}
+
+
+TYPED_TEST(Hybrid, MovesToCsrWithInt64RowPtrs)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto csr_mtx =
+        Csr::create(this->exec, gko::matrix::csr::spmv_strategy::merge_path);
+
+    this->mtx3->move_to(csr_mtx);
+
+    // clang-format off
+    GKO_ASSERT_MTX_NEAR(csr_mtx,
+                        l({{1.0, 3.0, 2.0},
+                           {0.0, 5.0, 0.0}}), 0.0);
+    // clang-format on
+    ASSERT_EQ(csr_mtx->get_num_stored_elements(), 4);
+    ASSERT_EQ(csr_mtx->get_strategy(),
+              gko::matrix::csr::spmv_strategy::merge_path);
+}
+
+
+TYPED_TEST(Hybrid, ConvertsEmptyToCsrWithInt64RowPtrs)
+{
+    using value_type = typename TestFixture::value_type;
+    using Mtx = typename TestFixture::Mtx;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto empty = Mtx::create(this->exec);
+    auto res = Csr::create(this->exec);
+
+    empty->convert_to(res);
+
+    ASSERT_EQ(res->get_num_stored_elements(), 0);
+    ASSERT_EQ(*res->get_const_row_ptrs(), 0);
+    ASSERT_FALSE(res->get_size());
+}
+
+
+TEST(HybridIndexTypes, ConvertToCsrWithInt32IndicesThrowsOnOverflow)
+{
+    auto exec = gko::ReferenceExecutor::create();
+    auto mtx = gko::matrix::Hybrid<gko::default_precision, gko::int64>::create(
+        exec, gko::dim<2>{1, gko::size_type{1} << 31});
+    auto res = gko::matrix::Csr<gko::default_precision, gko::int32,
+                                gko::int64>::create(exec);
+
+    ASSERT_THROW(mtx->convert_to(res), gko::OverflowError);
+}
+
+
 TYPED_TEST(Hybrid, ConvertsEmptyToPrecision)
 {
     using ValueType = typename TestFixture::value_type;

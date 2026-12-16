@@ -187,6 +187,20 @@ TEST_F(Sellp, ConvertToCsrIsEquivalentToRef)
 }
 
 
+TEST_F(Sellp, ConvertToCsrWithInt64RowPtrsIsEquivalentToRef)
+{
+    using Csr = gko::matrix::Csr<value_type, index_type, gko::int64>;
+    set_up_apply_matrix(64);
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    mtx->convert_to(csr_mtx);
+    dmtx->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(csr_mtx, dcsr_mtx, 0);
+}
+
+
 TEST_F(Sellp, ConvertEmptyToDenseIsEquivalentToRef)
 {
     set_up_apply_matrix(64);

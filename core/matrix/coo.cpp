@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <numeric>
+#include <type_traits>
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
@@ -302,8 +303,9 @@ void Coo<ValueType, IndexType>::move_to(
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::convert_to(
-    Csr<ValueType, IndexType>* result) const
+template <typename RowPtrType>
+void Coo<ValueType, IndexType>::convert_impl(
+    Csr<ValueType, IndexType, RowPtrType>* result) const
 {
     auto exec = this->get_executor();
     result->set_size(this->get_size());
@@ -319,7 +321,9 @@ void Coo<ValueType, IndexType>::convert_to(
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
+template <typename RowPtrType>
+void Coo<ValueType, IndexType>::move_impl(
+    Csr<ValueType, IndexType, RowPtrType>* result)
 {
     auto exec = this->get_executor();
     const auto nnz = this->get_num_stored_elements();
@@ -331,6 +335,47 @@ void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
         this->get_const_row_idxs(), nnz, this->get_size()[0],
         make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
     result->make_srow();
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::convert_to(
+    Csr<ValueType, IndexType>* result) const
+{
+    this->convert_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
+{
+    this->move_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::convert_to(
+    Csr<ValueType, int32, int64>* result) const
+{
+    if constexpr (std::is_same_v<IndexType, int32>) {
+        this->convert_impl(result);
+    } else {
+        auto tmp = Csr<ValueType, IndexType>::create(this->get_executor(),
+                                                     result->get_strategy());
+        this->convert_impl(tmp.get());
+        tmp->convert_to(result);
+    }
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::move_to(Csr<ValueType, int32, int64>* result)
+{
+    if constexpr (std::is_same_v<IndexType, int32>) {
+        this->move_impl(result);
+    } else {
+        this->convert_to(result);
+    }
 }
 
 

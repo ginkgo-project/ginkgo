@@ -86,12 +86,12 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_HYBRID_FILL_IN_MATRIX_DATA_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void convert_to_csr(
     std::shared_ptr<const ReferenceExecutor> exec,
     matrix::view::hybrid<const ValueType, const IndexType> source,
-    const IndexType*, const IndexType*,
-    matrix::view::csr<ValueType, IndexType> result)
+    const RowPtrType*, const RowPtrType*,
+    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     auto csr_val = result.values;
     auto csr_col_idxs = result.col_idxs;
@@ -127,7 +127,7 @@ void convert_to_csr(
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL);
 
 

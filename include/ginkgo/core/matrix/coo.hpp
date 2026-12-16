@@ -56,6 +56,7 @@ class Coo : public LinOp,
             public ConvertibleTo<Coo<next_precision<ValueType, 3>, IndexType>>,
 #endif
             public ConvertibleTo<Csr<ValueType, IndexType>>,
+            public ConvertibleTo<Csr<ValueType, int32, int64>>,
             public ConvertibleTo<Dense<ValueType>>,
             public DiagonalExtractable<ValueType>,
             public ReadableFromMatrixData<ValueType, IndexType>,
@@ -79,6 +80,8 @@ public:
     using ConvertibleTo<Coo<next_precision<ValueType>, IndexType>>::move_to;
     using ConvertibleTo<Csr<ValueType, IndexType>>::convert_to;
     using ConvertibleTo<Csr<ValueType, IndexType>>::move_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::convert_to;
+    using ConvertibleTo<Csr<ValueType, int32, int64>>::move_to;
     using ConvertibleTo<Dense<ValueType>>::convert_to;
     using ConvertibleTo<Dense<ValueType>>::move_to;
     using ReadableFromMatrixData<ValueType, IndexType>::read;
@@ -131,6 +134,10 @@ public:
     void convert_to(Csr<ValueType, IndexType>* other) const override;
 
     void move_to(Csr<ValueType, IndexType>* other) override;
+
+    void convert_to(Csr<ValueType, int32, int64>* other) const override;
+
+    void move_to(Csr<ValueType, int32, int64>* other) override;
 
     void convert_to(Dense<ValueType>* other) const override;
 
@@ -348,6 +355,12 @@ protected:
     void apply2_impl(const AbstractMultiVector* alpha,
                      const AbstractMultiVector* b,
                      AbstractMultiVector* x) const;
+
+    template <typename RowPtrType>
+    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
+
+    template <typename RowPtrType>
+    void move_impl(Csr<ValueType, IndexType, RowPtrType>* result);
 
 private:
     array<value_type> values_;

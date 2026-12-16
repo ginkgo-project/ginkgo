@@ -52,17 +52,19 @@ namespace kernels {
               matrix::view::ell<const ValueType, const IndexType> source, \
               matrix::view::ell<ValueType, IndexType> result)
 
-#define GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL(ValueType, IndexType) \
+#define GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL(ValueType, IndexType, \
+                                              RowPtrType)           \
     void convert_to_csr(                                            \
         std::shared_ptr<const DefaultExecutor> exec,                \
         matrix::view::ell<const ValueType, const IndexType> source, \
-        matrix::view::csr<ValueType, IndexType> result)
+        matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 
-#define GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL(ValueType, IndexType) \
+#define GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL(ValueType, IndexType, \
+                                                      RowPtrType)           \
     void count_nonzeros_per_row(                                            \
         std::shared_ptr<const DefaultExecutor> exec,                        \
         matrix::view::ell<const ValueType, const IndexType> source,         \
-        IndexType* result)
+        RowPtrType* result)
 
 #define GKO_DECLARE_ELL_EXTRACT_DIAGONAL_KERNEL(ValueType, IndexType) \
     void extract_diagonal(                                            \
@@ -70,26 +72,27 @@ namespace kernels {
         matrix::view::ell<const ValueType, const IndexType> orig,     \
         matrix::Diagonal<ValueType>* diag)
 
-#define GKO_DECLARE_ALL_AS_TEMPLATES                                      \
-    template <typename InputValueType, typename MatrixValueType,          \
-              typename OutputValueType, typename IndexType>               \
-    GKO_DECLARE_ELL_SPMV_KERNEL(InputValueType, MatrixValueType,          \
-                                OutputValueType, IndexType);              \
-    template <typename InputValueType, typename MatrixValueType,          \
-              typename OutputValueType, typename IndexType>               \
-    GKO_DECLARE_ELL_ADVANCED_SPMV_KERNEL(InputValueType, MatrixValueType, \
-                                         OutputValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                     \
-    GKO_DECLARE_ELL_FILL_IN_MATRIX_DATA_KERNEL(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                     \
-    GKO_DECLARE_ELL_FILL_IN_DENSE_KERNEL(ValueType, IndexType);           \
-    template <typename ValueType, typename IndexType>                     \
-    GKO_DECLARE_ELL_COPY_KERNEL(ValueType, IndexType);                    \
-    template <typename ValueType, typename IndexType>                     \
-    GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL(ValueType, IndexType);          \
-    template <typename ValueType, typename IndexType>                     \
-    GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL(ValueType, IndexType);  \
-    template <typename ValueType, typename IndexType>                     \
+#define GKO_DECLARE_ALL_AS_TEMPLATES                                         \
+    template <typename InputValueType, typename MatrixValueType,             \
+              typename OutputValueType, typename IndexType>                  \
+    GKO_DECLARE_ELL_SPMV_KERNEL(InputValueType, MatrixValueType,             \
+                                OutputValueType, IndexType);                 \
+    template <typename InputValueType, typename MatrixValueType,             \
+              typename OutputValueType, typename IndexType>                  \
+    GKO_DECLARE_ELL_ADVANCED_SPMV_KERNEL(InputValueType, MatrixValueType,    \
+                                         OutputValueType, IndexType);        \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_ELL_FILL_IN_MATRIX_DATA_KERNEL(ValueType, IndexType);        \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_ELL_FILL_IN_DENSE_KERNEL(ValueType, IndexType);              \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_ELL_COPY_KERNEL(ValueType, IndexType);                       \
+    template <typename ValueType, typename IndexType, typename RowPtrType>   \
+    GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL(ValueType, IndexType, RowPtrType); \
+    template <typename ValueType, typename IndexType, typename RowPtrType>   \
+    GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL(ValueType, IndexType,      \
+                                                  RowPtrType);               \
+    template <typename ValueType, typename IndexType>                        \
     GKO_DECLARE_ELL_EXTRACT_DIAGONAL_KERNEL(ValueType, IndexType)
 
 
