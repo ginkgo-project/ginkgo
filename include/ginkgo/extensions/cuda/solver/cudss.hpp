@@ -141,7 +141,7 @@ public:
 
     /**
      * Returns a configuration_map for registering this type with a
-     * ::gko::config::registry. Users can pass this to the registry constructor
+     * config::registry. Users can pass this to the registry constructor
      * to enable JSON/YAML configuration of Cudss.
      */
     static ::gko::config::configuration_map get_config_map();

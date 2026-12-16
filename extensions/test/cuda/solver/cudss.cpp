@@ -7,9 +7,11 @@
 #include <random>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <ginkgo/ginkgo.hpp>
 
+#include <ginkgo/extensions/config/json_config.hpp>
 #include <ginkgo/extensions/cuda/solver/cudss.hpp>
 
 #include "core/test/utils.hpp"
@@ -252,6 +254,30 @@ TEST_F(Cudss, ParseConfigCreatesCorrectFactory)
     ASSERT_EQ(params.reordering_alg, 1);
     ASSERT_EQ(params.hybrid_execute, false);
     ASSERT_EQ(params.hybrid_memory, false);
+}
+
+
+TEST_F(Cudss, ParseJsonConfigCreatesCorrectFactory)
+{
+    auto reg = gko::config::registry{CudssSolver::get_config_map()};
+    auto json = nlohmann::json::parse(R"({
+          "type": "ext::cuda::solver::Cudss",
+          "matrix_type": 3,
+          "reordering_alg": 1
+      })");
+
+    auto factory =
+        gko::config::parse(
+            gko::ext::config::parse_json(json), reg,
+            gko::config::make_type_descriptor<value_type, index_type>())
+            .on(exec);
+
+    const auto& params =
+        gko::as<CudssSolver::Factory>(factory.get())->get_parameters();
+    ASSERT_EQ(params.matrix_type, 3);
+    ASSERT_EQ(params.reordering_alg, 1);
+    ASSERT_EQ(params.matrix_view, 0);
+    ASSERT_EQ(params.hybrid_execute, false);
 }
 
 
