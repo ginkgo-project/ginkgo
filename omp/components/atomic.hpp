@@ -5,7 +5,7 @@
 #ifndef GKO_OMP_COMPONENTS_ATOMIC_HPP_
 #define GKO_OMP_COMPONENTS_ATOMIC_HPP_
 
-#ifndef __NVCOMPILER
+#if !defined(__NVCOMPILER) && _OPENMP >= 201811
 #define GKO_ATOMIC_UPDATE_RELAXED _Pragma("omp atomic update relaxed")
 #define GKO_ATOMIC_WRITE_RELAXED _Pragma("omp atomic write relaxed")
 #define GKO_ATOMIC_WRITE_RELEASE _Pragma("omp atomic write release")
