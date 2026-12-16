@@ -120,7 +120,8 @@ standard, compiler, backend or optional dependency (`__cplusplus`,
 `_MSC_VER`, `__CUDACC__`, `GINKGO_BUILD_MPI`), read that branch as if it were
 compiled: most CI jobs build only one side, so a typo or a wrong type there
 passes CI. Check it matches the other branch (names, types, `_t` aliases) and
-ask which CI job builds it.
+report a mismatch. If the branch looks correct, asking which CI job builds it
+is a suggestion, not a finding.
 
 ## correctness.host-access-to-device-data (critical, core/ and include/ginkgo/)
 
