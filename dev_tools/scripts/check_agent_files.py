@@ -22,7 +22,9 @@ RULE_RE = re.compile(r"^## (" + "|".join(AREAS) +
                      r")\.[a-z0-9-]+ \((critical|important|suggestion), .+\)$")
 PATH_EXTS = (".md", ".hpp", ".cpp", ".cmake", ".txt", ".py", ".sh", ".supp",
              ".in", ".cu", ".mtx", ".json")
-IDENT_RE = re.compile(r"\b(GKO_[A-Z0-9_]+|GINKGO_[A-Z0-9_]+|ginkgo_[a-z0-9_]+)")
+# `-D` has no word boundary before the name: `-DGINKGO_BUILD_CUDA=OFF`.
+IDENT_RE = re.compile(
+    r"(?:(?<=-D)|\b)(GKO_[A-Z0-9_]+|GINKGO_[A-Z0-9_]+|ginkgo_[a-z0-9_]+)")
 AGENT_PATHS = ["AGENTS.md", "CLAUDE.md", "REVIEWING.md", ".agents",
                ".claude", ".github/copilot-instructions.md"]
 

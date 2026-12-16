@@ -142,6 +142,15 @@ class CheckerTest(unittest.TestCase):
         self.assertIn("GKO_GONE", out)
         self.assertIn("GINKGO_OLD", out)
 
+    def test_cmake_option_after_dash_d_is_checked(self):
+        self.write("CMakeLists.txt", "option(GINKGO_REAL_OPTION \"\" ON)\n")
+        self.skill(GOOD_SKILL + "\nRun `cmake -DGINKGO_REAL_OPTION=ON "
+                   "-DGINKGO_NOT_AN_OPTION=ON`.\n")
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("GINKGO_NOT_AN_OPTION", out)
+        self.assertNotIn("GINKGO_REAL_OPTION", out)
+
     def test_forbidden_token_fails(self):
         self.skill(GOOD_SKILL + "\nRun cuda2hip on it.\n")
         forbidden = os.path.join(self.root, "forbidden.txt")
