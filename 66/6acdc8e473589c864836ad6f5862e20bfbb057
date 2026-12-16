@@ -1,0 +1,14 @@
+core/base/block_operator.cpp
+  h_0aeb61ed714320 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "666acdc8e473589c864836ad6f5862e20bfbb057",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
