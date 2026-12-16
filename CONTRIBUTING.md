@@ -232,6 +232,9 @@ improvements from code reviews.
   have the label `1:ST:no-changelog-entry`. Members of the project can comment
   `format!` on a PR to have the formatting applied by a bot, and `label!` to
   update the automatic labels.
+* [REVIEWING.md](REVIEWING.md) lists what reviewers check beyond CI, such as
+  missing kernel stubs, unrecorded interface changes and untested kernels. It
+  is also a useful checklist before requesting a review.
 * Once a PR has been approved and the build has passed, one of the reviewers can
   add the label `1:ST:ready-to-merge`. At this point the creator/assignee of the
   PR *needs to* verify that the branch is up to date with `develop` and rebase
