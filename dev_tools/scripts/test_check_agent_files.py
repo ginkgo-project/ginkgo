@@ -133,6 +133,15 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("GKO_ONLY_HERE", out)
 
+    def test_macro_only_in_docs_or_removed_options_fails(self):
+        self.write("CHANGELOG.md", "Removed `GKO_GONE` and GINKGO_OLD.\n")
+        self.write("cmake/removed_options.cmake", "# GINKGO_OLD removed\n")
+        self.skill(GOOD_SKILL + "\nUse `GKO_GONE` and `GINKGO_OLD`.\n")
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("GKO_GONE", out)
+        self.assertIn("GINKGO_OLD", out)
+
     def test_forbidden_token_fails(self):
         self.skill(GOOD_SKILL + "\nRun cuda2hip on it.\n")
         forbidden = os.path.join(self.root, "forbidden.txt")

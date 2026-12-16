@@ -97,7 +97,9 @@ class Checker:
         args = ["git", "-C", self.root, "grep", "-q", "-F"]
         if not ident.endswith("_"):
             args.append("-w")
+        # Docs and the removed-options list name symbols that no longer exist.
         args += [ident, "--", "."] + [f":!{p}" for p in AGENT_PATHS]
+        args += [":!*.md", ":!cmake/removed_options.cmake"]
         ok = subprocess.run(args).returncode == 0
         self.grep_cache[ident] = ok
         return ok
