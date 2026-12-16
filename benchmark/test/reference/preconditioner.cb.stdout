@@ -258,8 +258,6 @@
                         "lu_factorization::factorize": 1.0,
                         "factorization::initialize_row_ptrs_l_u": 1.0,
                         "factorization::initialize_l_u": 1.0,
-                        "lower_trs::generate": 1.0,
-                        "upper_trs::generate": 1.0,
                         "overhead": 1.0
                     },
                     "time": 1.0,
@@ -354,8 +352,6 @@
                         "factorization::initialize_row_ptrs_l": 1.0,
                         "factorization::initialize_l": 1.0,
                         "csr::conj_transpose": 1.0,
-                        "lower_trs::generate": 1.0,
-                        "upper_trs::generate": 1.0,
                         "overhead": 1.0
                     },
                     "time": 1.0,
