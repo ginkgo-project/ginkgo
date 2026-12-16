@@ -56,7 +56,7 @@ public:
     template <typename InPtr, typename OutPtr>
     void apply(InPtr&& b, OutPtr&& x) const
     {
-        using value_type = typename detail::pointee<OutPtr>::value_type;
+        using value_type = typename gko::detail::pointee<OutPtr>::value_type;
         this->apply_impl(ptr_param<const MultiVector<value_type>>{b}.get(),
                          ptr_param<MultiVector<value_type>>{x}.get());
     }
@@ -81,7 +81,7 @@ public:
               typename OutPtr>
     void apply(AlphaPtr&& alpha, InPtr&& b, BetaPtr&& beta, OutPtr&& x) const
     {
-        using value_type = typename detail::pointee<OutPtr>::value_type;
+        using value_type = typename gko::detail::pointee<OutPtr>::value_type;
         this->apply_impl(ptr_param<const MultiVector<value_type>>{alpha}.get(),
                          ptr_param<const MultiVector<value_type>>{b}.get(),
                          ptr_param<const MultiVector<value_type>>{beta}.get(),
