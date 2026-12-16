@@ -1,0 +1,14 @@
+test/solver/solver.cpp
+  h_0aeb61ed714320 133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2cf432c89b8b7d8b14ce6fb4a3a50e8184b0b556",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
