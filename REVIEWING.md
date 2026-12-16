@@ -100,7 +100,28 @@ missing or extra instantiation shows up late as a link or compile error in one
 CI job. If a type cannot be supported, exclude it with the existing macro
 variants and say why.
 
+
+## build.preprocessor-branch-not-built (important, diffs adding #if or #ifdef branches)
+
+<!-- provenance:
+  #1435→#1525 the pre-C++17 branch of the run dispatch used std::result_of
+  where std::result_of_t was needed; no CI job compiled that branch;
+  review feedback on #1827:
+  https://github.com/ginkgo-project/ginkgo/pull/1827#discussion_r2048611994;
+-->
+
+When a diff adds or edits code under `#if` or `#ifdef` on the language
+standard, compiler, backend or optional dependency (`__cplusplus`,
+`_MSC_VER`, `__CUDACC__`, `GINKGO_BUILD_MPI`), read that branch as if it were
+compiled: most CI jobs build only one side, so a typo or a wrong type there
+passes CI. Check it matches the other branch (names, types, `_t` aliases) and
+ask which CI job builds it.
+
 ## correctness.host-access-to-device-data (critical, core/ and include/ginkgo/)
+
+<!-- provenance:
+  #2178 the logger printed vector values by reading device memory on the host;
+-->
 
 Flag host code that reads or writes through a pointer from
 `get_data()`, `get_values()` or a view of an object whose executor may be a
@@ -120,6 +141,11 @@ fix in `core/distributed/assembly.cpp`).
 
 ## correctness.empty-and-degenerate-input (important, new kernels, launch code and algorithms)
 
+<!-- provenance:
+  #1275→#1632 the mean divided by a local size that is zero on empty ranks;
+  #2101 empty inputs to Jacobi and vendor calls;
+-->
+
 Check what new kernels and algorithms do with zero rows or columns,
 `nnz == 0`, empty rows, a single row, and empty batches or level lists. GPU
 launches with a zero-size grid fail (existing code guards them with
@@ -127,7 +153,125 @@ launches with a zero-size grid fail (existing code guards them with
 by a size produce NaN. Tests rarely cover these sizes; ask for a test with an
 empty input when the diff adds a kernel.
 
+
+## correctness.collective-skipped-on-some-ranks (critical, core/distributed/ and MPI code)
+
+<!-- provenance:
+  #1269→#1605 communicate() returned early when the non-local part was empty;
+  review feedback on #2099:
+  https://github.com/ginkgo-project/ginkgo/pull/2099#discussion_r4154084354;
+-->
+
+MPI collectives (`all_to_all_v`, `i_all_to_all_v`, `all_reduce`, neighborhood
+collectives) must be called on every rank of the communicator. Flag an early
+`return`, `throw`, `continue` or `if` that skips one under a rank-local
+condition: an empty local or non-local part, a null member, zero local rows
+after repartitioning. The other ranks then hang; tests with balanced
+partitions never see it. Keep the call with zero counts instead (e.g. an
+empty non-local matrix rather than a null pointer).
+
+## correctness.reinterpret-cast-of-memory (critical, all code)
+
+<!-- provenance:
+  #1438→#1578 the batched logger split a byte workspace into int and real
+  arrays at an offset that misaligned the real values;
+  #1903 fixed type punning through reinterpret_cast;
+  review feedback on #1708:
+  https://github.com/ginkgo-project/ginkgo/pull/1708#discussion_r1818603471;
+-->
+
+When a diff carves typed arrays out of a byte buffer with `reinterpret_cast`
+(e.g. a workspace `array<char>`), check every sub-array starts at a multiple
+of its type's alignment: `double` values placed after `n` `int`s are
+misaligned for odd `n` and crash on GPUs, while x86 CPUs tolerate it. Round
+offsets up or order the arrays by decreasing alignment. Reading one type's
+bits as another through `reinterpret_cast` is undefined behavior; use
+`std::memcpy`.
+
+## correctness.derived-object-drops-state (important, transpose, clone, copy, move and conversion code)
+
+<!-- provenance:
+  #1088→#1641 LowerTrs/UpperTrs transpose() dropped the new algorithm parameter;
+  #1088→#1812 Ir move assignment read parameters after moving them;
+  #349→#2124 SparsityCsr transpose dropped the stored value;
+  #2005→#2159 a copy constructor written as an assignment kept no executor;
+  review feedback on #2042:
+  https://github.com/ginkgo-project/ginkgo/pull/2042#discussion_r4627103319;
+-->
+
+When a diff adds a factory parameter or member, check every function that
+builds an object from an existing one: `transpose()` and `conj_transpose()`
+that rebuild a factory from a hand-picked list of `with_*` calls, copy and
+move constructors and assignments, `clone`, conversions, permute and
+submatrix methods. Each must carry the new state, and a move must not read a
+member of `other` after moving it out. Tests rarely compare every parameter
+of a transposed or moved object; ask for one.
+
+## correctness.advanced-apply-overwrites-x (important, solvers and preconditioners)
+
+<!-- provenance:
+  #981 #982 #1289→#2217 Ir, Multigrid and Chebyshev prepared the initial
+  guess in x before x was used for beta * x;
+  review feedback on #2149:
+  https://github.com/ginkgo-project/ginkgo/pull/2149#discussion_r4410997352;
+-->
+
+In an advanced apply (`apply(alpha, b, beta, x)`, computing
+`alpha * op(b) + beta * x`) the input value of `x` is needed for `beta * x`.
+Flag code that writes to `x` before that, e.g. `prepare_initial_guess(b, x,
+guess)` or iterating in `x`; work on a clone and combine at the end. Tests
+with `beta = 0` or a zero `x` pass anyway. Check every solver the code was
+copied to.
+
+## correctness.assumed-common-stride (important, unified kernels and their callers)
+
+<!-- provenance:
+  #1239→#1656 GCR initialization passed default_stride(residual) although the
+  residual's stride differs from b's;
+-->
+
+`run_kernel_solver` takes one stride, and `default_stride(x)` tells it to use
+that stride for `x`. Flag `default_stride` on a matrix that was not created
+with exactly that stride: a workspace or output vector created separately, a
+submatrix view or a user-provided input. Pass the matrix itself (with
+`run_kernel`) instead. Tests usually create all vectors alike, so they pass.
+
+## correctness.grid-dimension-limit (important, GPU launch code)
+
+<!-- provenance:
+  #833→#2074 the column reduction launched ceildiv(cols, warp_size) blocks in
+  grid y without the 65535 limit;
+-->
+
+GPU grids are limited per dimension (y and z at most 65535 on CUDA and HIP).
+Flag a grid dimension computed directly from a problem size, such as
+`dim3(1, ceildiv(cols, warp_size))`, without clamping, and ask for a
+grid-stride loop over the rest, as `max_grid_y` does in
+`common/cuda_hip/base/kernel_launch_reduction.hpp`. Tests use small sizes,
+so the launch only fails on large inputs.
+
+## correctness.throwing-destructor (important, all code)
+
+<!-- provenance:
+  #1792→#2101 config_check_decorator's destructor threw during unwinding,
+  which terminates;
+  #1792→#2137 the same destructor leaked;
+-->
+
+Flag destructors declared `noexcept(false)` or that can throw (validation or
+cleanup that throws). Throwing while another exception propagates calls
+`std::terminate`, and the throw skips the rest of the cleanup. Do the check in
+an explicit function instead; if a destructor must report, skip it when
+`std::uncaught_exceptions() > 0`. Error-path tests rarely raise two
+exceptions at once.
+
 ## numerics.complex-semantics (important, kernels and algorithms over ValueType)
+
+<!-- provenance:
+  #861→#1678 swapped operands of compute_conj_dot conjugated the wrong vector;
+  #2034→#2096 a kernel took a real parameter as double instead of
+  remove_complex<ValueType>;
+-->
 
 In code templated on the value type, check complex handling: `abs` versus
 `squared_norm`, `conj` on the first argument of dot products and in
