@@ -29,6 +29,7 @@ PR comments come from three endpoints:
 ```sh
 PR=<n>
 D=.agents/scratch
+mkdir -p $D
 gh api graphql --paginate --slurp -F owner=ginkgo-project -F name=ginkgo \
   -F pr=$PR -f query='
 query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {

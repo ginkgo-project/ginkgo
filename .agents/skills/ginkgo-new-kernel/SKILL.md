@@ -8,14 +8,15 @@ description: Add or change a Ginkgo kernel operation end to end. Use when adding
 A kernel is declared once in `core`, implemented once per backend, and called
 from `core` through an operation object. The worked example is
 `row_wise_absolute_sum` of `matrix::Csr` (absolute row sums into an array),
-which exists in every layer; open each file below next to this text.
+which exists in every layer; open each file below next to this text. Its
+core caller is `core/distributed/preconditioner/schwarz.cpp`.
 
 ## Files for a kernel on an existing class
 
 | Step | File (Csr example) |
 |---|---|
 | declare | `core/matrix/csr_kernels.hpp` |
-| call from core | `core/matrix/csr.cpp` (or the core file that uses it) |
+| call from core | the core file that uses it (`core/matrix/csr.cpp` for Csr's own operations) |
 | reference | `reference/matrix/csr_kernels.cpp` |
 | OpenMP, CUDA, HIP, SYCL | `common/unified/matrix/csr_kernels.cpp` **or** the backend-specific files below |
 | stub | `core/device_hooks/common_kernels.inc.cpp` |
@@ -53,18 +54,20 @@ the header (the previous last entry gains `;` and `\`):
 
 ## 2. Register and call from core
 
-In the core `.cpp`, inside its `namespace <class> { namespace {` block, next
-to the other registrations:
+In the calling core `.cpp`, next to the other registrations in its anonymous
+namespace (`namespace csr { namespace {` in `core/matrix/csr.cpp`; directly
+in `namespace {` in the Schwarz file):
 
 ```cpp
 GKO_REGISTER_OPERATION(row_wise_absolute_sum, csr::row_wise_absolute_sum);
 ```
 
 This creates `make_row_wise_absolute_sum(...)`; run it on the object's
-executor, passing views:
+executor, passing views (from the Schwarz file):
 
 ```cpp
-exec->run(csr::make_row_wise_absolute_sum(this->get_const_device_view(), sum));
+exec->run(make_row_wise_absolute_sum(
+    off_diag_matrix->get_const_device_view(), l1_diag_arr));
 ```
 
 Never call a kernel function directly from core, and never create LinOps or

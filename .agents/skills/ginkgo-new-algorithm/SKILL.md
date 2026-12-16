@@ -61,10 +61,10 @@ In `core/solver/<name>.cpp`:
 - `parse()`: `config::config_check_decorator` plus `common_solver_parse` and
   one `get_value` per extra parameter; every factory parameter must be
   parseable.
-- `apply_impl`: `precision_dispatch` (or the `_real_complex` /
-  distributed variant the model uses), then `this->setup_workspace()` and the
-  `GKO_SOLVER_VECTOR`, `GKO_SOLVER_SCALAR`, `GKO_SOLVER_ONE_MINUS_ONE` and
-  `GKO_SOLVER_STOP_REDUCTION_ARRAYS` macros from
+- `apply_impl`: `precision_dispatch<ValueType>` from
+  `core/base/dispatch_helper.hpp`, as the model does, then
+  `this->setup_workspace()` and the `GKO_SOLVER_VECTOR`, `GKO_SOLVER_SCALAR`,
+  `GKO_SOLVER_ONE_MINUS_ONE` and `GKO_SOLVER_STOP_REDUCTION_ARRAYS` macros from
   `core/solver/solver_boilerplate.hpp`, then the iteration loop calling
   `exec->run(<name>::make_step_1(...))`.
 - The `workspace_traits` member functions (names, scalars, vectors).

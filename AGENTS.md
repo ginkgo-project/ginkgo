@@ -97,10 +97,10 @@ New code needs tests at each level it touches. See the `ginkgo-test` skill and
 
 ## Style
 
-Formatting is automatic: clang-format 14, gersemi for CMake and typos for
-spelling, run by `pre-commit` (configure with `-DGINKGO_DEVEL_TOOLS=ON` to
-install the hook). Naming, include order and Doxygen style (`@` commands) are
-in [CONTRIBUTING.md](CONTRIBUTING.md).
+Formatting is automatic: clang-format 14 and gersemi for CMake, run by
+`pre-commit` (configure with `-DGINKGO_DEVEL_TOOLS=ON` to install the hook).
+Spelling is checked by typos in CI only. Naming, include order and Doxygen
+style (`@` commands) are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Git and pull requests
 

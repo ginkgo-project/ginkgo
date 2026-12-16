@@ -62,8 +62,9 @@ cmake --build build                                    # everything configured
 ```
 
 The `test/` kernel tests get one target per enabled backend, with the backend
-as suffix (`_omp`, `_cuda`, `_hip`, and `_dpcpp` for SYCL); there is no
-`_reference` variant. Reference kernels are tested in `reference/test`
+as suffix (`_omp`, `_cuda`, `_hip`, and `_dpcpp` for SYCL). Only tests
+registered with `ginkgo_create_common_and_reference_test` also get a
+`_reference` target. Reference kernels are tested in `reference/test`
 (target `reference_test_matrix_csr_kernels` for
 `reference/test/matrix/csr_kernels`).
 

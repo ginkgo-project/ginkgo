@@ -34,9 +34,15 @@ Add one line to the `CMakeLists.txt` in the test's directory:
 - `ginkgo_create_common_test(cg_kernels)` in `test/`: one executable per
   enabled backend (`_omp`, `_cuda`, `_hip`, `_dpcpp`), compiled with the host
   compiler. `DISABLE_EXECUTORS dpcpp` skips a backend that lacks the kernel.
-- `ginkgo_create_common_and_reference_test(matrix MPI_SIZE 3 LABELS
-  distributed)` in `test/mpi`: the common variants plus a reference one, run
-  with 3 MPI processes and labeled `distributed`.
+- `ginkgo_create_common_device_test(kernel_launch_generic)` in `test/`: the
+  same variants, but compiled with each backend's device compiler (`.cu`,
+  `.hip.cpp`, `.dp.cpp`), for tests that contain device code themselves.
+- `ginkgo_create_common_and_reference_test(...)`: the common variants plus a
+  `_reference` one. Used in `test/base`, `test/distributed`, `test/log`,
+  `test/reorder` and under `test/mpi`, e.g.
+  `ginkgo_create_common_and_reference_test(matrix MPI_SIZE 3 LABELS
+  distributed)` in `test/mpi/distributed`, run with 3 MPI processes and
+  labeled `distributed`.
 
 The functions are in `cmake/create_test.cmake`. The target name is the test
 path with `/` replaced by `_` (`core_test_solver_cg`).

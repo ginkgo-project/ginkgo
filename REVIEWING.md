@@ -13,8 +13,8 @@ apply this file through the `ginkgo-code-review` skill.
 - `critical`: must be addressed before merging. `important`: must be
   addressed or answered with a reason. `suggestion`: optional.
 - Do not flag code the diff does not touch, unless the diff makes it worse.
-- Do not flag what pre-commit (clang-format, gersemi, typos) or the CI checks
-  already enforce.
+- Do not flag what pre-commit (clang-format, gersemi) or the CI checks
+  (typos, the agent-files check) already enforce.
 - Things outside the rules are fine to raise too, as long as they name a
   concrete consequence.
 
