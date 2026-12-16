@@ -20,13 +20,18 @@ apply this file through the `ginkgo-code-review` skill.
 
 ## Writing review comments
 
-- One issue per comment, attached to the line it is about.
-- State the consequence (wrong result, crash on GPU, link error without a
-  backend, API break), not only the preference.
-- Propose the fix, or ask the one question whose answer settles it.
-- Say whether it blocks the merge or can be a follow-up; follow-ups go into an
-  issue rather than growing the PR.
-- Keep it short; link to the rule ID instead of restating it.
+- One issue per comment, on the line it is about; most comments here are one
+  or two sentences.
+- For a small local fix, attach it as a GitHub suggestion block.
+- When intent is unclear, ask the question that settles it and say what you
+  would do otherwise ("Can this be empty? Otherwise assert here.").
+- For correctness, memory, API or performance issues, state the consequence;
+  for naming and documentation a short proposal is enough.
+- Point to the existing convention or sibling code instead of restating it.
+- Prefix optional points with `nit:`; they do not block the merge.
+- Keep unrelated changes out of the PR: agree on a separate PR or an issue.
+- Use "Request changes" only for defects that must be fixed before merging;
+  everything else is a comment.
 
 ## Rule format
 
