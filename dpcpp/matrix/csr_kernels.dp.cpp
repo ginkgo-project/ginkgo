@@ -62,7 +62,7 @@ constexpr int classical_oversubscription = 32;
  * A compile-time list of the number items per threads for which spmv kernel
  * should be compiled.
  */
-using compiled_kernels = syn::value_list<int, 6>;
+using compiled_kernels = syn::value_list<int, 3, 6>;
 
 using classical_kernels = syn::value_list<int, config::warp_size, 16, 1>;
 
