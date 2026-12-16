@@ -644,9 +644,13 @@ struct SolverBenchmark : Benchmark<solver_benchmark_state<Generator>> {
             // a solver is considered direct if it didn't log any iterations
             if (solver_case["apply"].contains("iterations") &&
                 solver_case["apply"]["iterations"].get<gko::int64>() == 0) {
-                auto error = compute_direct_error(solver.get(), state.b.get(),
-                                                  x_clone.get());
-                solver_case["forward_error"] = error;
+                // the forward error compares against the same solver on
+                // the reference executor, which only exists for the direct
+                // and triangular solvers
+                if (auto ref_solver = create_reference_solver(solver.get())) {
+                    solver_case["forward_error"] = compute_direct_error(
+                        ref_solver.get(), state.b.get(), x_clone.get());
+                }
             }
             auto residual = compute_residual_norm(state.system_matrix.get(),
                                                   state.b.get(), x_clone.get());
