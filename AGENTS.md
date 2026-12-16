@@ -54,7 +54,10 @@ executor's backend.
 2. Plan the change; check the plan against the rules above.
 3. Match the sibling's structure, naming and file layout.
 4. Implement, then build and test only the targets you touched.
-5. Review your diff against [REVIEWING.md](REVIEWING.md) before finishing.
+5. If the change renames, moves or removes something the agent files name, or
+   changes a documented workflow, update `AGENTS.md`, `REVIEWING.md` and the
+   skills (the `ginkgo-sync-agent-files` skill).
+6. Review your diff against [REVIEWING.md](REVIEWING.md) before finishing.
 
 ## What you cannot verify locally
 
