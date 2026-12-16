@@ -8,9 +8,9 @@ echo "Formatting files"
 
 pipx run pre-commit run --from-ref "origin/$BASE_BRANCH" --to-ref HEAD || true
 
-# restore formatting scripts so they don't appear in the diff
+# restore the formatting config so it does not appear in the diff
 git restore --staged .pre-commit-config.yaml
-git checkout -- dev_tools/scripts/*.sh .pre-commit-config.yaml .clang-format
+git checkout -- .pre-commit-config.yaml .clang-format
 
 # check for changed files, replace newlines by \n
 CHANGES=$(git diff --name-only | sed '$!s/$/\\n/' | tr -d '\n')
