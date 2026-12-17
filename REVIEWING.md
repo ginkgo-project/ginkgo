@@ -269,6 +269,25 @@ an explicit function instead; if a destructor must report, skip it when
 `std::uncaught_exceptions() > 0`. Error-path tests rarely raise two
 exceptions at once.
 
+## correctness.data-shared-between-threads (critical, GPU kernels, unified kernels and OpenMP code)
+
+<!-- provenance:
+  #1058→#1850 lanes of the sync-free LU read values other lanes wrote with no
+  warp.sync() in between;
+  pre-GitHub CSR scan→#2156 and #1542→#2221 __restrict__ on buffers threads
+  exchange across barriers;
+  #933→#1743 plain writes racing in an OpenMP kernel;
+-->
+
+Flag data one thread writes and another reads without a barrier, (sub)warp
+sync or atomic in between: lanes of a warp do not run in lockstep, so each
+write-then-read through shared or global memory needs `warp.sync()` or
+`__syncthreads()`, and OpenMP threads or unified-kernel work items need
+atomics or a reduction. Also flag `__restrict__` on a buffer threads exchange
+across a barrier: the compiler may keep stale values in registers (see the
+notes in `common/cuda_hip/components/reduction.hpp`). CPU tests and small
+inputs rarely show these races.
+
 ## numerics.complex-semantics (important, kernels and algorithms over ValueType)
 
 <!-- provenance:
