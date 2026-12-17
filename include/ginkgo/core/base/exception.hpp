@@ -243,11 +243,18 @@ public:
      */
     CusparseError(const std::string& file, int line, const std::string& func,
                   int64 error_code)
-        : Error(file, line, func + ": " + get_error(error_code))
+        : Error(file, line, func + ": " + get_error(error_code)),
+          err_code_(error_code)
     {}
+
+    /**
+     * Returns the error code
+     */
+    int64 get_error_code() const noexcept { return err_code_; }
 
 private:
     static std::string get_error(int64 error_code);
+    int64 err_code_;
 };
 
 
