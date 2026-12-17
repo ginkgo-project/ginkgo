@@ -6,9 +6,13 @@
 #define GKO_CORE_BASE_UTILS_HPP_
 
 
+#include <algorithm>
+#include <limits>
 #include <memory>
 #include <type_traits>
 
+#include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/polymorphic_object.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
@@ -32,6 +36,23 @@ GKO_ATTRIBUTES GKO_INLINE ValueType checked_load(const ValueType* p,
 
 
 namespace detail {
+
+
+/**
+ * Checks that IndexType can represent all indices of a matrix.
+ *
+ * @param size  the size of the matrix
+ *
+ * @throw OverflowError  if one of the dimensions doesn't fit into IndexType
+ */
+template <typename IndexType>
+void check_indices_fit(const dim<2>& size)
+{
+    if (std::max(size[0], size[1]) >
+        static_cast<size_type>(std::numeric_limits<IndexType>::max())) {
+        throw OverflowError(__FILE__, __LINE__, "IndexType");
+    }
+}
 
 
 template <typename Dest>

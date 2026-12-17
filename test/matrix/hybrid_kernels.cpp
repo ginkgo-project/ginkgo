@@ -203,6 +203,39 @@ TEST_F(Hybrid, MoveToCsrIsEquivalentToRef)
 }
 
 
+TEST_F(Hybrid, ConvertToCsrWithInt64RowPtrsIsEquivalentToRef)
+{
+    using Csr = gko::matrix::Csr<value_type, index_type, gko::int64>;
+    set_up_apply_data(1, std::make_shared<Mtx::column_limit>(2));
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    mtx->convert_to(csr_mtx);
+    dmtx->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(csr_mtx, dcsr_mtx, 0);
+}
+
+
+TEST_F(Hybrid, ConvertInt64ToCsrWithInt32IndicesIsEquivalentToRef)
+{
+    using Mtx64 = gko::matrix::Hybrid<value_type, gko::int64>;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto strategy = std::make_shared<Mtx64::column_limit>(2);
+    auto mtx64 = Mtx64::create(ref, strategy);
+    mtx64->move_from(gen_mtx<Dense>(532, 231, 1));
+    auto dmtx64 = Mtx64::create(exec, strategy);
+    dmtx64->copy_from(mtx64);
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    mtx64->convert_to(csr_mtx);
+    dmtx64->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(csr_mtx, dcsr_mtx, 0);
+}
+
+
 TEST_F(Hybrid, ExtractDiagonalIsEquivalentToRef)
 {
     set_up_apply_data();

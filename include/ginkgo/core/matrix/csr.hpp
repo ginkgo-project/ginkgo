@@ -208,11 +208,15 @@ class Csr : public LinOp,
             public ScaledIdentityAddable {
     friend class EnableCloneable<Csr>;
     friend class Coo<ValueType, IndexType>;
+    friend class Coo<ValueType, int64>;
     friend class Dense<ValueType>;
     friend class Diagonal<ValueType>;
     friend class Ell<ValueType, IndexType>;
+    friend class Ell<ValueType, int64>;
     friend class Hybrid<ValueType, IndexType>;
+    friend class Hybrid<ValueType, int64>;
     friend class Sellp<ValueType, IndexType>;
+    friend class Sellp<ValueType, int64>;
     friend class SparsityCsr<ValueType, IndexType>;
     friend class Fbcsr<ValueType, IndexType>;
     friend class CsrBuilder<ValueType, IndexType, RowPtrType>;

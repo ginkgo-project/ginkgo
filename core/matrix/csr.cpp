@@ -30,6 +30,7 @@
 #include "core/base/array_access.hpp"
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
+#include "core/base/utils.hpp"
 #include "core/base/validation.hpp"
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
@@ -524,10 +525,7 @@ void Csr<ValueType, IndexType, RowPtrType>::convert_index_types_impl(
     Csr<ValueType, OtherIndexType, OtherRowPtrType>* result) const
 {
     const auto size = this->get_size();
-    if (std::max(size[0], size[1]) >
-        static_cast<size_type>(std::numeric_limits<OtherIndexType>::max())) {
-        throw OverflowError(__FILE__, __LINE__, "IndexType");
-    }
+    gko::detail::check_indices_fit<OtherIndexType>(size);
     if (this->get_num_stored_elements() >
         static_cast<size_type>(std::numeric_limits<OtherRowPtrType>::max())) {
         throw OverflowError(__FILE__, __LINE__, "RowPtrType");

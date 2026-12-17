@@ -491,6 +491,36 @@ TEST_F(Ell, ConvertToCsrIsEquivalentToRef)
 }
 
 
+TEST_F(Ell, ConvertToCsrWithInt64RowPtrsIsEquivalentToRef)
+{
+    using Csr = gko::matrix::Csr<value_type, index_type, gko::int64>;
+    set_up_apply_data();
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    mtx->convert_to(csr_mtx);
+    dmtx->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(csr_mtx, dcsr_mtx, 0);
+}
+
+
+TEST_F(Ell, ConvertInt64ToCsrWithInt32IndicesIsEquivalentToRef)
+{
+    using Mtx64 = gko::matrix::Ell<value_type, gko::int64>;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto mtx64 = gen_mtx<Mtx64>(532, 231);
+    auto dmtx64 = gko::clone(exec, mtx64);
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    mtx64->convert_to(csr_mtx);
+    dmtx64->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(csr_mtx, dcsr_mtx, 0);
+}
+
+
 TEST_F(Ell, CalculateNNZPerRowIsEquivalentToRef)
 {
     set_up_apply_data();
