@@ -1,0 +1,18 @@
+core/distributed/vector.cpp
+  h_0aeb61ed714320 68,713
+cuda/test/base/lin_op.cpp
+  h_0aeb61ed714320 27
+include/ginkgo/core/base/multivector_mixin.hpp
+  h_0aeb61ed714320 143,346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f476db36433455d23673d10997e8124b868f02f",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
