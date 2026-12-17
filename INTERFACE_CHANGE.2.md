@@ -404,3 +404,9 @@ real scalars can be applied to complex vectors, everything else throws.
 
 `batch::matrix::Identity::apply` accepts (smart) pointers to `batch::MultiVector<ValueType>` of any value type,
 as long as all parameters share the same value type.
+
+## `Csr` has a row pointer type [#2239](https://github.com/ginkgo-project/ginkgo/pull/2239)
+`matrix::Csr` has a third template parameter `RowPtrType`, the type of its row pointers, which defaults to `IndexType`.
+`Csr<ValueType, IndexType>` keeps its meaning.
+Forward declarations of `Csr` with two template parameters no longer compile:
+include `<ginkgo/core/base/lin_op.hpp>`, which declares `Csr`, or `<ginkgo/core/matrix/csr.hpp>` instead.

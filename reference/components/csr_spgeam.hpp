@@ -26,11 +26,11 @@ namespace reference {
  * Calls end_cb(row, local_data) on each row to finalize row-local data
  */
 template <typename ValueType, typename IndexType, typename BeginCallback,
-          typename EntryCallback, typename EndCallback>
-void abstract_spgeam(matrix::view::csr<const ValueType, const IndexType> a,
-                     matrix::view::csr<const ValueType, const IndexType> b,
-                     BeginCallback begin_cb, EntryCallback entry_cb,
-                     EndCallback end_cb)
+          typename EntryCallback, typename EndCallback, typename RowPtrType>
+void abstract_spgeam(
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> a,
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> b,
+    BeginCallback begin_cb, EntryCallback entry_cb, EndCallback end_cb)
 {
     auto num_rows = a.size[0];
     auto a_row_ptrs = a.row_ptrs;

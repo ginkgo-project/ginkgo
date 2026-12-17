@@ -43,13 +43,14 @@ class Sellp;
 template <typename ValueType, typename IndexType>
 class SparsityCsr;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 template <typename ValueType, typename IndexType>
 class Fbcsr;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType,
+          typename RowPtrType = IndexType>
 class CsrBuilder;
 
 
@@ -101,6 +102,38 @@ enum class spmv_strategy {
 }  // namespace csr
 
 
+namespace detail {
+
+
+/**
+ * The two Csr types with the same value type as
+ * Csr<ValueType, IndexType, RowPtrType>, but other index or row pointer types.
+ */
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct csr_other_index_types;
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int32, int32> {
+    using first = Csr<ValueType, int32, int64>;
+    using second = Csr<ValueType, int64, int64>;
+};
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int32, int64> {
+    using first = Csr<ValueType, int32, int32>;
+    using second = Csr<ValueType, int64, int64>;
+};
+
+template <typename ValueType>
+struct csr_other_index_types<ValueType, int64, int64> {
+    using first = Csr<ValueType, int32, int32>;
+    using second = Csr<ValueType, int32, int64>;
+};
+
+
+}  // namespace detail
+
+
 /**
  * CSR is a matrix format which stores only the nonzero coefficients by
  * compressing each row of the matrix (compressed sparse row format).
@@ -134,21 +167,30 @@ enum class spmv_strategy {
  * by column index, otherwise the algorithms will produce incorrect results.
  *
  * @tparam ValueType  precision of matrix elements
- * @tparam IndexType  precision of matrix indexes
+ * @tparam IndexType  precision of row and column indexes
+ * @tparam RowPtrType  precision of row pointers, IndexType by default
  *
  * @ingroup mat_formats
  * @ingroup LinOp
  */
-template <typename ValueType = default_precision, typename IndexType = int32>
+template <typename ValueType = default_precision, typename IndexType = int32,
+          typename RowPtrType>
 class Csr : public LinOp,
-            public EnableCloneable<Csr<ValueType, IndexType>>,
-            public ConvertibleTo<Csr<next_precision<ValueType>, IndexType>>,
+            public EnableCloneable<Csr<ValueType, IndexType, RowPtrType>>,
+            public ConvertibleTo<
+                Csr<next_precision<ValueType>, IndexType, RowPtrType>>,
 #if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
-            public ConvertibleTo<Csr<next_precision<ValueType, 2>, IndexType>>,
+            public ConvertibleTo<
+                Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>>,
 #endif
 #if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
-            public ConvertibleTo<Csr<next_precision<ValueType, 3>, IndexType>>,
+            public ConvertibleTo<
+                Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>>,
 #endif
+            public ConvertibleTo<typename detail::csr_other_index_types<
+                ValueType, IndexType, RowPtrType>::first>,
+            public ConvertibleTo<typename detail::csr_other_index_types<
+                ValueType, IndexType, RowPtrType>::second>,
             public ConvertibleTo<Dense<ValueType>>,
             public ConvertibleTo<Coo<ValueType, IndexType>>,
             public ConvertibleTo<Ell<ValueType, IndexType>>,
@@ -162,7 +204,7 @@ class Csr : public LinOp,
             public Transposable,
             public Permutable<IndexType>,
             public EnableAbsoluteComputation<
-                remove_complex<Csr<ValueType, IndexType>>>,
+                remove_complex<Csr<ValueType, IndexType, RowPtrType>>>,
             public ScaledIdentityAddable {
     friend class EnableCloneable<Csr>;
     friend class Coo<ValueType, IndexType>;
@@ -173,15 +215,24 @@ class Csr : public LinOp,
     friend class Sellp<ValueType, IndexType>;
     friend class SparsityCsr<ValueType, IndexType>;
     friend class Fbcsr<ValueType, IndexType>;
-    friend class CsrBuilder<ValueType, IndexType>;
-    friend class Csr<to_complex<ValueType>, IndexType>;
+    friend class CsrBuilder<ValueType, IndexType, RowPtrType>;
+    friend class Csr<to_complex<ValueType>, IndexType, RowPtrType>;
     GKO_ASSERT_SUPPORTED_VALUE_AND_INDEX_TYPE;
+    static_assert(::gko::detail::is_supported_index_type<RowPtrType>::value,
+                  "Unsupported row pointer type");
+    static_assert(sizeof(RowPtrType) >= sizeof(IndexType),
+                  "RowPtrType must be at least as wide as IndexType");
+
+    using other_index_types =
+        detail::csr_other_index_types<ValueType, IndexType, RowPtrType>;
 
 public:
     using ConvertibleTo<Csr>::convert_to;
     using ConvertibleTo<Csr>::move_to;
-    using ConvertibleTo<Csr<next_precision<ValueType>, IndexType>>::convert_to;
-    using ConvertibleTo<Csr<next_precision<ValueType>, IndexType>>::move_to;
+    using ConvertibleTo<
+        Csr<next_precision<ValueType>, IndexType, RowPtrType>>::convert_to;
+    using ConvertibleTo<
+        Csr<next_precision<ValueType>, IndexType, RowPtrType>>::move_to;
     using ConvertibleTo<Dense<ValueType>>::convert_to;
     using ConvertibleTo<Dense<ValueType>>::move_to;
     using ConvertibleTo<Coo<ValueType, IndexType>>::convert_to;
@@ -200,47 +251,69 @@ public:
 
     using value_type = ValueType;
     using index_type = IndexType;
-    using transposed_type = Csr<ValueType, IndexType>;
+    using row_ptr_type = RowPtrType;
+    using transposed_type = Csr<ValueType, IndexType, RowPtrType>;
     using mat_data = matrix_data<ValueType, IndexType>;
     using device_mat_data = device_matrix_data<ValueType, IndexType>;
     using absolute_type = remove_complex<Csr>;
-    using device_view = view::csr<value_type, index_type>;
-    using const_device_view = view::csr<const value_type, const index_type>;
+    using device_view = view::csr<value_type, index_type, row_ptr_type>;
+    using const_device_view =
+        view::csr<const value_type, const index_type, const row_ptr_type>;
 
     void convert_to(Csr* result) const override;
 
     void move_to(Csr* result) override;
 
-    friend class Csr<previous_precision<ValueType>, IndexType>;
+    friend class Csr<previous_precision<ValueType>, IndexType, RowPtrType>;
 
-    void convert_to(
-        Csr<next_precision<ValueType>, IndexType>* result) const override;
+    void convert_to(Csr<next_precision<ValueType>, IndexType, RowPtrType>*
+                        result) const override;
 
-    void move_to(Csr<next_precision<ValueType>, IndexType>* result) override;
+    void move_to(
+        Csr<next_precision<ValueType>, IndexType, RowPtrType>* result) override;
 
 #if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
-    friend class Csr<previous_precision<ValueType, 2>, IndexType>;
+    friend class Csr<previous_precision<ValueType, 2>, IndexType, RowPtrType>;
     using ConvertibleTo<
-        Csr<next_precision<ValueType, 2>, IndexType>>::convert_to;
-    using ConvertibleTo<Csr<next_precision<ValueType, 2>, IndexType>>::move_to;
+        Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>>::convert_to;
+    using ConvertibleTo<
+        Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>>::move_to;
 
-    void convert_to(
-        Csr<next_precision<ValueType, 2>, IndexType>* result) const override;
+    void convert_to(Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>*
+                        result) const override;
 
-    void move_to(Csr<next_precision<ValueType, 2>, IndexType>* result) override;
+    void move_to(Csr<next_precision<ValueType, 2>, IndexType, RowPtrType>*
+                     result) override;
 #endif
 
 #if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
-    friend class Csr<previous_precision<ValueType, 3>, IndexType>;
+    friend class Csr<previous_precision<ValueType, 3>, IndexType, RowPtrType>;
     using ConvertibleTo<
-        Csr<next_precision<ValueType, 3>, IndexType>>::convert_to;
-    using ConvertibleTo<Csr<next_precision<ValueType, 3>, IndexType>>::move_to;
+        Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>>::convert_to;
+    using ConvertibleTo<
+        Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>>::move_to;
 
-    void convert_to(
-        Csr<next_precision<ValueType, 3>, IndexType>* result) const override;
+    void convert_to(Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>*
+                        result) const override;
 
-    void move_to(Csr<next_precision<ValueType, 3>, IndexType>* result) override;
+    void move_to(Csr<next_precision<ValueType, 3>, IndexType, RowPtrType>*
+                     result) override;
 #endif
+
+    friend typename other_index_types::first;
+    friend typename other_index_types::second;
+    using ConvertibleTo<typename other_index_types::first>::convert_to;
+    using ConvertibleTo<typename other_index_types::first>::move_to;
+    using ConvertibleTo<typename other_index_types::second>::convert_to;
+    using ConvertibleTo<typename other_index_types::second>::move_to;
+
+    void convert_to(typename other_index_types::first* result) const override;
+
+    void move_to(typename other_index_types::first* result) override;
+
+    void convert_to(typename other_index_types::second* result) const override;
+
+    void move_to(typename other_index_types::second* result) override;
 
     void convert_to(Dense<ValueType>* other) const override;
 
@@ -553,7 +626,7 @@ public:
 
         /** Creates a reuse info structure from its value permutation. */
         explicit permuting_reuse_info(
-            std::unique_ptr<Permutation<index_type>> value_permutation);
+            std::unique_ptr<Permutation<row_ptr_type>> value_permutation);
 
         /**
          * Propagates the values from an input matrix to the transformed matrix.
@@ -565,7 +638,7 @@ public:
         void update_values(ptr_param<const Csr> input,
                            ptr_param<Csr> output) const;
 
-        std::unique_ptr<Permutation<IndexType>> value_permutation;
+        std::unique_ptr<Permutation<RowPtrType>> value_permutation;
     };
 
     /**
@@ -785,7 +858,7 @@ public:
      *
      * @return the row pointers of the matrix.
      */
-    index_type* get_row_ptrs() noexcept { return row_ptrs_.get_data(); }
+    row_ptr_type* get_row_ptrs() noexcept { return row_ptrs_.get_data(); }
 
     /**
      * @copydoc Csr::get_row_ptrs()
@@ -794,7 +867,7 @@ public:
      *       significantly more memory efficient than the non-constant version,
      *       so always prefer this version.
      */
-    const index_type* get_const_row_ptrs() const noexcept
+    const row_ptr_type* get_const_row_ptrs() const noexcept
     {
         return row_ptrs_.get_const_data();
     }
@@ -933,7 +1006,7 @@ public:
      *                  default is automatic.
      *
      * @note If one of `row_ptrs`, `col_idxs` or `values` is not an rvalue, not
-     *       an array of IndexType, IndexType and ValueType, respectively, or
+     *       an array of RowPtrType, IndexType and ValueType, respectively, or
      *       is on the wrong executor, an internal copy of that array will be
      *       created, and the original array data will not be used in the
      *       matrix.
@@ -943,7 +1016,7 @@ public:
     static std::unique_ptr<Csr> create(
         std::shared_ptr<const Executor> exec, const dim<2>& size,
         array<value_type> values, array<index_type> col_idxs,
-        array<index_type> row_ptrs,
+        array<row_ptr_type> row_ptrs,
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
 
     /**
@@ -966,7 +1039,7 @@ public:
         std::shared_ptr<const Executor> exec, const dim<2>& size,
         gko::detail::const_array_view<ValueType>&& values,
         gko::detail::const_array_view<IndexType>&& col_idxs,
-        gko::detail::const_array_view<IndexType>&& row_ptrs,
+        gko::detail::const_array_view<RowPtrType>&& row_ptrs,
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
 
     /**
@@ -981,7 +1054,7 @@ public:
      *          columns of this matrix as specified by the index sets.
      * @note This is not a view but creates a new, separate CSR matrix.
      */
-    std::unique_ptr<Csr<ValueType, IndexType>> create_submatrix(
+    std::unique_ptr<Csr> create_submatrix(
         const index_set<IndexType>& row_index_set,
         const index_set<IndexType>& column_index_set) const;
 
@@ -996,8 +1069,8 @@ public:
      *          columns of this matrix as specified by the index sets.
      * @note This is not a view but creates a new, separate CSR matrix.
      */
-    std::unique_ptr<Csr<ValueType, IndexType>> create_submatrix(
-        const span& row_span, const span& column_span) const;
+    std::unique_ptr<Csr> create_submatrix(const span& row_span,
+                                          const span& column_span) const;
 
 protected:
     Csr(std::shared_ptr<const Executor> exec, const dim<2>& size = {},
@@ -1006,7 +1079,7 @@ protected:
 
     Csr(std::shared_ptr<const Executor> exec, const dim<2>& size,
         array<value_type> values, array<index_type> col_idxs,
-        array<index_type> row_ptrs,
+        array<row_ptr_type> row_ptrs,
         csr::spmv_strategy strategy = csr::spmv_strategy::automatic);
 
     void apply_impl(const AbstractMultiVector* b,
@@ -1030,6 +1103,10 @@ protected:
      */
     void make_srow(index_type max_nnz_per_row);
 
+    template <typename OtherIndexType, typename OtherRowPtrType>
+    void convert_index_types_impl(
+        Csr<ValueType, OtherIndexType, OtherRowPtrType>* result) const;
+
     /**
      * @copydoc scale(ptr_param<const AbstractMultiVector>)
      *
@@ -1050,7 +1127,7 @@ private:
     csr::spmv_strategy strategy_;
     array<value_type> values_;
     array<index_type> col_idxs_;
-    array<index_type> row_ptrs_;
+    array<row_ptr_type> row_ptrs_;
     array<index_type> srow_;
     index_type max_nnz_per_row_;
 

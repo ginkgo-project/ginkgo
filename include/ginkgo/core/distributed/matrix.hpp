@@ -26,7 +26,7 @@ namespace gko {
 namespace matrix {
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 
@@ -70,8 +70,7 @@ struct is_matrix_type_builder<
     : std::true_type {};
 
 
-template <template <typename, typename> class MatrixType,
-          typename... CreateArgs>
+template <template <typename...> class MatrixType, typename... CreateArgs>
 struct MatrixTypeBuilderFromValueAndIndex {
     template <typename ValueType, typename IndexType, std::size_t... I>
     auto create_impl(std::shared_ptr<const Executor> exec,
@@ -129,7 +128,7 @@ struct MatrixTypeBuilderFromValueAndIndex {
  *
  * @return  A type with a function `create<value_type, index_type>(executor)`.
  */
-template <template <typename, typename> class MatrixType, typename... Args>
+template <template <typename...> class MatrixType, typename... Args>
 auto with_matrix_type(Args&&... create_args)
 {
     return detail::MatrixTypeBuilderFromValueAndIndex<MatrixType, Args...>{

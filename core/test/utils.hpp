@@ -391,6 +391,13 @@ using TwoValueIndexTypes = add_to_cartesian_type_product_t<
 using ValueLocalGlobalIndexTypes =
     add_to_cartesian_type_product_left_t<ValueTypes, LocalGlobalIndexTypes>;
 
+using IndexRowPtrTypes =
+    ::testing::Types<std::tuple<int32, int32>, std::tuple<int32, int64>,
+                     std::tuple<int64, int64>>;
+
+using ValueIndexRowPtrTypes =
+    add_to_cartesian_type_product_left_t<ValueTypes, IndexRowPtrTypes>;
+
 
 template <typename Precision, typename OutputType>
 struct reduction_factor {

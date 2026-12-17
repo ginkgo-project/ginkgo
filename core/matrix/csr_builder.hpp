@@ -23,8 +23,10 @@ namespace matrix {
  *
  * @tparam ValueType  the value type of the matrix
  * @tparam IndexType  the index type of the matrix
+ * @tparam RowPtrType  the row pointer type of the matrix
  */
-template <typename ValueType = default_precision, typename IndexType = int32>
+template <typename ValueType = default_precision, typename IndexType = int32,
+          typename RowPtrType>
 class CsrBuilder {
 public:
     /**
@@ -40,7 +42,7 @@ public:
     /**
      * Returns the matrix pointer
      */
-    Csr<ValueType, IndexType>* get_matrix() { return matrix_; }
+    Csr<ValueType, IndexType, RowPtrType>* get_matrix() { return matrix_; }
 
     /**
      * Returns the max nnz per row
@@ -52,7 +54,7 @@ public:
     /**
      * Initializes a CsrBuilder from an existing CSR matrix.
      */
-    explicit CsrBuilder(ptr_param<Csr<ValueType, IndexType>> matrix)
+    explicit CsrBuilder(ptr_param<Csr<ValueType, IndexType, RowPtrType>> matrix)
         : matrix_{matrix.get()}
     {}
 
@@ -68,28 +70,31 @@ public:
     CsrBuilder& operator=(CsrBuilder&&) = delete;
 
 private:
-    Csr<ValueType, IndexType>* matrix_;
+    Csr<ValueType, IndexType, RowPtrType>* matrix_;
 };
 
 
 // helper function to make CsrBuilder unique_ptr from Csr
-template <typename ValueType, typename IndexType>
-std::unique_ptr<CsrBuilder<ValueType, IndexType>> make_builder_unique_ptr(
-    Csr<ValueType, IndexType>* ptr)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<CsrBuilder<ValueType, IndexType, RowPtrType>>
+make_builder_unique_ptr(Csr<ValueType, IndexType, RowPtrType>* ptr)
 {
-    return std::make_unique<CsrBuilder<ValueType, IndexType>>(ptr);
+    return std::make_unique<CsrBuilder<ValueType, IndexType, RowPtrType>>(ptr);
 }
 
-template <typename ValueType, typename IndexType>
-std::unique_ptr<CsrBuilder<ValueType, IndexType>> make_builder_unique_ptr(
-    const std::shared_ptr<Csr<ValueType, IndexType>>& ptr)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+std::unique_ptr<CsrBuilder<ValueType, IndexType, RowPtrType>>
+make_builder_unique_ptr(
+    const std::shared_ptr<Csr<ValueType, IndexType, RowPtrType>>& ptr)
 {
     return make_builder_unique_ptr(ptr.get());
 }
 
-template <typename ValueType, typename IndexType, typename Deleter>
-std::unique_ptr<CsrBuilder<ValueType, IndexType>> make_builder_unique_ptr(
-    const std::unique_ptr<Csr<ValueType, IndexType>, Deleter>& ptr)
+template <typename ValueType, typename IndexType, typename RowPtrType,
+          typename Deleter>
+std::unique_ptr<CsrBuilder<ValueType, IndexType, RowPtrType>>
+make_builder_unique_ptr(
+    const std::unique_ptr<Csr<ValueType, IndexType, RowPtrType>, Deleter>& ptr)
 {
     return make_builder_unique_ptr(ptr.get());
 }

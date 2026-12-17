@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -37,9 +37,9 @@ namespace detail {
 template <typename Dest>
 struct conversion_sort_helper {};
 
-template <typename ValueType, typename IndexType>
-struct conversion_sort_helper<matrix::Csr<ValueType, IndexType>> {
-    using mtx_type = matrix::Csr<ValueType, IndexType>;
+template <typename ValueType, typename IndexType, typename RowPtrType>
+struct conversion_sort_helper<matrix::Csr<ValueType, IndexType, RowPtrType>> {
+    using mtx_type = matrix::Csr<ValueType, IndexType, RowPtrType>;
     template <typename Source>
     static std::unique_ptr<mtx_type> get_sorted_conversion(
         std::shared_ptr<const Executor>& exec, Source* source)

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -20,13 +20,14 @@ GKO_REGISTER_OPERATION(build_lookup, csr::build_lookup);
 }  // namespace
 
 
-template <typename ValueType, typename IndexType>
-lookup_data<IndexType> build_lookup(const Csr<ValueType, IndexType>* mtx,
-                                    sparsity_type allowed_sparsity)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+lookup_data<RowPtrType> build_lookup(
+    const Csr<ValueType, IndexType, RowPtrType>* mtx,
+    sparsity_type allowed_sparsity)
 {
     const auto exec = mtx->get_executor();
     const auto size = mtx->get_size()[0];
-    lookup_data<IndexType> result{exec, size};
+    lookup_data<RowPtrType> result{exec, size};
     exec->run(make_build_lookup_offsets(
         mtx->get_const_row_ptrs(), mtx->get_const_col_idxs(), size,
         allowed_sparsity, result.storage_offsets.get_data()));
@@ -40,11 +41,13 @@ lookup_data<IndexType> build_lookup(const Csr<ValueType, IndexType>* mtx,
 }
 
 
-#define GKO_INSTANTIATE_BUILD_LOOKUP(ValueType, IndexType)                    \
-    lookup_data<IndexType> build_lookup(const Csr<ValueType, IndexType>* mtx, \
-                                        sparsity_type allowed_sparsity)
+#define GKO_INSTANTIATE_BUILD_LOOKUP(ValueType, IndexType, RowPtrType) \
+    lookup_data<RowPtrType> build_lookup(                              \
+        const Csr<ValueType, IndexType, RowPtrType>* mtx,              \
+        sparsity_type allowed_sparsity)
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_INSTANTIATE_BUILD_LOOKUP);
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+    GKO_INSTANTIATE_BUILD_LOOKUP);
 
 
 }  // namespace csr
