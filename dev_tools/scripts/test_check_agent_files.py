@@ -254,6 +254,16 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("arch.c", out)
 
+    def test_unknown_rule_id_in_skill_fails(self):
+        self.reviewing("## arch.real (critical, z)\n\na\nb\nc\n")
+        self.write(".agents/skills/ginkgo-x/references/kinds.md",
+                   "Stubs [arch.real]; gone [arch.renamed-away].\n")
+        self.skill(GOOD_SKILL)
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("arch.renamed-away", out)
+        self.assertNotIn("unknown rule ID: arch.real", out)
+
     def test_rule_body_length(self):
         self.reviewing("## arch.d (critical, z)\n\n" +
                        "".join(f"line {i}\n" for i in range(9)))

@@ -4,10 +4,11 @@
 """Check the agent instruction files (AGENTS.md, REVIEWING.md, skills).
 
 Catches references that went stale: missing paths, macros, CMake options,
-broken links and symlinks, skills missing from the AGENTS.md index, malformed
-skill frontmatter and malformed review rules. A name counts as existing if it
-appears outside the agent files and docs; one left only in a code comment
-still passes. Path checks are case-sensitive on every filesystem.
+broken links and symlinks, skills missing from the AGENTS.md index, rule IDs
+that are not in REVIEWING.md, malformed skill frontmatter and malformed review
+rules. A name counts as existing if it appears outside the agent files and
+docs; one left only in a code comment still passes. Path checks are
+case-sensitive on every filesystem.
 Prints `FAIL <file>:<line>: <reason>` or `WARN ...`; exits 1 on any FAIL.
 Intended exceptions go into check_agent_files.allowlist next to this script.
 """
@@ -28,6 +29,7 @@ PATH_EXTS = (".md", ".hpp", ".cpp", ".cmake", ".txt", ".py", ".sh", ".supp",
 # `-D` has no word boundary before the name: `-DGINKGO_BUILD_CUDA=OFF`.
 IDENT_RE = re.compile(
     r"(?:(?<=-D)|\b)(GKO_[A-Z0-9_]+|GINKGO_[A-Z0-9_]+|ginkgo_[a-z0-9_]+)")
+RULE_ID_RE = re.compile(r"\[((?:" + "|".join(AREAS) + r")\.[a-z0-9-]+)\]")
 AGENT_PATHS = ["AGENTS.md", "CLAUDE.md", "REVIEWING.md", ".agents",
                ".claude", ".github/copilot-instructions.md"]
 
@@ -42,6 +44,7 @@ class Checker:
         self.fails = 0
         self.grep_cache = {}
         self.dir_cache = {}
+        self.rule_ids = self.load_rule_ids()
 
     def report(self, kind, rel, line, msg):
         if kind == "FAIL":
@@ -67,6 +70,22 @@ class Checker:
             pos = m.end()
         out.append(text[pos:])
         return "".join(out), fences
+
+    def load_rule_ids(self):
+        path = os.path.join(self.root, "REVIEWING.md")
+        if not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8") as f:
+            return set(re.findall(r"^## ([a-z]+\.[a-z0-9-]+) \(", f.read(),
+                                  re.M))
+
+    def check_rule_ids(self, rel, text):
+        if self.rule_ids is None:
+            return
+        for m in RULE_ID_RE.finditer(text):
+            if m.group(1) not in self.rule_ids:
+                self.report("FAIL", rel, self.line_of(text, m.start()),
+                            f"unknown rule ID: {m.group(1)}")
 
     def listdir(self, path):
         if path not in self.dir_cache:
@@ -255,6 +274,7 @@ class Checker:
         self.check_paths_and_links(rel, text, prose)
         self.check_identifiers(rel, text, prose, fences)
         self.check_forbidden(rel, text, prose)
+        self.check_rule_ids(rel, text)
         if rel == "REVIEWING.md":
             self.check_rules(rel, text)
         self.check_mentions(rel, text)
