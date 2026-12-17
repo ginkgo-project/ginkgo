@@ -362,8 +362,8 @@ protected:
         return (slice_set + col) * slice_size_ + row;
     }
 
-    template <typename RowPtrType>
-    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
+    template <typename CsrIndexType, typename RowPtrType>
+    void convert_impl(Csr<ValueType, CsrIndexType, RowPtrType>* result) const;
 
 private:
     array<value_type> values_;

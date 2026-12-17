@@ -231,11 +231,12 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_SELLP_COUNT_NONZEROS_PER_ROW_KERNEL);
 
 
-template <typename ValueType, typename IndexType, typename RowPtrType>
+template <typename ValueType, typename IndexType, typename CsrIndexType,
+          typename RowPtrType>
 void convert_to_csr(
     std::shared_ptr<const ReferenceExecutor> exec,
     matrix::view::sellp<const ValueType, const IndexType> source,
-    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
+    matrix::view::csr<ValueType, CsrIndexType, RowPtrType> result)
 {
     auto num_rows = source.size[0];
     auto slice_size = source.slice_size;
@@ -273,7 +274,7 @@ void convert_to_csr(
     result_row_ptrs[num_rows] = cur_ptr;
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_CSR_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_SELLP_CONVERT_TO_CSR_KERNEL);
 
 

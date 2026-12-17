@@ -5,7 +5,6 @@
 #include "ginkgo/core/matrix/ell.hpp"
 
 #include <algorithm>
-#include <type_traits>
 
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
@@ -21,6 +20,7 @@
 #include "core/base/array_access.hpp"
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
+#include "core/base/utils.hpp"
 #include "core/base/validation.hpp"
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
@@ -301,9 +301,9 @@ void Ell<ValueType, IndexType>::move_to(Dense<ValueType>* result)
 
 
 template <typename ValueType, typename IndexType>
-template <typename RowPtrType>
+template <typename CsrIndexType, typename RowPtrType>
 void Ell<ValueType, IndexType>::convert_impl(
-    Csr<ValueType, IndexType, RowPtrType>* result) const
+    Csr<ValueType, CsrIndexType, RowPtrType>* result) const
 {
     auto exec = this->get_executor();
     const auto num_rows = this->get_size()[0];
@@ -345,14 +345,8 @@ template <typename ValueType, typename IndexType>
 void Ell<ValueType, IndexType>::convert_to(
     Csr<ValueType, int32, int64>* result) const
 {
-    if constexpr (std::is_same_v<IndexType, int32>) {
-        this->convert_impl(result);
-    } else {
-        auto tmp = Csr<ValueType, IndexType>::create(this->get_executor(),
-                                                     result->get_strategy());
-        this->convert_impl(tmp.get());
-        tmp->convert_to(result);
-    }
+    gko::detail::check_indices_fit<int32>(this->get_size());
+    this->convert_impl(result);
 }
 
 

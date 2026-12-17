@@ -149,11 +149,12 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_SELLP_COUNT_NONZEROS_PER_ROW_KERNEL);
 
 
-template <typename ValueType, typename IndexType, typename RowPtrType>
+template <typename ValueType, typename IndexType, typename CsrIndexType,
+          typename RowPtrType>
 void convert_to_csr(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::sellp<const ValueType, const IndexType> source,
-    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
+    matrix::view::csr<ValueType, CsrIndexType, RowPtrType> result)
 {
     run_kernel(
         exec,
@@ -176,7 +177,7 @@ void convert_to_csr(
         source.values, result.row_ptrs, result.col_idxs, result.values);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_CSR_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_SELLP_CONVERT_TO_CSR_KERNEL);
 
 

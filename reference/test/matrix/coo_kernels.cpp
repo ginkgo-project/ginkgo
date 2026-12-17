@@ -202,6 +202,7 @@ TYPED_TEST(Coo, MovesToCsrWithInt64RowPtrs)
     ASSERT_EQ(csr_mtx->get_num_stored_elements(), 4);
     ASSERT_EQ(csr_mtx->get_strategy(),
               gko::matrix::csr::spmv_strategy::merge_path);
+    ASSERT_EQ(this->mtx->get_const_values(), nullptr);
 }
 
 
@@ -230,6 +231,7 @@ TEST(CooIndexTypes, ConvertToCsrWithInt32IndicesThrowsOnOverflow)
                                 gko::int64>::create(exec);
 
     ASSERT_THROW(mtx->convert_to(res), gko::OverflowError);
+    ASSERT_THROW(mtx->move_to(res), gko::OverflowError);
 }
 
 

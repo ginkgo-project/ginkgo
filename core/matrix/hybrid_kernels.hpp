@@ -32,22 +32,24 @@ namespace kernels {
         const int64* row_ptrs, const int64* coo_row_ptrs,                   \
         matrix::view::hybrid<ValueType, IndexType> result)
 
-#define GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL(ValueType, IndexType,  \
-                                                 RowPtrType)            \
-    void convert_to_csr(                                                \
-        std::shared_ptr<const DefaultExecutor> exec,                    \
-        matrix::view::hybrid<const ValueType, const IndexType> source,  \
-        const RowPtrType* ell_row_ptrs, const RowPtrType* coo_row_ptrs, \
-        matrix::view::csr<ValueType, IndexType, RowPtrType> result)
+#define GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL(ValueType, IndexType,     \
+                                                 CsrIndexType, RowPtrType) \
+    void convert_to_csr(                                                   \
+        std::shared_ptr<const DefaultExecutor> exec,                       \
+        matrix::view::hybrid<const ValueType, const IndexType> source,     \
+        const RowPtrType* ell_row_ptrs, const RowPtrType* coo_row_ptrs,    \
+        matrix::view::csr<ValueType, CsrIndexType, RowPtrType> result)
 
 
-#define GKO_DECLARE_ALL_AS_TEMPLATES                                       \
-    GKO_DECLARE_HYBRID_COMPUTE_ROW_NNZ;                                    \
-    GKO_DECLARE_HYBRID_COMPUTE_COO_ROW_PTRS_KERNEL;                        \
-    template <typename ValueType, typename IndexType>                      \
-    GKO_DECLARE_HYBRID_FILL_IN_MATRIX_DATA_KERNEL(ValueType, IndexType);   \
-    template <typename ValueType, typename IndexType, typename RowPtrType> \
-    GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL(ValueType, IndexType, RowPtrType)
+#define GKO_DECLARE_ALL_AS_TEMPLATES                                         \
+    GKO_DECLARE_HYBRID_COMPUTE_ROW_NNZ;                                      \
+    GKO_DECLARE_HYBRID_COMPUTE_COO_ROW_PTRS_KERNEL;                          \
+    template <typename ValueType, typename IndexType>                        \
+    GKO_DECLARE_HYBRID_FILL_IN_MATRIX_DATA_KERNEL(ValueType, IndexType);     \
+    template <typename ValueType, typename IndexType, typename CsrIndexType, \
+              typename RowPtrType>                                           \
+    GKO_DECLARE_HYBRID_CONVERT_TO_CSR_KERNEL(ValueType, IndexType,           \
+                                             CsrIndexType, RowPtrType)
 
 
 GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(hybrid, GKO_DECLARE_ALL_AS_TEMPLATES);

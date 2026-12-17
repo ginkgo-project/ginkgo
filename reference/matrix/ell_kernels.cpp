@@ -183,10 +183,12 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_ELL_COPY_KERNEL);
 
 
-template <typename ValueType, typename IndexType, typename RowPtrType>
-void convert_to_csr(std::shared_ptr<const ReferenceExecutor> exec,
-                    matrix::view::ell<const ValueType, const IndexType> source,
-                    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
+template <typename ValueType, typename IndexType, typename CsrIndexType,
+          typename RowPtrType>
+void convert_to_csr(
+    std::shared_ptr<const ReferenceExecutor> exec,
+    matrix::view::ell<const ValueType, const IndexType> source,
+    matrix::view::csr<ValueType, CsrIndexType, RowPtrType> result)
 {
     const auto num_rows = source.size[0];
     const auto max_nnz_per_row = source.num_stored_elements_per_row;
@@ -211,7 +213,7 @@ void convert_to_csr(std::shared_ptr<const ReferenceExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_CSR_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL);
 
 

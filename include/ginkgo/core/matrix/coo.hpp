@@ -356,11 +356,11 @@ protected:
                      const AbstractMultiVector* b,
                      AbstractMultiVector* x) const;
 
-    template <typename RowPtrType>
-    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
+    template <typename CsrIndexType, typename RowPtrType>
+    void convert_impl(Csr<ValueType, CsrIndexType, RowPtrType>* result) const;
 
-    template <typename RowPtrType>
-    void move_impl(Csr<ValueType, IndexType, RowPtrType>* result);
+    template <typename CsrIndexType, typename RowPtrType>
+    void move_impl(Csr<ValueType, CsrIndexType, RowPtrType>* result);
 
 private:
     array<value_type> values_;

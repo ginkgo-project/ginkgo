@@ -370,8 +370,8 @@ protected:
         return row + stride_ * col;
     }
 
-    template <typename RowPtrType>
-    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
+    template <typename CsrIndexType, typename RowPtrType>
+    void convert_impl(Csr<ValueType, CsrIndexType, RowPtrType>* result) const;
 
 private:
     size_type num_stored_elements_per_row_;

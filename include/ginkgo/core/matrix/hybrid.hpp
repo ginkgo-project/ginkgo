@@ -786,8 +786,8 @@ protected:
                     const AbstractMultiVector* beta,
                     AbstractMultiVector* x) const override;
 
-    template <typename RowPtrType>
-    void convert_impl(Csr<ValueType, IndexType, RowPtrType>* result) const;
+    template <typename CsrIndexType, typename RowPtrType>
+    void convert_impl(Csr<ValueType, CsrIndexType, RowPtrType>* result) const;
 
 private:
     std::unique_ptr<ell_type> ell_;
