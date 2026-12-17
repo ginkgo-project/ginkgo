@@ -13,6 +13,8 @@
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 
+#include "core/test/utils.hpp"
+
 
 namespace {
 
@@ -144,6 +146,130 @@ TEST_F(Rs, ComputeInterpolation)
 
     ASSERT_EQ(p_cols[5], 1);
     ASSERT_DOUBLE_EQ(p_vals[5], 0.5);
+}
+
+
+TEST_F(Rs, ComputeSocAndRunRsSplitsLikeRugeStuebenOn1DLaplacian)
+{
+    auto A = csr::create(exec);
+    A->read({{2.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+             {-1.0, 2.0, -1.0, 0.0, 0.0, 0.0, 0.0},
+             {0.0, -1.0, 2.0, -1.0, 0.0, 0.0, 0.0},
+             {0.0, 0.0, -1.0, 2.0, -1.0, 0.0, 0.0},
+             {0.0, 0.0, 0.0, -1.0, 2.0, -1.0, 0.0},
+             {0.0, 0.0, 0.0, 0.0, -1.0, 2.0, -1.0},
+             {0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 2.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 7);
+    gko::array<index_type> cf(exec, 7);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    // every new F-point makes its undecided neighbors more attractive as
+    // C-points, so the C-points alternate with the F-points
+    GKO_ASSERT_ARRAY_EQ(
+        cf, gko::array<index_type>(exec, {-1, 1, -1, 1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 3);
+}
+
+
+TEST_F(Rs, ComputeSocAndRunRsMakesFPointsOfPointsThatDependOnCPoints)
+{
+    // with theta = 0.5, the strength is not symmetric: 0 depends on 1, 1 on 2,
+    // 2 on 3 and 3 on 2. Point 2 has the most points depending on it.
+    auto A = csr::create(exec);
+    A->read({{3.0, -2.0, 0.0, 0.0},
+             {-1.0, 5.0, -3.0, 0.0},
+             {0.0, -1.0, 6.0, -4.0},
+             {0.0, 0.0, -2.0, 3.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 4);
+    gko::array<index_type> cf(exec, 4);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    GKO_ASSERT_ARRAY_EQ(
+        is_strong, gko::array<bool>(exec, {false, true, false, false, true,
+                                           false, false, true, true, false}));
+    GKO_ASSERT_ARRAY_EQ(cf, gko::array<index_type>(exec, {1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 2);
+    // every F-point strongly depends on a C-point, so it can interpolate
+    const auto row_ptrs = A->get_const_row_ptrs();
+    const auto col_idxs = A->get_const_col_idxs();
+    for (index_type row = 0; row < 4; ++row) {
+        if (cf.get_const_data()[row] == -1) {
+            bool has_strong_c_neighbor = false;
+            for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+                has_strong_c_neighbor |= is_strong.get_const_data()[nz] &&
+                                         cf.get_const_data()[col_idxs[nz]] == 1;
+            }
+            EXPECT_TRUE(has_strong_c_neighbor) << "F-point " << row;
+        }
+    }
+}
+
+
+TEST_F(Rs, ComputeInterpolationDistributesStrongFNeighborsOverCPoints)
+{
+    // graph Laplacian (zero row sums) where the F-points 0 and 1 are strong
+    // neighbors of each other and couple differently to the C-points 2 and 3
+    auto A = csr::create(exec);
+    A->read({{3.0, -1.0, -1.0, -1.0},
+             {-1.0, 4.0, -2.0, -1.0},
+             {-1.0, -2.0, 4.0, -1.0},
+             {-1.0, -1.0, -1.0, 3.0}});
+    gko::array<bool> is_strong(
+        exec, {false, true, true, true, true, false, true, true, true, true,
+               false, true, true, true, true, false});
+    gko::array<index_type> cf(exec, {-1, -1, 1, 1});
+    gko::array<index_type> f2c(exec, {-1, -1, 0, 1});
+    auto P = csr::create(exec, gko::dim<2>{4, 2}, 6);
+    exec->copy_from(exec, 5, std::vector<index_type>{0, 2, 4, 5, 6}.data(),
+                    P->get_row_ptrs());
+
+    gko::kernels::reference::rs::compute_interpolation(
+        exec, A->get_const_device_view(), is_strong.get_const_data(), cf,
+        f2c.get_const_data(), P->get_device_view());
+
+    // a_01 is distributed over 2 and 3 in proportion to a_12 : a_13 = 2 : 1,
+    // and a_10 in proportion to a_02 : a_03 = 1 : 1, so each row sums to one
+    GKO_ASSERT_MTX_NEAR(P,
+                        l({{5.0 / 9.0, 4.0 / 9.0},
+                           {5.0 / 8.0, 3.0 / 8.0},
+                           {1.0, 0.0},
+                           {0.0, 1.0}}),
+                        r<value_type>::value);
+}
+
+
+TEST_F(Rs, ComputeInterpolationLumpsFNeighborWithoutCouplingToCPoints)
+{
+    // 1D Laplacian with Neumann ends (zero row sums), split C F F C: the
+    // F-points 1 and 2 are strong neighbors that share no C-point
+    auto A = csr::create(exec);
+    A->read({{1.0, -1.0, 0.0, 0.0},
+             {-1.0, 2.0, -1.0, 0.0},
+             {0.0, -1.0, 2.0, -1.0},
+             {0.0, 0.0, -1.0, 1.0}});
+    gko::array<bool> is_strong(
+        exec, {false, true, true, false, true, true, false, true, true, false});
+    gko::array<index_type> cf(exec, {1, -1, -1, 1});
+    gko::array<index_type> f2c(exec, {0, -1, -1, 1});
+    auto P = csr::create(exec, gko::dim<2>{4, 2}, 4);
+    exec->copy_from(exec, 5, std::vector<index_type>{0, 1, 2, 3, 4}.data(),
+                    P->get_row_ptrs());
+
+    gko::kernels::reference::rs::compute_interpolation(
+        exec, A->get_const_device_view(), is_strong.get_const_data(), cf,
+        f2c.get_const_data(), P->get_device_view());
+
+    // a_12 has nowhere to go, so it is added to the diagonal: P keeps constants
+    GKO_ASSERT_MTX_NEAR(P, l({{1.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {0.0, 1.0}}),
+                        r<value_type>::value);
 }
 
 

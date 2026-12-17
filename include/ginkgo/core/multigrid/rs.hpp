@@ -29,12 +29,14 @@ namespace multigrid {
  *
  * Coarsening proceeds in three steps. First, neighbour \f$j\f$ is marked as
  * *strongly influencing* row \f$i\f$ when \f$-a_{ij} \ge \theta \cdot
- * \max_{k \neq i}(-a_{ik})\f$. Second, a greedy pass selects C-points by
- * repeatedly picking the undecided node with the most strong neighbours,
- * marking its undecided strong neighbours as F-points, and updating neighbour
- * counts accordingly. Third, we create the coarse grid and compute the
- * interpolation via the classical RS direct interpolation formula, accounting
- * for both strong C- and F-neighbours.
+ * \max_{k \neq i}(-a_{ik})\f$. Second, the first pass of the Ruge-Stueben C/F
+ * splitting repeatedly makes a C-point of the undecided node that the most
+ * undecided nodes strongly depend on, counting F-points twice, and makes
+ * F-points of the undecided nodes that strongly depend on it. So every F-point
+ * strongly depends on at least one C-point. Third, we create the coarse grid
+ * and compute the interpolation with the Ruge-Stueben standard interpolation
+ * formula: each F-point interpolates from the C-points it strongly depends on,
+ * and its strong couplings to F-points are distributed over these C-points.
  *
  * Ruge, J. W., & Stueben, K. (1987). Algebraic multigrid, Multigrid Methods
  * (Vol. 3, pp. 73–130). Society for Industrial and Applied Mathematics.
