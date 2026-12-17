@@ -1,4 +1,4 @@
-# Reviewing Ginkgo changes
+# Reviewing Ginkgo changes                         {#reviewing_ginkgo}
 
 The checks a reviewer, human or agent, runs against a Ginkgo diff. This is not
 a style guide: formatting is enforced by pre-commit, and naming and
