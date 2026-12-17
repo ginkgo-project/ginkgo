@@ -1,0 +1,24 @@
+core/base/vector_collection.cpp
+  h_0aeb61ed714320 71,100-107,121-123,190,201
+core/base/vector_collection.hpp
+  h_0aeb61ed714320 63-66,103
+core/solver/nullspace.cpp
+  h_0aeb61ed714320 118,121
+core/solver/workspace.cpp
+  h_0aeb61ed714320 62-98
+include/ginkgo/core/solver/nullspace.hpp
+  h_0aeb61ed714320 130
+include/ginkgo/core/solver/workspace.hpp
+  h_0aeb61ed714320 192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1af6ceacc3c0c73eebd477850227d87094502de8",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
