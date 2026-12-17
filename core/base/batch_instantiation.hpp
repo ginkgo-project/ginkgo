@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2024 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -17,11 +17,26 @@ namespace gko {
 namespace batch {
 
 
+namespace detail {
+
+
+/**
+ * The batch Identity has no value type, but the instantiation macros below
+ * expect every preconditioner to be a template taking the value type.
+ */
+template <typename ValueType>
+using identity_preconditioner = gko::batch::matrix::Identity;
+
+
+}  // namespace detail
+
+
 // just make the call list more consistent
 #define GKO_CALL(_macro, ...) GKO_INDIRECT(_macro(__VA_ARGS__))
 
-#define GKO_BATCH_INSTANTIATE_PRECONDITIONER(_next, ...)            \
-    GKO_INDIRECT(_next(__VA_ARGS__, gko::batch::matrix::Identity)); \
+#define GKO_BATCH_INSTANTIATE_PRECONDITIONER(_next, ...)                  \
+    GKO_INDIRECT(                                                         \
+        _next(__VA_ARGS__, gko::batch::detail::identity_preconditioner)); \
     GKO_INDIRECT(_next(__VA_ARGS__, gko::batch::preconditioner::Jacobi))
 
 #define GKO_BATCH_INSTANTIATE_MATRIX(_next, ...)                 \

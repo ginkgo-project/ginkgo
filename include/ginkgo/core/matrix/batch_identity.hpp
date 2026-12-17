@@ -22,26 +22,21 @@ namespace matrix {
 /**
  * The batch Identity matrix, which represents a batch of Identity matrices.
  *
- * @tparam ValueType  precision of matrix elements
+ * The Identity has no value type: it can be applied to multi-vectors of any
+ * value type.
  *
  * @ingroup mat_formats
  * @ingroup BatchLinOp
  */
-template <typename ValueType = default_precision>
-class Identity final : public BatchLinOp,
-                       public EnableCloneable<Identity<ValueType>> {
+class Identity final : public BatchLinOp, public EnableCloneable<Identity> {
     friend class EnableCloneable<Identity>;
-    GKO_ASSERT_SUPPORTED_VALUE_TYPE;
 
 public:
     using ConvertibleTo<Identity>::convert_to;
     using ConvertibleTo<Identity>::move_to;
 
-    using value_type = ValueType;
     using index_type = int32;
-    using unbatch_type = gko::matrix::Identity<ValueType>;
-    using absolute_type = remove_complex<Identity>;
-    using complex_type = to_complex<Identity>;
+    using unbatch_type = gko::matrix::Identity;
 
     void convert_to(Identity* result) const override;
 
@@ -51,42 +46,48 @@ public:
      * Apply the matrix to a multi-vector. Represents the matrix vector
      * multiplication, x = I * b, where x and b are both multi-vectors.
      *
+     * @tparam InPtr  a (smart) pointer to a const MultiVector<ValueType>
+     * @tparam OutPtr  a (smart) pointer to a MultiVector<ValueType> with the
+     *                 same ValueType as the input
+     *
      * @param b  the multi-vector to be applied to
      * @param x  the output multi-vector
      */
-    void apply(ptr_param<const MultiVector<value_type>> b,
-               ptr_param<MultiVector<value_type>> x);
+    template <typename InPtr, typename OutPtr>
+    void apply(InPtr&& b, OutPtr&& x) const
+    {
+        using value_type = typename gko::detail::pointee<OutPtr>::value_type;
+        this->apply_impl(ptr_param<const MultiVector<value_type>>{b}.get(),
+                         ptr_param<MultiVector<value_type>>{x}.get());
+    }
 
     /**
      * Apply the matrix to a multi-vector with a linear combination of the given
      * input vector. Represents the matrix vector multiplication, x = alpha * I
      * * b + beta * x, where x and b are both multi-vectors.
      *
+     * @tparam AlphaPtr  a (smart) pointer to a const MultiVector<ValueType>
+     * @tparam InPtr  a (smart) pointer to a const MultiVector<ValueType>
+     * @tparam BetaPtr  a (smart) pointer to a const MultiVector<ValueType>
+     * @tparam OutPtr  a (smart) pointer to a MultiVector<ValueType> with the
+     *                 same ValueType as the other parameters
+     *
      * @param alpha  the scalar to scale the matrix-vector product with
      * @param b      the multi-vector to be applied to
      * @param beta   the scalar to scale the x vector with
      * @param x      the output multi-vector
      */
-    void apply(ptr_param<const MultiVector<value_type>> alpha,
-               ptr_param<const MultiVector<value_type>> b,
-               ptr_param<const MultiVector<value_type>> beta,
-               ptr_param<MultiVector<value_type>> x);
+    template <typename AlphaPtr, typename InPtr, typename BetaPtr,
+              typename OutPtr>
+    void apply(AlphaPtr&& alpha, InPtr&& b, BetaPtr&& beta, OutPtr&& x) const
+    {
+        using value_type = typename gko::detail::pointee<OutPtr>::value_type;
+        this->apply_impl(ptr_param<const MultiVector<value_type>>{alpha}.get(),
+                         ptr_param<const MultiVector<value_type>>{b}.get(),
+                         ptr_param<const MultiVector<value_type>>{beta}.get(),
+                         ptr_param<MultiVector<value_type>>{x}.get());
+    }
 
-    /**
-     * @copydoc apply(const MultiVector<value_type>*, MultiVector<value_type>*)
-     */
-    void apply(ptr_param<const MultiVector<value_type>> b,
-               ptr_param<MultiVector<value_type>> x) const;
-
-    /**
-     * @copydoc apply(const MultiVector<value_type>*, const
-     * MultiVector<value_type>*, const MultiVector<value_type>*,
-     * MultiVector<value_type>*)
-     */
-    void apply(ptr_param<const MultiVector<value_type>> alpha,
-               ptr_param<const MultiVector<value_type>> b,
-               ptr_param<const MultiVector<value_type>> beta,
-               ptr_param<MultiVector<value_type>> x) const;
     /**
      * Creates an Identity matrix of the specified size.
      *
@@ -103,13 +104,15 @@ private:
     Identity(std::shared_ptr<const Executor> exec,
              const batch_dim<2>& size = batch_dim<2>{});
 
-    void apply_impl(const MultiVector<value_type>* b,
-                    MultiVector<value_type>* x) const;
+    template <typename ValueType>
+    void apply_impl(const MultiVector<ValueType>* b,
+                    MultiVector<ValueType>* x) const;
 
-    void apply_impl(const MultiVector<value_type>* alpha,
-                    const MultiVector<value_type>* b,
-                    const MultiVector<value_type>* beta,
-                    MultiVector<value_type>* x) const;
+    template <typename ValueType>
+    void apply_impl(const MultiVector<ValueType>* alpha,
+                    const MultiVector<ValueType>* b,
+                    const MultiVector<ValueType>* beta,
+                    MultiVector<ValueType>* x) const;
 };
 
 

@@ -321,7 +321,7 @@ int main(int argc, char* argv[])
     // Pick a solver
     using solver = gko::solver::Cg<ValueType>;
     // Pick a preconditioner type
-    using preconditioner = gko::matrix::IdentityFactory<ValueType>;
+    using preconditioner = gko::matrix::IdentityFactory;
     // Pick a residual norm reduction value
     const gko::remove_complex<ValueType> reduction_factor = 1e-12;
     // Pick an output file name

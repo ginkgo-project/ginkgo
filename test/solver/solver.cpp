@@ -1003,9 +1003,7 @@ TYPED_TEST(Solver, CrossExecutorGenerateCopiesToFactoryExecutor)
         if (Config::is_preconditionable()) {
             auto precond = Config::get_preconditioner(solver);
             ASSERT_EQ(precond->get_executor(), this->exec);
-            ASSERT_TRUE(dynamic_cast<
-                        const gko::matrix::Identity<typename Mtx::value_type>*>(
-                precond));
+            ASSERT_TRUE(dynamic_cast<const gko::matrix::Identity*>(precond));
         }
         GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(solver->get_system_matrix()), mtx.ref,
                             0.0);

@@ -59,29 +59,12 @@ inline json pnode_to_json(const gko::config::pnode& node)
 }
 
 
-namespace detail {
-
-
-template <typename ValueType>
-bool is_identity_factory(const gko::LinOpFactory& factory)
-{
-    return dynamic_cast<const gko::matrix::IdentityFactory<ValueType>*>(
-               &factory) != nullptr;
-}
-
-
-}  // namespace detail
-
-
 /**
  * The parameters of a factory as json, or null if they can not be written.
  */
 inline json parameters_json(const gko::LinOpFactory& factory)
 {
-    if (detail::is_identity_factory<float>(factory) ||
-        detail::is_identity_factory<double>(factory) ||
-        detail::is_identity_factory<std::complex<float>>(factory) ||
-        detail::is_identity_factory<std::complex<double>>(factory)) {
+    if (dynamic_cast<const gko::matrix::IdentityFactory*>(&factory)) {
         return nullptr;
     }
     const auto warning = [&] {

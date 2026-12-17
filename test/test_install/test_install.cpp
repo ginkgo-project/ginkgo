@@ -390,7 +390,7 @@ int main()
 
     // core/matrix/identity.hpp
     {
-        using Mtx = gko::matrix::Identity<>;
+        using Mtx = gko::matrix::Identity;
         auto test = Mtx::create(exec);
     }
 

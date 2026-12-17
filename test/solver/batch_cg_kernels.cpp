@@ -49,7 +49,7 @@ protected:
                                   const gko::batch::BatchLinOp* prec,
                                   const Mtx* mtx, const MVec* b, MVec* x,
                                   LogData& log_data) {
-            gko::run<gko::batch::matrix::Identity<value_type>,
+            gko::run<gko::batch::matrix::Identity,
                      gko::batch::preconditioner::Jacobi<value_type>>(
                 prec, [&](auto preconditioner) {
                     gko::kernels::GKO_DEVICE_NAMESPACE::batch_cg::apply(

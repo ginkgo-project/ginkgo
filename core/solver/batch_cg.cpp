@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -58,7 +58,7 @@ void Cg<ValueType>::solver_apply(
     run<batch::matrix::Dense<ValueType>, batch::matrix::Csr<ValueType>,
         batch::matrix::Ell<ValueType>>(
         this->system_matrix_.get(), [&](auto matrix) {
-            run<batch::matrix::Identity<ValueType>,
+            run<batch::matrix::Identity,
                 batch::preconditioner::Jacobi<ValueType>>(
                 this->preconditioner_.get(), [&](auto preconditioner) {
                     exec->run(cg::make_apply(settings, matrix, preconditioner,

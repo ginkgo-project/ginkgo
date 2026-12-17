@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -52,7 +52,7 @@ protected:
                                   const gko::batch::BatchLinOp* prec,
                                   const Mtx* mtx, const MVec* b, MVec* x,
                                   LogData& log_data) {
-            gko::run<gko::batch::matrix::Identity<value_type>,
+            gko::run<gko::batch::matrix::Identity,
                      gko::batch::preconditioner::Jacobi<value_type>>(
                 prec, [&](auto preconditioner) {
                     gko::kernels::reference::batch_bicgstab::apply(

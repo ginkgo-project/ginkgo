@@ -486,7 +486,7 @@ protected:
                 .with_mid_smoother(nullptr, nullptr, this->lo_factory)
                 .with_post_smoother(this->lo_factory, nullptr, this->lo_factory)
                 .with_coarsest_solver(
-                    gko::matrix::IdentityFactory<value_type>::create(exec))
+                    gko::matrix::IdentityFactory::create(exec))
                 .with_post_uses_pre(false)
                 .with_mid_case(mid_case)
                 .with_criteria(gko::stop::Iteration::build().with_max_iters(1u))
