@@ -105,7 +105,6 @@ missing or extra instantiation shows up late as a link or compile error in one
 CI job. If a type cannot be supported, exclude it with the existing macro
 variants and say why.
 
-
 ## build.preprocessor-branch-not-built (important, diffs adding #if or #ifdef branches)
 
 <!-- provenance:
@@ -158,7 +157,6 @@ launches with a zero-size grid fail (existing code guards them with
 `if (grid_size > 0)`), offsets on null pointers are undefined, and divisions
 by a size produce NaN. Tests rarely cover these sizes; ask for a test with an
 empty input when the diff adds a kernel.
-
 
 ## correctness.collective-skipped-on-some-ranks (critical, core/distributed/ and MPI code)
 

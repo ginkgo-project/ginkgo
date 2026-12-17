@@ -24,6 +24,8 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
   -DGINKGO_FAST_TESTS=ON
 ```
 
+Without Ninja installed, drop `-G Ninja` (CMake then uses Makefiles).
+
 - `GINKGO_BUILD_REFERENCE` and `GINKGO_BUILD_OMP` default to `ON` (OMP when the
   compiler supports OpenMP); the other backends default to `ON` when their
   compiler or library is detected, so turn them off explicitly.
@@ -85,8 +87,8 @@ whole device, so use the CTest resource file (built by the
 `resource_file_generator` target):
 
 ```sh
-./build/test/tools/resource_file_generator > resources.json
-ctest --test-dir build -j 8 --resource-spec-file resources.json \
+./build/test/tools/resource_file_generator > build/resources.json
+ctest --test-dir build -j 8 --resource-spec-file build/resources.json \
   --label-exclude distributed --output-on-failure
 ```
 

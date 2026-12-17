@@ -81,6 +81,8 @@ cmake --build build --target core_test_matrix_csr
 ctest --test-dir build -R 'core/test/matrix/csr$' --output-on-failure
 ```
 
+Without Ninja installed, drop `-G Ninja` (CMake then uses Makefiles).
+
 Test target names are the test path with `/` replaced by `_`; CTest names keep
 the path. Format with pre-commit before committing:
 `pre-commit run --files <changed files>`; to check every commit on the
