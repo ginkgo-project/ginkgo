@@ -1,0 +1,24 @@
+core/solver/nullspace.cpp
+  h_0aeb61ed714320 127-130,141,379,424,436
+test/solver/nullspace.cpp
+  h_0aeb61ed714320 96-99
+core/test/utils/nullspace_helpers.hpp
+  h_0aeb61ed714320 65-66,67
+reference/test/solver/nullspace.cpp
+  h_0aeb61ed714320 75,77,82,294-296,320,339
+include/ginkgo/core/solver/nullspace.hpp
+  h_0aeb61ed714320 126-128
+core/distributed/vector.cpp
+  h_0aeb61ed714320 57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cca9bac2a235e938f0e09e0b7ee6edfd38a85d10",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
