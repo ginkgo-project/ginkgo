@@ -45,17 +45,18 @@ class CheckerTest(unittest.TestCase):
     def write(self, rel, text):
         path = os.path.join(self.root, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write(text)
         subprocess.run(["git", "-C", self.root, "add", rel], check=True)
 
-    def run_checker(self, *extra, mentions=True):
-        args = [sys.executable, CHECKER, "--root", self.root, "--allowlist",
-                self.allow]
+    def run_checker(self, *extra, mentions=True, env=None, pyflags=()):
+        args = [sys.executable, *pyflags, CHECKER, "--root", self.root,
+                "--allowlist", self.allow]
         if mentions:
             args += ["--mentions", self.mentions]
         res = subprocess.run(args + list(extra), capture_output=True,
-                             text=True)
+                             text=True, encoding="utf-8", errors="replace",
+                             env=env)
         return res.returncode, res.stdout + res.stderr
 
     def skill(self, text, folder="ginkgo-x"):
@@ -136,11 +137,60 @@ class CheckerTest(unittest.TestCase):
     def test_macro_only_in_docs_or_removed_options_fails(self):
         self.write("CHANGELOG.md", "Removed `GKO_GONE` and GINKGO_OLD.\n")
         self.write("cmake/removed_options.cmake", "# GINKGO_OLD removed\n")
-        self.skill(GOOD_SKILL + "\nUse `GKO_GONE` and `GINKGO_OLD`.\n")
+        self.write("doc/notes/old.md", "Old `GKO_NESTED_GONE`.\n")
+        self.skill(GOOD_SKILL + "\nUse `GKO_GONE`, `GINKGO_OLD` and "
+                   "`GKO_NESTED_GONE`.\n")
         code, out = self.run_checker()
         self.assertEqual(code, 1)
         self.assertIn("GKO_GONE", out)
         self.assertIn("GINKGO_OLD", out)
+        self.assertIn("GKO_NESTED_GONE", out)
+
+    def test_macro_only_in_dox_or_checker_tests_fails(self):
+        self.write("doc/headers/old.dox", "GKO_DOX_ONLY\n")
+        self.write("dev_tools/scripts/test_check_agent_files.py",
+                   "GKO_FIXTURE_ONLY = 1\n")
+        self.skill(GOOD_SKILL + "\nUse `GKO_DOX_ONLY` and "
+                   "`GKO_FIXTURE_ONLY`.\n")
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("GKO_DOX_ONLY", out)
+        self.assertIn("GKO_FIXTURE_ONLY", out)
+
+    def test_non_ascii_text_under_ascii_locale(self):
+        self.skill(GOOD_SKILL + "\nA \u2192 B, 3 \u00d7 3.\n")
+        env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0",
+                   PYTHONUTF8="0")
+        code, out = self.run_checker(env=env, pyflags=("-X", "utf8=0"))
+        self.assertEqual(code, 0, out)
+
+    def test_wrong_case_path_fails(self):
+        self.skill(GOOD_SKILL + "\nSee `Core/base/real.hpp`.\n")
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("Core/base/real.hpp", out)
+
+    def test_broken_symlink_fails(self):
+        self.skill(GOOD_SKILL)
+        os.makedirs(os.path.join(self.root, ".claude"))
+        os.symlink("../.agents/nope",
+                   os.path.join(self.root, ".claude/skills"))
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn(".claude/skills", out)
+
+    def test_skill_missing_from_agents_index_fails(self):
+        self.write("AGENTS.md", "# Agents\n\nNo skills listed.\n")
+        self.skill(GOOD_SKILL)
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn("ginkgo-x", out)
+
+    def test_skill_listed_in_agents_index_passes(self):
+        self.write("AGENTS.md", "# Agents\n\n- `ginkgo-x`: testing.\n")
+        self.skill(GOOD_SKILL)
+        code, out = self.run_checker()
+        self.assertEqual(code, 0, out)
 
     def test_cmake_option_after_dash_d_is_checked(self):
         self.write("CMakeLists.txt", "option(GINKGO_REAL_OPTION \"\" ON)\n")

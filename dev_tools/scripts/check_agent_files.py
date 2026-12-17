@@ -4,7 +4,10 @@
 """Check the agent instruction files (AGENTS.md, REVIEWING.md, skills).
 
 Catches references that went stale: missing paths, macros, CMake options,
-broken links, malformed skill frontmatter and malformed review rules.
+broken links and symlinks, skills missing from the AGENTS.md index, malformed
+skill frontmatter and malformed review rules. A name counts as existing if it
+appears outside the agent files and docs; one left only in a code comment
+still passes. Path checks are case-sensitive on every filesystem.
 Prints `FAIL <file>:<line>: <reason>` or `WARN ...`; exits 1 on any FAIL.
 Intended exceptions go into check_agent_files.allowlist next to this script.
 """
@@ -38,6 +41,7 @@ class Checker:
         self.forbidden = forbidden
         self.fails = 0
         self.grep_cache = {}
+        self.dir_cache = {}
 
     def report(self, kind, rel, line, msg):
         if kind == "FAIL":
@@ -64,13 +68,35 @@ class Checker:
         out.append(text[pos:])
         return "".join(out), fences
 
+    def listdir(self, path):
+        if path not in self.dir_cache:
+            try:
+                self.dir_cache[path] = set(os.listdir(path))
+            except OSError:
+                self.dir_cache[path] = set()
+        return self.dir_cache[path]
+
+    def lexists_exact(self, path):
+        """os.path.lexists, but case-sensitive on any filesystem."""
+        rel = os.path.relpath(os.path.normpath(path), self.root)
+        if rel.startswith(".."):
+            return os.path.lexists(path)
+        cur = self.root
+        for part in rel.split(os.sep):
+            if part == ".":
+                continue
+            if part not in self.listdir(cur):
+                return False
+            cur = os.path.join(cur, part)
+        return True
+
     def exists(self, rel_dir, token):
         token = token.rstrip("/")
         if token.startswith("./"):
             token = token[2:]
         for base in (self.root, os.path.join(self.root, rel_dir)):
             for suffix in ("", ".cpp", ".hpp", ".cu"):
-                if os.path.lexists(os.path.join(base, token + suffix)):
+                if self.lexists_exact(os.path.join(base, token + suffix)):
                     return True
         return False
 
@@ -88,8 +114,9 @@ class Checker:
         last = token.rstrip("/").split("/")[-1]
         if "." not in last:
             # extensionless: only a repo path if its first component exists
-            first = token.removeprefix("./").split("/")[0]
-            if not os.path.lexists(os.path.join(self.root, first)):
+            first = (token[2:] if token.startswith("./") else token)
+            first = first.split("/")[0]
+            if first not in self.listdir(self.root):
                 return False
         return True
 
@@ -101,7 +128,8 @@ class Checker:
             args.append("-w")
         # Docs and the removed-options list name symbols that no longer exist.
         args += [ident, "--", "."] + [f":!{p}" for p in AGENT_PATHS]
-        args += [":!*.md", ":!cmake/removed_options.cmake"]
+        args += [":!*.md", ":!*.dox", ":!cmake/removed_options.cmake",
+                 ":!dev_tools/scripts/test_check_agent_files.py"]
         ok = subprocess.run(args).returncode == 0
         self.grep_cache[ident] = ok
         return ok
@@ -153,8 +181,8 @@ class Checker:
             target = target.split("#")[0]
             if target in self.allow:
                 continue
-            if not os.path.lexists(os.path.normpath(
-                    os.path.join(self.root, rel_dir, target))):
+            if not self.lexists_exact(
+                    os.path.join(self.root, rel_dir, target)):
                 self.report("FAIL", rel, self.line_of(text, m.start()),
                             f"broken link: {target}")
 
@@ -220,7 +248,7 @@ class Checker:
                 self.report("FAIL", rel, 1, f"required mention missing: {tok}")
 
     def check_file(self, rel):
-        with open(os.path.join(self.root, rel)) as f:
+        with open(os.path.join(self.root, rel), encoding="utf-8") as f:
             text = f.read()
         prose, fences = self.split_fences(text)
         self.check_frontmatter(rel, text)
@@ -247,6 +275,8 @@ def default_files(root):
 
 
 def main():
+    # Reports quote file text; do not crash on a non-UTF-8 console.
+    sys.stdout.reconfigure(errors="backslashreplace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--root")
     ap.add_argument("--mentions", help="JSON: file -> required tokens")
@@ -260,13 +290,17 @@ def main():
     apath = a.allowlist or os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
         "check_agent_files.allowlist")
-    mentions = json.load(open(a.mentions)) if a.mentions else {}
+    mentions = {}
+    if a.mentions:
+        with open(a.mentions, encoding="utf-8") as f:
+            mentions = json.load(f)
 
     def lines(path):
         if not path or not os.path.exists(path):
             return []
-        return [l.strip() for l in open(path)
-                if l.strip() and not l.startswith("#")]
+        with open(path, encoding="utf-8") as f:
+            return [l.strip() for l in f
+                    if l.strip() and not l.startswith("#")]
 
     c = Checker(root, mentions, set(lines(apath)), lines(a.forbidden))
     files = a.files or default_files(root)
@@ -275,6 +309,20 @@ def main():
             c.report("FAIL", rel, 0, "required file missing")
     for rel in files:
         c.check_file(rel)
+    for link in (".claude/skills", ".github/copilot-instructions.md"):
+        path = os.path.join(root, link)
+        if os.path.islink(path) and not os.path.exists(path):
+            c.report("FAIL", link, 0, "symlink target does not exist")
+    agents = os.path.join(root, "AGENTS.md")
+    if os.path.isfile(agents):
+        with open(agents, encoding="utf-8") as f:
+            index = f.read()
+        for skill in sorted(glob.glob(
+                os.path.join(root, ".agents/skills/*/SKILL.md"))):
+            name = os.path.basename(os.path.dirname(skill))
+            if f"`{name}`" not in index:
+                c.report("FAIL", "AGENTS.md", 0,
+                         f"skill not listed in the index: {name}")
     sys.exit(1 if c.fails else 0)
 
 
