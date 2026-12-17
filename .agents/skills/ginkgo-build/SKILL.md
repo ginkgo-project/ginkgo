@@ -84,11 +84,12 @@ and reference tests); there is no CTest label for it.
 
 Running many tests at once: OpenMP tests use several threads and GPU tests a
 whole device, so use the CTest resource file (built by the
-`resource_file_generator` target):
+`resource_file_generator` target; ctest reads its path relative to
+`--test-dir`):
 
 ```sh
 ./build/test/tools/resource_file_generator > build/resources.json
-ctest --test-dir build -j 8 --resource-spec-file build/resources.json \
+ctest --test-dir build -j 8 --resource-spec-file resources.json \
   --label-exclude distributed --output-on-failure
 ```
 
