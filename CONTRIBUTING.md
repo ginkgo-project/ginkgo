@@ -59,6 +59,10 @@ look at our coding guidelines before proposing a pull request.
   Requests](#creating-reviewing-and-merging-pull-requests) on how to create a
   Pull request.
 
+* If you work with an AI coding agent: `AGENTS.md` (loaded by Claude Code
+  through `CLAUDE.md`) summarizes these guidelines for it and points it to
+  task-specific skills in `.agents/skills`.
+
 
 ## Adding yourself as a contributor
 
