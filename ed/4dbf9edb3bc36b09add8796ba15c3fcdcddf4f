@@ -1,0 +1,14 @@
+core/test/utils/nullspace_helpers.hpp
+  h_0aeb61ed714320 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed4dbf9edb3bc36b09add8796ba15c3fcdcddf4f",
+  "prompts": {},
+  "humans": {
+    "h_0aeb61ed714320": {
+      "author": "Marcel Koch <marcel.koch@kit.edu>"
+    }
+  }
+}
