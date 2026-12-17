@@ -70,10 +70,11 @@ The whole iterative solve of one item runs inside a single kernel launch:
   `common/cuda_hip/solver/batch_cg_launch.instantiate.cpp`. CUDA adds its own
   `cuda/solver/batch_cg_launch.cuh` and
   `cuda/solver/batch_cg_launch.instantiate.cu` (launch configuration used by
-  `cuda/solver/batch_cg_kernels.cu`); `hip/solver` has only the entry point,
-  `dpcpp/solver` the SYCL version. Each `.instantiate` file is registered with
-  `add_instantiation_files` in `cuda/CMakeLists.txt` or `hip/CMakeLists.txt`,
-  not as a plain source.
+  `cuda/solver/batch_cg_kernels.cu`); `hip/solver` has only the entry point.
+  SYCL has its own launch code in `dpcpp/solver/batch_cg_launch.hpp` and
+  `dpcpp/solver/batch_cg_launch.instantiate.dp.cpp`. Each `.instantiate` file
+  is registered with `add_instantiation_files` in `cuda/CMakeLists.txt`,
+  `hip/CMakeLists.txt` or `dpcpp/CMakeLists.txt`, not as a plain source.
 - Preconditioners and stopping criteria are device structs applied inside the
   solver kernel: `common/cuda_hip/preconditioner/batch_identity.hpp`,
   `common/cuda_hip/preconditioner/batch_scalar_jacobi.hpp`,
@@ -96,9 +97,14 @@ kernel caller with the concrete types.
 `core/base/batch_instantiation.hpp` provides
 `GKO_BATCH_INSTANTIATE_MATRIX`, `GKO_BATCH_INSTANTIATE_PRECONDITIONER` and
 `GKO_INSTANTIATE_FOR_BATCH_VALUE_MATRIX_PRECONDITIONER_BASE`, which expand a
-kernel over every value type, matrix type and preconditioner type. A new
-matrix format or preconditioner must be added there so every solver kernel
-is instantiated for it.
+kernel over every value type, matrix type and preconditioner type. The
+launch code instead uses `GKO_BATCH_INSTANTIATE` from
+`core/solver/batch_dispatch.hpp`, which expands over the device-side types:
+`GKO_BATCH_INSTANTIATE_MATRIX_BATCH`, `GKO_BATCH_INSTANTIATE_LOGGER`,
+`GKO_BATCH_INSTANTIATE_DEVICE_PRECONDITIONER` and `GKO_BATCH_INSTANTIATE_STOP`.
+A new matrix format or preconditioner must be added in both files, a new
+stopping criterion in `GKO_BATCH_INSTANTIATE_STOP`, so every solver kernel is
+instantiated for it.
 
 ## Adding a batched solver
 
@@ -113,7 +119,8 @@ Copy `Cg` (or `Bicgstab`) file by file, using
 4. `common/cuda_hip/solver/batch_<name>_kernels.hpp`, the launch header and
    its `.instantiate.cpp`, the CUDA launch `.cuh` and `.instantiate.cu`, the
    `cuda/solver` and `hip/solver` entry points;
-5. the SYCL version in `dpcpp/solver`;
+5. the SYCL kernels, launch header and `.instantiate.dp.cpp` in
+   `dpcpp/solver`;
 6. stubs in `core/device_hooks/common_kernels.inc.cpp`, CMake source lists,
    `add_instantiation_files` entries for the `.instantiate` files,
    `test/test_install/test_install.cpp`.
