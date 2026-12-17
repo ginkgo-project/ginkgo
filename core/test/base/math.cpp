@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -10,6 +10,8 @@
 #include <gtest/gtest.h>
 
 #include <ginkgo/core/base/math.hpp>
+
+#include "core/base/scaled_arithmetic.hpp"
 
 
 namespace {
@@ -88,6 +90,21 @@ TEST(IsFinite, FloatComplex) { test_complex_is_finite<std::complex<float>>(); }
 TEST(IsFinite, DoubleComplex)
 {
     test_complex_is_finite<std::complex<double>>();
+}
+
+
+TEST(ScaleByProduct, PreservesComplexComponentsWithDifferentExponents)
+{
+    const std::complex<double> value{0x1p1000, 0x1p-1000};
+    const std::complex<double> row_scale{0x1p600, 0.0};
+    const std::complex<double> col_scale{0x1p-600, 0.0};
+
+    for (bool inverse : {false, true}) {
+        const auto result =
+            gko::detail::scale_by_product(value, row_scale, col_scale, inverse);
+
+        EXPECT_EQ(result, value);
+    }
 }
 
 
