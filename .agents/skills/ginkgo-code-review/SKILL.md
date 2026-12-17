@@ -18,7 +18,11 @@ asks.
 - Pull request: `gh pr diff <n> -R ginkgo-project/ginkgo` and
   `gh pr view <n> -R ginkgo-project/ginkgo --json title,body,files,baseRefName`.
   The PR description may state intent (e.g. a deliberate interface break)
-  that changes what is a finding.
+  that changes what is a finding. Also read the existing inline threads,
+  reviews and PR comments (the `gh api` calls in
+  `ginkgo-address-pr-comments`): do not repeat them, and report earlier
+  requests that are still unaddressed. Bot comments are not maintainer
+  requests; repeat one only after checking it yourself.
 
 A diff alone does not show what is missing. For each changed file, open the
 full file and the files that must change with it: the kernel header and
@@ -29,6 +33,11 @@ or read files from it); do not review against unrelated local changes.
 
 ## 2. Check the rules
 
+- Classify the change (new algorithm, bug fix, interface change, kernel or
+  backend work, distributed, build or CI, benchmark, documentation) and check
+  it against the matching sections of
+  [references/change-types.md](references/change-types.md): a missing piece
+  is the most common reason for requested changes.
 - Go through every rule in `REVIEWING.md` whose scope matches the changed
   files. Scopes are in the rule headings.
 - If tests were added or changed, or a change needs tests, also apply the
@@ -38,7 +47,16 @@ or read files from it); do not review against unrelated local changes.
 - Beyond the rules, report other problems only when you can name a concrete
   consequence (wrong result, crash, race, build break, API break).
 - Do not report formatting, spelling or anything pre-commit fixes, and do not
-  report code the diff does not touch unless the diff makes it worse.
+  report code the diff does not touch unless the diff makes it worse or is a
+  bug fix that leaves the same bug in another backend or sibling class.
+- Verify before you flag: search before calling something unused, look in
+  `core/test`, `reference/test` and `test` before calling a test missing, and
+  check that a helper exists and fits before recommending it. If you are
+  unsure, ask the question instead of asserting.
+- Match the depth to the change. A small, correct diff needs no comments; do
+  not invent findings. Review a large diff commit by commit and list what you
+  did not cover under `Not checked:`. For a draft PR, give design feedback and
+  point out missing pieces; skip suggestions unless asked.
 
 ## 3. Report
 
@@ -56,6 +74,10 @@ converge to wrong results. Use conj on the first operand, as in cg.cpp.
 - Then the impact and a concrete fix, or the one question whose answer
   settles it. Keep each finding to a few lines.
 - If there are no findings, write `No findings.` on its own line.
+- Ideas that are worthwhile but outside the change (performance, extending
+  it to other classes, cleanups elsewhere) go in a `Follow-ups:` list for a
+  separate PR or issue, not in the findings. Anything the change needs to be
+  complete is a finding, not a follow-up.
 - End with a `Not checked:` list: what you could not verify (backends not
   built, tests not run, files you could not read, rules you could not decide
   without running code).
