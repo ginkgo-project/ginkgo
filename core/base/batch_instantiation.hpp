@@ -45,15 +45,14 @@ using identity_preconditioner = gko::batch::matrix::Identity;
     GKO_INDIRECT(_next(__VA_ARGS__, gko::batch::matrix::Csr))
 
 /**
- * Instantiates a template for each valid combination of value type,
- * batch matrix type, and batch preconditioner type. This only allows
- * batch matrix type and preconditioner type also uses the same value
- * type.
+ * Instantiates a template for each valid combination of value type, batch
+ * matrix type, and batch preconditioner type. This only allows batch matrix
+ * type and preconditioner type also uses the same value type.
  *
  * @param args   the first should be a macro which expands the template
- *               instantiation (not including the leading `template`
- * specifier). Should take three arguments, where the first is replaced
- * by the value type, the second by the matrix, and the third by the
+ *               instantiation (not including the leading `template` specifier).
+ *               Should take three arguments, where the first is replaced by the
+ *               value type, the second by the matrix, and the third by the
  *               preconditioner.
  *
  * @note the second and third arguments only accept the base type.s
