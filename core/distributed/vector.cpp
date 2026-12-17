@@ -54,7 +54,8 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
       DistributedBase{comm},
       local_{exec, local_size, stride}
 {
-    GKO_ASSERT_EQUAL_COLS(global_size, local_size);
+    GKO_ASSERT_EQUAL_COLS(local_size, global_size);
+    GKO_ASSERT_SUBSET_DIMENSIONS(local_size, global_size);
 }
 
 template <typename ValueType>
@@ -65,6 +66,7 @@ Vector<ValueType>::Vector(std::shared_ptr<const Executor> exec,
       DistributedBase{comm},
       local_{exec}
 {
+    GKO_ASSERT_SUBSET_DIMENSIONS(local_vector, global_size);
     local_vector->move_to(&local_);
 }
 
@@ -709,6 +711,7 @@ Vector<ValueType>::get_const_local_values() const
 template <typename ValueType>
 void Vector<ValueType>::resize(dim<2> global_size, dim<2> local_size)
 {
+    GKO_ASSERT_SUBSET_DIMENSIONS(local_size, global_size);
     this->set_size(global_size);
     local_.resize(local_size);
 }

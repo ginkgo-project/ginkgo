@@ -235,6 +235,9 @@ This also removes:
 Copying data between a `CudaExecutor` and a `HipExecutor` now always throws `NotSupported`, and `memory_accessible`
 between them always returns `false`. This was already the case for HIP on AMD GPUs.
 
+## distributed::Vector no longer provides create_subview [#2225](https://github.com/ginkgo-project/ginkgo/pull/2225)
+The `distributed::Vector::create_subview` method has been removed. No replacement is provided.
+
 ## Remove deprecated interfaces
 The following deprecated interfaces are removed. Use the replacements listed with them.
 

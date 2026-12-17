@@ -140,6 +140,7 @@ struct scaling_param<std::complex<ValueType>> {
  * Besides the concretized virtual functions, ConcreteType has to provide:
  * - a specialization of vector_traits unless it's a templated class with the
  *   first template parameter as value type,
+ * - implementations of Cloneable::create_default_impl,
  * - a member function template `as_precision<ValueType>()` returning a
  *   temporary_conversion of a vector with the requested value type, which is
  *   used to implement AbstractMultiVector::as_precision, and
@@ -342,7 +343,7 @@ protected:
      * @param exec The executor of this vector
      */
     EnableMultiVector(std::shared_ptr<const Executor> exec)
-        : AbstractMultiVector(exec, {}, {}, precision_v<value_type>)
+        : AbstractMultiVector(exec, {}, precision_v<value_type>)
     {}
 
     /**
