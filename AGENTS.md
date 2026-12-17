@@ -59,6 +59,18 @@ executor's backend.
    skills (the `ginkgo-sync-agent-files` skill).
 6. Review your diff against [REVIEWING.md](REVIEWING.md) before finishing.
 
+## Helpers to reuse
+
+Search for an existing helper before writing one. Common ones:
+
+- `ptr_param`, `as<T>`, `make_temporary_clone`, `make_temporary_output_clone`
+  (`include/ginkgo/core/base`); `GKO_ASSERT_*` and `GKO_THROW_IF_INVALID`.
+- `array` or `gko::vector` (`core/base/allocator.hpp`) instead of
+  `std::vector`; `get_element` (`core/base/array_access.hpp`).
+- `irange` (`core/base/index_range.hpp`), `ceildiv`, and `run_kernel` or
+  `run_kernel_reduction` in unified kernels.
+- `core/components`: prefix sum, fill, reduce, gather, format conversion.
+
 ## What you cannot verify locally
 
 CUDA, HIP and SYCL backends need their toolkits and usually a GPU; MPI tests
