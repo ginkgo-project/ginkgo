@@ -4,6 +4,7 @@
 
 #include <bitset>
 #include <complex>
+#include <cstdint>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -271,3 +272,45 @@ TEST(Bfloat16ToFloat, ExtendsNegDenormal)
 
 
 // clang-format on
+
+
+TEST(Bfloat16ToFloat, RoundTripsAllValues)
+{
+    for (std::uint32_t i = 0; i < 0x10000; ++i) {
+        const auto bits = static_cast<std::uint16_t>(i);
+        const bool is_nan = (bits & 0x7f80) == 0x7f80 && (bits & 0x007f) != 0;
+        // NaNs come back with all significand bits set
+        const auto expected =
+            is_nan ? static_cast<std::uint16_t>(bits | 0x7fff) : bits;
+
+        const bfloat16 x{static_cast<float>(bfloat16::create_from_bits(bits))};
+
+        ASSERT_EQ(get_bits(x), std::bitset<16>(expected));
+    }
+}
+
+
+TEST(FloatToBFloat16, RoundsAtEveryMidpoint)
+{
+    // a float with low bits 0x8000 lies halfway between neighboring bfloat16
+    // (or the largest one and infinity) and rounds to the even one, the floats
+    // next to it to the closer one
+    for (std::uint32_t bits = 0; bits <= 0x7f7f; ++bits) {
+        const auto next = bits + 1;
+        const auto even = (bits & 1) ? next : bits;
+        const auto mid = (bits << 16) | 0x8000;
+        for (std::uint32_t sign : {0x0000, 0x8000}) {
+            const auto float_sign = sign << 16;
+
+            const bfloat16 below{
+                create_from_bits<float>(float_sign | (mid - 1))};
+            const bfloat16 at{create_from_bits<float>(float_sign | mid)};
+            const bfloat16 above{
+                create_from_bits<float>(float_sign | (mid + 1))};
+
+            ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
+            ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));
+            ASSERT_EQ(get_bits(above), std::bitset<16>(sign | next));
+        }
+    }
+}

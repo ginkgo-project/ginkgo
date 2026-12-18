@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <cmath>
 #include <cstdint>
 
 #include <gtest/gtest.h>
@@ -422,15 +423,44 @@ TEST(HalfToFloat, ConvertsLargestNegativeDenormal)
 // clang-format on
 
 
-TEST(HalfToFloat, RoundTripsAllDenormals)
+TEST(HalfToFloat, RoundTripsAllValues)
 {
-    for (std::uint16_t significand = 1; significand < 0x0400; ++significand) {
+    for (std::uint32_t i = 0; i < 0x10000; ++i) {
+        const auto bits = static_cast<std::uint16_t>(i);
+        const bool is_nan = (bits & 0x7c00) == 0x7c00 && (bits & 0x03ff) != 0;
+        // NaNs come back with all significand bits set
+        const auto expected =
+            is_nan ? static_cast<std::uint16_t>(bits | 0x7fff) : bits;
+
+        const half x{static_cast<float>(half::create_from_bits(bits))};
+
+        ASSERT_EQ(get_bits(x), std::bitset<16>(expected));
+    }
+}
+
+
+TEST(FloatToHalf, RoundsAtEveryMidpoint)
+{
+    // the midpoint between neighboring halves rounds to the even one, the
+    // floats next to it to the closer one; infinity counts as 2^16
+    for (std::uint16_t bits = 0; bits <= 0x7bff; ++bits) {
+        const auto next = static_cast<std::uint16_t>(bits + 1);
+        const auto even = (bits & 1) ? next : bits;
+        const auto lower = static_cast<float>(half::create_from_bits(bits));
+        const auto upper =
+            bits == 0x7bff ? 0x1p16f
+                           : static_cast<float>(half::create_from_bits(next));
+        const auto mid = (lower + upper) / 2;
         for (std::uint16_t sign : {0x0000, 0x8000}) {
-            const auto bits = static_cast<std::uint16_t>(sign | significand);
+            const auto factor = sign ? -1.0f : 1.0f;
 
-            const half x{static_cast<float>(half::create_from_bits(bits))};
+            const half below{factor * std::nextafter(mid, lower)};
+            const half at{factor * mid};
+            const half above{factor * std::nextafter(mid, upper)};
 
-            ASSERT_EQ(get_bits(x), std::bitset<16>(bits));
+            ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
+            ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));
+            ASSERT_EQ(get_bits(above), std::bitset<16>(sign | next));
         }
     }
 }
