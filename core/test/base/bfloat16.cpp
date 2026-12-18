@@ -44,6 +44,14 @@ TEST(FloatToBFloat16, ConvertsZero)
 }
 
 
+TEST(FloatToBFloat16, ConvertsNegZero)
+{
+    bfloat16 x = create_from_bits<float>("1" "00000000" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "0000000"));
+}
+
+
 TEST(FloatToBFloat16, ConvertsInf)
 {
     bfloat16 x = create_from_bits<float>("0" "11111111" "00000000000000000000000");
@@ -89,6 +97,22 @@ TEST(FloatToBFloat16, FlushesToNegZero)
     bfloat16 x = create_from_bits<float>("1" "00000000" "00000000000100000001000");
 
     ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "0000000"));
+}
+
+
+TEST(FloatToBFloat16, LargestNumberThatConvertsToZero)
+{
+    bfloat16 x = create_from_bits<float>("0" "00000000" "00000001000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "0000000"));
+}
+
+
+TEST(FloatToBFloat16, SmallestNumberThatDoesntConvertToZero)
+{
+    bfloat16 x = create_from_bits<float>("0" "00000000" "00000001000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "0000001"));
 }
 
 
@@ -171,6 +195,14 @@ TEST(Bfloat16ToFloat, ConvertsZero)
     float x = create_from_bits<bfloat16>("0" "00000000" "0000000");
 
     ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "00000000000000000000000"));
+}
+
+
+TEST(Bfloat16ToFloat, ConvertsNegZero)
+{
+    float x = create_from_bits<bfloat16>("1" "00000000" "0000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "00000000000000000000000"));
 }
 
 

@@ -41,6 +41,14 @@ TEST(FloatToHalf, ConvertsZero)
 }
 
 
+TEST(FloatToHalf, ConvertsNegZero)
+{
+    half x = create_from_bits<float>("1" "00000000" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
+}
+
+
 TEST(FloatToHalf, ConvertsInf)
 {
     half x = create_from_bits<float>("0" "11111111" "00000000000000000000000");
@@ -113,6 +121,46 @@ TEST(FloatToHalf, FlushesToNegInf)
 }
 
 
+TEST(FloatToHalf, FlushesToNegInfNotNan)
+{
+    half x = create_from_bits<float>("1" "10001111" "10000000000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToInf)
+{
+    half x = create_from_bits<float>("0" "10001110" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToNegInf)
+{
+    half x = create_from_bits<float>("1" "10001110" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsDownToLargestNumber)
+{
+    half x = create_from_bits<float>("0" "10001110" "11111111110111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11110" "1111111111"));
+}
+
+
+TEST(FloatToHalf, RoundsDownToLargestNegNumber)
+{
+    half x = create_from_bits<float>("1" "10001110" "11111111110111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11110" "1111111111"));
+}
+
+
 TEST(FloatToHalf, TruncatesSmallNumber)
 {
     half x = create_from_bits<float>("0" "01110001" "10010000000000010000100");
@@ -136,6 +184,22 @@ TEST(FloatToHalf, TruncatesLargeNumberRoundToEven)
     EXPECT_EQ(get_bits(x4), get_bits("0" "11110" "1001010000"));
     EXPECT_EQ(get_bits(neg_x), get_bits("1" "11110" "1001010000"));
     EXPECT_EQ(get_bits(neg_x2), get_bits("1" "11110" "1001001111"));
+}
+
+
+TEST(FloatToHalf, RoundsNormalDownBelowTie)
+{
+    half x = create_from_bits<float>("0" "01111111" "00000000010111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111" "0000000001"));
+}
+
+
+TEST(FloatToHalf, RoundsUpIntoNextExponent)
+{
+    half x = create_from_bits<float>("0" "01111111" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "10000" "0000000000"));
 }
 
 
@@ -166,6 +230,14 @@ TEST(FloatToHalf, RoundsDownToEvenNumber)
 TEST(FloatToHalf, RoundsUpAboveTie)
 {
     half x = create_from_bits<float>("1" "01101100" "11010100000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111011"));
+}
+
+
+TEST(FloatToHalf, RoundsDownBelowTie)
+{
+    half x = create_from_bits<float>("1" "01101100" "11011011111111111111111");
 
     ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111011"));
 }
@@ -211,6 +283,14 @@ TEST(FloatToHalf, RoundsUpToSmallestNormal)
 }
 
 
+TEST(FloatToHalf, ConvertsSmallestNormal)
+{
+    half x = create_from_bits<float>("0" "01110001" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00001" "0000000000"));
+}
+
+
 TEST(HalfToFloat, ConvertsOne)
 {
     float x = create_from_bits<half>("0" "01111" "0000000000");
@@ -224,6 +304,14 @@ TEST(HalfToFloat, ConvertsZero)
     float x = create_from_bits<half>("0" "00000" "0000000000");
 
     ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "00000000000000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsNegZero)
+{
+    float x = create_from_bits<half>("1" "00000" "0000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "00000000000000000000000"));
 }
 
 
@@ -264,6 +352,14 @@ TEST(HalfToFloat, ExtendsSmallNumber)
     float x = create_from_bits<half>("0" "00001" "1000010001");
 
     ASSERT_EQ(get_bits(x), get_bits("0" "01110001" "10000100010000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsSmallestNormal)
+{
+    float x = create_from_bits<half>("0" "00001" "0000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01110001" "00000000000000000000000"));
 }
 
 
