@@ -196,6 +196,27 @@ TEST_F(CudaExecutor, CanAllocateOnUnifiedMemory)
 }
 
 
+TEST_F(CudaExecutor, IsNotAccessibleFromHostWithDeviceAllocator)
+{
+    ASSERT_FALSE(cuda->is_accessible_from_host());
+}
+
+
+TEST_F(CudaExecutor, IsAccessibleFromHostWithUnifiedAllocator)
+{
+    ASSERT_TRUE(cuda3->is_accessible_from_host());
+}
+
+
+TEST_F(CudaExecutor, IsAccessibleFromHostWithHostAllocator)
+{
+    auto pinned = gko::CudaExecutor::create(
+        0, ref, std::make_shared<gko::CudaHostAllocator>(0));
+
+    ASSERT_TRUE(pinned->is_accessible_from_host());
+}
+
+
 __global__ void init_data(int* data)
 {
     data[0] = 3;

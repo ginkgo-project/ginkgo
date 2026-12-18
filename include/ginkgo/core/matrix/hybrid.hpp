@@ -499,11 +499,11 @@ public:
      * @param row  the row of the requested element
      * @param idx  the idx-th stored element of the row
      *
-     * @note  the method has to be called on the same Executor the matrix is
-     *        stored at (e.g. trying to call this method on a GPU matrix from
-     *        the OMP results in a runtime error)
+     * @throw NotSupported  if the matrix is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the matrix to the host executor first.
      */
-    value_type& ell_val_at(size_type row, size_type idx) noexcept
+    value_type& ell_val_at(size_type row, size_type idx)
     {
         return ell_->val_at(row, idx);
     }
@@ -511,7 +511,7 @@ public:
     /**
      * @copydoc Hybrid::ell_val_at(size_type, size_type)
      */
-    value_type ell_val_at(size_type row, size_type idx) const noexcept
+    value_type ell_val_at(size_type row, size_type idx) const
     {
         return ell_->val_at(row, idx);
     }
@@ -522,11 +522,11 @@ public:
      * @param row  the row of the requested element
      * @param idx  the idx-th stored element of the row
      *
-     * @note  the method has to be called on the same Executor the matrix is
-     *        stored at (e.g. trying to call this method on a GPU matrix from
-     *        the OMP results in a runtime error)
+     * @throw NotSupported  if the matrix is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the matrix to the host executor first.
      */
-    index_type& ell_col_at(size_type row, size_type idx) noexcept
+    index_type& ell_col_at(size_type row, size_type idx)
     {
         return ell_->col_at(row, idx);
     }
@@ -534,7 +534,7 @@ public:
     /**
      * @copydoc Hybrid::ell_col_at(size_type, size_type)
      */
-    index_type ell_col_at(size_type row, size_type idx) const noexcept
+    index_type ell_col_at(size_type row, size_type idx) const
     {
         return ell_->col_at(row, idx);
     }

@@ -88,6 +88,13 @@ protected:
         : exec_{std::move(exec)}
     {}
 
+    /**
+     * Returns the Executor of the object without copying its shared_ptr.
+     *
+     * @return Executor of the object
+     */
+    const Executor* get_executor_ptr() const noexcept { return exec_.get(); }
+
 private:
     std::shared_ptr<const Executor> exec_;
 };

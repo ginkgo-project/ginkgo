@@ -18,9 +18,11 @@ template <typename ValueType>
 void print_vector(const std::string& name,
                   const gko::matrix::MultiVector<ValueType>* vec)
 {
+    auto host_vec =
+        gko::make_temporary_clone(vec->get_executor()->get_host(), vec);
     std::cout << name << " = [" << std::endl;
     for (int i = 0; i < vec->get_size()[0]; ++i) {
-        std::cout << "    " << vec->at(i, 0) << std::endl;
+        std::cout << "    " << host_vec->at(i, 0) << std::endl;
     }
     std::cout << "];" << std::endl;
 }
