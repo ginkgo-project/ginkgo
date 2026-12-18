@@ -21,6 +21,7 @@
 #include <ginkgo/core/stop/residual_norm.hpp>
 #include <ginkgo/core/stop/time.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/test/utils.hpp"
 
 
@@ -34,6 +35,7 @@ protected:
     using rc_value_type = gko::remove_complex<value_type>;
     using Mtx = gko::matrix::MultiVector<value_type>;
     using rc_Mtx = gko::matrix::MultiVector<rc_value_type>;
+    using VC = gko::VectorCollection<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gcr<value_type>;
     Gcr()
@@ -87,8 +89,9 @@ protected:
         small_x = Mtx::create(exec, small_size);
         small_residual = Mtx::create(exec, small_size);
         small_A_residual = Mtx::create(exec, small_size);
-        small_krylov_bases_p = Mtx::create(exec, small_size);
-        small_mapped_krylov_bases_Ap = Mtx::create(exec, small_size);
+        small_krylov_bases_p = VC::create_with_config_of(small_residual, 2);
+        small_mapped_krylov_bases_Ap =
+            VC::create_with_config_of(small_residual, 2);
         small_Ap_norm = rc_Mtx::create(exec, gko::dim<2>{1, small_size[1]});
         small_tmp_rAp = Mtx::create(exec, gko::dim<2>{1, small_size[1]});
 
@@ -104,8 +107,8 @@ protected:
     std::unique_ptr<Mtx> small_b;
     std::unique_ptr<Mtx> small_residual;
     std::unique_ptr<Mtx> small_A_residual;
-    std::unique_ptr<Mtx> small_krylov_bases_p;
-    std::unique_ptr<Mtx> small_mapped_krylov_bases_Ap;
+    std::unique_ptr<VC> small_krylov_bases_p;
+    std::unique_ptr<VC> small_mapped_krylov_bases_Ap;
     std::unique_ptr<rc_Mtx> small_Ap_norm;
     std::unique_ptr<Mtx> small_tmp_rAp;
     gko::array<gko::size_type> small_final_iter_nums;
@@ -148,12 +151,13 @@ TYPED_TEST(Gcr, KernelRestart)
 {
     using value_type = typename TestFixture::value_type;
     using Mtx = typename TestFixture::Mtx;
-    const value_type nan =
-        std::numeric_limits<gko::remove_complex<value_type>>::quiet_NaN();
     this->small_residual->copy_from(this->small_b);
     this->mtx->apply(this->small_residual, this->small_A_residual);
-    this->small_krylov_bases_p->fill(nan);
-    this->small_mapped_krylov_bases_Ap->fill(nan);
+    for (gko::size_type k = 0; k < this->small_krylov_bases_p->get_size();
+         ++k) {
+        this->small_krylov_bases_p->at(k)->fill(9999);
+        this->small_mapped_krylov_bases_Ap->at(k)->fill(9999);
+    }
     std::fill_n(this->small_final_iter_nums.get_data(),
                 this->small_final_iter_nums.get_size(), 999);
     auto expected_p_bases = gko::clone(this->exec, this->small_krylov_bases_p);
@@ -162,9 +166,11 @@ TYPED_TEST(Gcr, KernelRestart)
     const auto small_size = this->small_residual->get_size();
     for (int i = 0; i < small_size[0]; ++i) {
         for (int j = 0; j < small_size[1]; ++j) {
-            expected_p_bases->get_values()[i * small_size[1] + j] =
+            gko::as<Mtx>(expected_p_bases->at(0))
+                ->get_values()[i * small_size[1] + j] =
                 this->small_residual->get_const_values()[i * small_size[1] + j];
-            expected_Ap_bases->get_values()[i * small_size[1] + j] =
+            gko::as<Mtx>(expected_Ap_bases->at(0))
+                ->get_values()[i * small_size[1] + j] =
                 this->small_A_residual
                     ->get_const_values()[i * small_size[1] + j];
         }
@@ -182,10 +188,18 @@ TYPED_TEST(Gcr, KernelRestart)
     for (int i = 0; i < this->small_final_iter_nums.get_size(); ++i) {
         ASSERT_EQ(this->small_final_iter_nums.get_const_data()[i], 0);
     }
-    GKO_ASSERT_MTX_NEAR(this->small_krylov_bases_p, this->small_residual,
-                        r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(this->small_mapped_krylov_bases_Ap,
-                        this->small_A_residual, r<value_type>::value);
+    ASSERT_EQ(this->small_krylov_bases_p->get_size(),
+              expected_p_bases->get_size());
+    ASSERT_EQ(this->small_mapped_krylov_bases_Ap->get_size(),
+              expected_Ap_bases->get_size());
+    for (gko::size_type k = 0; k < expected_p_bases->get_size(); ++k) {
+        GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(this->small_krylov_bases_p->at(k)),
+                            gko::as<Mtx>(expected_p_bases->at(k)),
+                            r<value_type>::value);
+        GKO_ASSERT_MTX_NEAR(
+            gko::as<Mtx>(this->small_mapped_krylov_bases_Ap->at(k)),
+            gko::as<Mtx>(expected_Ap_bases->at(k)), r<value_type>::value);
+    }
 }
 
 
@@ -193,24 +207,36 @@ TYPED_TEST(Gcr, KernelStep1)
 {
     using T = typename TestFixture::value_type;
     using Mtx = typename TestFixture::Mtx;
-    const auto nan = std::numeric_limits<gko::remove_complex<T>>::quiet_NaN();
-    this->small_x->fill(nan);
-    this->small_residual->fill(nan);
-    this->small_krylov_bases_p = gko::initialize<Mtx>(
-        {I<T>{0.5, -0.75}, I<T>{1.25, 1.5}, I<T>{-0.5, 1}}, this->exec);
-    this->mtx->apply(this->small_krylov_bases_p,
-                     this->small_mapped_krylov_bases_Ap);
-    this->small_mapped_krylov_bases_Ap->compute_norm2(this->small_Ap_norm);
-    this->small_tmp_rAp = gko::initialize<Mtx>({{13.0, 7.0, 1.0}}, this->exec);
+    using rc_Mtx = typename TestFixture::rc_Mtx;
+    // column 0 is updated, column 1 has a zero Ap_norm and column 2 is
+    // stopped, so both of them have to remain unchanged
+    auto x = gko::initialize<Mtx>(
+        {I<T>{1., 2., 3.}, I<T>{4., 5., 6.}, I<T>{7., 8., 9.}}, this->exec);
+    auto residual = gko::initialize<Mtx>(
+        {I<T>{2., 1., 0.}, I<T>{-1., 3., 5.}, I<T>{0.5, 2., 1.}}, this->exec);
+    auto p = gko::initialize<Mtx>(
+        {I<T>{0.5, 1., 2.}, I<T>{1.25, -1., 3.}, I<T>{-0.5, 2., 4.}},
+        this->exec);
+    auto Ap = gko::initialize<Mtx>(
+        {I<T>{1., 1., 1.}, I<T>{2., 3., 4.}, I<T>{-1., 0.5, 2.}}, this->exec);
+    auto Ap_norm = gko::initialize<rc_Mtx>({{2., 0., 4.}}, this->exec);
+    auto rAp = gko::initialize<Mtx>({{3., 5., 7.}}, this->exec);
+    gko::array<gko::stopping_status> stop(this->exec, 3);
+    stop.get_data()[0] = this->non_stopped;
+    stop.get_data()[1] = this->non_stopped;
+    stop.get_data()[2] = this->stopped;
 
     gko::kernels::reference::gcr::step_1(
-        this->exec, this->small_x->get_device_view(),
-        this->small_residual->get_device_view(),
-        this->small_krylov_bases_p->get_const_device_view(),
-        this->small_mapped_krylov_bases_Ap->get_const_device_view(),
-        this->small_Ap_norm->get_const_device_view(),
-        this->small_tmp_rAp->get_const_device_view(),
-        this->small_stop.get_data());
+        this->exec, x->get_device_view(), residual->get_device_view(),
+        p->get_const_device_view(), Ap->get_const_device_view(),
+        Ap_norm->get_const_device_view(), rAp->get_const_device_view(),
+        stop.get_const_data());
+
+    // alpha = rAp / Ap_norm = 1.5 for column 0
+    GKO_ASSERT_MTX_NEAR(x, l({{1.75, 2., 3.}, {5.875, 5., 6.}, {6.25, 8., 9.}}),
+                        r<T>::value);
+    GKO_ASSERT_MTX_NEAR(
+        residual, l({{0.5, 1., 0.}, {-4., 3., 5.}, {2., 2., 1.}}), r<T>::value);
 }
 
 
