@@ -9,6 +9,7 @@
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/matrix/batch_dense.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/ell.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
 #include "test/utils/common_fixture.hpp"
@@ -75,4 +76,17 @@ TEST_F(ElementAccess, BatchDenseAtRequiresHostAccessibleMemory)
     assert_host_access([&] { return const_mtx->at(1, 1, 2); });
     assert_host_access([&] { mtx->at(1, 5) = value_type{1}; });
     assert_host_access([&] { return const_mtx->at(1, 5); });
+}
+
+
+TEST_F(ElementAccess, EllValAtAndColAtRequireHostAccessibleMemory)
+{
+    auto mtx = gko::matrix::Ell<value_type, index_type>::create(
+        exec, gko::dim<2>{2, 3}, 2);
+    const auto* const_mtx = mtx.get();
+
+    assert_host_access([&] { mtx->val_at(1, 1) = value_type{1}; });
+    assert_host_access([&] { return const_mtx->val_at(1, 1); });
+    assert_host_access([&] { mtx->col_at(1, 1) = index_type{2}; });
+    assert_host_access([&] { return const_mtx->col_at(1, 1); });
 }
