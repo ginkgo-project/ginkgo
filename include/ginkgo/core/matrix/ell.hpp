@@ -228,7 +228,7 @@ public:
      */
     value_type& val_at(size_type row, size_type idx)
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return values_.get_data()[this->linearize_index(row, idx)];
     }
 
@@ -237,7 +237,7 @@ public:
      */
     value_type val_at(size_type row, size_type idx) const
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return values_.get_const_data()[this->linearize_index(row, idx)];
     }
 
@@ -253,7 +253,7 @@ public:
      */
     index_type& col_at(size_type row, size_type idx)
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return this->get_col_idxs()[this->linearize_index(row, idx)];
     }
 
@@ -262,7 +262,7 @@ public:
      */
     index_type col_at(size_type row, size_type idx) const
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return this->get_const_col_idxs()[this->linearize_index(row, idx)];
     }
 

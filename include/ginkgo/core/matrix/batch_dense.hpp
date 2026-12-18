@@ -160,7 +160,7 @@ public:
      */
     value_type& at(size_type batch_id, size_type row, size_type col)
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_data()[linearize_index(batch_id, row, col)];
     }
@@ -170,7 +170,7 @@ public:
      */
     value_type at(size_type batch_id, size_type row, size_type col) const
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_const_data()[linearize_index(batch_id, row, col)];
     }
@@ -191,7 +191,7 @@ public:
      */
     ValueType& at(size_type batch_id, size_type idx)
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_data()[linearize_index(batch_id, idx)];
     }
@@ -201,7 +201,7 @@ public:
      */
     ValueType at(size_type batch_id, size_type idx) const
     {
-        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_const_data()[linearize_index(batch_id, idx)];
     }

@@ -903,7 +903,7 @@ void Dense<ValueType>::add_scaled_identity_impl(const AbstractMultiVector* a,
 template <typename ValueType>
 ValueType& Dense<ValueType>::at(size_type row, size_type col)
 {
-    GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+    GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
     return values_.get_data()[linearize_index(row, col)];
 }
 
@@ -911,7 +911,7 @@ ValueType& Dense<ValueType>::at(size_type row, size_type col)
 template <typename ValueType>
 ValueType Dense<ValueType>::at(size_type row, size_type col) const
 {
-    GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
+    GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
     return values_.get_const_data()[linearize_index(row, col)];
 }
 
