@@ -59,9 +59,9 @@ template <typename ValueType>
 matrix::view::vector_collection<const ValueType> basis_view(
     const VectorCollection<ValueType>* basis, size_type num_rows)
 {
-    return basis ? basis->get_const_device_view()
-                 : matrix::view::vector_collection<const ValueType>{
-                       0, dim<2>{num_rows, 0}, 0, nullptr};
+    return basis->get_size() ? basis->get_const_device_view()
+                             : matrix::view::vector_collection<const ValueType>{
+                                   0, dim<2>{num_rows, 0}, 0, nullptr};
 }
 
 
@@ -110,21 +110,24 @@ bool Nullspace<ValueType>::contains_constant() const noexcept
 template <typename ValueType>
 size_type Nullspace<ValueType>::get_dimension() const noexcept
 {
-    return (basis_ ? basis_->get_size() : 0) + (contains_constant_ ? 1 : 0);
+    return basis_->get_size() + (contains_constant_ ? 1 : 0);
 }
 
 
 template <typename ValueType>
-std::shared_ptr<const VectorCollection<ValueType>>
+const std::vector<std::shared_ptr<AbstractMultiVector>>&
 Nullspace<ValueType>::get_basis() const noexcept
 {
-    return basis_;
+    return basis_->get_vectors();
 }
 
 
 template <typename ValueType>
 Nullspace<ValueType>::Nullspace(std::shared_ptr<const Executor> exec)
-    : LinOp(exec), contains_constant_{false}, reduction_tmp_{exec}
+    : LinOp(exec),
+      contains_constant_{false},
+      basis_(VectorCollection<ValueType>::create(exec)),
+      reduction_tmp_{exec}
 {}
 
 
@@ -135,6 +138,7 @@ Nullspace<ValueType>::Nullspace(
     bool contains_constant)
     : LinOp(exec, size),
       contains_constant_{contains_constant},
+      basis_(VectorCollection<ValueType>::create(exec)),
       reduction_tmp_{exec}
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(size);
@@ -149,7 +153,9 @@ void Nullspace<ValueType>::setup_basis(
     const std::vector<std::shared_ptr<const AbstractMultiVector>>& basis)
 {
     auto exec = this->get_executor();
-    const auto first = basis[0].get()->as_precision(precision_v<ValueType>);
+    const auto converted_first =
+        basis[0].get()->as_precision(precision_v<ValueType>);
+    const auto first = make_temporary_clone(exec, converted_first.get());
     size_type num_cols = 0;
     for (const auto& vec : basis) {
         GKO_ASSERT_EQUAL_ROWS(vec, this);
@@ -186,9 +192,8 @@ void Nullspace<ValueType>::setup_basis(
     for (size_type j = 0; j < num_cols; ++j) {
         auto col_j = block->at(j);
         auto kept = block->create_subcollection({0, num_kept});
-        const auto kept_basis = num_kept > 0 ? kept.get() : nullptr;
         for (int pass = 0; pass < 2; ++pass) {
-            this->remove_components(col_j, kept_basis, contains_constant_);
+            this->remove_components(col_j, kept.get(), contains_constant_);
         }
         col_j->compute_norm2(norm);
         const auto host_norm = exec->copy_val_to_host(norm->get_const_values());
@@ -218,7 +223,7 @@ void Nullspace<ValueType>::project(ptr_param<AbstractMultiVector> v) const
 {
     // v is passed as input and output to convert it like apply does
     // a constant-only nullspace without size projects any size
-    if (basis_ || this->get_size()[0] > 0) {
+    if (basis_->get_size() || this->get_size()[0] > 0) {
         GKO_ASSERT_EQUAL_ROWS(v, this);
     }
     this->remove_components(v->as_precision(precision_v<ValueType>).get(),
@@ -233,11 +238,11 @@ void Nullspace<ValueType>::compute_components(
 {
     auto exec = this->get_executor();
     const size_type num_const = has_constant ? 1 : 0;
-    const auto num_basis = basis ? basis->get_size() : 0;
+    const auto num_basis = basis->get_size();
 
     auto v_view = v->template get_const_local_device_view<ValueType>();
     auto b_view = basis_view<ValueType>(basis, v_view.size[0]);
-    if (basis) {
+    if (basis->get_size()) {
         GKO_ASSERT_EQUAL_ROWS(v_view.size, b_view.element_size);
     }
 
@@ -273,7 +278,7 @@ void Nullspace<ValueType>::remove_components(
     AbstractMultiVector* v, const VectorCollection<ValueType>* basis_local,
     bool has_constant) const
 {
-    if ((!has_constant && !basis_local) || v->get_size()[1] == 0) {
+    if ((!has_constant && !basis_local->get_size()) || v->get_size()[1] == 0) {
         return;
     }
     auto v_exec = make_temporary_clone(this->get_executor(), v);
@@ -288,7 +293,7 @@ void Nullspace<ValueType>::apply_impl(const AbstractMultiVector* b,
                                       AbstractMultiVector* x) const
 {
     // x = b - V C with the components C of b, without copying b first
-    if (!contains_constant_ && !basis_) {
+    if (!contains_constant_ && !basis_->get_size()) {
         x->copy_from(b);
         return;
     }
@@ -314,7 +319,7 @@ void Nullspace<ValueType>::apply_impl(const AbstractMultiVector* alpha,
     auto converted_beta = beta->as_precision(precision_v<ValueType>);
 
     // x = beta x + alpha (b - V C) with the components C of b
-    const auto has_components = contains_constant_ || basis_;
+    const auto has_components = contains_constant_ || basis_->get_size();
     if (has_components) {
         this->compute_components(converted_b.get(), basis_.get(),
                                  contains_constant_);
@@ -334,12 +339,8 @@ void Nullspace<ValueType>::convert_to(Nullspace* result) const
 {
     if (this != result) {
         result->set_size(this->get_size());
-        auto exec = result->get_executor();
         result->contains_constant_ = this->contains_constant_;
-        result->basis_ = this->basis_;
-        if (result->basis_ && this->get_executor() != exec) {
-            result->basis_ = gko::clone(exec, result->basis_);
-        }
+        this->basis_->convert_to(result->basis_);
     }
 }
 
@@ -350,13 +351,9 @@ void Nullspace<ValueType>::move_to(Nullspace* result)
     if (this != result) {
         result->set_size(this->get_size());
         this->set_size({});
-        auto exec = result->get_executor();
         result->contains_constant_ =
             std::exchange(this->contains_constant_, false);
-        result->basis_ = std::move(this->basis_);
-        if (result->basis_ && this->get_executor() != exec) {
-            result->basis_ = gko::clone(exec, result->basis_);
-        }
+        this->basis_->move_to(result->basis_);
     }
 }
 
@@ -370,7 +367,7 @@ bool is_constant_only(const LinOp* param)
 {
     return (... || [param] {
         auto ns = dynamic_cast<const Nullspace<Types>*>(param);
-        return ns && ns->contains_constant() && !ns->get_basis();
+        return ns && ns->contains_constant() && ns->get_basis().empty();
     }());
 }
 
@@ -415,7 +412,7 @@ std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace(
                 "constant-only Nullspace, got " +
                 name_demangling::get_dynamic_type(param));
     }
-    if (!ns->get_basis()) {
+    if (ns->get_basis().empty()) {
         // all basis vectors were dropped, there is nothing to remove
         return nullptr;
     }
@@ -427,7 +424,7 @@ std::shared_ptr<const Nullspace<ValueType>> prepare_nullspace(
     }
     // the basis is only stored if it contains at least one vector, and all
     // vectors share the same type
-    const auto basis_vector = ns->get_basis()->at(0);
+    const auto basis_vector = ns->get_basis().at(0).get();
     if (distributed::detail::is_distributed(op) &&
         !distributed::detail::is_distributed(basis_vector)) {
         throw InvalidStateError(

@@ -189,6 +189,7 @@ public:
     {
         vectors_.resize(num_operators);
         arrays_.resize(num_arrays);
+        // @todo: Find a better way to set the size of vector_collections_
         vector_collections_.resize(num_operators);
     }
 

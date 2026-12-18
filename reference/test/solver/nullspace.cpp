@@ -72,14 +72,14 @@ protected:
 
     // computes the Gram matrix G(i, j) = b_i^H b_j of the basis vectors
     std::unique_ptr<vec> gram_matrix(
-        const gko::VectorCollection<value_type>* basis)
+        const std::vector<std::shared_ptr<gko::AbstractMultiVector>>& basis)
     {
-        const auto k = basis->get_size();
+        const auto k = basis.size();
         auto gram = vec::create(exec, gko::dim<2>{k, k});
         auto entry = vec::create(exec, gko::dim<2>{1, 1});
         for (gko::size_type i = 0; i < k; ++i) {
             for (gko::size_type j = 0; j < k; ++j) {
-                basis->at(i)->compute_conj_dot(basis->at(j), entry);
+                basis.at(i)->compute_conj_dot(basis.at(j), entry);
                 gram->at(i, j) = entry->at(0, 0);
             }
         }
@@ -291,9 +291,9 @@ TYPED_TEST(Nullspace, OrthonormalizesBasis)
         this->exec, {this->col({o, o, z, z}), this->col({o, z, o, z})});
 
     auto basis = ns->get_basis();
-    ASSERT_EQ(basis->get_size(), 2);
-    ASSERT_EQ(basis->get_element_size(), (gko::dim<2>{4, 1}));
-    auto gram = this->gram_matrix(basis.get());
+    ASSERT_EQ(basis.size(), 2);
+    ASSERT_EQ(basis.at(0)->get_size(), (gko::dim<2>{4, 1}));
+    auto gram = this->gram_matrix(basis);
     GKO_ASSERT_MTX_NEAR(gram,
                         gko::initialize<vec>({{o, z}, {z, o}}, this->exec),
                         r<value_type>::value);
@@ -317,7 +317,7 @@ TYPED_TEST(Nullspace, OrthonormalizesComplexBasis)
 
         ns->project(v);
 
-        auto gram = this->gram_matrix(ns->get_basis().get());
+        auto gram = this->gram_matrix(ns->get_basis());
         GKO_ASSERT_MTX_NEAR(gram,
                             gko::initialize<vec>({{o, z}, {z, o}}, this->exec),
                             r<value_type>::value);
@@ -336,7 +336,7 @@ TYPED_TEST(Nullspace, DropsConstantBasisVectorIfConstantIncluded)
     auto ns = gko::solver::Nullspace<value_type>::create(
         this->exec, {this->col({t, t, t, t})}, true);
 
-    ASSERT_EQ(ns->get_basis(), nullptr);
+    ASSERT_TRUE(ns->get_basis().empty());
     ASSERT_EQ(ns->get_dimension(), gko::size_type{1});
 }
 
@@ -669,9 +669,10 @@ TYPED_TEST(Nullspace, SolverRejectsBasisOfOtherValueType)
 }
 
 
-TYPED_TEST(Nullspace, SolversShareOnlyTheBasis)
+TYPED_TEST(Nullspace, SolversGeneratesDifferentNullspaces)
 {
     using value_type = typename TestFixture::value_type;
+    using vec = typename TestFixture::vec;
     const auto o = gko::one<value_type>();
     const auto z = gko::zero<value_type>();
     auto mtx = this->laplacian(4);
@@ -688,9 +689,18 @@ TYPED_TEST(Nullspace, SolversShareOnlyTheBasis)
 
     ASSERT_NE(solver1->get_nullspace(), ns);
     ASSERT_NE(solver1->get_nullspace(), solver2->get_nullspace());
-    ASSERT_EQ(solver1->get_nullspace()->get_basis(), ns->get_basis());
-    ASSERT_EQ(solver2->get_nullspace()->get_basis(), ns->get_basis());
-    ASSERT_TRUE(solver1->get_nullspace()->contains_constant());
+    ASSERT_EQ(solver1->get_nullspace()->contains_constant(),
+              ns->contains_constant());
+    ASSERT_EQ(solver1->get_nullspace()->contains_constant(),
+              solver2->get_nullspace()->contains_constant());
+    for (size_t i = 0; i < ns->get_basis().size(); ++i) {
+        GKO_ASSERT_MTX_NEAR(
+            gko::as<vec>(solver1->get_nullspace()->get_basis().at(i)),
+            gko::as<vec>(ns->get_basis().at(i)), 0.0);
+        GKO_ASSERT_MTX_NEAR(
+            gko::as<vec>(solver1->get_nullspace()->get_basis().at(i)),
+            gko::as<vec>(solver2->get_nullspace()->get_basis().at(i)), 0.0);
+    }
 }
 
 
@@ -718,6 +728,7 @@ TYPED_TEST(Nullspace, SolverMovesNullspaceToItsExecutor)
 TYPED_TEST(Nullspace, TransposedSolverSwapsNullspaces)
 {
     using value_type = typename TestFixture::value_type;
+    using vec = typename TestFixture::vec;
     using Gmres = gko::solver::Gmres<value_type>;
     const auto o = gko::one<value_type>();
     const auto z = gko::zero<value_type>();
@@ -737,15 +748,29 @@ TYPED_TEST(Nullspace, TransposedSolverSwapsNullspaces)
 
     auto conj_trans = gko::as<Gmres>(solver->conj_transpose());
 
-    ASSERT_TRUE(conj_trans->get_nullspace()->contains_constant());
-    ASSERT_EQ(conj_trans->get_left_nullspace()->get_basis(),
-              right->get_basis());
+    ASSERT_EQ(conj_trans->get_nullspace()->contains_constant(),
+              left->contains_constant());
+    ASSERT_EQ(conj_trans->get_nullspace()->get_basis().size(),
+              left->get_basis().size());
+    for (size_t i = 0; i < right->get_basis().size(); ++i) {
+        GKO_ASSERT_MTX_NEAR(
+            gko::as<vec>(conj_trans->get_left_nullspace()->get_basis().at(i)),
+            gko::as<vec>(right->get_basis().at(i)), 0.0);
+    }
     if (gko::is_complex<value_type>()) {
         ASSERT_THROW(solver->transpose(), gko::NotSupported);
     } else {
         auto trans = gko::as<Gmres>(solver->transpose());
-        ASSERT_TRUE(trans->get_nullspace()->contains_constant());
-        ASSERT_EQ(trans->get_left_nullspace()->get_basis(), right->get_basis());
+
+        ASSERT_EQ(trans->get_nullspace()->contains_constant(),
+                  left->contains_constant());
+        ASSERT_EQ(trans->get_nullspace()->get_basis().size(),
+                  left->get_basis().size());
+        for (size_t i = 0; i < right->get_basis().size(); ++i) {
+            GKO_ASSERT_MTX_NEAR(
+                gko::as<vec>(trans->get_left_nullspace()->get_basis().at(i)),
+                gko::as<vec>(right->get_basis().at(i)), 0.0);
+        }
     }
 }
 

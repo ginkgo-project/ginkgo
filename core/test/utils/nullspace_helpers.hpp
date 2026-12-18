@@ -62,9 +62,9 @@ remove_complex<ValueType> compute_nullspace_residual(
             sqrt(static_cast<real_type>(like->get_size()[0]))));
         update(constant.get());
     }
-    if (auto basis = ns->get_basis()) {
-        for (size_type i = 0; i < basis->get_size(); ++i) {
-            update(as<VectorType>(basis->at(i)));
+    if (auto basis = ns->get_basis(); !basis.empty()) {
+        for (size_type i = 0; i < basis.size(); ++i) {
+            update(as<VectorType>(basis.at(i).get()));
         }
     }
     return result;

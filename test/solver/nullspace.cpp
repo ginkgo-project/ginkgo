@@ -93,10 +93,10 @@ TEST_F(Nullspace, BasisProjectionIsEquivalentToRef)
     ASSERT_EQ(d_ns->get_dimension(), gko::size_type{4});
     auto ref_basis = ns->get_basis();
     auto d_basis = d_ns->get_basis();
-    ASSERT_EQ(d_basis->get_size(), ref_basis->get_size());
-    for (gko::size_type i = 0; i < ref_basis->get_size(); ++i) {
-        GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_basis->at(i)),
-                            gko::as<Mtx>(ref_basis->at(i)),
+    ASSERT_EQ(d_basis.size(), ref_basis.size());
+    for (gko::size_type i = 0; i < ref_basis.size(); ++i) {
+        GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_basis.at(i)),
+                            gko::as<Mtx>(ref_basis.at(i)),
                             r<value_type>::value);
     }
     GKO_ASSERT_MTX_NEAR(d_x, x, 10 * r<value_type>::value);

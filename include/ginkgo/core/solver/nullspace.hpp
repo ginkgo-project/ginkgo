@@ -123,11 +123,11 @@ public:
     size_type get_dimension() const noexcept;
 
     /**
-     * @return the orthonormalized explicit basis as a single `n x k` vector
-     *         of the same kind as the input basis (orthogonal to the constant
-     *         if contains_constant()), or nullptr if there is none.
+     * @return the orthonormalized explicit basis as `k` vectors of size `n x 1`
+     *         with the same kind as the input basis (orthogonal to the constant
+     *         if contains_constant()). If there is none, then `k = 0`.
      */
-    std::shared_ptr<const VectorCollection<ValueType>> get_basis()
+    const std::vector<std::shared_ptr<AbstractMultiVector>>& get_basis()
         const noexcept;
 
     /**
@@ -179,7 +179,7 @@ private:
 
     bool contains_constant_;
     // orthonormal explicit basis (n x k), MultiVector or distributed::Vector
-    std::shared_ptr<const VectorCollection<ValueType>> basis_;
+    std::shared_ptr<VectorCollection<ValueType>> basis_;
     // scratch: (1 + k) x nrhs coefficients (means, then V^H x)
     gko::detail::DenseCache<ValueType> coefficients_;
     gko::detail::DenseCache<ValueType> host_coefficients_;
