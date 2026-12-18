@@ -279,12 +279,12 @@ __global__ void sptrsv_naive_legacy_kernel(
     // upper tri matrix: start at last entry (row_end - 1), run backward
     // until first entry, which is the diagonal entry
     const auto row_begin = is_upper ? rowptrs[row + 1] - 1 : rowptrs[row];
-    const auto row_diag = is_upper ? rowptrs[row] : rowptrs[row + 1] - 1;
+    const auto row_end = is_upper ? rowptrs[row] - 1 : rowptrs[row + 1];
     const int row_step = is_upper ? -1 : 1;
 
     auto sum = zero<ArithmeticType>();
     auto j = row_begin;
-    while (j != row_diag + row_step) {
+    while (j != row_end) {
         auto col = colidxs[j];
         auto x_val = load_relaxed(x + col * x_stride + rhs);
         while (!is_nan_exact(x_val)) {
@@ -294,10 +294,9 @@ __global__ void sptrsv_naive_legacy_kernel(
             col = colidxs[j];
             x_val = load_relaxed(x + col * x_stride + rhs);
         }
-        if (row == col) {
-            const auto diag = unit_diag
-                                  ? one<ArithmeticType>()
-                                  : static_cast<ArithmeticType>(vals[row_diag]);
+        if (is_upper ? row >= col : row <= col) {
+            const auto diag = unit_diag ? one<ArithmeticType>()
+                                        : static_cast<ArithmeticType>(vals[j]);
             const auto r =
                 (static_cast<ArithmeticType>(b[row * b_stride + rhs]) - sum) /
                 diag;
@@ -309,7 +308,9 @@ __global__ void sptrsv_naive_legacy_kernel(
                 *nan_produced = true;
             }
             store_relaxed(x + row * x_stride + rhs, out_val);
-            j += row_step;
+            // after we encountered the diagonal, we are done
+            // this also skips entries outside the triangle
+            j = row_end;
         }
     }
 }
