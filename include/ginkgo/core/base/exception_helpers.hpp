@@ -161,6 +161,25 @@ inline size_type get_num_batch_items(const T& obj)
 
 
 /**
+ * Asserts that the memory of the executor _exec is accessible from its host
+ * executor.
+ *
+ * @throw NotSupported  if the memory of _exec is not accessible from its host
+ *                      executor, e.g. if _exec is a GPU executor.
+ */
+#define GKO_ASSERT_HOST_ACCESSIBLE(_exec)                                    \
+    {                                                                        \
+        const auto& _gko_exec = (_exec);                                     \
+        if (!_gko_exec->get_host()->memory_accessible(_gko_exec)) {          \
+            GKO_NOT_SUPPORTED(_gko_exec);                                    \
+        }                                                                    \
+    }                                                                        \
+    static_assert(true,                                                      \
+                  "This assert is used to counter the false positive extra " \
+                  "semi-colon warnings")
+
+
+/**
  *Asserts that _op1 is a square matrix.
  *
  *@throw DimensionMismatch  if the number of rows of _op1 is different from the

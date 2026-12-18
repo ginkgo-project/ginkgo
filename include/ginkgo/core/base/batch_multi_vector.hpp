@@ -243,12 +243,13 @@ public:
      * @param row  the row of the requested element
      * @param col  the column of the requested element
      *
-     * @note  the method has to be called on the same Executor the vector is
-     *        stored at (e.g. trying to call this method on a GPU multi-vector
-     *        from the OMP results in a runtime error)
+     * @throw NotSupported  if the vector is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the vector to the host executor first.
      */
     value_type& at(size_type batch_id, size_type row, size_type col)
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_data()[linearize_index(batch_id, row, col)];
     }
@@ -258,6 +259,7 @@ public:
      */
     value_type at(size_type batch_id, size_type row, size_type col) const
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
         GKO_ASSERT(batch_id < this->get_num_batch_items());
         return values_.get_const_data()[linearize_index(batch_id, row, col)];
     }
@@ -272,20 +274,22 @@ public:
      * @param batch_id  the batch item index to be queried
      * @param idx  a linear index of the requested element
      *
-     * @note  the method has to be called on the same Executor the vector is
-     *        stored at (e.g. trying to call this method on a GPU multi-vector
-     *        from the OMP results in a runtime error)
+     * @throw NotSupported  if the vector is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the vector to the host executor first.
      */
-    ValueType& at(size_type batch_id, size_type idx) noexcept
+    ValueType& at(size_type batch_id, size_type idx)
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
         return values_.get_data()[linearize_index(batch_id, idx)];
     }
 
     /**
      * @copydoc MultiVector::at(size_type, size_type)
      */
-    ValueType at(size_type batch_id, size_type idx) const noexcept
+    ValueType at(size_type batch_id, size_type idx) const
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor());
         return values_.get_const_data()[linearize_index(batch_id, idx)];
     }
 

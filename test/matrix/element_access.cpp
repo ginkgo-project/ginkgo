@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
+//
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <gtest/gtest.h>
+
+#include <ginkgo/core/base/batch_dim.hpp>
+#include <ginkgo/core/base/batch_multi_vector.hpp>
+#include <ginkgo/core/base/exception.hpp>
+#include <ginkgo/core/matrix/batch_dense.hpp>
+#include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
+
+#include "test/utils/common_fixture.hpp"
+
+
+class ElementAccess : public CommonTestFixture {
+protected:
+    // element access throws exactly when the host cannot access the memory
+    template <typename Access>
+    void assert_host_access(Access access)
+    {
+        if (exec->get_host()->memory_accessible(exec)) {
+            ASSERT_NO_THROW(access());
+        } else {
+            ASSERT_THROW(access(), gko::NotSupported);
+        }
+    }
+};
+
+
+TEST_F(ElementAccess, DenseAtRequiresHostAccessibleMemory)
+{
+    auto mtx = gko::matrix::Dense<value_type>::create(exec, gko::dim<2>{2, 3});
+    const auto* const_mtx = mtx.get();
+
+    assert_host_access([&] { mtx->at(1, 2) = value_type{1}; });
+    assert_host_access([&] { return const_mtx->at(1, 2); });
+}
+
+
+TEST_F(ElementAccess, MultiVectorAtRequiresHostAccessibleMemory)
+{
+    auto vec =
+        gko::matrix::MultiVector<value_type>::create(exec, gko::dim<2>{2, 3});
+    const auto* const_vec = vec.get();
+
+    assert_host_access([&] { vec->at(1, 2) = value_type{1}; });
+    assert_host_access([&] { return const_vec->at(1, 2); });
+    assert_host_access([&] { vec->at(5) = value_type{1}; });
+    assert_host_access([&] { return const_vec->at(5); });
+}
+
+
+TEST_F(ElementAccess, BatchMultiVectorAtRequiresHostAccessibleMemory)
+{
+    auto vec = gko::batch::MultiVector<value_type>::create(
+        exec, gko::batch_dim<2>(2, gko::dim<2>{2, 3}));
+    const auto* const_vec = vec.get();
+
+    assert_host_access([&] { vec->at(1, 1, 2) = value_type{1}; });
+    assert_host_access([&] { return const_vec->at(1, 1, 2); });
+    assert_host_access([&] { vec->at(1, 5) = value_type{1}; });
+    assert_host_access([&] { return const_vec->at(1, 5); });
+}
+
+
+TEST_F(ElementAccess, BatchDenseAtRequiresHostAccessibleMemory)
+{
+    auto mtx = gko::batch::matrix::Dense<value_type>::create(
+        exec, gko::batch_dim<2>(2, gko::dim<2>{2, 3}));
+    const auto* const_mtx = mtx.get();
+
+    assert_host_access([&] { mtx->at(1, 1, 2) = value_type{1}; });
+    assert_host_access([&] { return const_mtx->at(1, 1, 2); });
+    assert_host_access([&] { mtx->at(1, 5) = value_type{1}; });
+    assert_host_access([&] { return const_mtx->at(1, 5); });
+}

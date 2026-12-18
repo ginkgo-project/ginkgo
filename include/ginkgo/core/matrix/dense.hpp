@@ -363,8 +363,21 @@ public:
         return values_.get_const_data();
     }
 
+    /**
+     * Returns a single element of the matrix.
+     *
+     * @param row  the row of the requested element
+     * @param col  the column of the requested element
+     *
+     * @throw NotSupported  if the matrix is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the matrix to the host executor first.
+     */
     ValueType& at(size_type row, size_type col);
 
+    /**
+     * @copydoc Dense::at(size_type, size_type)
+     */
     ValueType at(size_type row, size_type col) const;
 
     [[nodiscard]] size_type get_stride() const noexcept;

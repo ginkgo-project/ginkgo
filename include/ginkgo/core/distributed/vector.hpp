@@ -193,16 +193,15 @@ public:
      * @param row  the local row of the requested element
      * @param col  the local column of the requested element
      *
-     * @note  the method has to be called on the same Executor the multi-vector
-     * is stored at (e.g. trying to call this method on a GPU multi-vector from
-     *        the OMP results in a runtime error)
+     * @throw NotSupported  if the multi-vector is stored on an executor whose
+     *                      memory is not accessible from the host, e.g. a GPU.
      */
-    value_type& at_local(size_type row, size_type col) noexcept;
+    value_type& at_local(size_type row, size_type col);
 
     /**
      * @copydoc Vector::at(size_type, size_type)
      */
-    value_type at_local(size_type row, size_type col) const noexcept;
+    value_type at_local(size_type row, size_type col) const;
 
     /**
      * Returns a single element of the multi-vector.
@@ -214,16 +213,15 @@ public:
      * @param idx  a linear index of the requested element
      *             (ignoring the stride)
      *
-     * @note  the method has to be called on the same Executor the matrix is
-     *        stored at (e.g. trying to call this method on a GPU matrix from
-     *        the OMP results in a runtime error)
+     * @throw NotSupported  if the multi-vector is stored on an executor whose
+     *                      memory is not accessible from the host, e.g. a GPU.
      */
-    value_type& at_local(size_type idx) noexcept;
+    value_type& at_local(size_type idx);
 
     /**
      * @copydoc Vector::at(size_type)
      */
-    value_type at_local(size_type idx) const noexcept;
+    value_type at_local(size_type idx) const;
 
     /**
      * Returns a pointer to the array of local values of the multi-vector.
