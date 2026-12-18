@@ -826,7 +826,10 @@ public:
      *
      * @return whether the memory of this executor is accessible from the host
      */
-    bool is_host_accessible() const noexcept { return host_accessible_; }
+    bool is_accessible_from_host() const noexcept
+    {
+        return accessible_from_host_;
+    }
 
     virtual scoped_device_id_guard get_scoped_device_id_guard() const = 0;
 
@@ -1033,7 +1036,7 @@ protected:
 
     std::atomic<int> propagating_logger_refcount_{};
 
-    bool host_accessible_{false};
+    bool accessible_from_host_{false};
 
 private:
     /**
@@ -1280,7 +1283,7 @@ protected:
     OmpExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
         : alloc_{std::move(alloc)}
     {
-        this->host_accessible_ = true;
+        this->accessible_from_host_ = true;
         this->OmpExecutor::populate_exec_info();
     }
 
@@ -1357,7 +1360,7 @@ protected:
     ReferenceExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
         : alloc_{std::move(alloc)}
     {
-        this->host_accessible_ = true;
+        this->accessible_from_host_ = true;
         this->ReferenceExecutor::populate_exec_info();
     }
 

@@ -169,7 +169,7 @@ inline size_type get_num_batch_items(const T& obj)
 #define GKO_ASSERT_HOST_ACCESSIBLE(_exec)                                    \
     {                                                                        \
         const auto& _gko_exec = (_exec);                                     \
-        if (!_gko_exec->is_host_accessible()) {                              \
+        if (!_gko_exec->is_accessible_from_host()) {                         \
             GKO_NOT_SUPPORTED(_gko_exec);                                    \
         }                                                                    \
     }                                                                        \

@@ -79,11 +79,11 @@ TEST(OmpExecutor, IsItsOwnHost)
 }
 
 
-TEST(OmpExecutor, IsHostAccessible)
+TEST(OmpExecutor, IsAccessibleFromHost)
 {
     exec_ptr omp = gko::OmpExecutor::create();
 
-    ASSERT_TRUE(omp->is_host_accessible());
+    ASSERT_TRUE(omp->is_accessible_from_host());
 }
 
 
@@ -184,11 +184,11 @@ TEST(ReferenceExecutor, IsItsOwnHost)
 }
 
 
-TEST(ReferenceExecutor, IsHostAccessible)
+TEST(ReferenceExecutor, IsAccessibleFromHost)
 {
     exec_ptr ref = gko::ReferenceExecutor::create();
 
-    ASSERT_TRUE(ref->is_host_accessible());
+    ASSERT_TRUE(ref->is_accessible_from_host());
 }
 
 
@@ -210,12 +210,12 @@ TEST(CudaExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(CudaExecutor, IsNotHostAccessible)
+TEST(CudaExecutor, IsNotAccessibleFromHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr cuda = gko::CudaExecutor::create(0, ref);
 
-    ASSERT_FALSE(cuda->is_host_accessible());
+    ASSERT_FALSE(cuda->is_accessible_from_host());
 }
 
 
@@ -237,12 +237,12 @@ TEST(HipExecutor, KnowsItsDeviceId)
 }
 
 
-TEST(HipExecutor, IsNotHostAccessible)
+TEST(HipExecutor, IsNotAccessibleFromHost)
 {
     auto ref = gko::ReferenceExecutor::create();
     exec_ptr hip = gko::HipExecutor::create(0, ref);
 
-    ASSERT_FALSE(hip->is_host_accessible());
+    ASSERT_FALSE(hip->is_accessible_from_host());
 }
 
 
