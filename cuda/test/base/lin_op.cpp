@@ -24,7 +24,7 @@ public:
         std::shared_ptr<const gko::Executor> exec, gko::dim<2> size)
     {
         return std::unique_ptr<AccessVector>(
-            new AccessVector(exec, size, size, gko::precision::fp64));
+            new AccessVector(exec, size, gko::precision::fp64));
     }
 
 protected:

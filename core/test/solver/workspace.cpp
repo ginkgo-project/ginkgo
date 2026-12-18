@@ -24,8 +24,7 @@ public:
 
     Vector1(std::shared_ptr<const gko::Executor> exec, gko::dim<2> size = {},
             gko::size_type stride = 0)
-        : AbstractDummyVector(exec, size, size, gko::precision::fp64),
-          stride_{stride}
+        : AbstractDummyVector(exec, size, gko::precision::fp64), stride_{stride}
     {}
 
     gko::size_type get_stride() { return stride_; }
@@ -42,8 +41,7 @@ public:
 
     Vector2(std::shared_ptr<const gko::Executor> exec, gko::dim<2> size = {},
             gko::size_type stride = 0)
-        : AbstractDummyVector(exec, size, size, gko::precision::fp64),
-          stride_{stride}
+        : AbstractDummyVector(exec, size, gko::precision::fp64), stride_{stride}
     {}
 
     gko::size_type get_stride() { return stride_; }

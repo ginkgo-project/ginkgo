@@ -843,8 +843,7 @@ TYPED_TEST(MultiVector, InplaceAbsolute)
 TYPED_TEST(MultiVector, InplaceAbsoluteSubMatrix)
 {
     using T = typename TestFixture::value_type;
-    auto mtx = this->mtx5->create_subview(gko::local_span{0, 2},
-                                          gko::local_span{0, 2});
+    auto mtx = this->mtx5->create_subview(gko::span{0, 2}, gko::span{0, 2});
 
     mtx->compute_absolute_inplace();
 
@@ -884,8 +883,7 @@ TYPED_TEST(MultiVector, OutplaceAbsoluteIntoMultiVector)
 TYPED_TEST(MultiVector, OutplaceAbsoluteSubMatrix)
 {
     using T = typename TestFixture::value_type;
-    auto mtx = this->mtx5->create_subview(gko::local_span{0, 2},
-                                          gko::local_span{0, 2});
+    auto mtx = this->mtx5->create_subview(gko::span{0, 2}, gko::span{0, 2});
 
     auto abs_mtx = mtx->compute_absolute();
 
@@ -898,8 +896,7 @@ TYPED_TEST(MultiVector, OutplaceSubmatrixAbsoluteIntoMultiVector)
 {
     using Mtx = typename TestFixture::Mtx;
     using T = typename TestFixture::value_type;
-    auto mtx = this->mtx5->create_subview(gko::local_span{0, 2},
-                                          gko::local_span{0, 2});
+    auto mtx = this->mtx5->create_subview(gko::span{0, 2}, gko::span{0, 2});
     auto abs_mtx =
         gko::remove_complex<Mtx>::create(this->exec, gko::dim<2>{2, 2}, 4);
 
