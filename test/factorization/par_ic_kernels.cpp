@@ -117,14 +117,6 @@ TYPED_TEST(ParIc, KernelComputeFactorIsEquivalentToRef)
     auto mtx_l_coo = Coo::create(this->ref, square_size);
     this->mtx_l_ani->convert_to(mtx_l_coo);
     auto dmtx_l_coo = gko::clone(this->exec, mtx_l_coo);
-    // If we compute the mtx_near in half, we still get less 1e-4 in half
-    // precision By using double in mtx_near, we get around 2.4e-4.
-    // TODO: when gko::half support subnormal value, revisit this.
-    // Use the reference result as initial values in device::compute_factor, it
-    // still converges to the same result, which gives around 2.4e-4 against the
-    // reference result. Applying more iterations on the device side does not
-    // change the result. It might mean some values are subnormal such that both
-    // converges to different stable result.
     auto tol = std::max(
         1e-4, static_cast<double>(r<gko::remove_complex<value_type>>::value));
 
