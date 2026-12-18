@@ -23,7 +23,7 @@ protected:
     template <typename Access>
     void assert_host_access(Access access)
     {
-        if (exec->get_host()->memory_accessible(exec)) {
+        if (exec->is_host_accessible()) {
             ASSERT_NO_THROW(access());
         } else {
             ASSERT_THROW(access(), gko::NotSupported);

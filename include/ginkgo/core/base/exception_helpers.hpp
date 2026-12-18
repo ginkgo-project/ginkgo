@@ -161,16 +161,15 @@ inline size_type get_num_batch_items(const T& obj)
 
 
 /**
- * Asserts that the memory of the executor _exec is accessible from its host
- * executor.
+ * Asserts that the memory of the executor _exec is accessible from the host.
  *
- * @throw NotSupported  if the memory of _exec is not accessible from its host
- *                      executor, e.g. if _exec is a GPU executor.
+ * @throw NotSupported  if the memory of _exec is not accessible from the host,
+ *                      e.g. if _exec is a GPU executor.
  */
 #define GKO_ASSERT_HOST_ACCESSIBLE(_exec)                                    \
     {                                                                        \
         const auto& _gko_exec = (_exec);                                     \
-        if (!_gko_exec->get_host()->memory_accessible(_gko_exec)) {          \
+        if (!_gko_exec->is_host_accessible()) {                              \
             GKO_NOT_SUPPORTED(_gko_exec);                                    \
         }                                                                    \
     }                                                                        \

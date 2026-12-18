@@ -246,6 +246,7 @@ void SyclExecutor::set_device_property(sycl_queue_property property)
            SyclExecutor::get_num_devices(this->get_exec_info().device_type));
     auto device = detail::get_devices(
         this->get_exec_info().device_type)[this->get_exec_info().device_id];
+    this->host_accessible_ = device.is_cpu();
     try {
         auto subgroup_sizes =
             device.get_info<sycl::info::device::sub_group_sizes>();

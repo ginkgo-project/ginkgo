@@ -408,7 +408,7 @@ as long as all parameters share the same value type.
 ## Element access throws for memory the host cannot access [#2203](https://github.com/ginkgo-project/ginkgo/issues/2203)
 `at()` of `matrix::Dense`, `matrix::MultiVector`, `batch::MultiVector` and `batch::matrix::Dense`, `at_local()` of
 `distributed::Vector`, `val_at()` and `col_at()` of `matrix::Ell` and `matrix::Sellp`, and `ell_val_at()` and
-`ell_col_at()` of `matrix::Hybrid` throw `NotSupported` if the object is stored on an executor whose memory is not
-accessible from its host executor, e.g. a `CudaExecutor`. Previously, they accessed the device memory from the host.
-These functions are no longer `noexcept`. To access single elements of such an object, copy it to the host executor
-first, e.g. with `make_temporary_clone(exec->get_host(), mtx)`.
+`ell_col_at()` of `matrix::Hybrid` throw `NotSupported` if the memory of the object's executor is not accessible from the
+host, i.e. if `Executor::is_host_accessible()` returns false, e.g. for a `CudaExecutor`. Previously, they accessed the
+device memory from the host. These functions are no longer `noexcept`. To access single elements of such an object, copy
+it to the host executor first, e.g. with `make_temporary_clone(exec->get_host(), mtx)`.

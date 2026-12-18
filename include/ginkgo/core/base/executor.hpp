@@ -820,6 +820,14 @@ public:
         return this->verify_memory_from(other.get());
     }
 
+    /**
+     * Returns whether the host can directly access the memory of this
+     * executor, e.g. to read or write single elements of an object.
+     *
+     * @return whether the memory of this executor is accessible from the host
+     */
+    bool is_host_accessible() const noexcept { return host_accessible_; }
+
     virtual scoped_device_id_guard get_scoped_device_id_guard() const = 0;
 
     /** @return a textual representation of the executor and its device. */
@@ -1024,6 +1032,8 @@ protected:
     log_propagation_mode log_propagation_mode_{log_propagation_mode::automatic};
 
     std::atomic<int> propagating_logger_refcount_{};
+
+    bool host_accessible_{false};
 
 private:
     /**
@@ -1270,6 +1280,7 @@ protected:
     OmpExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
         : alloc_{std::move(alloc)}
     {
+        this->host_accessible_ = true;
         this->OmpExecutor::populate_exec_info();
     }
 
@@ -1346,6 +1357,7 @@ protected:
     ReferenceExecutor(std::shared_ptr<CpuAllocatorBase> alloc)
         : alloc_{std::move(alloc)}
     {
+        this->host_accessible_ = true;
         this->ReferenceExecutor::populate_exec_info();
     }
 
