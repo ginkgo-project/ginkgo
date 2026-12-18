@@ -118,3 +118,28 @@ TEST_F(ElementAccess, SellpValAtAndColAtRequireHostAccessibleMemory)
     assert_host_access([&] { mtx->col_at(1, 0, 1) = index_type{2}; });
     assert_host_access([&] { return const_mtx->col_at(1, 0, 1); });
 }
+
+
+#if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
+
+
+TEST_F(ElementAccess, AtWorksWithUnifiedMemory)
+{
+#ifdef GKO_COMPILING_CUDA
+    using unified_allocator = gko::CudaUnifiedAllocator;
+#else
+    using unified_allocator = gko::HipUnifiedAllocator;
+#endif
+    auto unified_exec = gko::EXEC_TYPE::create(
+        exec->get_device_id(), ref,
+        std::make_shared<unified_allocator>(exec->get_device_id()));
+    auto vec = gko::matrix::MultiVector<value_type>::create(unified_exec,
+                                                            gko::dim<2>{2, 3});
+
+    vec->at(1, 2) = value_type{1};
+
+    ASSERT_EQ(vec->at(1, 2), value_type{1});
+}
+
+
+#endif

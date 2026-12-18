@@ -824,6 +824,13 @@ public:
      * Returns whether the host can directly access the memory of this
      * executor, e.g. to read or write single elements of an object.
      *
+     * This holds for the OMP and Reference executors, for SYCL executors on
+     * CPU devices, and for CUDA and HIP executors whose allocator provides
+     * unified or pinned host memory.
+     *
+     * @note For unified memory, the host must not access it while kernels
+     *       using it are still running, so synchronize the executor first.
+     *
      * @return whether the memory of this executor is accessible from the host
      */
     bool is_accessible_from_host() const noexcept
@@ -1540,6 +1547,9 @@ protected:
                  std::shared_ptr<CudaAllocatorBase> alloc, CUstream_st* stream)
         : host_(host), alloc_{std::move(alloc)}, stream_{stream}
     {
+        // unified and pinned allocators also derive from CpuAllocatorBase
+        this->accessible_from_host_ =
+            std::dynamic_pointer_cast<CpuAllocatorBase>(alloc_) != nullptr;
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
         this->get_exec_info().num_pu_per_cu = 0;
@@ -1704,6 +1714,9 @@ protected:
                 std::shared_ptr<HipAllocatorBase> alloc, ihipStream_t* stream)
         : host_{std::move(host)}, alloc_{std::move(alloc)}, stream_{stream}
     {
+        // unified and pinned allocators also derive from CpuAllocatorBase
+        this->accessible_from_host_ =
+            std::dynamic_pointer_cast<CpuAllocatorBase>(alloc_) != nullptr;
         this->get_exec_info().device_id = device_id;
         this->get_exec_info().num_computing_units = 0;
         this->get_exec_info().num_pu_per_cu = 0;
