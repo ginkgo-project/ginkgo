@@ -1,7 +1,8 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <cmath>
 #include <cstdint>
 
 #include <gtest/gtest.h>
@@ -38,6 +39,14 @@ TEST(FloatToHalf, ConvertsZero)
     half x = create_from_bits<float>("0" "00000000" "00000000000000000000000");
 
     ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000000000"));
+}
+
+
+TEST(FloatToHalf, ConvertsNegZero)
+{
+    half x = create_from_bits<float>("1" "00000000" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
 }
 
 
@@ -89,6 +98,14 @@ TEST(FloatToHalf, FlushesToNegZero)
 }
 
 
+TEST(FloatToHalf, FlushesDenormalToNegZero)
+{
+    half x = create_from_bits<float>("1" "00000000" "10010000000000010000100");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
+}
+
+
 TEST(FloatToHalf, FlushesToInf)
 {
     half x = create_from_bits<float>("0" "10100000" "10010000000000010000100");
@@ -102,6 +119,46 @@ TEST(FloatToHalf, FlushesToNegInf)
     half x = create_from_bits<float>("1" "11000000" "10010000000000010000100");
 
     ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, FlushesToNegInfNotNan)
+{
+    half x = create_from_bits<float>("1" "10001111" "10000000000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToInf)
+{
+    half x = create_from_bits<float>("0" "10001110" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToNegInf)
+{
+    half x = create_from_bits<float>("1" "10001110" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsDownToLargestNumber)
+{
+    half x = create_from_bits<float>("0" "10001110" "11111111110111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11110" "1111111111"));
+}
+
+
+TEST(FloatToHalf, RoundsDownToLargestNegNumber)
+{
+    half x = create_from_bits<float>("1" "10001110" "11111111110111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11110" "1111111111"));
 }
 
 
@@ -131,6 +188,110 @@ TEST(FloatToHalf, TruncatesLargeNumberRoundToEven)
 }
 
 
+TEST(FloatToHalf, RoundsNormalDownBelowTie)
+{
+    half x = create_from_bits<float>("0" "01111111" "00000000010111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111" "0000000001"));
+}
+
+
+TEST(FloatToHalf, RoundsUpIntoNextExponent)
+{
+    half x = create_from_bits<float>("0" "01111111" "11111111111000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "10000" "0000000000"));
+}
+
+
+TEST(FloatToHalf, ConvertsRandomPositiveNumber)
+{
+    half x = create_from_bits<float>("0" "01101011" "00011011000001011110010");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000010010"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToEvenNumber)
+{
+    half x = create_from_bits<float>("0" "01101001" "11100000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000001000"));
+}
+
+
+TEST(FloatToHalf, RoundsDownToEvenNumber)
+{
+    half x = create_from_bits<float>("1" "01101100" "11010100000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111010"));
+}
+
+
+TEST(FloatToHalf, RoundsUpAboveTie)
+{
+    half x = create_from_bits<float>("1" "01101100" "11010100000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111011"));
+}
+
+
+TEST(FloatToHalf, RoundsDownBelowTie)
+{
+    half x = create_from_bits<float>("1" "01101100" "11011011111111111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000111011"));
+}
+
+
+TEST(FloatToHalf, LargestNumberThatConvertsToZero)
+{
+    half x = create_from_bits<float>("0" "01100110" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000000000"));
+}
+
+
+TEST(FloatToHalf, SmallestNumberThatDoesntConvertToZero)
+{
+    half x = create_from_bits<float>("0" "01100110" "00000000000000000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000000001"));
+}
+
+
+TEST(FloatToHalf, RandomNumberThatConvertsToPositiveZero)
+{
+    half x = create_from_bits<float>("0" "01001101" "10010100101111001101010");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RandomNumberThatConvertsToNegativeZero)
+{
+    half x = create_from_bits<float>("1" "01001000" "10000010110100001010001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
+}
+
+
+TEST(FloatToHalf, RoundsUpToSmallestNormal)
+{
+    half x = create_from_bits<float>("0" "01110000" "11111111110000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00001" "0000000000"));
+}
+
+
+TEST(FloatToHalf, ConvertsSmallestNormal)
+{
+    half x = create_from_bits<float>("0" "01110001" "00000000000000000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00001" "0000000000"));
+}
+
+
 TEST(HalfToFloat, ConvertsOne)
 {
     float x = create_from_bits<half>("0" "01111" "0000000000");
@@ -144,6 +305,14 @@ TEST(HalfToFloat, ConvertsZero)
     float x = create_from_bits<half>("0" "00000" "0000000000");
 
     ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "00000000000000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsNegZero)
+{
+    float x = create_from_bits<half>("1" "00000" "0000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "00000000000000000000000"));
 }
 
 
@@ -187,6 +356,14 @@ TEST(HalfToFloat, ExtendsSmallNumber)
 }
 
 
+TEST(HalfToFloat, ConvertsSmallestNormal)
+{
+    float x = create_from_bits<half>("0" "00001" "0000000000");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01110001" "00000000000000000000000"));
+}
+
+
 TEST(HalfToFloat, ExtendsLargeNumber)
 {
     float x = create_from_bits<half>("1" "11110" "1001001111");
@@ -195,4 +372,95 @@ TEST(HalfToFloat, ExtendsLargeNumber)
 }
 
 
+TEST(HalfToFloat, ConvertsPositiveRandomDenormal)
+{
+    float x = create_from_bits<half>("0" "00000" "1110101100");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01110000" "11010110000000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsNegativeRandomDenormal)
+{
+    float x = create_from_bits<half>("1" "00000" "0010111101");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "01101110" "01111010000000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsSmallestPositiveDenormal)
+{
+    float x = create_from_bits<half>("0" "00000" "0000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01100111" "00000000000000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsSmallestNegativeDenormal)
+{
+    float x = create_from_bits<half>("1" "00000" "1111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "01110000" "11111111100000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsLargestPositiveDenormal)
+{
+    float x = create_from_bits<half>("0" "00000" "1111111111");
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01110000" "11111111100000000000000"));
+}
+
+
+TEST(HalfToFloat, ConvertsLargestNegativeDenormal)
+{
+    float x = create_from_bits<half>("1" "00000" "0000000001");
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "01100111" "00000000000000000000000"));
+}
+
+
 // clang-format on
+
+
+TEST(HalfToFloat, RoundTripsAllValues)
+{
+    for (std::uint32_t i = 0; i < 0x10000; ++i) {
+        const auto bits = static_cast<std::uint16_t>(i);
+        const bool is_nan = (bits & 0x7c00) == 0x7c00 && (bits & 0x03ff) != 0;
+        // NaNs come back with all significand bits set
+        const auto expected =
+            is_nan ? static_cast<std::uint16_t>(bits | 0x7fff) : bits;
+
+        const half x{static_cast<float>(half::create_from_bits(bits))};
+
+        ASSERT_EQ(get_bits(x), std::bitset<16>(expected));
+    }
+}
+
+
+TEST(FloatToHalf, RoundsAtEveryMidpoint)
+{
+    // the midpoint between neighboring halves rounds to the even one, the
+    // floats next to it to the closer one; infinity counts as 2^16
+    for (std::uint16_t bits = 0; bits <= 0x7bff; ++bits) {
+        const auto next = static_cast<std::uint16_t>(bits + 1);
+        const auto even = (bits & 1) ? next : bits;
+        const auto lower = static_cast<float>(half::create_from_bits(bits));
+        const auto upper =
+            bits == 0x7bff ? 0x1p16f
+                           : static_cast<float>(half::create_from_bits(next));
+        const auto mid = (lower + upper) / 2;
+        for (std::uint16_t sign : {0x0000, 0x8000}) {
+            const auto factor = sign ? -1.0f : 1.0f;
+
+            const half below{factor * std::nextafter(mid, lower)};
+            const half at{factor * mid};
+            const half above{factor * std::nextafter(mid, upper)};
+
+            ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
+            ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));
+            ASSERT_EQ(get_bits(above), std::bitset<16>(sign | next));
+        }
+    }
+}

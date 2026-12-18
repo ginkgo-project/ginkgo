@@ -200,14 +200,11 @@ TYPED_TEST(SchwarzPreconditioner, CanApplyPreconditionedSolver)
     using csr = typename TestFixture::local_matrix_type;
     using cg = typename TestFixture::solver_type;
     using prec = typename TestFixture::dist_prec_type;
-    constexpr double tolerance = 1e-20;
     auto iter_stop = gko::share(
         gko::stop::Iteration::build().with_max_iters(200u).on(this->exec));
-    auto tol_stop = gko::share(
-        gko::stop::ResidualNorm<value_type>::build()
-            .with_reduction_factor(
-                static_cast<gko::remove_complex<value_type>>(tolerance))
-            .on(this->exec));
+    auto tol_stop = gko::share(gko::stop::ResidualNorm<value_type>::build()
+                                   .with_reduction_factor(r<value_type>::value)
+                                   .on(this->exec));
     this->dist_solver_factory =
         cg::build()
             .with_preconditioner(

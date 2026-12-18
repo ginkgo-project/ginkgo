@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -402,52 +402,75 @@ private:
         data_ = float2half(bit_val);
     }
 
-    static constexpr std::uint16_t float2half(std::uint32_t data_) noexcept
+    static std::uint16_t float2half(std::uint32_t data_) noexcept
     {
         using conv = detail::precision_converter<float, half>;
-        if (f32_traits::is_inf(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask;
-        } else if (f32_traits::is_nan(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask |
-                   f16_traits::significand_mask;
-        } else {
-            const auto exp = conv::shift_exponent(data_);
-            if (f16_traits::is_inf(exp)) {
-                return conv::shift_sign(data_) | exp;
-            } else if (f16_traits::is_denom(exp)) {
-                // TODO: handle denormals
-                return conv::shift_sign(data_);
-            } else {
-                // Rounding to even
-                const auto result = conv::shift_sign(data_) | exp |
-                                    conv::shift_significand(data_);
-                const auto tail =
-                    data_ & static_cast<f32_traits::bits_type>(
-                                (1 << conv::significand_offset) - 1);
+        using bits_type = f32_traits::bits_type;
+        constexpr bits_type rebias = conv::bias_change
+                                     << conv::significand_offset;
+        // bits of the smallest normal half and of 2^16, the smallest value
+        // with an all-ones half exponent
+        constexpr bits_type min_normal =
+            rebias + (bits_type{1} << f32_traits::significand_bits);
+        constexpr bits_type inf_threshold =
+            rebias + (static_cast<bits_type>(f16_traits::exponent_mask)
+                      << conv::significand_offset);
+        const bits_type magnitude =
+            data_ & (f32_traits::exponent_mask | f32_traits::significand_mask);
+        const std::uint16_t sign = conv::shift_sign(data_);
 
-                constexpr auto half = static_cast<f32_traits::bits_type>(
-                    1 << (conv::significand_offset - 1));
-                return result +
-                       (tail > half || ((tail == half) && (result & 1)));
-            }
+        if (magnitude >= min_normal && magnitude < inf_threshold) {
+            // rounds to nearest even: adds just below half of the dropped
+            // bits, plus the lowest kept bit to round ties up only if it is odd
+            const bits_type normal =
+                (magnitude - rebias +
+                 ((bits_type{1} << (conv::significand_offset - 1)) - 1) +
+                 ((magnitude >> conv::significand_offset) & 1)) >>
+                conv::significand_offset;
+            return static_cast<std::uint16_t>(sign | normal);
         }
+        if (magnitude >= inf_threshold) {
+            // overflow and infinity give infinity, NaN gives all significand
+            // bits set
+            return static_cast<std::uint16_t>(
+                sign | f16_traits::exponent_mask |
+                (magnitude > f32_traits::exponent_mask
+                     ? f16_traits::significand_mask
+                     : 0));
+        }
+        // floats in [0.5, 1) are 2^-24 apart like half denormals, so adding
+        // 0.5 rounds to the nearest denormal and leaves it in the low bits
+        float denorm_value{};
+        std::memcpy(&denorm_value, &magnitude, sizeof(float));
+        denorm_value += 0.5f;
+        bits_type denorm{};
+        std::memcpy(&denorm, &denorm_value, sizeof(float));
+        return static_cast<std::uint16_t>(
+            sign | (denorm & f32_traits::significand_mask));
     }
 
-    static constexpr std::uint32_t half2float(std::uint16_t data_) noexcept
+    static std::uint32_t half2float(std::uint16_t data_) noexcept
     {
         using conv = detail::precision_converter<half, float>;
-        if (f16_traits::is_inf(data_)) {
-            return conv::shift_sign(data_) | f32_traits::exponent_mask;
-        } else if (f16_traits::is_nan(data_)) {
-            return conv::shift_sign(data_) | f32_traits::exponent_mask |
-                   f32_traits::significand_mask;
-        } else if (f16_traits::is_denom(data_)) {
-            // TODO: handle denormals
-            return conv::shift_sign(data_);
-        } else {
-            return conv::shift_sign(data_) | conv::shift_exponent(data_) |
-                   conv::shift_significand(data_);
+        using bits_type = f32_traits::bits_type;
+        const std::uint16_t exponent = data_ & f16_traits::exponent_mask;
+        const std::uint16_t significand = data_ & f16_traits::significand_mask;
+        const bits_type sign = conv::shift_sign(data_);
+
+        if (exponent != 0 && exponent != f16_traits::exponent_mask) {
+            return sign | ((static_cast<bits_type>(exponent | significand)
+                            << conv::significand_offset) +
+                           conv::bias_change);
         }
+        if (exponent == f16_traits::exponent_mask) {
+            return sign | f32_traits::exponent_mask |
+                   (significand != 0 ? f32_traits::significand_mask : 0);
+        }
+        // denormals are significand * 2^-24, which is a normal float
+        const float denorm_value = static_cast<float>(significand) * 0x1p-24f;
+        bits_type denorm{};
+        std::memcpy(&denorm, &denorm_value, sizeof(float));
+        return sign | denorm;
     }
 
     std::uint16_t data_;

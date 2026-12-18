@@ -308,8 +308,9 @@ TYPED_TEST(Mc64, CreatesCorrectPermutationAndScalingExampleProduct)
     using index_type = typename TestFixture::index_type;
     using value_type = typename TestFixture::value_type;
     using real_type = typename TestFixture::real_type;
-    // TODO: bfloat16 will lead to exp2(0) for some cases, it might be solved
-    // when we have subnormal support.
+    // TODO: bfloat16 leads to exp2(0) for some cases. The default tolerance
+    // 50 * epsilon is 0.39 in bfloat16, which is larger than the gaps between
+    // some log2 weights. Computing the weights in float fixes this.
     if (std::is_same<real_type, gko::bfloat16>::value) {
         GTEST_SKIP() << "Skip due to bfloat16 mode";
     }
