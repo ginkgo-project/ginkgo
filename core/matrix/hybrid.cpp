@@ -400,11 +400,15 @@ void Hybrid<ValueType, IndexType>::write(mat_data& data) const
     auto coo_vals = tmp->get_const_coo_values();
     auto coo_col_idxs = tmp->get_const_coo_col_idxs();
     auto coo_row_idxs = tmp->get_const_coo_row_idxs();
+    // avoid the per-element executor check of ell_val_at() and ell_col_at()
+    const auto ell_vals = tmp->get_const_ell_values();
+    const auto ell_col_idxs = tmp->get_const_ell_col_idxs();
+    const auto ell_stride = tmp->get_ell_stride();
     for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
         for (size_type i = 0; i < tmp->get_ell_num_stored_elements_per_row();
              ++i) {
-            const auto val = tmp->ell_val_at(row, i);
-            const auto col = tmp->ell_col_at(row, i);
+            const auto val = ell_vals[row + i * ell_stride];
+            const auto col = ell_col_idxs[row + i * ell_stride];
             if (col != invalid_index<IndexType>()) {
                 data.nonzeros.emplace_back(row, col, val);
             }
