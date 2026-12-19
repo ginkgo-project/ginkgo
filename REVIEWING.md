@@ -123,7 +123,7 @@ passes CI. Check it matches the other branch (names, types, `_t` aliases) and
 report a mismatch. If the branch looks correct, asking which CI job builds it
 is a suggestion, not a finding.
 
-## correctness.host-access-to-device-data (critical, core/ and include/ginkgo/)
+## correctness.host-access-to-device-data (critical, host code in core/, include/ginkgo/, common/, cuda/, hip/ and dpcpp/)
 
 <!-- provenance:
   #2178 the logger printed vector values by reading device memory on the host;
@@ -131,10 +131,12 @@ is a suggestion, not a finding.
 
 Flag host code that reads or writes through a pointer from
 `get_data()`, `get_values()` or a view of an object whose executor may be a
-GPU (`array[i]`, `ptr[i]`, `*ptr`). Use `get_element` from
-`core/base/array_access.hpp`, copy to `exec->get_host()` first, or run a
-kernel. CPU-only builds and the reference and OpenMP tests pass because the
-memory is host memory; only GPU runs crash or read garbage.
+GPU (`array[i]`, `ptr[i]`, `*ptr`). In kernel files, host code is the code
+around the launches, e.g. `row_ptrs[num_rows]` for the nonzero count or an
+`array` built from a pointer range; `GKO_KERNEL` lambdas and `__global__` or
+`__device__` functions run on the device. Use `get_element`,
+`exec->copy_val_to_host` or a copy to `exec->get_host()`. Reference and OpenMP
+tests pass because the memory is host memory; only GPU runs crash.
 
 ## correctness.mpi-without-stream-sync (critical, core/distributed/ and MPI code)
 
