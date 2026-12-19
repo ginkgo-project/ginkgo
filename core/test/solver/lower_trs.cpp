@@ -72,18 +72,25 @@ TYPED_TEST(LowerTrs, TransposePreservesUnitDiagonal)
                      .with_unit_diagonal(true)
                      .on(this->exec)
                      ->generate(mtx);
-    auto check_transpose = [&](const auto& solver) {
+    auto lower_default = Solver::build().on(this->exec)->generate(mtx);
+    auto upper_default =
+        TransposedSolver::build().on(this->exec)->generate(mtx);
+    auto check_transpose = [&](const auto& solver, value_type expected) {
+        x->fill(value_type{-1.0});
         solver->transpose()->apply(b, x);
 
-        EXPECT_EQ(x->at(0, 0), value_type{8.0});
+        EXPECT_EQ(x->at(0, 0), expected);
 
+        x->fill(value_type{-1.0});
         solver->conj_transpose()->apply(b, x);
 
-        EXPECT_EQ(x->at(0, 0), value_type{8.0});
+        EXPECT_EQ(x->at(0, 0), expected);
     };
 
-    check_transpose(lower);
-    check_transpose(upper);
+    check_transpose(lower, value_type{8.0});
+    check_transpose(upper, value_type{8.0});
+    check_transpose(lower_default, value_type{4.0});
+    check_transpose(upper_default, value_type{4.0});
 }
 
 
