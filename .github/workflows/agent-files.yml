@@ -1,0 +1,24 @@
+name: OnSyncPR-AgentFiles
+
+on:
+  pull_request:
+    types: [opened,synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  agent-files:
+    name: Check agent instruction files
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.pull_request.labels.*.name, '1:ST:SKIP_ALL_CI') }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the checker
+        run: python3 -m unittest discover -s dev_tools/scripts -p 'test_check_agent_files.py'
+      - name: Check AGENTS.md, REVIEWING.md and the skills
+        run: python3 dev_tools/scripts/check_agent_files.py

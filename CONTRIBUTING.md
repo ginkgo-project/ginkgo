@@ -29,10 +29,6 @@ look at our coding guidelines before proposing a pull request.
    ClangFormat](#other-code-formatting-not-handled-by-clangformat)
  * [CMake coding style](#cmake-coding-style)
 
-[Helper Scripts](#helper-scripts)
- * [Create a new algorithm](#create-a-new-algorithm)
- * [Converting CUDA code to HIP code](#converting-cuda-code-to-hip-code)
-
 [Writing Tests](#writing-tests)
  * [Testing know-how](#testing-know-how)
  * [Some general rules](#some-general-rules)
@@ -62,6 +58,10 @@ look at our coding guidelines before proposing a pull request.
 * See [Creating, Reviewing and Merging Pull
   Requests](#creating-reviewing-and-merging-pull-requests) on how to create a
   Pull request.
+
+* If you work with an AI coding agent: `AGENTS.md` (loaded by Claude Code
+  through `CLAUDE.md`) summarizes these guidelines for it and points it to
+  task-specific skills in `.agents/skills`.
 
 
 ## Adding yourself as a contributor
@@ -236,6 +236,9 @@ improvements from code reviews.
   have the label `1:ST:no-changelog-entry`. Members of the project can comment
   `format!` on a PR to have the formatting applied by a bot, and `label!` to
   update the automatic labels.
+* [REVIEWING.md](REVIEWING.md) lists what reviewers check beyond CI, such as
+  missing kernel stubs, unrecorded interface changes and untested kernels. It
+  is also a useful checklist before requesting a review.
 * Once a PR has been approved and the build has passed, one of the reviewers can
   add the label `1:ST:ready-to-merge`. At this point the creator/assignee of the
   PR *needs to* verify that the branch is up to date with `develop` and rebase
@@ -525,50 +528,6 @@ macros to propagate variables to the whole project.
 
 All Ginkgo specific variables should be prefixed with a `GINKGO_` and all
 functions by `ginkgo_`.
-
-
-## Helper scripts
-
-To facilitate easy development within Ginkgo and to encourage coders and
-scientists who do not want get bogged down by the details of the Ginkgo library,
-but rather focus on writing the algorithms and the kernels, Ginkgo provides the
-developers with a few helper scripts.
-
-### Create a new algorithm
-
-A `create_new_algorithm.sh` script in `dev_tools/scripts/` is available for
-developers to facilitate easy addition of new algorithms. The options it
-provides can be queried with
-
-```sh
-dev_tools/scripts/create_new_algorithm.sh --help
-```
-The main objective of this script is to add files and boiler plate code for the
-new algorithm using a model and an instance of that model. For example, models
-can be any one of `factorization`, `matrix`, `preconditioner` or `solver`. For
-example to create a new solver named `my_solver` similar to `gmres`, you would
-set the `ModelType` to `solver` and set the `ModelName` to `gmres`. This would
-duplicate the core algorithm and kernels of the `gmres` algorithm and replace
-the naming to `my_solver`. Additionally, all the kernels of the new `my_solver`
-are marked as `GKO_NOT_IMPLEMENTED`. For easy navigation and `.txt` file is created
-in the folder where the script is run, which lists all the TODO's. These TODO's can
-also be found in the corresponding files.
-
-The script only copies the files of the model from `core`, `reference`, `omp`,
-`cuda`, `hip` and `dpcpp`. Kernels and tests in `common/` and `test/` (for
-`gmres`, `common/unified/solver/gmres_kernels.cpp` and
-`test/solver/gmres_kernels.cpp`) have to be copied by hand.
-
-### Converting CUDA code to HIP code
-Most kernels for CUDA and HIP are shared in `common/cuda_hip`, so they need no
-conversion. For the remaining CUDA-only code, we provide a `cuda2hip` script
-that converts `cuda` kernel code into `hip` kernel code.
-Internally, this script calls the [`hipify` script](https://github.com/ROCm/HIPIFY) provided by HIP, converting the CUDA syntax
-to HIP syntax. Additionally, it also automatically replaces the instances of
-CUDA with HIP as appropriate. Hence, this script can be called on a Ginkgo CUDA
-file. You can find this script in the `dev_tools/scripts/` folder. It expects
-`hipify-perl` at `/opt/rocm/hip/bin/hipify-perl`; change `HIPIFY` at the top of
-the script if it is installed elsewhere.
 
 
 ## Writing Tests
