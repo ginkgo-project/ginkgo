@@ -179,6 +179,17 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(".claude/skills", out)
 
+    def test_broken_copilot_links_fail(self):
+        self.skill(GOOD_SKILL)
+        os.makedirs(os.path.join(self.root, ".github"))
+        os.symlink("../.agents/nope",
+                   os.path.join(self.root, ".github/skills"))
+        os.symlink("NOPE.md", os.path.join(self.root, "REVIEW.md"))
+        code, out = self.run_checker()
+        self.assertEqual(code, 1)
+        self.assertIn(".github/skills", out)
+        self.assertIn("REVIEW.md", out)
+
     def test_skill_missing_from_agents_index_fails(self):
         self.write("AGENTS.md", "# Agents\n\nNo skills listed.\n")
         self.skill(GOOD_SKILL)

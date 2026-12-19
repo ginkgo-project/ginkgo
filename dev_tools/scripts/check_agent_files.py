@@ -30,8 +30,12 @@ PATH_EXTS = (".md", ".hpp", ".cpp", ".cmake", ".txt", ".py", ".sh", ".supp",
 IDENT_RE = re.compile(
     r"(?:(?<=-D)|\b)(GKO_[A-Z0-9_]+|GINKGO_[A-Z0-9_]+|ginkgo_[a-z0-9_]+)")
 RULE_ID_RE = re.compile(r"\[((?:" + "|".join(AREAS) + r")\.[a-z0-9-]+)\]")
-AGENT_PATHS = ["AGENTS.md", "CLAUDE.md", "REVIEWING.md", ".agents",
-               ".claude", ".github/copilot-instructions.md"]
+AGENT_PATHS = ["AGENTS.md", "CLAUDE.md", "REVIEWING.md", "REVIEW.md",
+               ".agents", ".claude", ".github/copilot-instructions.md",
+               ".github/skills"]
+# Links that let Claude Code and GitHub Copilot find the agent files.
+AGENT_LINKS = [".claude/skills", ".github/copilot-instructions.md",
+               ".github/skills", "REVIEW.md"]
 
 
 class Checker:
@@ -329,7 +333,7 @@ def main():
             c.report("FAIL", rel, 0, "required file missing")
     for rel in files:
         c.check_file(rel)
-    for link in (".claude/skills", ".github/copilot-instructions.md"):
+    for link in AGENT_LINKS:
         path = os.path.join(root, link)
         if os.path.islink(path) and not os.path.exists(path):
             c.report("FAIL", link, 0, "symlink target does not exist")
