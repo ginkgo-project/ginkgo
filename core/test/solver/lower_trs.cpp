@@ -8,6 +8,7 @@
 
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
+#include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/triangular.hpp>
 
 #include "core/test/utils.hpp"
@@ -59,11 +60,12 @@ TYPED_TEST(LowerTrs, TransposePreservesUnitDiagonal)
 {
     using value_type = typename TestFixture::value_type;
     using Mtx = gko::matrix::Dense<value_type>;
+    using Vec = gko::matrix::MultiVector<value_type>;
     using Solver = typename TestFixture::Solver;
     using TransposedSolver = typename Solver::transposed_type;
     std::shared_ptr<Mtx> mtx = gko::initialize<Mtx>({2.0}, this->exec);
-    auto b = gko::initialize<Mtx>({8.0}, this->exec);
-    auto x = Mtx::create(this->exec, gko::dim<2>{1, 1});
+    auto b = gko::initialize<Vec>({8.0}, this->exec);
+    auto x = Vec::create(this->exec, gko::dim<2>{1, 1});
     auto lower =
         Solver::build().with_unit_diagonal(true).on(this->exec)->generate(mtx);
     auto upper = TransposedSolver::build()
