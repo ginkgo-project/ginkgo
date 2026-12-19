@@ -356,19 +356,22 @@ void generate(syn::value_list<int, max_block_size>,
                          1, 1);
     const dim3 block_size(subwarp_size, blocks_per_warp, warps_per_block);
 
-    if (block_precisions) {
-        kernel::adaptive_generate<max_block_size, subwarp_size,
-                                  warps_per_block>(
-            grid_size, block_size, 0, exec->get_queue(), mtx.size[0],
-            mtx.row_ptrs, mtx.col_idxs, as_device_type(mtx.values),
-            as_device_type(accuracy), as_device_type(block_data),
-            storage_scheme, as_device_type(conditioning), block_precisions,
-            block_ptrs, num_blocks);
-    } else {
-        kernel::generate<max_block_size, subwarp_size, warps_per_block>(
-            grid_size, block_size, 0, exec->get_queue(), mtx.size[0],
-            mtx.row_ptrs, mtx.col_idxs, as_device_type(mtx.values),
-            as_device_type(block_data), storage_scheme, block_ptrs, num_blocks);
+    if (grid_size.x > 0) {
+        if (block_precisions) {
+            kernel::adaptive_generate<max_block_size, subwarp_size,
+                                      warps_per_block>(
+                grid_size, block_size, 0, exec->get_queue(), mtx.size[0],
+                mtx.row_ptrs, mtx.col_idxs, as_device_type(mtx.values),
+                as_device_type(accuracy), as_device_type(block_data),
+                storage_scheme, as_device_type(conditioning), block_precisions,
+                block_ptrs, num_blocks);
+        } else {
+            kernel::generate<max_block_size, subwarp_size, warps_per_block>(
+                grid_size, block_size, 0, exec->get_queue(), mtx.size[0],
+                mtx.row_ptrs, mtx.col_idxs, as_device_type(mtx.values),
+                as_device_type(block_data), storage_scheme, block_ptrs,
+                num_blocks);
+        }
     }
 }
 
