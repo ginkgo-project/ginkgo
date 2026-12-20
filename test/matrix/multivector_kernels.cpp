@@ -5,6 +5,7 @@
 #include "core/matrix/multivector_kernels.hpp"
 
 #include <algorithm>
+#include <array>
 #include <numeric>
 #include <random>
 #include <vector>
@@ -253,6 +254,72 @@ TEST_F(MultiVector, MultipleVectorComputeNorm2IsEquivalentToRef)
     dx->compute_norm2(dnorm);
 
     GKO_ASSERT_MTX_NEAR(norm_expected, dnorm, r<value_type>::value);
+}
+
+
+template <typename ValueType>
+class MultiVectorNorm2 : public CommonTestFixture {
+protected:
+    using value_type = ValueType;
+    using norm_type = gko::remove_complex<value_type>;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using NormVector = gko::matrix::MultiVector<norm_type>;
+
+    // the norms are 640, 300 and 2^-7: summing the squares of 10 or squaring
+    // 300 overflows half, and squaring 2^-13 underflows half
+    MultiVectorNorm2() : num_rows{4096}, expected{640.0, 300.0, 1.0 / 128}
+    {
+        auto x = Mtx::create(ref, gko::dim<2>{num_rows, 3});
+        for (gko::size_type row = 0; row < num_rows; row++) {
+            x->at(row, 0) = static_cast<value_type>(10.0);
+            x->at(row, 1) = static_cast<value_type>(row == 0 ? 300.0 : 0.0);
+            x->at(row, 2) = static_cast<value_type>(1.0 / 8192);
+        }
+        dx = gko::clone(exec, x);
+    }
+
+    gko::size_type num_rows;
+    std::array<double, 3> expected;
+    std::unique_ptr<Mtx> dx;
+};
+
+TYPED_TEST_SUITE(MultiVectorNorm2, gko::test::ValueTypes,
+                 TypenameNameGenerator);
+
+
+TYPED_TEST(MultiVectorNorm2, MultipleVectorDoesNotOverflowOrUnderflow)
+{
+    using NormVector = typename TestFixture::NormVector;
+    using norm_type = typename TestFixture::norm_type;
+    auto dnorm = NormVector::create(this->exec, gko::dim<2>{1, 3});
+
+    this->dx->compute_norm2(dnorm);
+
+    auto norm = gko::clone(this->ref, dnorm);
+    for (int col = 0; col < 3; col++) {
+        EXPECT_EQ(norm->at(0, col),
+                  static_cast<norm_type>(this->expected[col]));
+    }
+}
+
+
+TYPED_TEST(MultiVectorNorm2, SingleVectorDoesNotOverflowOrUnderflow)
+{
+    using NormVector = typename TestFixture::NormVector;
+    using norm_type = typename TestFixture::norm_type;
+    using value_type = typename TestFixture::value_type;
+    for (gko::size_type col = 0; col < 3; col++) {
+        SCOPED_TRACE(col);
+        auto dcol = this->dx->create_subview(gko::local_span{0, this->num_rows},
+                                             gko::local_span{col, col + 1});
+        auto dnorm = NormVector::create(this->exec, gko::dim<2>{1, 1});
+        auto expected = gko::initialize<NormVector>(
+            {static_cast<norm_type>(this->expected[col])}, this->ref);
+
+        dcol->compute_norm2(dnorm);
+
+        GKO_ASSERT_MTX_NEAR(dnorm, expected, r<value_type>::value);
+    }
 }
 
 

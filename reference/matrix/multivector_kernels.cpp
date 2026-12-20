@@ -236,16 +236,18 @@ void compute_norm2(std::shared_ptr<const ReferenceExecutor> exec,
                    matrix::view::dense<remove_complex<ValueType>> result,
                    array<char>&)
 {
+    using norm_type = remove_complex<ValueType>;
+    // squares of 16-bit values overflow or underflow, so sum them in float
+    using acc_norm_type = highest_precision<norm_type, float>;
+    using acc_type =
+        std::conditional_t<is_complex<ValueType>(), std::complex<acc_norm_type>,
+                           acc_norm_type>;
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<remove_complex<ValueType>>();
-    }
-    for (size_type i = 0; i < x.size[0]; ++i) {
-        for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += squared_norm(x(i, j));
+        auto sum = zero<acc_norm_type>();
+        for (size_type i = 0; i < x.size[0]; ++i) {
+            sum += squared_norm(static_cast<acc_type>(x(i, j)));
         }
-    }
-    for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = sqrt(result(0, j));
+        result(0, j) = static_cast<norm_type>(sqrt(sum));
     }
 }
 

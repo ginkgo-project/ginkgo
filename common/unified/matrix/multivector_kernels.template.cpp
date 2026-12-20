@@ -217,12 +217,39 @@ void compute_norm2(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::view::dense<remove_complex<ValueType>> result,
                    array<char>& tmp)
 {
-    run_kernel_col_reduction_cached(
-        exec,
-        [] GKO_KERNEL(auto i, auto j, auto x) { return squared_norm(x(i, j)); },
-        [] GKO_KERNEL(auto a, auto b) { return a + b; },
-        [] GKO_KERNEL(auto a) { return sqrt(a); }, remove_complex<ValueType>{},
-        result.values, x.size, tmp, x);
+    using norm_type = remove_complex<ValueType>;
+    using acc_norm_type = highest_precision<norm_type, float>;
+    if constexpr (std::is_same_v<norm_type, acc_norm_type>) {
+        run_kernel_col_reduction_cached(
+            exec,
+            [] GKO_KERNEL(auto i, auto j, auto x) {
+                return squared_norm(x(i, j));
+            },
+            [] GKO_KERNEL(auto a, auto b) { return a + b; },
+            [] GKO_KERNEL(auto a) { return sqrt(a); }, norm_type{},
+            result.values, x.size, tmp, x);
+    } else {
+        // squares of 16-bit values overflow or underflow, so sum them in float
+        using acc_type =
+            std::conditional_t<is_complex<ValueType>(),
+                               std::complex<acc_norm_type>, acc_norm_type>;
+        array<acc_norm_type> acc_result{exec, x.size[1]};
+        run_kernel_col_reduction_cached(
+            exec,
+            [] GKO_KERNEL(auto i, auto j, auto x) {
+                return squared_norm(
+                    static_cast<device_type<acc_type>>(x(i, j)));
+            },
+            [] GKO_KERNEL(auto a, auto b) { return a + b; },
+            [] GKO_KERNEL(auto a) { return sqrt(a); }, acc_norm_type{},
+            acc_result.get_data(), x.size, tmp, x);
+        run_kernel(
+            exec,
+            [] GKO_KERNEL(auto j, auto acc_result, auto result) {
+                result[j] = static_cast<device_type<norm_type>>(acc_result[j]);
+            },
+            x.size[1], acc_result, result.values);
+    }
 }
 
 template <typename ValueType>

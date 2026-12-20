@@ -526,6 +526,29 @@ TYPED_TEST(MultiVector, ComputesNorm2)
 }
 
 
+TYPED_TEST(MultiVector, ComputesNorm2WithoutOverflowOrUnderflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    using T_nc = gko::remove_complex<T>;
+    using NormVector = gko::matrix::MultiVector<T_nc>;
+    // squaring 300 or summing the squares of 200 overflows half, and
+    // squaring 2^-13 underflows half
+    constexpr double tiny = 1.0 / 8192;
+    auto mtx(
+        gko::initialize<Mtx>({I<T>{300.0, 200.0, tiny}, I<T>{0.0, 200.0, tiny},
+                              I<T>{0.0, 200.0, tiny}, I<T>{0.0, 200.0, tiny}},
+                             this->exec));
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 3});
+
+    mtx->compute_norm2(result);
+
+    EXPECT_EQ(result->at(0, 0), T_nc{300.0});
+    EXPECT_EQ(result->at(0, 1), T_nc{400.0});
+    EXPECT_EQ(result->at(0, 2), T_nc{2 * tiny});
+}
+
+
 TYPED_TEST(MultiVector, ComputesNorm2Mixed)
 {
     using Mtx = typename TestFixture::Mtx;
@@ -2579,6 +2602,25 @@ protected:
 
 TYPED_TEST_SUITE(MultiVectorComplex, gko::test::ComplexValueTypes,
                  TypenameNameGenerator);
+
+
+TYPED_TEST(MultiVectorComplex, ComputesNorm2WithoutOverflow)
+{
+    using MultiVector = typename TestFixture::Mtx;
+    using RealMultiVector = typename TestFixture::RealMtx;
+    using T = typename TestFixture::value_type;
+    using T_nc = gko::remove_complex<T>;
+    auto exec = gko::ReferenceExecutor::create();
+    // 180^2 + 240^2 overflows half
+    auto mtx = gko::initialize<MultiVector>(
+        {{T{180.0, 240.0}, T{0.0, 300.0}}, {T{0.0, 0.0}, T{0.0, 0.0}}}, exec);
+    auto result = RealMultiVector::create(exec, gko::dim<2>{1, 2});
+
+    mtx->compute_norm2(result);
+
+    EXPECT_EQ(result->at(0, 0), T_nc{300.0});
+    EXPECT_EQ(result->at(0, 1), T_nc{300.0});
+}
 
 
 TYPED_TEST(MultiVectorComplex, ScalesWithRealScalar)
