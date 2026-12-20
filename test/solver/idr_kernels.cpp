@@ -248,6 +248,34 @@ TEST_F(Idr, IdrComputeOmegaIsEquivalentToRef)
 }
 
 
+TEST_F(Idr, IdrComputeOmegaForResidualOrthogonalToTIsEquivalentToRef)
+{
+    initialize_data();
+    // t^H r is zero in the first column
+    omega->at(0, 0) = gko::zero<value_type>();
+    tht->at(0, 0) = value_type{4.0};
+    residual_norm->at(0, 0) = 1.0;
+    d_omega = gko::clone(exec, omega);
+    d_tht = gko::clone(exec, tht);
+    d_residual_norm = gko::clone(exec, residual_norm);
+
+    value_type kappa = 0.7;
+    gko::kernels::reference::idr::compute_omega(
+        ref, nrhs, kappa, tht->get_const_device_view(),
+        residual_norm->get_const_device_view(), omega->get_device_view(),
+        stop_status);
+    gko::kernels::GKO_DEVICE_NAMESPACE::idr::compute_omega(
+        exec, nrhs, kappa, d_tht->get_const_device_view(),
+        d_residual_norm->get_const_device_view(), d_omega->get_device_view(),
+        d_stop_status);
+
+    auto host_omega = gko::clone(ref, d_omega);
+    ASSERT_EQ(omega->at(0, 0), gko::zero<value_type>());
+    ASSERT_EQ(host_omega->at(0, 0), gko::zero<value_type>());
+    GKO_ASSERT_MTX_NEAR(omega, d_omega, rr<value_type>::value);
+}
+
+
 TEST_F(Idr, IdrIterationOneRHSIsEquivalentToRef)
 {
 #ifdef GKO_COMPILING_DPCPP

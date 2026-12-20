@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include "core/solver/idr_kernels.hpp"
+
 #include <iostream>
 
 #include <gtest/gtest.h>
@@ -15,6 +17,7 @@
 #include <ginkgo/core/stop/combined.hpp>
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
+#include <ginkgo/core/stop/stopping_status.hpp>
 #include <ginkgo/core/stop/time.hpp>
 
 #include "core/test/utils.hpp"
@@ -63,6 +66,30 @@ protected:
 };
 
 TYPED_TEST_SUITE(Idr, gko::test::ValueTypes, TypenameNameGenerator);
+
+
+TYPED_TEST(Idr, ComputesZeroOmegaForResidualOrthogonalToT)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    // t^H r is zero in the first column
+    auto omega = gko::initialize<Mtx>({I<value_type>{0.0, 3.0}}, this->exec);
+    auto tht = gko::initialize<Mtx>({I<value_type>{4.0, 4.0}}, this->exec);
+    auto residual_norm = gko::initialize<gko::matrix::MultiVector<real_type>>(
+        {I<real_type>{1.0, 1.0}}, this->exec);
+    gko::array<gko::stopping_status> stop_status{this->exec, 2};
+    stop_status.get_data()[0].reset();
+    stop_status.get_data()[1].reset();
+
+    gko::kernels::reference::idr::compute_omega(
+        gko::as<gko::ReferenceExecutor>(this->exec), 2, real_type{0.7},
+        tht->get_const_device_view(), residual_norm->get_const_device_view(),
+        omega->get_device_view(), stop_status);
+
+    EXPECT_EQ(omega->at(0, 0), gko::zero<value_type>());
+    EXPECT_EQ(omega->at(0, 1), value_type{0.75});
+}
 
 
 TYPED_TEST(Idr, SolvesMultiVectorSystem)

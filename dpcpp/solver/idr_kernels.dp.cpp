@@ -542,7 +542,8 @@ void compute_omega_kernel(
         }
         auto absrho = gko::abs(thr / (normt * residual_norm[global_id]));
 
-        if (absrho < kappa) {
+        // if t is orthogonal to the residual, omega stays zero
+        if (is_nonzero(absrho) && absrho < kappa) {
             omega[global_id] *= kappa / absrho;
         }
     }

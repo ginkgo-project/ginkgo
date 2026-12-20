@@ -351,7 +351,8 @@ __global__ __launch_bounds__(config::warp_size) void compute_omega_kernel(
         omega[global_id] /= tht[global_id];
         auto absrho = abs(thr / (normt * residual_norm[global_id]));
 
-        if (absrho < kappa) {
+        // if t is orthogonal to the residual, omega stays zero
+        if (is_nonzero(absrho) && absrho < kappa) {
             omega[global_id] *= kappa / absrho;
         }
     }
