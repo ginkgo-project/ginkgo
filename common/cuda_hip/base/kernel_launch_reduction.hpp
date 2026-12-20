@@ -216,12 +216,13 @@ __launch_bounds__(default_block_size) void generic_kernel_row_reduction_2d(
 }
 
 
-template <int subwarp_size, typename ValueType, typename KernelFunction,
-          typename ReductionOp, typename FinalizeOp, typename... KernelArgs>
+template <int subwarp_size, typename ValueType, typename ResultType,
+          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
+          typename... KernelArgs>
 __global__
 __launch_bounds__(default_block_size) void generic_kernel_col_reduction_2d_small(
     int64 rows, int64 cols, KernelFunction fn, ReductionOp op,
-    FinalizeOp finalize, ValueType identity, ValueType* result,
+    FinalizeOp finalize, ValueType identity, ResultType* result,
     KernelArgs... args)
 {
     constexpr auto warp_size = config::warp_size;
@@ -279,12 +280,12 @@ __launch_bounds__(default_block_size) void generic_kernel_col_reduction_2d_small
 }
 
 
-template <typename ValueType, typename KernelFunction, typename ReductionOp,
-          typename FinalizeOp, typename... KernelArgs>
+template <typename ValueType, typename ResultType, typename KernelFunction,
+          typename ReductionOp, typename FinalizeOp, typename... KernelArgs>
 __global__
 __launch_bounds__(default_block_size) void generic_kernel_col_reduction_2d_blocked(
     int64 rows, int64 cols, KernelFunction fn, ReductionOp op,
-    FinalizeOp finalize, ValueType identity, ValueType* result,
+    FinalizeOp finalize, ValueType identity, ResultType* result,
     KernelArgs... args)
 {
     constexpr auto warp_size = config::warp_size;
@@ -328,12 +329,13 @@ __launch_bounds__(default_block_size) void generic_kernel_col_reduction_2d_block
 }
 
 
-template <typename ValueType, typename ReductionOp, typename FinalizeOp>
+template <typename ValueType, typename ResultType, typename ReductionOp,
+          typename FinalizeOp>
 __global__
 __launch_bounds__(default_block_size) void generic_kernel_reduction_finalize_2d(
     int64 num_results, int64 num_blocks, ReductionOp op, FinalizeOp finalize,
     ValueType identity, const ValueType* input, int64 result_stride,
-    ValueType* result)
+    ResultType* result)
 {
     const auto idx = thread::get_thread_id_flat<int64>();
     if (idx >= num_results) {
@@ -374,13 +376,13 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_run_generic_kernel_row_reduction,
                                     run_generic_kernel_row_reduction);
 
 
-template <int subwarp_size, typename ValueType, typename KernelFunction,
-          typename ReductionOp, typename FinalizeOp,
+template <int subwarp_size, typename ValueType, typename ResultType,
+          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void run_generic_col_reduction_small(
     syn::value_list<int, subwarp_size>, int64 max_blocks,
     std::shared_ptr<const DefaultExecutor> exec, KernelFunction fn,
-    ReductionOp op, FinalizeOp finalize, ValueType identity, ValueType* result,
+    ReductionOp op, FinalizeOp finalize, ValueType identity, ResultType* result,
     dim<2> size, array<char>& tmp, MappedKernelArgs... args)
 {
     const auto rows = static_cast<int64>(size[0]);
@@ -473,11 +475,11 @@ void run_kernel_row_reduction_cached(
 }
 
 
-template <typename ValueType, typename KernelFunction, typename ReductionOp,
-          typename FinalizeOp, typename... KernelArgs>
+template <typename ValueType, typename ResultType, typename KernelFunction,
+          typename ReductionOp, typename FinalizeOp, typename... KernelArgs>
 void run_kernel_col_reduction_cached(
     std::shared_ptr<const DefaultExecutor> exec, KernelFunction fn,
-    ReductionOp op, FinalizeOp finalize, ValueType identity, ValueType* result,
+    ReductionOp op, FinalizeOp finalize, ValueType identity, ResultType* result,
     dim<2> size, array<char>& tmp, KernelArgs&&... args)
 {
     using subwarp_sizes =

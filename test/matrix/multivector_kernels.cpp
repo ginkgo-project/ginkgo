@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <numeric>
 #include <random>
 #include <vector>
@@ -14,6 +15,7 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/log/logger.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
@@ -320,6 +322,36 @@ TYPED_TEST(MultiVectorNorm2, SingleVectorDoesNotOverflowOrUnderflow)
 
         GKO_ASSERT_MTX_NEAR(dnorm, expected, r<value_type>::value);
     }
+}
+
+
+class AllocationCounter : public gko::log::Logger {
+public:
+    AllocationCounter() : Logger(gko::log::Logger::allocation_started_mask) {}
+
+    void on_allocation_started(const gko::Executor*,
+                               const gko::size_type&) const override
+    {
+        ++count;
+    }
+
+    mutable int count = 0;
+};
+
+
+TYPED_TEST(MultiVectorNorm2, DoesNotAllocateWithWorkspace)
+{
+    using NormVector = typename TestFixture::NormVector;
+    auto dnorm = NormVector::create(this->exec, gko::dim<2>{1, 3});
+    gko::array<char> tmp{this->exec};
+    this->dx->compute_norm2(dnorm, tmp);
+    auto logger = std::make_shared<AllocationCounter>();
+
+    this->exec->add_logger(logger);
+    this->dx->compute_norm2(dnorm, tmp);
+    this->exec->remove_logger(logger);
+
+    ASSERT_EQ(logger->count, 0);
 }
 
 

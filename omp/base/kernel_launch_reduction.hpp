@@ -276,12 +276,12 @@ void run_kernel_row_reduction_impl(std::shared_ptr<const OmpExecutor> exec,
 }
 
 
-template <int local_cols, typename ValueType, typename KernelFunction,
-          typename ReductionOp, typename FinalizeOp,
+template <int local_cols, typename ValueType, typename ResultType,
+          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void run_kernel_col_reduction_sized_block_impl(
     KernelFunction fn, ReductionOp op, FinalizeOp finalize, ValueType identity,
-    ValueType* result, int64 row_begin, int64 row_end, int64 base_col,
+    ResultType* result, int64 row_begin, int64 row_end, int64 base_col,
     MappedKernelArgs... args)
 {
     // nvc++ 26 at -O2 and above drops the accumulation into a std::array
@@ -305,12 +305,12 @@ void run_kernel_col_reduction_sized_block_impl(
 
 
 template <int block_size, int remainder_cols, typename ValueType,
-          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
-          typename... MappedKernelArgs>
+          typename ResultType, typename KernelFunction, typename ReductionOp,
+          typename FinalizeOp, typename... MappedKernelArgs>
 void run_kernel_col_reduction_sized_impl(
     syn::value_list<int, remainder_cols>,
     std::shared_ptr<const OmpExecutor> exec, KernelFunction fn, ReductionOp op,
-    FinalizeOp finalize, ValueType identity, ValueType* result, dim<2> size,
+    FinalizeOp finalize, ValueType identity, ResultType* result, dim<2> size,
     array<char>& tmp, MappedKernelArgs... args)
 {
     const auto rows = static_cast<int64>(size[0]);
@@ -409,12 +409,12 @@ void run_kernel_row_reduction_cached(std::shared_ptr<const OmpExecutor> exec,
 }
 
 
-template <typename ValueType, typename KernelFunction, typename ReductionOp,
-          typename FinalizeOp, typename... KernelArgs>
+template <typename ValueType, typename ResultType, typename KernelFunction,
+          typename ReductionOp, typename FinalizeOp, typename... KernelArgs>
 void run_kernel_col_reduction_cached(std::shared_ptr<const OmpExecutor> exec,
                                      KernelFunction fn, ReductionOp op,
                                      FinalizeOp finalize, ValueType identity,
-                                     ValueType* result, dim<2> size,
+                                     ResultType* result, dim<2> size,
                                      array<char>& tmp, KernelArgs&&... args)
 {
     constexpr auto block_size = 8;
