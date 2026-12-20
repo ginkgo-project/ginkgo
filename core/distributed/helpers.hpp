@@ -46,36 +46,50 @@ const matrix::MultiVector<ValueType>* get_local(const Vector<ValueType>* mtx)
 
 
 /**
- * Sums the entries of `values` over all ranks of `comm` in place. If the MPI
- * implementation cannot access the memory of the executor of `values`, the
+ * Reduces the entries of `values` over all ranks of `comm` in place. If the
+ * MPI implementation cannot access the memory of the executor of `values`, the
  * data is communicated through `host_buffer`.
  *
  * @param comm  the communicator
  * @param values  the values to reduce, stored contiguously (stride equal to
  *                the number of columns)
  * @param host_buffer  the host buffer used if necessary
+ * @param op  the MPI reduction operation
  */
 template <typename ValueType>
-void all_reduce_sum(const mpi::communicator& comm,
-                    matrix::MultiVector<ValueType>* values,
-                    const ::gko::detail::DenseCache<ValueType>& host_buffer)
+void all_reduce(const mpi::communicator& comm,
+                matrix::MultiVector<ValueType>* values,
+                const ::gko::detail::DenseCache<ValueType>& host_buffer,
+                MPI_Op op)
 {
     GKO_ASSERT(values->get_stride() == values->get_size()[1] ||
                values->get_size()[0] <= 1);
     auto exec = values->get_executor();
     const auto count =
         static_cast<int>(values->get_size()[0] * values->get_size()[1]);
-    auto sum_op = mpi::sum<ValueType>();
     exec->synchronize();
     if (mpi::requires_host_buffer(exec, comm)) {
         host_buffer.init(exec->get_host(), values->get_size());
         host_buffer->copy_from(values);
-        comm.all_reduce(exec->get_host(), host_buffer->get_values(), count,
-                        sum_op.get_op());
+        comm.all_reduce(exec->get_host(), host_buffer->get_values(), count, op);
         values->copy_from(host_buffer.get());
     } else {
-        comm.all_reduce(exec, values->get_values(), count, sum_op.get_op());
+        comm.all_reduce(exec, values->get_values(), count, op);
     }
+}
+
+
+/**
+ * Sums the entries of `values` over all ranks of `comm` in place, see
+ * all_reduce.
+ */
+template <typename ValueType>
+void all_reduce_sum(const mpi::communicator& comm,
+                    matrix::MultiVector<ValueType>* values,
+                    const ::gko::detail::DenseCache<ValueType>& host_buffer)
+{
+    auto sum_op = mpi::sum<ValueType>();
+    all_reduce(comm, values, host_buffer, sum_op.get_op());
 }
 
 

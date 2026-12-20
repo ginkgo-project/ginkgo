@@ -6,7 +6,9 @@
 #define GKO_CORE_MATRIX_MULTIVECTOR_KERNELS_HPP_
 
 
+#include <complex>
 #include <memory>
+#include <type_traits>
 
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/types.hpp>
@@ -19,6 +21,17 @@
 
 namespace gko {
 namespace kernels {
+
+
+/**
+ * The type the multivector reductions accumulate in: float for the 16-bit
+ * types, since their products and sums overflow and underflow easily, and the
+ * value type itself otherwise.
+ */
+template <typename ValueType>
+using accumulator_type = highest_precision<
+    ValueType,
+    std::conditional_t<is_complex<ValueType>(), std::complex<float>, float>>;
 
 
 #define GKO_DECLARE_MULTIVECTOR_COPY_KERNEL(InValueType, OutValueType) \

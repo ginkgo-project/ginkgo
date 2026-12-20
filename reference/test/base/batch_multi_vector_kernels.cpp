@@ -237,8 +237,9 @@ TYPED_TEST(MultiVector, ComputesDot)
     this->mtx_00->compute_dot(this->mtx_10.get(), ures[0].get());
     this->mtx_01->compute_dot(this->mtx_11.get(), ures[1].get());
     auto res = gko::batch::unbatch<gko::batch::MultiVector<T>>(result.get());
-    GKO_ASSERT_MTX_NEAR(res[0].get(), ures[0].get(), 0.);
-    GKO_ASSERT_MTX_NEAR(res[1].get(), ures[1].get(), 0.);
+    // the non-batched kernel accumulates 16-bit types in float
+    GKO_ASSERT_MTX_NEAR(res[0].get(), ures[0].get(), r<T>::value);
+    GKO_ASSERT_MTX_NEAR(res[1].get(), ures[1].get(), r<T>::value);
 }
 
 
@@ -279,8 +280,9 @@ TYPED_TEST(MultiVector, ComputesConjDot)
     this->mtx_00->compute_conj_dot(this->mtx_10.get(), ures[0].get());
     this->mtx_01->compute_conj_dot(this->mtx_11.get(), ures[1].get());
     auto res = gko::batch::unbatch<gko::batch::MultiVector<T>>(result.get());
-    GKO_ASSERT_MTX_NEAR(res[0].get(), ures[0].get(), 0.);
-    GKO_ASSERT_MTX_NEAR(res[1].get(), ures[1].get(), 0.);
+    // the non-batched kernel accumulates 16-bit types in float
+    GKO_ASSERT_MTX_NEAR(res[0].get(), ures[0].get(), r<T>::value);
+    GKO_ASSERT_MTX_NEAR(res[1].get(), ures[1].get(), r<T>::value);
 }
 
 

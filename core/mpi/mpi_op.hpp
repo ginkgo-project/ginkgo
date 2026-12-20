@@ -5,6 +5,7 @@
 #ifndef GKO_CORE_MPI_MPI_OP_HPP_
 #define GKO_CORE_MPI_MPI_OP_HPP_
 
+#include <cmath>
 #include <complex>
 #include <type_traits>
 
@@ -27,6 +28,19 @@ inline void sum(void* input, void* output, int* len, MPI_Datatype* datatype)
     ValueType* output_ptr = static_cast<ValueType*>(output);
     for (int i = 0; i < *len; i++) {
         output_ptr[i] += input_ptr[i];
+    }
+}
+
+
+template <typename ValueType>
+inline void norm2(void* input, void* output, int* len, MPI_Datatype* datatype)
+{
+    ValueType* input_ptr = static_cast<ValueType*>(input);
+    ValueType* output_ptr = static_cast<ValueType*>(output);
+    for (int i = 0; i < *len; i++) {
+        output_ptr[i] = static_cast<ValueType>(
+            std::hypot(static_cast<float>(input_ptr[i]),
+                       static_cast<float>(output_ptr[i])));
     }
 }
 
@@ -67,6 +81,35 @@ public:
             []() {
                 MPI_Op* operation = new MPI_Op;
                 MPI_Op_create(&detail::sum<ValueType>, 1, operation);
+                return operation;
+            }(),
+            [](MPI_Op* op) {
+                MPI_Op_free(op);
+                delete op;
+            });
+    }
+
+    MPI_Op get_op() { return *op_.get(); }
+
+private:
+    op_manager op_;
+};
+
+
+/**
+ * Combines the 2-norms of the parts of a vector into the 2-norm of the whole
+ * vector. It computes in float, so the squares of 16-bit values don't
+ * overflow.
+ */
+template <typename ValueType>
+class norm2 {
+public:
+    norm2()
+    {
+        op_ = op_manager(
+            []() {
+                MPI_Op* operation = new MPI_Op;
+                MPI_Op_create(&detail::norm2<ValueType>, 1, operation);
                 return operation;
             }(),
             [](MPI_Op* op) {
