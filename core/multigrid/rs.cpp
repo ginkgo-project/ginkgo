@@ -36,6 +36,23 @@ GKO_REGISTER_OPERATION(fill_coarse_and_compute_prolong_row_ptrs,
                        rs::fill_coarse_and_compute_prolong_row_ptrs);
 GKO_REGISTER_OPERATION(compute_interpolation, rs::compute_interpolation);
 
+
+template <typename ValueType, typename IndexType>
+std::shared_ptr<matrix::Csr<ValueType, IndexType>> create_identity_csr(
+    std::shared_ptr<const Executor> exec, size_type size)
+{
+    array<IndexType> row_ptrs(exec, size + 1);
+    array<IndexType> col_idxs(exec, size);
+    array<ValueType> values(exec, size);
+    exec->run(make_fill_seq_array(row_ptrs.get_data(), size + 1));
+    exec->run(make_fill_seq_array(col_idxs.get_data(), size));
+    exec->run(make_fill_array(values.get_data(), size, one<ValueType>()));
+    return share(matrix::Csr<ValueType, IndexType>::create(
+        exec, dim<2>{size, size}, std::move(values), std::move(col_idxs),
+        std::move(row_ptrs)));
+}
+
+
 }  // anonymous namespace
 }  // namespace rs
 
@@ -76,13 +93,21 @@ void Rs<ValueType, IndexType>::generate()
     IndexType coarse_dim{};
     // build Strength-of-Connection (SOC) mask, 1 byte per NNZ of the system
     // matrix, compute lambda, perform greedy RS C/F splitting:
-    // 0 = undecided, 1 = C, -1 = F,
+    // 1 = C, -1 = F,
     // then extract coarse dims
     exec->run(rs::make_compute_soc_and_run_rs(
         rs_op->get_const_device_view(),
         static_cast<remove_complex<ValueType>>(parameters_.strength_threshold),
         is_strong, lambda, cf_marker, coarse_dim));
     const size_type coarse_dim_size = static_cast<size_type>(coarse_dim);
+    if (coarse_dim_size == 0) {
+        // every point is isolated, so there is no C-point: report an identity
+        // level, which keeps the size and so stops the coarsening
+        auto identity =
+            rs::create_identity_csr<ValueType, IndexType>(exec, fine_dim);
+        this->set_multigrid_level(identity, this->get_fine_op(), identity);
+        return;
+    }
 
     // fill in coarse_rows and fine_to_coarse, build prolongation using
     // interpolation

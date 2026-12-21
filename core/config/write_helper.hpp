@@ -26,6 +26,7 @@
 #include <ginkgo/core/matrix/csr.hpp>
 #include <ginkgo/core/multigrid/pgm.hpp>
 #include <ginkgo/core/multigrid/pmis.hpp>
+#include <ginkgo/core/multigrid/rs.hpp>
 #include <ginkgo/core/multigrid/uniform_coarsening.hpp>
 #include <ginkgo/core/preconditioner/ic.hpp>
 #include <ginkgo/core/preconditioner/ilu.hpp>
@@ -486,6 +487,7 @@ struct parameter_writer<preconditioner::Isai<IsaiType, ValueType, IndexType>> {
 GKO_DECLARE_WRITER(solver::Multigrid);
 GKO_DECLARE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::Pgm);
 GKO_DECLARE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::Pmis);
+GKO_DECLARE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::Rs);
 GKO_DECLARE_WRITER_VALUE_AND_INDEX_TYPE(multigrid::UniformCoarsening);
 
 
