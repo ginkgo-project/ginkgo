@@ -22,9 +22,10 @@ namespace rs {
 /**
  * Runs the first pass of the Ruge-Stueben C/F splitting on host-resident data.
  *
- * Row i strongly depends on column j if the entry (i, j) is strong. The
- * measure of a point starts as the number of points that strongly depend on
- * it. Then, until no point is undecided:
+ * Row i strongly depends on column j if the entry (i, j) is strong. Isolated
+ * points, without strong connections in either direction, become F-points
+ * that interpolate from no point. The measure of a point starts as the number
+ * of points that strongly depend on it. Then, until no point is undecided:
  * - the undecided point with the largest measure becomes a C-point c,
  * - the undecided points that strongly depend on c become F-points,
  * - each new F-point raises the measure of the undecided points it strongly
@@ -33,10 +34,11 @@ namespace rs {
  *   since it no longer needs them.
  * So the measure of an undecided point is the number of undecided points
  * that strongly depend on it, plus twice the number of F-points that do, and
- * every F-point strongly depends on at least one C-point. Points with measure
- * zero are picked last, so they become C-points unless they became F-points
- * before. Among points with equal measure, the one whose measure changed last
- * is picked; before any change, the one with the smallest row index.
+ * every F-point that is not isolated strongly depends on at least one C-point.
+ * Points with measure zero are picked last, so they become C-points unless
+ * they became F-points before. Among points with equal measure, the one whose
+ * measure changed last is picked; before any change, the one with the
+ * smallest row index.
  *
  * All the pointers must be accessible on the host.
  *
@@ -129,9 +131,28 @@ void greedy_cf_splitting(std::shared_ptr<const Executor> host_exec,
         }
     };
 
+    // an isolated point has no strong connection in either direction: it
+    // needs no C-point to interpolate from and no point needs it as one, so
+    // it becomes an F-point with an empty row in P. The updates below only
+    // follow strong connections, so they never reach it.
+    const auto is_isolated = [&](IndexType row) {
+        if (lambda[row] != 0) {
+            return false;
+        }
+        for (auto nz = row_ptrs[row]; nz < row_ptrs[row + 1]; ++nz) {
+            if (is_strong[nz]) {
+                return false;
+            }
+        }
+        return true;
+    };
     // linking from the last row makes each bucket start with its smallest row
     for (auto row = n - 1; row >= 0; --row) {
-        link(row);
+        if (is_isolated(row)) {
+            cf_marker[row] = -1;
+        } else {
+            link(row);
+        }
     }
 
     auto top = max_lambda;

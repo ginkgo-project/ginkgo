@@ -98,11 +98,12 @@ void compute_soc_and_run_rs(
                 }
             }
             const auto threshold = theta * static_cast<real_type>(max_offdiag);
+            // a zero coupling is never strong
             for (auto jj = row_ptrs[i]; jj < row_ptrs[i + 1]; ++jj) {
                 const auto j = col_idxs[jj];
-                is_strong_vals[jj] =
-                    (j != i &&
-                     static_cast<real_type>(-real(vals[jj])) >= threshold);
+                const auto neg_val = static_cast<real_type>(-real(vals[jj]));
+                is_strong_vals[jj] = (j != i && neg_val > zero<real_type>() &&
+                                      neg_val >= threshold);
             }
         },
         n, a_row_ptrs, a_col_idxs, a_vals, is_strong_vals);

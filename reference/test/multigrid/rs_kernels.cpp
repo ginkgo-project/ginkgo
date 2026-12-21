@@ -12,6 +12,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
+#include <ginkgo/core/multigrid/rs.hpp>
 
 #include "core/test/utils.hpp"
 
@@ -250,6 +251,66 @@ TEST_F(Rs, ComputeSocAndRunRsUpdatesMeasuresOfUndecidedPoints)
 }
 
 
+TEST_F(Rs, ComputeSocAndRunRsMakesIsolatedPointsFPoints)
+{
+    // the 1D Laplacian with the Dirichlet point 2 eliminated: 2 has no strong
+    // connection, so it needs no C-point and no point needs it as a C-point
+    auto A = csr::create(exec);
+    A->read({{2.0, -1.0, 0.0, 0.0, 0.0},
+             {-1.0, 2.0, 0.0, 0.0, 0.0},
+             {0.0, 0.0, 1.0, 0.0, 0.0},
+             {0.0, 0.0, 0.0, 2.0, -1.0},
+             {0.0, 0.0, 0.0, -1.0, 2.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 5);
+    gko::array<index_type> cf(exec, 5);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    GKO_ASSERT_ARRAY_EQ(cf, gko::array<index_type>(exec, {1, -1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 2);
+}
+
+
+TEST_F(Rs, ComputeSocAndRunRsIgnoresExplicitZeros)
+{
+    // as above, but the eliminated entries are kept as explicit zeros. A zero
+    // coupling is never strong, even in row 2, where it is the largest one.
+    auto A = csr::create(exec);
+    A->read(gko::matrix_data<value_type, index_type>{gko::dim<2>{5, 5},
+                                                     {{0, 0, 2.0},
+                                                      {0, 1, -1.0},
+                                                      {1, 0, -1.0},
+                                                      {1, 1, 2.0},
+                                                      {1, 2, 0.0},
+                                                      {2, 1, 0.0},
+                                                      {2, 2, 1.0},
+                                                      {2, 3, 0.0},
+                                                      {3, 2, 0.0},
+                                                      {3, 3, 2.0},
+                                                      {3, 4, -1.0},
+                                                      {4, 3, -1.0},
+                                                      {4, 4, 2.0}}});
+    ASSERT_EQ(A->get_num_stored_elements(), 13);
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 5);
+    gko::array<index_type> cf(exec, 5);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    GKO_ASSERT_ARRAY_EQ(
+        is_strong,
+        gko::array<bool>(exec, {false, true, true, false, false, false, false,
+                                false, false, false, true, true, false}));
+    GKO_ASSERT_ARRAY_EQ(cf, gko::array<index_type>(exec, {1, -1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 2);
+}
+
+
 TEST_F(Rs, ComputeInterpolationDistributesStrongFNeighborsOverCPoints)
 {
     // graph Laplacian (zero row sums) where the F-points 0 and 1 are strong
@@ -307,6 +368,56 @@ TEST_F(Rs, ComputeInterpolationLumpsFNeighborWithoutCouplingToCPoints)
     // a_12 has nowhere to go, so it is added to the diagonal: P keeps constants
     GKO_ASSERT_MTX_NEAR(P, l({{1.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {0.0, 1.0}}),
                         r<value_type>::value);
+}
+
+
+TEST_F(Rs, GenerateMgLevelDropsIsolatedPoints)
+{
+    // the isolated point 2 is an F-point with an empty row in P, so it is not
+    // part of the coarse level
+    auto A = gko::share(csr::create(exec));
+    A->read({{2.0, -1.0, 0.0, 0.0, 0.0},
+             {-1.0, 2.0, 0.0, 0.0, 0.0},
+             {0.0, 0.0, 1.0, 0.0, 0.0},
+             {0.0, 0.0, 0.0, 2.0, -1.0},
+             {0.0, 0.0, 0.0, -1.0, 2.0}});
+    auto factory = gko::multigrid::Rs<value_type, index_type>::build()
+                       .with_strength_threshold(0.5)
+                       .on(exec);
+
+    auto mg = factory->generate(A);
+
+    auto P = gko::as<csr>(mg->get_prolong_op());
+    GKO_ASSERT_MTX_NEAR(
+        P, l({{1.0, 0.0}, {0.5, 0.0}, {0.0, 0.0}, {0.0, 1.0}, {0.0, 0.5}}),
+        r<value_type>::value);
+    ASSERT_EQ(P->get_const_row_ptrs()[2], P->get_const_row_ptrs()[3]);
+    GKO_ASSERT_MTX_NEAR(
+        gko::as<csr>(mg->get_restrict_op()),
+        l({{1.0, 0.5, 0.0, 0.0, 0.0}, {0.0, 0.0, 0.0, 1.0, 0.5}}),
+        r<value_type>::value);
+    GKO_ASSERT_MTX_NEAR(gko::as<csr>(mg->get_coarse_op()),
+                        l({{1.5, 0.0}, {0.0, 1.5}}), r<value_type>::value);
+}
+
+
+TEST_F(Rs, GenerateMgLevelStopsCoarseningOnDiagonalMatrix)
+{
+    // every point is isolated, so there is no C-point. The level keeps the
+    // size, which stops the coarsening.
+    auto A = gko::share(csr::create(exec));
+    A->read({{2.0, 0.0, 0.0}, {0.0, 3.0, 0.0}, {0.0, 0.0, 4.0}});
+    auto factory = gko::multigrid::Rs<value_type, index_type>::build().on(exec);
+
+    auto mg = factory->generate(A);
+
+    GKO_ASSERT_MTX_NEAR(gko::as<csr>(mg->get_prolong_op()),
+                        l({{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}),
+                        0.0);
+    GKO_ASSERT_MTX_NEAR(gko::as<csr>(mg->get_restrict_op()),
+                        l({{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}),
+                        0.0);
+    GKO_ASSERT_MTX_NEAR(gko::as<csr>(mg->get_coarse_op()), A, 0.0);
 }
 
 

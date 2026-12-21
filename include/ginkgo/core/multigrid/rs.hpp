@@ -28,12 +28,16 @@ namespace multigrid {
  * operator \f$P\f$, and a coarse-grid operator \f$A_c = R A P\f$.
  *
  * Coarsening proceeds in three steps. First, neighbour \f$j\f$ is marked as
- * *strongly influencing* row \f$i\f$ when \f$-a_{ij} \ge \theta \cdot
- * \max_{k \neq i}(-a_{ik})\f$. Second, the first pass of the Ruge-Stueben C/F
- * splitting repeatedly makes a C-point of the undecided node that the most
- * undecided nodes strongly depend on, counting F-points twice, and makes
- * F-points of the undecided nodes that strongly depend on it. So every F-point
- * strongly depends on at least one C-point. Third, we create the coarse grid
+ * *strongly influencing* row \f$i\f$ when \f$a_{ij} < 0\f$ and \f$-a_{ij} \ge
+ * \theta \cdot \max_{k \neq i}(-a_{ik})\f$. Second, the first pass of the
+ * Ruge-Stueben C/F splitting repeatedly makes a C-point of the undecided node
+ * that the most undecided nodes strongly depend on, counting F-points twice,
+ * and makes F-points of the undecided nodes that strongly depend on it. Nodes
+ * without strong connections in either direction become F-points that
+ * interpolate from no node, and every other F-point strongly depends on at
+ * least one C-point. If there is no C-point, for example for a diagonal
+ * matrix, the level is the identity, which stops the coarsening. Third, we
+ * create the coarse grid
  * and compute the interpolation with the Ruge-Stueben standard interpolation
  * formula: each F-point interpolates from the C-points it strongly depends on,
  * and its strong couplings to F-points are distributed over these C-points.

@@ -98,11 +98,12 @@ void compute_soc_and_run_rs(
             }
         }
 
-        // pass 2: set mask
+        // pass 2: set mask, a zero coupling is never strong
         for (IndexType jj = a_row_ptrs[i]; jj < a_row_ptrs[i + 1]; ++jj) {
             const auto j = A.col_idxs[jj];
-            is_strong_vals[jj] =
-                (j != i && -real(a_vals[jj]) >= theta * max_offdiag);
+            const auto neg_val = -real(a_vals[jj]);
+            is_strong_vals[jj] = (j != i && neg_val > zero<real_type>() &&
+                                  neg_val >= theta * max_offdiag);
         }
     }
 
