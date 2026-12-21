@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 #include <gtest/gtest.h>
 
@@ -292,6 +293,70 @@ TEST(FloatToHalf, ConvertsSmallestNormal)
 }
 
 
+TEST(DoubleToHalf, RoundsUpAboveTie)
+{
+    half x{1.0 + 0x1p-11 + 0x1p-40};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111" "0000000001"));
+}
+
+
+TEST(DoubleToHalf, RoundsDownBelowTie)
+{
+    half x{1.0 + 0x1p-10 + 0x1p-11 - 0x1p-40};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111" "0000000001"));
+}
+
+
+TEST(DoubleToHalf, RoundsDownToLargestNumber)
+{
+    half x{65520.0 - 0x1p-30};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11110" "1111111111"));
+}
+
+
+TEST(DoubleToHalf, FlushesToInf)
+{
+    half x{1e300};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111" "0000000000"));
+}
+
+
+TEST(DoubleToHalf, FlushesToNegInf)
+{
+    half x{-1e300};
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111" "0000000000"));
+}
+
+
+TEST(DoubleToHalf, FlushesToZero)
+{
+    half x{1e-300};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000" "0000000000"));
+}
+
+
+TEST(DoubleToHalf, FlushesToNegZero)
+{
+    half x{-1e-300};
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000" "0000000000"));
+}
+
+
+TEST(DoubleToHalf, ConvertsNan)
+{
+    half x{std::numeric_limits<double>::quiet_NaN()};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111" "1111111111"));
+}
+
+
 TEST(HalfToFloat, ConvertsOne)
 {
     float x = create_from_bits<half>("0" "01111" "0000000000");
@@ -453,6 +518,33 @@ TEST(FloatToHalf, RoundsAtEveryMidpoint)
         const auto mid = (lower + upper) / 2;
         for (std::uint16_t sign : {0x0000, 0x8000}) {
             const auto factor = sign ? -1.0f : 1.0f;
+
+            const half below{factor * std::nextafter(mid, lower)};
+            const half at{factor * mid};
+            const half above{factor * std::nextafter(mid, upper)};
+
+            ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
+            ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));
+            ASSERT_EQ(get_bits(above), std::bitset<16>(sign | next));
+        }
+    }
+}
+
+
+TEST(DoubleToHalf, RoundsAtEveryMidpoint)
+{
+    // as for float, but the values next to a midpoint are closer to it than
+    // float precision
+    for (std::uint16_t bits = 0; bits <= 0x7bff; ++bits) {
+        const auto next = static_cast<std::uint16_t>(bits + 1);
+        const auto even = (bits & 1) ? next : bits;
+        const auto lower = static_cast<double>(half::create_from_bits(bits));
+        const auto upper =
+            bits == 0x7bff ? 65536.0
+                           : static_cast<double>(half::create_from_bits(next));
+        const auto mid = (lower + upper) / 2;
+        for (std::uint16_t sign : {0x0000, 0x8000}) {
+            const double factor = sign ? -1 : 1;
 
             const half below{factor * std::nextafter(mid, lower)};
             const half at{factor * mid};
