@@ -37,10 +37,10 @@ namespace multigrid {
  * interpolate from no node, and every other F-point strongly depends on at
  * least one C-point. If there is no C-point, for example for a diagonal
  * matrix, the level is the identity, which stops the coarsening. Third, we
- * create the coarse grid
- * and compute the interpolation with the Ruge-Stueben standard interpolation
- * formula: each F-point interpolates from the C-points it strongly depends on,
- * and its strong couplings to F-points are distributed over these C-points.
+ * create the coarse grid and compute the interpolation with the Ruge-Stueben
+ * standard interpolation formula: each F-point interpolates from the C-points
+ * it strongly depends on, and its strong couplings to F-points are distributed
+ * over these C-points.
  *
  * Ruge, J. W., & Stueben, K. (1987). Algebraic multigrid, Multigrid Methods
  * (Vol. 3, pp. 73–130). Society for Industrial and Applied Mathematics.
