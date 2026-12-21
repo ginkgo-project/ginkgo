@@ -165,18 +165,22 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_SCALAR_TYPE(
 
 
 /**
- * Returns where the column reductions accumulate: the result itself if it has
- * the accumulator type, the workspace otherwise. Accumulating row by row in
- * memory keeps the results of a column independent of the number of columns.
+ * Returns the storage the column reductions accumulate in: the result itself
+ * if it has the accumulator type, the workspace otherwise. Accumulating row by
+ * row in memory keeps the results of a column independent of the number of
+ * columns.
  */
 template <typename AccType, typename ResultType>
-matrix::view::dense<AccType> column_sums(matrix::view::dense<ResultType> result,
-                                         array<char>& tmp)
+matrix::view::dense<AccType> column_sum_storage(
+    matrix::view::dense<ResultType> result, array<char>& tmp)
 {
     if constexpr (std::is_same_v<AccType, ResultType>) {
         return result;
     } else {
-        tmp.resize_and_reset(result.size[1] * sizeof(AccType));
+        const auto required_storage = result.size[1] * sizeof(AccType);
+        if (tmp.get_size() < required_storage) {
+            tmp.resize_and_reset(required_storage);
+        }
         return {dim<2>{1, result.size[1]}, result.size[1],
                 reinterpret_cast<AccType*>(tmp.get_data())};
     }
@@ -190,7 +194,7 @@ void compute_dot(std::shared_ptr<const ReferenceExecutor> exec,
                  matrix::view::dense<ValueType> result, array<char>& tmp)
 {
     using acc_type = accumulator_type<ValueType>;
-    auto sums = column_sums<acc_type>(result, tmp);
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<acc_type>();
     }
@@ -229,7 +233,7 @@ void compute_conj_dot(std::shared_ptr<const ReferenceExecutor> exec,
                       matrix::view::dense<ValueType> result, array<char>& tmp)
 {
     using acc_type = accumulator_type<ValueType>;
-    auto sums = column_sums<acc_type>(result, tmp);
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<acc_type>();
     }
@@ -270,7 +274,7 @@ void compute_norm2(std::shared_ptr<const ReferenceExecutor> exec,
 {
     using acc_type = accumulator_type<ValueType>;
     using norm_type = remove_complex<ValueType>;
-    auto sums = column_sums<remove_complex<acc_type>>(result, tmp);
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<remove_complex<acc_type>>();
     }
@@ -308,7 +312,7 @@ void compute_norm1(std::shared_ptr<const ReferenceExecutor> exec,
                    array<char>& tmp)
 {
     using acc_type = accumulator_type<ValueType>;
-    auto sums = column_sums<remove_complex<acc_type>>(result, tmp);
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<remove_complex<acc_type>>();
     }
@@ -332,7 +336,7 @@ void compute_mean(std::shared_ptr<const ReferenceExecutor> exec,
                   matrix::view::dense<ValueType> result, array<char>& tmp)
 {
     using acc_type = accumulator_type<ValueType>;
-    auto sums = column_sums<acc_type>(result, tmp);
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<acc_type>();
     }
@@ -375,7 +379,7 @@ void compute_squared_norm2(
     matrix::view::dense<remove_complex<ValueType>> result, array<char>& tmp)
 {
     using acc_type = accumulator_type<ValueType>;
-    auto sums = column_sums<remove_complex<acc_type>>(result, tmp);
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
         sums(0, j) = zero<remove_complex<acc_type>>();
     }

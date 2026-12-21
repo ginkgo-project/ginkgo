@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <cmath>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -1713,4 +1714,25 @@ TYPED_TEST(MpiBindings, CanNonBlockingScanValues)
         EXPECT_EQ(max, TypeParam{6});
         EXPECT_EQ(min, TypeParam{2});
     }
+}
+
+
+template <typename T>
+class MpiNorm2Op : public ::testing::Test {};
+
+TYPED_TEST_SUITE(MpiNorm2Op, gko::test::RealValueTypes, TypenameNameGenerator);
+
+
+TYPED_TEST(MpiNorm2Op, CombinesNormsInTheValuePrecision)
+{
+    auto ref = gko::ReferenceExecutor::create();
+    auto comm = gko::mpi::communicator(MPI_COMM_WORLD);
+    auto norm2_op = gko::mpi::norm2<TypeParam>();
+    auto norm = static_cast<TypeParam>(0.1);
+    auto expected = std::sqrt(static_cast<double>(comm.size())) * 0.1;
+
+    comm.all_reduce(ref, &norm, 1, norm2_op.get_op());
+
+    ASSERT_NEAR(static_cast<double>(norm), expected,
+                r<TypeParam>::value * expected);
 }

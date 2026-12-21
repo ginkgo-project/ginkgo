@@ -9,6 +9,8 @@
 #include <complex>
 #include <type_traits>
 
+#include <ginkgo/core/base/math.hpp>
+
 
 #if GINKGO_BUILD_MPI
 
@@ -35,12 +37,13 @@ inline void sum(void* input, void* output, int* len, MPI_Datatype* datatype)
 template <typename ValueType>
 inline void norm2(void* input, void* output, int* len, MPI_Datatype* datatype)
 {
+    using norm_type = highest_precision<ValueType, float>;
     ValueType* input_ptr = static_cast<ValueType*>(input);
     ValueType* output_ptr = static_cast<ValueType*>(output);
     for (int i = 0; i < *len; i++) {
         output_ptr[i] = static_cast<ValueType>(
-            std::hypot(static_cast<float>(input_ptr[i]),
-                       static_cast<float>(output_ptr[i])));
+            std::hypot(static_cast<norm_type>(input_ptr[i]),
+                       static_cast<norm_type>(output_ptr[i])));
     }
 }
 
@@ -98,8 +101,8 @@ private:
 
 /**
  * Combines the 2-norms of the parts of a vector into the 2-norm of the whole
- * vector. It computes in float, so the squares of 16-bit values don't
- * overflow.
+ * vector. It computes in at least float precision, so the squares of 16-bit
+ * values don't overflow.
  */
 template <typename ValueType>
 class norm2 {

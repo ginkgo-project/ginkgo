@@ -2682,6 +2682,22 @@ TYPED_TEST(MultiVectorReductions, ComputesConjDotWithoutOverflowOrUnderflow)
 }
 
 
+TYPED_TEST(MultiVectorReductions, ComputesNorm2InALargerWorkspace)
+{
+    using NormVector = typename TestFixture::NormVector;
+    auto x = this->generate({this->all(3.0), this->all(4.0)});
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 2});
+    gko::array<char> tmp{this->exec, 1024};
+    auto workspace = tmp.get_const_data();
+
+    x->compute_norm2(result, tmp);
+
+    ASSERT_EQ(tmp.get_size(), 1024);
+    ASSERT_EQ(tmp.get_const_data(), workspace);
+    this->expect_entries(result.get(), {192.0, 256.0});
+}
+
+
 TYPED_TEST(MultiVectorReductions, ComputesNorm1WithoutLosingDigits)
 {
     using NormVector = typename TestFixture::NormVector;
