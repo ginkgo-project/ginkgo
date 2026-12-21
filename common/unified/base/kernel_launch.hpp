@@ -13,6 +13,8 @@
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
+#include "core/matrix/vector_collection.hpp"
+
 
 #if defined(GKO_COMPILING_CUDA)
 
@@ -234,6 +236,26 @@ struct to_device_type_impl<const array<ValueType>&> {
     static type map_to_device(const array<ValueType>& array)
     {
         return as_device_type(array.get_const_data());
+    }
+};
+
+template <typename ValueType>
+struct to_device_type_impl<matrix::view::vector_collection<ValueType>&> {
+    using type = matrix::view::vector_collection<device_type<ValueType>>;
+    static type map_to_device(matrix::view::vector_collection<ValueType> coll)
+    {
+        return to_device_type_impl<matrix::view::vector_collection<
+            ValueType> const&>::map_to_device(coll);
+    }
+};
+
+template <typename ValueType>
+struct to_device_type_impl<const matrix::view::vector_collection<ValueType>&> {
+    using type = matrix::view::vector_collection<device_type<ValueType>>;
+    static type map_to_device(matrix::view::vector_collection<ValueType> coll)
+    {
+        return {coll.size, coll.element_size, coll.stride,
+                as_device_type(coll.values)};
     }
 };
 
