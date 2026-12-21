@@ -213,6 +213,43 @@ TEST_F(Rs, ComputeSocAndRunRsMakesFPointsOfPointsThatDependOnCPoints)
 }
 
 
+TEST_F(Rs, ComputeSocAndRunRsUpdatesMeasuresOfUndecidedPoints)
+{
+    // the 1D Laplacian, except that 4 strongly depends only on 5, while 3
+    // still strongly depends on 4
+    auto A = csr::create(exec);
+    A->read({{2.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0},
+             {-1.0, 2.0, -1.0, 0.0, 0.0, 0.0, 0.0},
+             {0.0, -1.0, 2.0, -1.0, 0.0, 0.0, 0.0},
+             {0.0, 0.0, -1.0, 2.0, -1.0, 0.0, 0.0},
+             {0.0, 0.0, 0.0, -1.0, 4.0, -3.0, 0.0},
+             {0.0, 0.0, 0.0, 0.0, -1.0, 2.0, -1.0},
+             {0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 2.0}});
+    gko::array<bool> is_strong(exec, A->get_num_stored_elements());
+    gko::array<index_type> lambda(exec, 7);
+    gko::array<index_type> cf(exec, 7);
+    index_type coarse{};
+
+    gko::kernels::reference::rs::compute_soc_and_run_rs(
+        exec, A->get_const_device_view(), 0.5, is_strong, lambda, cf, coarse);
+
+    GKO_ASSERT_ARRAY_EQ(
+        is_strong,
+        gko::array<bool>(exec, {false, true, true, false, true, true, false,
+                                true, true, false, true, false, false, true,
+                                true, false, true, true, false}));
+    // 1 becomes a C-point, 0 and 2 F-points. F-point 2 raises the measure of
+    // 3 to 2, the largest, so 3 becomes the next C-point. C-point 3 depends
+    // on 4, which stays undecided, so the measure of 4 drops to 1. Then 5
+    // becomes a C-point, and 4 and 6 F-points. Without the increment, 4 would
+    // become a C-point and 3 an F-point. Without the decrement, 4 would become
+    // a C-point next to C-point 3.
+    GKO_ASSERT_ARRAY_EQ(
+        cf, gko::array<index_type>(exec, {-1, 1, -1, 1, -1, 1, -1}));
+    ASSERT_EQ(coarse, 3);
+}
+
+
 TEST_F(Rs, ComputeInterpolationDistributesStrongFNeighborsOverCPoints)
 {
     // graph Laplacian (zero row sums) where the F-points 0 and 1 are strong
