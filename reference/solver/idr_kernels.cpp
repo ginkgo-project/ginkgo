@@ -280,7 +280,8 @@ void compute_omega(
         auto normt = sqrt(real(tht(0, i)));
         omega(0, i) /= tht(0, i);
         auto absrho = abs(thr / (normt * residual_norm(0, i)));
-        if (absrho < kappa) {
+        // if t is orthogonal to the residual, omega stays zero
+        if (is_nonzero(absrho) && absrho < kappa) {
             omega(0, i) *= kappa / absrho;
         }
         if (normt == zero<remove_complex<ValueType>>()) {

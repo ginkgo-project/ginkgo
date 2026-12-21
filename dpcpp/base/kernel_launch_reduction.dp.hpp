@@ -322,13 +322,13 @@ GKO_ENABLE_IMPLEMENTATION_SELECTION(select_generic_kernel_row_reduction_2d,
                                     generic_kernel_row_reduction_2d);
 
 
-template <typename cfg, int ssg_size, typename ValueType,
+template <typename cfg, int ssg_size, typename ValueType, typename ResultType,
           typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void generic_kernel_col_reduction_2d_small(
     sycl::handler& cgh, int64 rows, int64 cols, int64 row_blocks,
     KernelFunction fn, ReductionOp op, FinalizeOp finalize, ValueType identity,
-    ValueType* result, MappedKernelArgs... args)
+    ResultType* result, MappedKernelArgs... args)
 {
     constexpr auto wg_size = cfg::block_size;
     constexpr auto sg_size = cfg::subgroup_size;
@@ -394,13 +394,13 @@ void generic_kernel_col_reduction_2d_small(
 }
 
 
-template <typename cfg, typename ValueType, typename KernelFunction,
-          typename ReductionOp, typename FinalizeOp,
+template <typename cfg, typename ValueType, typename ResultType,
+          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void generic_kernel_col_reduction_2d_blocked(
     sycl::handler& cgh, int64 rows, int64 cols, int64 row_blocks,
     int64 col_blocks, KernelFunction fn, ReductionOp op, FinalizeOp finalize,
-    ValueType identity, ValueType* result, MappedKernelArgs... args)
+    ValueType identity, ResultType* result, MappedKernelArgs... args)
 {
     constexpr auto wg_size = cfg::block_size;
     constexpr auto sg_size = cfg::subgroup_size;
@@ -442,11 +442,12 @@ void generic_kernel_col_reduction_2d_blocked(
 }
 
 
-template <typename ValueType, typename ReductionOp, typename FinalizeOp>
+template <typename ValueType, typename ResultType, typename ReductionOp,
+          typename FinalizeOp>
 void generic_kernel_reduction_finalize_2d(
     sycl::handler& cgh, int64 num_results, int64 num_blocks, ReductionOp op,
     FinalizeOp finalize, ValueType identity, const ValueType* input,
-    int64 result_stride, ValueType* result)
+    int64 result_stride, ResultType* result)
 {
     cgh.parallel_for(sycl::range<1>{static_cast<std::size_t>(num_results)},
                      [=](sycl::id<1> id) {
@@ -460,14 +461,14 @@ void generic_kernel_reduction_finalize_2d(
 }
 
 
-template <typename cfg, int ssg_size, typename ValueType,
+template <typename cfg, int ssg_size, typename ValueType, typename ResultType,
           typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void run_generic_col_reduction_small(syn::value_list<int, ssg_size>,
                                      std::shared_ptr<const SyclExecutor> exec,
                                      int64 max_workgroups, KernelFunction fn,
                                      ReductionOp op, FinalizeOp finalize,
-                                     ValueType identity, ValueType* result,
+                                     ValueType identity, ResultType* result,
                                      dim<2> size, array<char>& tmp,
                                      MappedKernelArgs... args)
 {
@@ -564,13 +565,13 @@ GKO_ENABLE_IMPLEMENTATION_CONFIG_SELECTION_TOTYPE(
     DCFG_1D);
 
 
-template <typename cfg, typename ValueType, typename KernelFunction,
-          typename ReductionOp, typename FinalizeOp,
+template <typename cfg, typename ValueType, typename ResultType,
+          typename KernelFunction, typename ReductionOp, typename FinalizeOp,
           typename... MappedKernelArgs>
 void run_kernel_col_reduction_stage1(std::shared_ptr<const SyclExecutor> exec,
                                      KernelFunction fn, ReductionOp op,
                                      FinalizeOp finalize, ValueType identity,
-                                     ValueType* result, dim<2> size,
+                                     ResultType* result, dim<2> size,
                                      array<char>& tmp, MappedKernelArgs... args)
 {
     constexpr auto wg_size = cfg::block_size;
@@ -657,12 +658,12 @@ void run_kernel_row_reduction_cached(std::shared_ptr<const SyclExecutor> exec,
 }
 
 
-template <typename ValueType, typename KernelFunction, typename ReductionOp,
-          typename FinalizeOp, typename... KernelArgs>
+template <typename ValueType, typename ResultType, typename KernelFunction,
+          typename ReductionOp, typename FinalizeOp, typename... KernelArgs>
 void run_kernel_col_reduction_cached(std::shared_ptr<const SyclExecutor> exec,
                                      KernelFunction fn, ReductionOp op,
                                      FinalizeOp finalize, ValueType identity,
-                                     ValueType* result, dim<2> size,
+                                     ResultType* result, dim<2> size,
                                      array<char>& tmp, KernelArgs&&... args)
 {
     const auto desired_cfg = get_first_cfg(

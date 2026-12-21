@@ -312,7 +312,7 @@ void Idr<ValueType>::iterate(const VectorType* dense_b,
         // rho = (t^H * residual) / (norm(t) * norm(residual))
         // if norm(t) is zero then
         //     omega = 0
-        // else if abs(rho) < kappa then
+        // else if 0 < abs(rho) < kappa then
         //     omega *= kappa / abs(rho)
         // end if
         // residual -= omega * t

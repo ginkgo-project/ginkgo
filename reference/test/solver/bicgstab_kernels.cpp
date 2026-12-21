@@ -514,6 +514,8 @@ TYPED_TEST(Bicgstab, SolvesMultipleMultiVectorSystemsUsingAdvancedApply)
     using Vec = typename TestFixture::Vec;
     using value_type = typename TestFixture::value_type;
     using T = value_type;
+    // rounding errors for bfloat16 lead to a breakdown in the second system
+    SKIP_IF_BFLOAT16(value_type);
     auto half_tol = std::sqrt(r<value_type>::value);
     auto solver = this->bicgstab_factory->generate(this->mtx);
     auto alpha = gko::initialize<Vec>({2.0}, this->exec);

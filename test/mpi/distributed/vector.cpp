@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <cmath>
 #include <memory>
 #include <random>
 
@@ -597,6 +598,25 @@ TYPED_TEST(VectorReductions, ComputeNorm2WithTmpIsSameAsMultiVector)
 
     GKO_ASSERT_MTX_NEAR(this->real_res, this->dense_real_res,
                         r<value_type>::value);
+}
+
+
+TYPED_TEST(VectorReductions, ComputeNorm2DoesNotOverflow)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_dense_type = typename TestFixture::real_dense_type;
+    using norm_type = gko::remove_complex<value_type>;
+    this->init_result();
+    // the squares of 300 overflow half
+    this->x->fill(static_cast<value_type>(300.0));
+    auto expected =
+        real_dense_type::create(this->ref, this->real_res->get_size());
+    expected->fill(static_cast<norm_type>(
+        300.0 * std::sqrt(static_cast<double>(this->size[0]))));
+
+    this->x->compute_norm2(this->real_res);
+
+    GKO_ASSERT_MTX_NEAR(this->real_res, expected, r<value_type>::value);
 }
 
 

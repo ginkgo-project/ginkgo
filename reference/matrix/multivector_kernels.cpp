@@ -5,6 +5,7 @@
 #include "core/matrix/multivector_kernels.hpp"
 
 #include <algorithm>
+#include <type_traits>
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
@@ -163,19 +164,48 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_SCALAR_TYPE(
     GKO_DECLARE_MULTIVECTOR_SUB_SCALED_KERNEL);
 
 
+/**
+ * Returns the storage the column reductions accumulate in: the result itself
+ * if it has the accumulator type, the workspace otherwise. Accumulating row by
+ * row in memory keeps the results of a column independent of the number of
+ * columns.
+ */
+template <typename AccType, typename ResultType>
+matrix::view::dense<AccType> column_sum_storage(
+    matrix::view::dense<ResultType> result, array<char>& tmp)
+{
+    if constexpr (std::is_same_v<AccType, ResultType>) {
+        return result;
+    } else {
+        const auto required_storage = result.size[1] * sizeof(AccType);
+        if (tmp.get_size() < required_storage) {
+            tmp.resize_and_reset(required_storage);
+        }
+        return {dim<2>{1, result.size[1]}, result.size[1],
+                reinterpret_cast<AccType*>(tmp.get_data())};
+    }
+}
+
+
 template <typename ValueType>
 void compute_dot(std::shared_ptr<const ReferenceExecutor> exec,
                  matrix::view::dense<const ValueType> x,
                  matrix::view::dense<const ValueType> y,
-                 matrix::view::dense<ValueType> result, array<char>&)
+                 matrix::view::dense<ValueType> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<ValueType>();
+        sums(0, j) = zero<acc_type>();
     }
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += x(i, j) * y(i, j);
+            sums(0, j) +=
+                static_cast<acc_type>(x(i, j)) * static_cast<acc_type>(y(i, j));
         }
+    }
+    for (size_type j = 0; j < x.size[1]; ++j) {
+        result(0, j) = static_cast<ValueType>(sums(0, j));
     }
 }
 
@@ -200,15 +230,21 @@ template <typename ValueType>
 void compute_conj_dot(std::shared_ptr<const ReferenceExecutor> exec,
                       matrix::view::dense<const ValueType> x,
                       matrix::view::dense<const ValueType> y,
-                      matrix::view::dense<ValueType> result, array<char>&)
+                      matrix::view::dense<ValueType> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<ValueType>();
+        sums(0, j) = zero<acc_type>();
     }
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += conj(x(i, j)) * y(i, j);
+            sums(0, j) += conj(static_cast<acc_type>(x(i, j))) *
+                          static_cast<acc_type>(y(i, j));
         }
+    }
+    for (size_type j = 0; j < x.size[1]; ++j) {
+        result(0, j) = static_cast<ValueType>(sums(0, j));
     }
 }
 
@@ -234,18 +270,21 @@ template <typename ValueType>
 void compute_norm2(std::shared_ptr<const ReferenceExecutor> exec,
                    matrix::view::dense<const ValueType> x,
                    matrix::view::dense<remove_complex<ValueType>> result,
-                   array<char>&)
+                   array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    using norm_type = remove_complex<ValueType>;
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<remove_complex<ValueType>>();
+        sums(0, j) = zero<remove_complex<acc_type>>();
     }
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += squared_norm(x(i, j));
+            sums(0, j) += squared_norm(static_cast<acc_type>(x(i, j)));
         }
     }
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = sqrt(result(0, j));
+        result(0, j) = static_cast<norm_type>(sqrt(sums(0, j)));
     }
 }
 
@@ -270,15 +309,20 @@ template <typename ValueType>
 void compute_norm1(std::shared_ptr<const ReferenceExecutor> exec,
                    matrix::view::dense<const ValueType> x,
                    matrix::view::dense<remove_complex<ValueType>> result,
-                   array<char>&)
+                   array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<remove_complex<ValueType>>();
+        sums(0, j) = zero<remove_complex<acc_type>>();
     }
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += abs(x(i, j));
+            sums(0, j) += abs(static_cast<acc_type>(x(i, j)));
         }
+    }
+    for (size_type j = 0; j < x.size[1]; ++j) {
+        result(0, j) = static_cast<remove_complex<ValueType>>(sums(0, j));
     }
 }
 
@@ -289,20 +333,23 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
 template <typename ValueType>
 void compute_mean(std::shared_ptr<const ReferenceExecutor> exec,
                   matrix::view::dense<const ValueType> x,
-                  matrix::view::dense<ValueType> result, array<char>&)
+                  matrix::view::dense<ValueType> result, array<char>& tmp)
 {
-    using ValueType_nc = gko::remove_complex<ValueType>;
+    using acc_type = accumulator_type<ValueType>;
+    auto sums = column_sum_storage<acc_type>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<ValueType>();
+        sums(0, j) = zero<acc_type>();
     }
-
-    if (x.size[0] == 0) return;
-
-    for (size_type i = 0; i < x.size[1]; ++i) {
-        for (size_type j = 0; j < x.size[0]; ++j) {
-            result(0, i) += x(j, i);
+    for (size_type i = 0; i < x.size[0]; ++i) {
+        for (size_type j = 0; j < x.size[1]; ++j) {
+            sums(0, j) += static_cast<acc_type>(x(i, j));
         }
-        result(0, i) /= static_cast<ValueType_nc>(x.size[0]);
+    }
+    for (size_type j = 0; j < x.size[1]; ++j) {
+        if (x.size[0] > 0) {
+            sums(0, j) /= static_cast<remove_complex<acc_type>>(x.size[0]);
+        }
+        result(0, j) = static_cast<ValueType>(sums(0, j));
     }
 }
 
@@ -329,15 +376,20 @@ template <typename ValueType>
 void compute_squared_norm2(
     std::shared_ptr<const ReferenceExecutor> exec,
     matrix::view::dense<const ValueType> x,
-    matrix::view::dense<remove_complex<ValueType>> result, array<char>&)
+    matrix::view::dense<remove_complex<ValueType>> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    auto sums = column_sum_storage<remove_complex<acc_type>>(result, tmp);
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<remove_complex<ValueType>>();
+        sums(0, j) = zero<remove_complex<acc_type>>();
     }
     for (size_type i = 0; i < x.size[0]; ++i) {
         for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += squared_norm(x(i, j));
+            sums(0, j) += squared_norm(static_cast<acc_type>(x(i, j)));
         }
+    }
+    for (size_type j = 0; j < x.size[1]; ++j) {
+        result(0, j) = static_cast<remove_complex<ValueType>>(sums(0, j));
     }
 }
 

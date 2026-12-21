@@ -5,9 +5,11 @@
 #include "core/matrix/multivector_kernels.hpp"
 
 #include <complex>
+#include <functional>
 #include <memory>
 #include <numeric>
 #include <random>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -523,6 +525,29 @@ TYPED_TEST(MultiVector, ComputesNorm2)
 
     EXPECT_EQ(result->at(0, 0), T_nc{3.0});
     EXPECT_EQ(result->at(0, 1), T_nc{5.0});
+}
+
+
+TYPED_TEST(MultiVector, ComputesNorm2WithoutOverflowOrUnderflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    using T_nc = gko::remove_complex<T>;
+    using NormVector = gko::matrix::MultiVector<T_nc>;
+    // squaring 300 or summing the squares of 200 overflows half, and
+    // squaring 2^-13 underflows half
+    constexpr double tiny = 1.0 / 8192;
+    auto mtx(
+        gko::initialize<Mtx>({I<T>{300.0, 200.0, tiny}, I<T>{0.0, 200.0, tiny},
+                              I<T>{0.0, 200.0, tiny}, I<T>{0.0, 200.0, tiny}},
+                             this->exec));
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 3});
+
+    mtx->compute_norm2(result);
+
+    EXPECT_EQ(result->at(0, 0), T_nc{300.0});
+    EXPECT_EQ(result->at(0, 1), T_nc{400.0});
+    EXPECT_EQ(result->at(0, 2), T_nc{2 * tiny});
 }
 
 
@@ -2568,6 +2593,149 @@ TYPED_TEST(MultiVectorWithIndexType,
 }
 
 
+// The tests use 4096 rows, values whose squares or products overflow or
+// underflow half, and sums that lose digits in 16-bit precision. All expected
+// results are exactly representable in each value type.
+template <typename T>
+class MultiVectorReductions : public ::testing::Test {
+protected:
+    using value_type = T;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using NormVector =
+        gko::matrix::MultiVector<gko::remove_complex<value_type>>;
+    using column = std::function<double(gko::size_type)>;
+
+    static constexpr gko::size_type num_rows = 4096;
+    static constexpr double tiny = 1.0 / 8192;
+
+    MultiVectorReductions() : exec(gko::ReferenceExecutor::create()) {}
+
+    static column all(double value)
+    {
+        return [value](gko::size_type) { return value; };
+    }
+
+    static column first_two(double first, double second)
+    {
+        return [first, second](gko::size_type row) {
+            return row == 0 ? first : (row == 1 ? second : 0.0);
+        };
+    }
+
+    std::unique_ptr<Mtx> generate(const std::vector<column>& columns)
+    {
+        auto x = Mtx::create(exec, gko::dim<2>{num_rows, columns.size()});
+        for (gko::size_type row = 0; row < num_rows; row++) {
+            for (gko::size_type col = 0; col < columns.size(); col++) {
+                x->at(row, col) = static_cast<value_type>(columns[col](row));
+            }
+        }
+        return x;
+    }
+
+    template <typename ResultType>
+    void expect_entries(const gko::matrix::MultiVector<ResultType>* result,
+                        const std::vector<double>& expected)
+    {
+        for (gko::size_type col = 0; col < expected.size(); col++) {
+            SCOPED_TRACE(col);
+            EXPECT_EQ(result->at(0, col),
+                      static_cast<ResultType>(expected[col]));
+        }
+    }
+
+    std::shared_ptr<const gko::ReferenceExecutor> exec;
+};
+
+
+TYPED_TEST_SUITE(MultiVectorReductions, gko::test::ValueTypes,
+                 TypenameNameGenerator);
+
+
+TYPED_TEST(MultiVectorReductions, ComputesDotWithoutOverflowOrUnderflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    auto x = this->generate(
+        {this->all(3.0), this->first_two(300.0, 300.0), this->all(this->tiny)});
+    auto y = this->generate({this->all(1.0), this->first_two(300.0, -300.0),
+                             this->all(this->tiny)});
+    auto result = Mtx::create(this->exec, gko::dim<2>{1, 3});
+
+    x->compute_dot(y, result);
+
+    this->expect_entries(result.get(), {12288.0, 0.0, 1.0 / 16384});
+}
+
+
+TYPED_TEST(MultiVectorReductions, ComputesConjDotWithoutOverflowOrUnderflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    auto x = this->generate(
+        {this->all(3.0), this->first_two(300.0, 300.0), this->all(this->tiny)});
+    auto y = this->generate({this->all(1.0), this->first_two(300.0, -300.0),
+                             this->all(this->tiny)});
+    auto result = Mtx::create(this->exec, gko::dim<2>{1, 3});
+
+    x->compute_conj_dot(y, result);
+
+    this->expect_entries(result.get(), {12288.0, 0.0, 1.0 / 16384});
+}
+
+
+TYPED_TEST(MultiVectorReductions, ComputesNorm2InALargerWorkspace)
+{
+    using NormVector = typename TestFixture::NormVector;
+    auto x = this->generate({this->all(3.0), this->all(4.0)});
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 2});
+    gko::array<char> tmp{this->exec, 1024};
+    auto workspace = tmp.get_const_data();
+
+    x->compute_norm2(result, tmp);
+
+    ASSERT_EQ(tmp.get_size(), 1024);
+    ASSERT_EQ(tmp.get_const_data(), workspace);
+    this->expect_entries(result.get(), {192.0, 256.0});
+}
+
+
+TYPED_TEST(MultiVectorReductions, ComputesNorm1WithoutLosingDigits)
+{
+    using NormVector = typename TestFixture::NormVector;
+    auto x = this->generate({this->all(3.0), this->first_two(300.0, -300.0),
+                             this->all(this->tiny)});
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 3});
+
+    x->compute_norm1(result);
+
+    this->expect_entries(result.get(), {12288.0, 600.0, 0.5});
+}
+
+
+TYPED_TEST(MultiVectorReductions, ComputesSquaredNorm2WithoutUnderflow)
+{
+    using NormVector = typename TestFixture::NormVector;
+    auto x = this->generate({this->all(3.0), this->all(this->tiny)});
+    auto result = NormVector::create(this->exec, gko::dim<2>{1, 2});
+
+    x->compute_squared_norm2(result);
+
+    this->expect_entries(result.get(), {36864.0, 1.0 / 16384});
+}
+
+
+TYPED_TEST(MultiVectorReductions, ComputesMeanWithoutOverflowOrUnderflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    auto x = this->generate(
+        {this->all(3.0), this->all(100.0), this->all(this->tiny)});
+    auto result = Mtx::create(this->exec, gko::dim<2>{1, 3});
+
+    x->compute_mean(result);
+
+    this->expect_entries(result.get(), {3.0, 100.0, this->tiny});
+}
+
+
 template <typename T>
 class MultiVectorComplex : public ::testing::Test {
 protected:
@@ -2579,6 +2747,58 @@ protected:
 
 TYPED_TEST_SUITE(MultiVectorComplex, gko::test::ComplexValueTypes,
                  TypenameNameGenerator);
+
+
+TYPED_TEST(MultiVectorComplex, ComputesNorm2WithoutOverflow)
+{
+    using MultiVector = typename TestFixture::Mtx;
+    using RealMultiVector = typename TestFixture::RealMtx;
+    using T = typename TestFixture::value_type;
+    using T_nc = gko::remove_complex<T>;
+    auto exec = gko::ReferenceExecutor::create();
+    // 180^2 + 240^2 overflows half
+    auto mtx = gko::initialize<MultiVector>(
+        {{T{180.0, 240.0}, T{0.0, 300.0}}, {T{0.0, 0.0}, T{0.0, 0.0}}}, exec);
+    auto result = RealMultiVector::create(exec, gko::dim<2>{1, 2});
+
+    mtx->compute_norm2(result);
+
+    EXPECT_EQ(result->at(0, 0), T_nc{300.0});
+    EXPECT_EQ(result->at(0, 1), T_nc{300.0});
+}
+
+
+TYPED_TEST(MultiVectorComplex, ComputesDotWithoutOverflow)
+{
+    using MultiVector = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    auto exec = gko::ReferenceExecutor::create();
+    // both products overflow half, but they cancel
+    auto x = gko::initialize<MultiVector>({T{300.0, 0.0}, T{0.0, 300.0}}, exec);
+    auto y = gko::initialize<MultiVector>({T{300.0, 0.0}, T{0.0, 300.0}}, exec);
+    auto result = MultiVector::create(exec, gko::dim<2>{1, 1});
+
+    x->compute_dot(y, result);
+
+    EXPECT_EQ(result->at(0, 0), T{0.0});
+}
+
+
+TYPED_TEST(MultiVectorComplex, ComputesConjDotWithoutOverflow)
+{
+    using MultiVector = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    auto exec = gko::ReferenceExecutor::create();
+    // both products overflow half, but they cancel
+    auto x = gko::initialize<MultiVector>({T{300.0, 0.0}, T{0.0, 300.0}}, exec);
+    auto y =
+        gko::initialize<MultiVector>({T{300.0, 0.0}, T{0.0, -300.0}}, exec);
+    auto result = MultiVector::create(exec, gko::dim<2>{1, 1});
+
+    x->compute_conj_dot(y, result);
+
+    EXPECT_EQ(result->at(0, 0), T{0.0});
+}
 
 
 TYPED_TEST(MultiVectorComplex, ScalesWithRealScalar)

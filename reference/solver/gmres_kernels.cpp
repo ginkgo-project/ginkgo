@@ -4,12 +4,16 @@
 
 #include "core/solver/gmres_kernels.hpp"
 
+#include <type_traits>
+
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/solver/gmres.hpp>
 #include <ginkgo/core/stop/stopping_status.hpp>
+
+#include "core/matrix/multivector_kernels.hpp"
 
 
 namespace gko {
@@ -75,15 +79,26 @@ void multi_dot(std::shared_ptr<const ReferenceExecutor> exec,
                matrix::view::dense<const ValueType> next_krylov,
                matrix::view::dense<ValueType> hessenberg_col)
 {
+    using acc_type = accumulator_type<ValueType>;
     auto num_rhs = next_krylov.size[1];
     auto krylov_bases_rowoffset = next_krylov.size[0];
     for (size_type i = 0; i < hessenberg_col.size[0] - 1; ++i) {
         for (size_type k = 0; k < num_rhs; ++k) {
-            hessenberg_col(i, k) = zero<ValueType>();
-            for (size_type j = 0; j < krylov_bases_rowoffset; ++j) {
-                hessenberg_col(i, k) +=
-                    conj(krylov_bases(i * krylov_bases_rowoffset + j, k)) *
-                    next_krylov(j, k);
+            if constexpr (std::is_same_v<acc_type, ValueType>) {
+                hessenberg_col(i, k) = zero<ValueType>();
+                for (size_type j = 0; j < krylov_bases_rowoffset; ++j) {
+                    hessenberg_col(i, k) +=
+                        conj(krylov_bases(i * krylov_bases_rowoffset + j, k)) *
+                        next_krylov(j, k);
+                }
+            } else {
+                auto sum = zero<acc_type>();
+                for (size_type j = 0; j < krylov_bases_rowoffset; ++j) {
+                    sum += conj(static_cast<acc_type>(krylov_bases(
+                               i * krylov_bases_rowoffset + j, k))) *
+                           static_cast<acc_type>(next_krylov(j, k));
+                }
+                hessenberg_col(i, k) = static_cast<ValueType>(sum);
             }
         }
     }

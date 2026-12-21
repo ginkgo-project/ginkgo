@@ -428,8 +428,16 @@ void Vector<ValueType>::compute_norm2_impl(norm_type* result,
 {
     auto exec = this->get_executor();
     const auto comm = this->get_communicator();
-    this->compute_squared_norm2_impl(result, tmp);
-    exec->run(vector::make_compute_sqrt(result->get_device_view()));
+    if constexpr (sizeof(remove_complex<ValueType>) < sizeof(float)) {
+        // the squared norm of 16-bit values overflows easily, so this combines
+        // the local norms instead
+        this->get_local_vector()->compute_norm2(result, tmp);
+        auto norm2_op = mpi::norm2<remove_complex<ValueType>>();
+        detail::all_reduce(comm, result, host_norm_buffer_, norm2_op.get_op());
+    } else {
+        this->compute_squared_norm2_impl(result, tmp);
+        exec->run(vector::make_compute_sqrt(result->get_device_view()));
+    }
 }
 
 

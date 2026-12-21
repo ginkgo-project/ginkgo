@@ -187,12 +187,18 @@ void compute_dot(std::shared_ptr<const DefaultExecutor> exec,
                  matrix::view::dense<const ValueType> y,
                  matrix::view::dense<ValueType> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
     run_kernel_col_reduction_cached(
         exec,
         [] GKO_KERNEL(auto i, auto j, auto x, auto y) {
-            return x(i, j) * y(i, j);
+            return static_cast<device_type<acc_type>>(x(i, j)) *
+                   static_cast<device_type<acc_type>>(y(i, j));
         },
-        GKO_KERNEL_REDUCE_SUM(ValueType), result.values, x.size, tmp, x, y);
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<ValueType>>(a);
+        },
+        acc_type{}, result.values, x.size, tmp, x, y);
 }
 
 
@@ -202,12 +208,18 @@ void compute_conj_dot(std::shared_ptr<const DefaultExecutor> exec,
                       matrix::view::dense<const ValueType> y,
                       matrix::view::dense<ValueType> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
     run_kernel_col_reduction_cached(
         exec,
         [] GKO_KERNEL(auto i, auto j, auto x, auto y) {
-            return conj(x(i, j)) * y(i, j);
+            return conj(static_cast<device_type<acc_type>>(x(i, j))) *
+                   static_cast<device_type<acc_type>>(y(i, j));
         },
-        GKO_KERNEL_REDUCE_SUM(ValueType), result.values, x.size, tmp, x, y);
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<ValueType>>(a);
+        },
+        acc_type{}, result.values, x.size, tmp, x, y);
 }
 
 
@@ -217,12 +229,18 @@ void compute_norm2(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::view::dense<remove_complex<ValueType>> result,
                    array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    using norm_type = remove_complex<ValueType>;
     run_kernel_col_reduction_cached(
         exec,
-        [] GKO_KERNEL(auto i, auto j, auto x) { return squared_norm(x(i, j)); },
+        [] GKO_KERNEL(auto i, auto j, auto x) {
+            return squared_norm(static_cast<device_type<acc_type>>(x(i, j)));
+        },
         [] GKO_KERNEL(auto a, auto b) { return a + b; },
-        [] GKO_KERNEL(auto a) { return sqrt(a); }, remove_complex<ValueType>{},
-        result.values, x.size, tmp, x);
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<norm_type>>(sqrt(a));
+        },
+        remove_complex<acc_type>{}, result.values, x.size, tmp, x);
 }
 
 template <typename ValueType>
@@ -231,10 +249,18 @@ void compute_norm1(std::shared_ptr<const DefaultExecutor> exec,
                    matrix::view::dense<remove_complex<ValueType>> result,
                    array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    using norm_type = remove_complex<ValueType>;
     run_kernel_col_reduction_cached(
-        exec, [] GKO_KERNEL(auto i, auto j, auto x) { return abs(x(i, j)); },
-        GKO_KERNEL_REDUCE_SUM(remove_complex<ValueType>), result.values, x.size,
-        tmp, x);
+        exec,
+        [] GKO_KERNEL(auto i, auto j, auto x) {
+            return abs(static_cast<device_type<acc_type>>(x(i, j)));
+        },
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<norm_type>>(a);
+        },
+        remove_complex<acc_type>{}, result.values, x.size, tmp, x);
 }
 
 
@@ -243,14 +269,18 @@ void compute_mean(std::shared_ptr<const DefaultExecutor> exec,
                   matrix::view::dense<const ValueType> x,
                   matrix::view::dense<ValueType> result, array<char>& tmp)
 {
-    using ValueType_nc = gko::remove_complex<ValueType>;
+    using acc_type = accumulator_type<ValueType>;
     run_kernel_col_reduction_cached(
         exec,
         [] GKO_KERNEL(auto i, auto j, auto x, auto inv_total_size) {
-            return x(i, j) * inv_total_size;
+            return static_cast<device_type<acc_type>>(x(i, j)) * inv_total_size;
         },
-        GKO_KERNEL_REDUCE_SUM(ValueType), result.values, x.size, tmp, x,
-        ValueType_nc{1.} / std::max<size_type>(1, x.size[0]));
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<ValueType>>(a);
+        },
+        acc_type{}, result.values, x.size, tmp, x,
+        remove_complex<acc_type>{1.} / std::max<size_type>(1, x.size[0]));
 }
 
 
@@ -260,11 +290,18 @@ void compute_squared_norm2(
     matrix::view::dense<const ValueType> x,
     matrix::view::dense<remove_complex<ValueType>> result, array<char>& tmp)
 {
+    using acc_type = accumulator_type<ValueType>;
+    using norm_type = remove_complex<ValueType>;
     run_kernel_col_reduction_cached(
         exec,
-        [] GKO_KERNEL(auto i, auto j, auto x) { return squared_norm(x(i, j)); },
-        GKO_KERNEL_REDUCE_SUM(remove_complex<ValueType>), result.values, x.size,
-        tmp, x);
+        [] GKO_KERNEL(auto i, auto j, auto x) {
+            return squared_norm(static_cast<device_type<acc_type>>(x(i, j)));
+        },
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<norm_type>>(a);
+        },
+        remove_complex<acc_type>{}, result.values, x.size, tmp, x);
 }
 
 
