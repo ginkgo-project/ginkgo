@@ -235,6 +235,11 @@ This also removes:
 Copying data between a `CudaExecutor` and a `HipExecutor` now always throws `NotSupported`, and `memory_accessible`
 between them always returns `false`. This was already the case for HIP on AMD GPUs.
 
+## Device error macros are removed from `types.hpp` [#2249](https://github.com/ginkgo-project/ginkgo/pull/2249)
+`ginkgo/core/base/types.hpp` no longer defines `GKO_DEVICE_ERROR_TYPE`, `GKO_DEVICE_ERROR_INVALID` and
+`GKO_DEVICE_NO_ERROR`. They were only meant for Ginkgo's internal use. Use the CUDA or HIP names directly instead, e.g.
+`cudaError_t`, `cudaErrorInvalidValue` and `cudaSuccess`.
+
 ## Remove deprecated interfaces
 The following deprecated interfaces are removed. Use the replacements listed with them.
 

@@ -133,6 +133,7 @@ void generate_natural_block_pointer(size_type num_rows, int32 max_block_size,
                                     size_type* __restrict__ num_blocks_arr)
 {
     block_ptrs[0] = 0;
+    num_blocks_arr[0] = 0;
     if (num_rows == 0) {
         return;
     }
@@ -325,14 +326,17 @@ size_type find_natural_blocks(
 {
     array<size_type> nums(exec, 1);
 
-    array<bool> matching_next_row(exec, mtx.size[0] - 1);
+    array<bool> matching_next_row(
+        exec, mtx.size[0] > 0 ? mtx.size[0] - 1 : size_type{0});
 
     const dim3 block_size(config::warp_size, 1, 1);
     const dim3 grid_size(ceildiv(mtx.size[0] * config::warp_size, block_size.x),
                          1, 1);
-    compare_adjacent_rows(grid_size, block_size, 0, exec->get_queue(),
-                          mtx.size[0], max_block_size, mtx.row_ptrs,
-                          mtx.col_idxs, matching_next_row.get_data());
+    if (grid_size.x > 0) {
+        compare_adjacent_rows(grid_size, block_size, 0, exec->get_queue(),
+                              mtx.size[0], max_block_size, mtx.row_ptrs,
+                              mtx.col_idxs, matching_next_row.get_data());
+    }
     generate_natural_block_pointer(
         1, 1, 0, exec->get_queue(), mtx.size[0], max_block_size,
         matching_next_row.get_const_data(), block_ptrs, nums.get_data());
@@ -413,16 +417,19 @@ void transpose_jacobi(
                          1, 1);
     const dim3 block_size(subwarp_size, blocks_per_warp, warps_per_block);
 
-    if (block_precisions) {
-        adaptive_transpose_jacobi<conjugate, max_block_size, subwarp_size,
-                                  warps_per_block>(
-            grid_size, block_size, 0, exec->get_queue(), blocks, storage_scheme,
-            block_precisions, block_pointers, num_blocks, out_blocks);
-    } else {
-        transpose_jacobi<conjugate, max_block_size, subwarp_size,
-                         warps_per_block>(
-            grid_size, block_size, 0, exec->get_queue(), blocks, storage_scheme,
-            block_pointers, num_blocks, out_blocks);
+    if (grid_size.x > 0) {
+        if (block_precisions) {
+            adaptive_transpose_jacobi<conjugate, max_block_size, subwarp_size,
+                                      warps_per_block>(
+                grid_size, block_size, 0, exec->get_queue(), blocks,
+                storage_scheme, block_precisions, block_pointers, num_blocks,
+                out_blocks);
+        } else {
+            transpose_jacobi<conjugate, max_block_size, subwarp_size,
+                             warps_per_block>(
+                grid_size, block_size, 0, exec->get_queue(), blocks,
+                storage_scheme, block_pointers, num_blocks, out_blocks);
+        }
     }
 }
 
