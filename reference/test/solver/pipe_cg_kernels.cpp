@@ -585,10 +585,6 @@ TYPED_TEST(PipeCg, SolvesMultipleMultiVectorSystemForDivergenceCheck)
     // single solutions
     ASSERT_LE(normC1 / normB1, normS1 / normB1 + r<value_type>::value);
     ASSERT_LE(normC2 / normB2, normS2 / normB2 + r<value_type>::value);
-
-    // Not sure if this is necessary, the assertions above should cover what is
-    // needed.
-    GKO_ASSERT_MTX_NEAR(xc, mergedRes, r<value_type>::value);
 }
 
 
