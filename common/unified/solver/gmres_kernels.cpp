@@ -9,6 +9,7 @@
 
 #include "common/unified/base/kernel_launch.hpp"
 #include "common/unified/base/kernel_launch_reduction.hpp"
+#include "core/matrix/multivector_kernels.hpp"
 
 
 namespace gko {
@@ -100,16 +101,22 @@ void multi_dot(std::shared_ptr<const DefaultExecutor> exec,
                matrix::view::dense<const ValueType> next_krylov,
                matrix::view::dense<ValueType> hessenberg_col)
 {
+    using acc_type = accumulator_type<ValueType>;
     run_kernel_col_reduction(
         exec,
         [] GKO_KERNEL(auto row, auto col, auto bases, auto next_krylov,
                       auto num_rhs, auto num_rows) {
             auto irhs = col % num_rhs;  // which rhs
             auto ivec = col / num_rhs;  // which Krylov vector
-            return conj(bases(ivec * num_rows + row, irhs)) *
-                   next_krylov(row, irhs);
+            return conj(static_cast<device_type<acc_type>>(
+                       bases(ivec * num_rows + row, irhs))) *
+                   static_cast<device_type<acc_type>>(next_krylov(row, irhs));
         },
-        GKO_KERNEL_REDUCE_SUM(ValueType), hessenberg_col.values,
+        [] GKO_KERNEL(auto a, auto b) { return a + b; },
+        [] GKO_KERNEL(auto a) {
+            return static_cast<device_type<ValueType>>(a);
+        },
+        acc_type{}, hessenberg_col.values,
         gko::dim<2>{next_krylov.size[0],
                     hessenberg_col.size[0] * hessenberg_col.size[1] -
                         next_krylov.size[1]},

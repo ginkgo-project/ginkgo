@@ -24,7 +24,7 @@ namespace kernels {
 
 
 /**
- * The type the multivector reductions accumulate in: float for the 16-bit
+ * The type the vector reductions accumulate in: float for the 16-bit
  * types, since their products and sums overflow and underflow easily, and the
  * value type itself otherwise.
  */

@@ -433,6 +433,49 @@ TYPED_TEST(Gmres, KernelMultiDot)
                         r<T>::value);
 }
 
+TYPED_TEST(Gmres, KernelMultiDotWithoutOverflowOrUnderflow)
+{
+    using T = typename TestFixture::value_type;
+    using Mtx = typename TestFixture::Mtx;
+    constexpr gko::size_type num_rows = 4096;
+    constexpr double tiny = 1.0 / 8192;
+    // two Krylov vectors stacked on top of each other, with three columns each
+    auto krylov_bases = Mtx::create(this->exec, gko::dim<2>{2 * num_rows, 3});
+    auto next_krylov = Mtx::create(this->exec, gko::dim<2>{num_rows, 3});
+    auto hessenberg_iter = Mtx::create(this->exec, gko::dim<2>{3, 3});
+    hessenberg_iter->fill(gko::zero<T>());
+    for (gko::size_type row = 0; row < num_rows; row++) {
+        auto first_two = [row](double first, double second) {
+            return static_cast<T>(row == 0 ? first : (row == 1 ? second : 0.0));
+        };
+        next_krylov->at(row, 0) = static_cast<T>(1.0);
+        next_krylov->at(row, 1) = first_two(300.0, 300.0);
+        next_krylov->at(row, 2) = static_cast<T>(tiny);
+        krylov_bases->at(row, 0) = static_cast<T>(3.0);
+        krylov_bases->at(row, 1) = first_two(300.0, -300.0);
+        krylov_bases->at(row, 2) = static_cast<T>(tiny);
+        krylov_bases->at(num_rows + row, 0) = static_cast<T>(-1.0);
+        krylov_bases->at(num_rows + row, 1) = first_two(1.0, 2.0);
+        krylov_bases->at(num_rows + row, 2) = static_cast<T>(1.0);
+    }
+
+    gko::kernels::reference::gmres::multi_dot(
+        this->exec, krylov_bases->get_const_device_view(),
+        next_krylov->get_const_device_view(),
+        hessenberg_iter->get_device_view());
+
+    const double expected[3][3] = {
+        {12288.0, 0.0, 1.0 / 16384}, {-4096.0, 900.0, 0.5}, {0.0, 0.0, 0.0}};
+    for (gko::size_type row = 0; row < 3; row++) {
+        for (gko::size_type col = 0; col < 3; col++) {
+            SCOPED_TRACE(testing::Message() << "row " << row << " col " << col);
+            EXPECT_EQ(hessenberg_iter->at(row, col),
+                      static_cast<T>(expected[row][col]));
+        }
+    }
+}
+
+
 TYPED_TEST(Gmres, SolvesStencilSystem)
 {
     using Mtx = typename TestFixture::Mtx;
