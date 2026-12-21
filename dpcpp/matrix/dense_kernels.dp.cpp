@@ -130,10 +130,10 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DENSE_CONVERT_TO_COO_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
                     matrix::view::dense<const ValueType> source,
-                    matrix::view::csr<ValueType, IndexType> result)
+                    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     const auto num_rows = result.size[0];
     const auto num_cols = result.size[1];
@@ -160,7 +160,7 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
     });
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_DENSE_CONVERT_TO_CSR_KERNEL);
 
 

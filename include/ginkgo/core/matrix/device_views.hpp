@@ -92,20 +92,22 @@ struct coo {
  * libraries.
  *
  * @tparam ValueType  the value type used to store matrix entries.
- * @tparam IndexType  the index type used to store row and column indices.
+ * @tparam IndexType  the index type used to store column indices.
+ * @tparam RowPtrType  the type used to store row pointers.
  */
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType,
+          typename RowPtrType = IndexType>
 struct csr {
     dim<2> size;
     size_type num_stored_elements;
     ValueType* values;
-    IndexType* row_ptrs;
+    RowPtrType* row_ptrs;
     IndexType* col_idxs;
 
     /** Constructs a coo view from size, nnz, values, row pointers, and column
      * indices. */
     constexpr csr(dim<2> size, size_type num_stored_elements, ValueType* values,
-                  IndexType* row_ptrs, IndexType* col_idxs)
+                  RowPtrType* row_ptrs, IndexType* col_idxs)
         : size{size},
           num_stored_elements{num_stored_elements},
           values{values},
@@ -114,9 +116,10 @@ struct csr {
     {}
 
     /** Returns a const view of the same data */
-    constexpr csr<const ValueType, const IndexType> as_const() const
+    constexpr csr<const ValueType, const IndexType, const RowPtrType> as_const()
+        const
     {
-        return csr<const ValueType, const IndexType>{
+        return csr<const ValueType, const IndexType, const RowPtrType>{
             size, num_stored_elements, values, row_ptrs, col_idxs};
     }
 };

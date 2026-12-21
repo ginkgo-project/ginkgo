@@ -78,8 +78,10 @@ auto build_const_rrm_accessor(matrix::view::dense<const ValueType> input,
 }
 
 
-template <typename ArthType, typename ValueType, typename IndexType>
-auto build_rrm_accessor(matrix::view::csr<ValueType, IndexType> input)
+template <typename ArthType, typename ValueType, typename IndexType,
+          typename RowPtrType>
+auto build_rrm_accessor(
+    matrix::view::csr<ValueType, IndexType, RowPtrType> input)
 {
     using accessor = gko::acc::reduced_row_major<1, ArthType, ValueType>;
     return gko::acc::range<accessor>(
@@ -89,9 +91,10 @@ auto build_rrm_accessor(matrix::view::csr<ValueType, IndexType> input)
 }
 
 
-template <typename ArthType, typename ValueType, typename IndexType>
+template <typename ArthType, typename ValueType, typename IndexType,
+          typename RowPtrType>
 auto build_const_rrm_accessor(
-    matrix::view::csr<const ValueType, const IndexType> input)
+    matrix::view::csr<const ValueType, const IndexType, const RowPtrType> input)
 {
     using accessor = gko::acc::reduced_row_major<1, ArthType, const ValueType>;
     return gko::acc::range<accessor>(

@@ -96,12 +96,15 @@ TEST_F(Csr, RowWiseSumIsEquivalentToRef)
 }
 
 
-template <typename IndexType>
+template <typename IndexRowPtrType>
 class CsrLookup : public CommonTestFixture {
 public:
     using value_type = float;
-    using index_type = IndexType;
-    using Mtx = gko::matrix::Csr<value_type, index_type>;
+    using index_type =
+        typename std::tuple_element<0, decltype(IndexRowPtrType())>::type;
+    using row_ptr_type =
+        typename std::tuple_element<1, decltype(IndexRowPtrType())>::type;
+    using Mtx = gko::matrix::Csr<value_type, index_type, row_ptr_type>;
 
     CsrLookup() : rand_engine(15)
     {
@@ -130,8 +133,8 @@ public:
 
         row_desc_array = gko::array<gko::int64>{ref, num_rows};
         drow_desc_array = gko::array<gko::int64>{exec, num_rows};
-        storage_offset_array = gko::array<index_type>{ref, num_rows + 1};
-        dstorage_offset_array = gko::array<index_type>{exec, num_rows + 1};
+        storage_offset_array = gko::array<row_ptr_type>{ref, num_rows + 1};
+        dstorage_offset_array = gko::array<row_ptr_type>{exec, num_rows + 1};
         storage_array.set_executor(ref);
         dstorage_array.set_executor(exec);
     }
@@ -141,22 +144,24 @@ public:
     std::unique_ptr<Mtx> dmtx;
     gko::array<gko::int64> row_desc_array;
     gko::array<gko::int64> drow_desc_array;
-    gko::array<index_type> storage_offset_array;
-    gko::array<index_type> dstorage_offset_array;
+    gko::array<row_ptr_type> storage_offset_array;
+    gko::array<row_ptr_type> dstorage_offset_array;
     gko::array<gko::int32> storage_array;
     gko::array<gko::int32> dstorage_array;
     index_type invalid_index = gko::invalid_index<index_type>();
 };
 
-TYPED_TEST_SUITE(CsrLookup, gko::test::IndexTypes, TypenameNameGenerator);
+TYPED_TEST_SUITE(CsrLookup, gko::test::IndexRowPtrTypes,
+                 PairTypenameNameGenerator);
 
 
-template <typename IndexType>
-void assert_lookup_correct(std::shared_ptr<const gko::EXEC_TYPE> exec,
-                           const typename CsrLookup<IndexType>::Mtx* mtx,
-                           const gko::array<IndexType>& storage_offsets,
-                           const gko::array<gko::int32>& storage,
-                           const gko::array<gko::int64>& row_descs)
+template <typename IndexType, typename RowPtrType>
+void assert_lookup_correct(
+    std::shared_ptr<const gko::EXEC_TYPE> exec,
+    const gko::matrix::Csr<float, IndexType, RowPtrType>* mtx,
+    const gko::array<RowPtrType>& storage_offsets,
+    const gko::array<gko::int32>& storage,
+    const gko::array<gko::int64>& row_descs)
 {
     const auto num_rows = mtx->get_size()[0];
     const auto num_cols = mtx->get_size()[1];

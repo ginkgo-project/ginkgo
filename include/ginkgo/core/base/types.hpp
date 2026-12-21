@@ -804,6 +804,36 @@ using supported_value_types =
     GKO_ADAPT_BF(template _macro(std::complex<bfloat16>, int64, int64))
 
 
+/**
+ * Instantiates a template for each valid combination of index and row pointer
+ * type of a Csr matrix.
+ *
+ * @param _macro  A macro which expands the template instantiation
+ *                (not including the leading `template` specifier).
+ *                Should take two arguments, where the first is replaced by the
+ *                index type and the second by the row pointer type.
+ */
+#define GKO_INSTANTIATE_FOR_EACH_INDEX_AND_ROW_PTR_TYPE(_macro) \
+    template _macro(int32, int32);                              \
+    template _macro(int32, int64);                              \
+    template _macro(int64, int64)
+
+
+/**
+ * Instantiates a template for each value type and each valid combination of
+ * index and row pointer type of a Csr matrix.
+ *
+ * @param _macro  A macro which expands the template instantiation
+ *                (not including the leading `template` specifier).
+ *                Should take three arguments, which are replaced by the
+ *                value, index and row pointer type.
+ */
+#define GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(_macro) \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int32);  \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int64);  \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int64, int64)
+
+
 #if GINKGO_DPCPP_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION_BASE(_macro)             \
     template <>                                                            \

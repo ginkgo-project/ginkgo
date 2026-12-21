@@ -25,386 +25,478 @@ namespace kernels {
 
 
 #define GKO_DECLARE_CSR_SPMV_KERNEL(MatrixValueType, InputValueType,        \
-                                    OutputValueType, IndexType)             \
+                                    OutputValueType, IndexType, RowPtrType) \
     void spmv(std::shared_ptr<const DefaultExecutor> exec,                  \
               const matrix::csr::spmv_strategy strategy,                    \
               const IndexType max_nnz_per_row, size_type num_srow_elements, \
               const IndexType* srow,                                        \
-              matrix::view::csr<const MatrixValueType, const IndexType> a,  \
+              matrix::view::csr<const MatrixValueType, const IndexType,     \
+                                const RowPtrType>                           \
+                  a,                                                        \
               matrix::view::dense<const InputValueType> b,                  \
               matrix::view::dense<OutputValueType> c)
 
-#define GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL(MatrixValueType, InputValueType, \
-                                             OutputValueType, IndexType)      \
-    void advanced_spmv(                                                       \
+#define GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL(                                \
+    MatrixValueType, InputValueType, OutputValueType, IndexType, RowPtrType) \
+    void advanced_spmv(std::shared_ptr<const DefaultExecutor> exec,          \
+                       const matrix::csr::spmv_strategy strategy,            \
+                       const IndexType max_nnz_per_row,                      \
+                       size_type num_srow_elements, const IndexType* srow,   \
+                       matrix::view::dense<const MatrixValueType> alpha,     \
+                       matrix::view::csr<const MatrixValueType,              \
+                                         const IndexType, const RowPtrType>  \
+                           a,                                                \
+                       matrix::view::dense<const InputValueType> b,          \
+                       matrix::view::dense<const OutputValueType> beta,      \
+                       matrix::view::dense<OutputValueType> c)
+
+#define GKO_DECLARE_CSR_SPGEMM_KERNEL(ValueType, IndexType, RowPtrType)       \
+    void spgemm(                                                              \
         std::shared_ptr<const DefaultExecutor> exec,                          \
-        const matrix::csr::spmv_strategy strategy,                            \
-        const IndexType max_nnz_per_row, size_type num_srow_elements,         \
-        const IndexType* srow,                                                \
-        matrix::view::dense<const MatrixValueType> alpha,                     \
-        matrix::view::csr<const MatrixValueType, const IndexType> a,          \
-        matrix::view::dense<const InputValueType> b,                          \
-        matrix::view::dense<const OutputValueType> beta,                      \
-        matrix::view::dense<OutputValueType> c)
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 
-#define GKO_DECLARE_CSR_SPGEMM_KERNEL(ValueType, IndexType)            \
-    void spgemm(std::shared_ptr<const DefaultExecutor> exec,           \
-                matrix::view::csr<const ValueType, const IndexType> a, \
-                matrix::view::csr<const ValueType, const IndexType> b, \
-                matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+#define GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL(ValueType, IndexType,          \
+                                               RowPtrType)                    \
+    void advanced_spgemm(                                                     \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::dense<const ValueType> alpha,                           \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        matrix::view::dense<const ValueType> beta,                            \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            d,                                                                \
+        matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 
-#define GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL(ValueType, IndexType) \
-    void advanced_spgemm(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                 \
-        matrix::view::dense<const ValueType> alpha,                  \
-        matrix::view::csr<const ValueType, const IndexType> a,       \
-        matrix::view::csr<const ValueType, const IndexType> b,       \
-        matrix::view::dense<const ValueType> beta,                   \
-        matrix::view::csr<const ValueType, const IndexType> d,       \
-        matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+#define GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL(ValueType, IndexType, RowPtrType) \
+    void spgemm_reuse(                                                        \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        const matrix::csr::lookup_data<RowPtrType>& c_lookup,                 \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 
-#define GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL(ValueType, IndexType)            \
-    void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,           \
-                      matrix::view::csr<const ValueType, const IndexType> a, \
-                      matrix::view::csr<const ValueType, const IndexType> b, \
-                      const matrix::csr::lookup_data<IndexType>& c_lookup,   \
-                      matrix::view::csr<ValueType, IndexType> c)
+#define GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL(ValueType, IndexType,    \
+                                                     RowPtrType)              \
+    void advanced_spgemm_reuse(                                               \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::dense<const ValueType> alpha,                           \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        matrix::view::dense<const ValueType> beta,                            \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            d,                                                                \
+        const matrix::csr::lookup_data<RowPtrType>& c_lookup,                 \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 
-#define GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL(ValueType, IndexType) \
-    void advanced_spgemm_reuse(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                       \
-        matrix::view::dense<const ValueType> alpha,                        \
-        matrix::view::csr<const ValueType, const IndexType> a,             \
-        matrix::view::csr<const ValueType, const IndexType> b,             \
-        matrix::view::dense<const ValueType> beta,                         \
-        matrix::view::csr<const ValueType, const IndexType> d,             \
-        const matrix::csr::lookup_data<IndexType>& c_lookup,               \
-        matrix::view::csr<ValueType, IndexType> c)
+#define GKO_DECLARE_CSR_SPGEAM_KERNEL(ValueType, IndexType, RowPtrType)       \
+    void spgeam(                                                              \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::dense<const ValueType> alpha,                           \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::dense<const ValueType> beta,                            \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        matrix::CsrBuilder<ValueType, IndexType, RowPtrType>* c_builder)
 
-#define GKO_DECLARE_CSR_SPGEAM_KERNEL(ValueType, IndexType)            \
-    void spgeam(std::shared_ptr<const DefaultExecutor> exec,           \
-                matrix::view::dense<const ValueType> alpha,            \
-                matrix::view::csr<const ValueType, const IndexType> a, \
-                matrix::view::dense<const ValueType> beta,             \
-                matrix::view::csr<const ValueType, const IndexType> b, \
-                matrix::CsrBuilder<ValueType, IndexType>* c_builder)
+#define GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL(ValueType, IndexType,           \
+                                              RowPtrType)                     \
+    void spgeam_numeric(                                                      \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::dense<const ValueType> alpha,                           \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            a,                                                                \
+        matrix::view::dense<const ValueType> beta,                            \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            b,                                                                \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> c)
 
-#define GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL(ValueType, IndexType)            \
-    void spgeam_numeric(std::shared_ptr<const DefaultExecutor> exec,           \
-                        matrix::view::dense<const ValueType> alpha,            \
-                        matrix::view::csr<const ValueType, const IndexType> a, \
-                        matrix::view::dense<const ValueType> beta,             \
-                        matrix::view::csr<const ValueType, const IndexType> b, \
-                        matrix::view::csr<ValueType, IndexType> c)
-
-#define GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL(ValueType, IndexType)  \
-    void fill_in_dense(                                             \
-        std::shared_ptr<const DefaultExecutor> exec,                \
-        matrix::view::csr<const ValueType, const IndexType> source, \
+#define GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL(ValueType, IndexType, RowPtrType) \
+    void fill_in_dense(                                                        \
+        std::shared_ptr<const DefaultExecutor> exec,                           \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType>  \
+            source,                                                            \
         matrix::view::dense<ValueType> result)
 
-#define GKO_DECLARE_CSR_CONVERT_TO_ELL_KERNEL(ValueType, IndexType) \
-    void convert_to_ell(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                \
-        matrix::view::csr<const ValueType, const IndexType> source, \
+#define GKO_DECLARE_CSR_CONVERT_TO_ELL_KERNEL(ValueType, IndexType,           \
+                                              RowPtrType)                     \
+    void convert_to_ell(                                                      \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
         matrix::view::ell<ValueType, IndexType> result)
 
-#define GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL(ValueType, IndexType) \
-    void convert_to_fbcsr(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                  \
-        matrix::view::csr<const ValueType, const IndexType> source,   \
-        int block_size, array<IndexType>& row_ptrs,                   \
+#define GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL(ValueType, IndexType,         \
+                                                RowPtrType)                   \
+    void convert_to_fbcsr(                                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        int block_size, array<IndexType>& row_ptrs,                           \
         array<IndexType>& col_idxs, array<ValueType>& values)
 
-#define GKO_DECLARE_CSR_CONVERT_TO_HYBRID_KERNEL(ValueType, IndexType) \
-    void convert_to_hybrid(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                   \
-        matrix::view::csr<const ValueType, const IndexType> source,    \
-        const int64* coo_row_ptrs,                                     \
+#define GKO_DECLARE_CSR_CONVERT_TO_HYBRID_KERNEL(ValueType, IndexType,        \
+                                                 RowPtrType)                  \
+    void convert_to_hybrid(                                                   \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        const int64* coo_row_ptrs,                                            \
         matrix::view::hybrid<ValueType, IndexType> result)
 
-#define GKO_DECLARE_CSR_CONVERT_TO_SELLP_KERNEL(ValueType, IndexType) \
-    void convert_to_sellp(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                  \
-        matrix::view::csr<const ValueType, const IndexType> source,   \
+#define GKO_DECLARE_CSR_CONVERT_TO_SELLP_KERNEL(ValueType, IndexType,         \
+                                                RowPtrType)                   \
+    void convert_to_sellp(                                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
         matrix::view::sellp<ValueType, IndexType> result)
 
-#define GKO_DECLARE_CSR_TRANSPOSE_KERNEL(ValueType, IndexType)               \
-    void transpose(std::shared_ptr<const DefaultExecutor> exec,              \
-                   matrix::view::csr<const ValueType, const IndexType> orig, \
-                   matrix::view::csr<ValueType, IndexType> trans)
+#define GKO_DECLARE_CSR_TRANSPOSE_KERNEL(ValueType, IndexType, RowPtrType)    \
+    void transpose(                                                           \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 
-#define GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL(ValueType, IndexType) \
-    void conj_transpose(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                \
-        matrix::view::csr<const ValueType, const IndexType> orig,   \
-        matrix::view::csr<ValueType, IndexType> trans)
+#define GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL(ValueType, IndexType,           \
+                                              RowPtrType)                     \
+    void conj_transpose(                                                      \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> trans)
 
-#define GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL(ValueType, IndexType) \
-    void inv_symm_permute(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                  \
-        const IndexType* permutation_indices,                         \
-        matrix::view::csr<const ValueType, const IndexType> orig,     \
-        matrix::view::csr<ValueType, IndexType> permuted)
+#define GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL(ValueType, IndexType,         \
+                                                RowPtrType)                   \
+    void inv_symm_permute(                                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 
-#define GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL(ValueType, IndexType)               \
-    void row_permute(std::shared_ptr<const DefaultExecutor> exec,              \
-                     const IndexType* permutation_indices,                     \
-                     matrix::view::csr<const ValueType, const IndexType> orig, \
-                     matrix::view::csr<ValueType, IndexType> row_permuted)
+#define GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL(ValueType, IndexType, RowPtrType)  \
+    void row_permute(                                                         \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 
-#define GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL(ValueType, IndexType) \
-    void inv_row_permute(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                 \
-        const IndexType* permutation_indices,                        \
-        matrix::view::csr<const ValueType, const IndexType> orig,    \
-        matrix::view::csr<ValueType, IndexType> row_permuted)
+#define GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL(ValueType, IndexType,          \
+                                               RowPtrType)                    \
+    void inv_row_permute(                                                     \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 
-#define GKO_DECLARE_CSR_INV_COL_PERMUTE_KERNEL(ValueType, IndexType) \
-    void inv_col_permute(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                 \
-        const IndexType* permutation_indices,                        \
-        matrix::view::csr<const ValueType, const IndexType> orig,    \
-        matrix::view::csr<ValueType, IndexType> col_permuted)
+#define GKO_DECLARE_CSR_INV_COL_PERMUTE_KERNEL(ValueType, IndexType,          \
+                                               RowPtrType)                    \
+    void inv_col_permute(                                                     \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> col_permuted)
 
-#define GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL(ValueType, IndexType) \
-    void inv_nonsymm_permute(                                            \
-        std::shared_ptr<const DefaultExecutor> exec,                     \
-        const IndexType* row_permutation_indices,                        \
-        const IndexType* column_permutation_indices,                     \
-        matrix::view::csr<const ValueType, const IndexType> orig,        \
-        matrix::view::csr<ValueType, IndexType> permuted)
+#define GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL(ValueType, IndexType,      \
+                                                   RowPtrType)                \
+    void inv_nonsymm_permute(                                                 \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        const IndexType* row_permutation_indices,                             \
+        const IndexType* column_permutation_indices,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 
-#define GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType)  \
-    void inv_symm_scale_permute(                                             \
-        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
-        const IndexType* permutation_indices,                                \
-        matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> permuted)
+#define GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType,   \
+                                                      RowPtrType)             \
+    void inv_symm_scale_permute(                                              \
+        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,  \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> permuted)
 
-#define GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType)       \
-    void row_scale_permute(                                                  \
-        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
-        const IndexType* permutation_indices,                                \
-        matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> row_permuted)
+#define GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType,        \
+                                                 RowPtrType)                  \
+    void row_scale_permute(                                                   \
+        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,  \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 
-#define GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType)   \
-    void inv_row_scale_permute(                                              \
-        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
-        const IndexType* permutation_indices,                                \
-        matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> row_permuted)
+#define GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType,    \
+                                                     RowPtrType)              \
+    void inv_row_scale_permute(                                               \
+        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,  \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> row_permuted)
 
-#define GKO_DECLARE_CSR_INV_COL_SCALE_PERMUTE_KERNEL(ValueType, IndexType)   \
-    void inv_col_scale_permute(                                              \
-        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
-        const IndexType* permutation_indices,                                \
-        matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> col_permuted)
+#define GKO_DECLARE_CSR_INV_COL_SCALE_PERMUTE_KERNEL(ValueType, IndexType,    \
+                                                     RowPtrType)              \
+    void inv_col_scale_permute(                                               \
+        std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,  \
+        const IndexType* permutation_indices,                                 \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> col_permuted)
 
-#define GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType) \
+#define GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType, \
+                                                         RowPtrType)           \
     void inv_nonsymm_scale_permute(                                            \
         std::shared_ptr<const DefaultExecutor> exec,                           \
         const ValueType* row_scale, const IndexType* row_permutation_indices,  \
         const ValueType* column_scale,                                         \
         const IndexType* column_permutation_indices,                           \
-        matrix::view::csr<const ValueType, const IndexType> orig,              \
-        matrix::view::csr<ValueType, IndexType> col_permuted)
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType>  \
+            orig,                                                              \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> col_permuted)
 
-#define GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL(ValueType, IndexType) \
+#define GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL(ValueType, IndexType, \
+                                                        RowPtrType)           \
     void calculate_nonzeros_per_row_in_span(                                  \
         std::shared_ptr<const DefaultExecutor> exec,                          \
-        matrix::view::csr<const ValueType, const IndexType> source,           \
-        const span& row_span, const span& col_span, array<IndexType>& row_nnz)
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        const span& row_span, const span& col_span,                           \
+        array<RowPtrType>& row_nnz)
 
-#define GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL(ValueType, \
-                                                             IndexType) \
-    void calculate_nonzeros_per_row_in_index_set(                       \
-        std::shared_ptr<const DefaultExecutor> exec,                    \
-        matrix::view::csr<const ValueType, const IndexType> source,     \
-        const gko::index_set<IndexType>& row_index_set,                 \
-        const gko::index_set<IndexType>& col_index_set, IndexType* row_nnz)
+#define GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL(                 \
+    ValueType, IndexType, RowPtrType)                                         \
+    void calculate_nonzeros_per_row_in_index_set(                             \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        const gko::index_set<IndexType>& row_index_set,                       \
+        const gko::index_set<IndexType>& col_index_set, RowPtrType* row_nnz)
 
-#define GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL(ValueType, IndexType) \
-    void compute_submatrix(                                             \
-        std::shared_ptr<const DefaultExecutor> exec,                    \
-        matrix::view::csr<const ValueType, const IndexType> source,     \
-        gko::span row_span, gko::span col_span,                         \
-        matrix::view::csr<ValueType, IndexType> result)
+#define GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL(ValueType, IndexType,       \
+                                                  RowPtrType)                 \
+    void compute_submatrix(                                                   \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        gko::span row_span, gko::span col_span,                               \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 
-#define GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL(ValueType, \
-                                                                 IndexType) \
-    void compute_submatrix_from_index_set(                                  \
-        std::shared_ptr<const DefaultExecutor> exec,                        \
-        matrix::view::csr<const ValueType, const IndexType> source,         \
-        const gko::index_set<IndexType>& row_index_set,                     \
-        const gko::index_set<IndexType>& col_index_set,                     \
-        matrix::view::csr<ValueType, IndexType> result)
+#define GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL(             \
+    ValueType, IndexType, RowPtrType)                                         \
+    void compute_submatrix_from_index_set(                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            source,                                                           \
+        const gko::index_set<IndexType>& row_index_set,                       \
+        const gko::index_set<IndexType>& col_index_set,                       \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 
-#define GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX(ValueType, IndexType)         \
-    void sort_by_column_index(std::shared_ptr<const DefaultExecutor> exec, \
-                              matrix::view::csr<ValueType, IndexType> to_sort)
+#define GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX(ValueType, IndexType, RowPtrType) \
+    void sort_by_column_index(                                                 \
+        std::shared_ptr<const DefaultExecutor> exec,                           \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> to_sort)
 
-#define GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX(ValueType, IndexType) \
-    void is_sorted_by_column_index(                                     \
-        std::shared_ptr<const DefaultExecutor> exec,                    \
-        matrix::view::csr<const ValueType, const IndexType> to_check,   \
+#define GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX(ValueType, IndexType,       \
+                                                  RowPtrType)                 \
+    void is_sorted_by_column_index(                                           \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            to_check,                                                         \
         bool& is_sorted)
 
-#define GKO_DECLARE_CSR_EXTRACT_DIAGONAL(ValueType, IndexType)    \
-    void extract_diagonal(                                        \
-        std::shared_ptr<const DefaultExecutor> exec,              \
-        matrix::view::csr<const ValueType, const IndexType> orig, \
+#define GKO_DECLARE_CSR_EXTRACT_DIAGONAL(ValueType, IndexType, RowPtrType)    \
+    void extract_diagonal(                                                    \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
         matrix::Diagonal<ValueType>* diag)
 
-#define GKO_DECLARE_CSR_SCALE_KERNEL(ValueType, IndexType)  \
-    void scale(std::shared_ptr<const DefaultExecutor> exec, \
-               matrix::view::dense<const ValueType> alpha,  \
-               matrix::view::csr<ValueType, IndexType> to_scale)
+#define GKO_DECLARE_CSR_SCALE_KERNEL(ValueType, IndexType, RowPtrType) \
+    void scale(std::shared_ptr<const DefaultExecutor> exec,            \
+               matrix::view::dense<const ValueType> alpha,             \
+               matrix::view::csr<ValueType, IndexType, RowPtrType> to_scale)
 
-#define GKO_DECLARE_CSR_INV_SCALE_KERNEL(ValueType, IndexType)  \
-    void inv_scale(std::shared_ptr<const DefaultExecutor> exec, \
-                   matrix::view::dense<const ValueType> alpha,  \
-                   matrix::view::csr<ValueType, IndexType> to_scale)
-
-#define GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST(ValueType, IndexType) \
-    void check_diagonal_entries_exist(                                     \
+#define GKO_DECLARE_CSR_INV_SCALE_KERNEL(ValueType, IndexType, RowPtrType) \
+    void inv_scale(                                                        \
         std::shared_ptr<const DefaultExecutor> exec,                       \
-        matrix::view::csr<const ValueType, const IndexType> mtx,           \
+        matrix::view::dense<const ValueType> alpha,                        \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> to_scale)
+
+#define GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST(ValueType, IndexType,    \
+                                                     RowPtrType)              \
+    void check_diagonal_entries_exist(                                        \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            mtx,                                                              \
         bool& has_all_diags)
 
-#define GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL(ValueType, IndexType)  \
-    void add_scaled_identity(std::shared_ptr<const DefaultExecutor> exec, \
-                             matrix::view::dense<const ValueType> alpha,  \
-                             matrix::view::dense<const ValueType> beta,   \
-                             matrix::view::csr<ValueType, IndexType> mtx)
+#define GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL(ValueType, IndexType, \
+                                                   RowPtrType)           \
+    void add_scaled_identity(                                            \
+        std::shared_ptr<const DefaultExecutor> exec,                     \
+        matrix::view::dense<const ValueType> alpha,                      \
+        matrix::view::dense<const ValueType> beta,                       \
+        matrix::view::csr<ValueType, IndexType, RowPtrType> mtx)
 
-#define GKO_DECLARE_CSR_COMPUTE_LOAD_BALANCE_SROW_KERNEL(IndexType) \
-    void compute_load_balance_srow(                                 \
-        std::shared_ptr<const DefaultExecutor> exec,                \
-        const IndexType* row_ptrs, size_type num_rows,              \
+#define GKO_DECLARE_CSR_COMPUTE_LOAD_BALANCE_SROW_KERNEL(IndexType,  \
+                                                         RowPtrType) \
+    void compute_load_balance_srow(                                  \
+        std::shared_ptr<const DefaultExecutor> exec,                 \
+        const RowPtrType* row_ptrs, size_type num_rows,              \
         size_type num_stored_elements, int warp_size, array<IndexType>& srow)
 
-#define GKO_DECLARE_CSR_BUILD_LOOKUP_OFFSETS_KERNEL(IndexType)               \
+#define GKO_DECLARE_CSR_BUILD_LOOKUP_OFFSETS_KERNEL(IndexType, RowPtrType)   \
     void build_lookup_offsets(std::shared_ptr<const DefaultExecutor> exec,   \
-                              const IndexType* row_ptrs,                     \
+                              const RowPtrType* row_ptrs,                    \
                               const IndexType* col_idxs, size_type num_rows, \
                               matrix::csr::sparsity_type allowed,            \
-                              IndexType* storage_offsets)
+                              RowPtrType* storage_offsets)
 
-#define GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL(IndexType)                        \
+#define GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL(IndexType, RowPtrType)            \
     void build_lookup(std::shared_ptr<const DefaultExecutor> exec,            \
-                      const IndexType* row_ptrs, const IndexType* col_idxs,   \
+                      const RowPtrType* row_ptrs, const IndexType* col_idxs,  \
                       size_type num_rows, matrix::csr::sparsity_type allowed, \
-                      const IndexType* storage_offsets, int64* row_desc,      \
+                      const RowPtrType* storage_offsets, int64* row_desc,     \
                       int32* storage)
 
-#define GKO_DECLARE_CSR_BENCHMARK_LOOKUP_KERNEL(IndexType)               \
+#define GKO_DECLARE_CSR_BENCHMARK_LOOKUP_KERNEL(IndexType, RowPtrType)   \
     void benchmark_lookup(std::shared_ptr<const DefaultExecutor> exec,   \
-                          const IndexType* row_ptrs,                     \
+                          const RowPtrType* row_ptrs,                    \
                           const IndexType* col_idxs, size_type num_rows, \
-                          const IndexType* storage_offsets,              \
+                          const RowPtrType* storage_offsets,             \
                           const int64* row_desc, const int32* storage,   \
-                          IndexType sample_size, IndexType* result)
+                          IndexType sample_size, RowPtrType* result)
 
 
-#define GKO_DECLARE_CSR_ROW_WISE_ABSOLUTE_SUM(ValueType, IndexType) \
-    void row_wise_absolute_sum(                                     \
-        std::shared_ptr<const DefaultExecutor> exec,                \
-        matrix::view::csr<const ValueType, const IndexType> orig,   \
+#define GKO_DECLARE_CSR_ROW_WISE_ABSOLUTE_SUM(ValueType, IndexType,           \
+                                              RowPtrType)                     \
+    void row_wise_absolute_sum(                                               \
+        std::shared_ptr<const DefaultExecutor> exec,                          \
+        matrix::view::csr<const ValueType, const IndexType, const RowPtrType> \
+            orig,                                                             \
         array<ValueType>& sum)
 
 
-#define GKO_DECLARE_ALL_AS_TEMPLATES                                        \
-    template <typename MatrixValueType, typename InputValueType,            \
-              typename OutputValueType, typename IndexType>                 \
-    GKO_DECLARE_CSR_SPMV_KERNEL(MatrixValueType, InputValueType,            \
-                                OutputValueType, IndexType);                \
-    template <typename MatrixValueType, typename InputValueType,            \
-              typename OutputValueType, typename IndexType>                 \
-    GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL(MatrixValueType, InputValueType,   \
-                                         OutputValueType, IndexType);       \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SPGEMM_KERNEL(ValueType, IndexType);                    \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL(ValueType, IndexType);           \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL(ValueType, IndexType);              \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL(ValueType, IndexType);            \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SPGEAM_KERNEL(ValueType, IndexType);                    \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL(ValueType, IndexType);             \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CONVERT_TO_SELLP_KERNEL(ValueType, IndexType);          \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CONVERT_TO_HYBRID_KERNEL(ValueType, IndexType);         \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CONVERT_TO_ELL_KERNEL(ValueType, IndexType);            \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL(ValueType, IndexType);          \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_TRANSPOSE_KERNEL(ValueType, IndexType);                 \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL(ValueType, IndexType);            \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL(ValueType, IndexType);          \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL(ValueType, IndexType);               \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL(ValueType, IndexType);           \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_COL_PERMUTE_KERNEL(ValueType, IndexType);           \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL(ValueType, IndexType);       \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType);    \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType);         \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_COL_SCALE_PERMUTE_KERNEL(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType); \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL(ValueType, IndexType);  \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL(ValueType, IndexType);        \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL(ValueType,         \
-                                                         IndexType);        \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL(ValueType,     \
-                                                             IndexType);    \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX(ValueType, IndexType);             \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX(ValueType, IndexType);        \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_EXTRACT_DIAGONAL(ValueType, IndexType);                 \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_SCALE_KERNEL(ValueType, IndexType);                     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_INV_SCALE_KERNEL(ValueType, IndexType);                 \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST(ValueType, IndexType);     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL(ValueType, IndexType);       \
-    template <typename IndexType>                                           \
-    GKO_DECLARE_CSR_COMPUTE_LOAD_BALANCE_SROW_KERNEL(IndexType);            \
-    template <typename IndexType>                                           \
-    GKO_DECLARE_CSR_BUILD_LOOKUP_OFFSETS_KERNEL(IndexType);                 \
-    template <typename IndexType>                                           \
-    GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL(IndexType);                         \
-    template <typename IndexType>                                           \
-    GKO_DECLARE_CSR_BENCHMARK_LOOKUP_KERNEL(IndexType);                     \
-    template <typename ValueType, typename IndexType>                       \
-    GKO_DECLARE_CSR_ROW_WISE_ABSOLUTE_SUM(ValueType, IndexType)
+#define GKO_DECLARE_ALL_AS_TEMPLATES                                           \
+    template <typename MatrixValueType, typename InputValueType,               \
+              typename OutputValueType, typename IndexType,                    \
+              typename RowPtrType>                                             \
+    GKO_DECLARE_CSR_SPMV_KERNEL(MatrixValueType, InputValueType,               \
+                                OutputValueType, IndexType, RowPtrType);       \
+    template <typename MatrixValueType, typename InputValueType,               \
+              typename OutputValueType, typename IndexType,                    \
+              typename RowPtrType>                                             \
+    GKO_DECLARE_CSR_ADVANCED_SPMV_KERNEL(MatrixValueType, InputValueType,      \
+                                         OutputValueType, IndexType,           \
+                                         RowPtrType);                          \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SPGEMM_KERNEL(ValueType, IndexType, RowPtrType);           \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ADVANCED_SPGEMM_KERNEL(ValueType, IndexType, RowPtrType);  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SPGEMM_REUSE_KERNEL(ValueType, IndexType, RowPtrType);     \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ADVANCED_SPGEMM_REUSE_KERNEL(ValueType, IndexType,         \
+                                                 RowPtrType);                  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SPGEAM_NUMERIC_KERNEL(ValueType, IndexType, RowPtrType);   \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SPGEAM_KERNEL(ValueType, IndexType, RowPtrType);           \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_FILL_IN_DENSE_KERNEL(ValueType, IndexType, RowPtrType);    \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CONVERT_TO_SELLP_KERNEL(ValueType, IndexType, RowPtrType); \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CONVERT_TO_HYBRID_KERNEL(ValueType, IndexType,             \
+                                             RowPtrType);                      \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CONVERT_TO_ELL_KERNEL(ValueType, IndexType, RowPtrType);   \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CONVERT_TO_FBCSR_KERNEL(ValueType, IndexType, RowPtrType); \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_TRANSPOSE_KERNEL(ValueType, IndexType, RowPtrType);        \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CONJ_TRANSPOSE_KERNEL(ValueType, IndexType, RowPtrType);   \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_SYMM_PERMUTE_KERNEL(ValueType, IndexType, RowPtrType); \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ROW_PERMUTE_KERNEL(ValueType, IndexType, RowPtrType);      \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_ROW_PERMUTE_KERNEL(ValueType, IndexType, RowPtrType);  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_COL_PERMUTE_KERNEL(ValueType, IndexType, RowPtrType);  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_NONSYMM_PERMUTE_KERNEL(ValueType, IndexType,           \
+                                               RowPtrType);                    \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_SYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType,        \
+                                                  RowPtrType);                 \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType,             \
+                                             RowPtrType);                      \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType,         \
+                                                 RowPtrType);                  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_COL_SCALE_PERMUTE_KERNEL(ValueType, IndexType,         \
+                                                 RowPtrType);                  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType,     \
+                                                     RowPtrType);              \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL(ValueType, IndexType,      \
+                                                    RowPtrType);               \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_KERNEL(ValueType, IndexType,            \
+                                              RowPtrType);                     \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_INDEX_SET_KERNEL(ValueType, IndexType, \
+                                                         RowPtrType);          \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_COMPUTE_SUB_MATRIX_FROM_INDEX_SET_KERNEL(                  \
+        ValueType, IndexType, RowPtrType);                                     \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SORT_BY_COLUMN_INDEX(ValueType, IndexType, RowPtrType);    \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_IS_SORTED_BY_COLUMN_INDEX(ValueType, IndexType,            \
+                                              RowPtrType);                     \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_EXTRACT_DIAGONAL(ValueType, IndexType, RowPtrType);        \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_SCALE_KERNEL(ValueType, IndexType, RowPtrType);            \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_INV_SCALE_KERNEL(ValueType, IndexType, RowPtrType);        \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_CHECK_DIAGONAL_ENTRIES_EXIST(ValueType, IndexType,         \
+                                                 RowPtrType);                  \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ADD_SCALED_IDENTITY_KERNEL(ValueType, IndexType,           \
+                                               RowPtrType);                    \
+    template <typename IndexType, typename RowPtrType>                         \
+    GKO_DECLARE_CSR_COMPUTE_LOAD_BALANCE_SROW_KERNEL(IndexType, RowPtrType);   \
+    template <typename IndexType, typename RowPtrType>                         \
+    GKO_DECLARE_CSR_BUILD_LOOKUP_OFFSETS_KERNEL(IndexType, RowPtrType);        \
+    template <typename IndexType, typename RowPtrType>                         \
+    GKO_DECLARE_CSR_BUILD_LOOKUP_KERNEL(IndexType, RowPtrType);                \
+    template <typename IndexType, typename RowPtrType>                         \
+    GKO_DECLARE_CSR_BENCHMARK_LOOKUP_KERNEL(IndexType, RowPtrType);            \
+    template <typename ValueType, typename IndexType, typename RowPtrType>     \
+    GKO_DECLARE_CSR_ROW_WISE_ABSOLUTE_SUM(ValueType, IndexType, RowPtrType)
 
 
 GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(csr, GKO_DECLARE_ALL_AS_TEMPLATES);

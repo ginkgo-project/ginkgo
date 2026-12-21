@@ -18,7 +18,7 @@ namespace matrix {
 template <typename ValueType>
 class Dense;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 template <typename ValueType, typename IndexType>
@@ -116,6 +116,7 @@ class Fbcsr
           remove_complex<Fbcsr<ValueType, IndexType>>> {
     friend class EnableCloneable<Fbcsr>;
     friend class Csr<ValueType, IndexType>;
+    friend class Csr<ValueType, IndexType, int64>;
     friend class Dense<ValueType>;
     friend class SparsityCsr<ValueType, IndexType>;
     friend class FbcsrBuilder<ValueType, IndexType>;

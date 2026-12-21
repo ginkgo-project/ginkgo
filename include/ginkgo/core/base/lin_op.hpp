@@ -31,6 +31,10 @@ namespace matrix {
 template <typename ValueType>
 class Diagonal;
 
+template <typename ValueType, typename IndexType,
+          typename RowPtrType = IndexType>
+class Csr;
+
 
 }  // namespace matrix
 

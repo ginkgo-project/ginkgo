@@ -693,8 +693,9 @@ TYPED_TEST(DenseWithIndexType, MovesToCoo)
 }
 
 
-template <typename ValueType, typename IndexType>
-void assert_csr_eq_mtx3(const gko::matrix::Csr<ValueType, IndexType>* csr_mtx)
+template <typename ValueType, typename IndexType, typename RowPtrType>
+void assert_csr_eq_mtx3(
+    const gko::matrix::Csr<ValueType, IndexType, RowPtrType>* csr_mtx)
 {
     auto v = csr_mtx->get_const_values();
     auto c = csr_mtx->get_const_col_idxs();
@@ -757,6 +758,31 @@ TYPED_TEST(DenseWithIndexType, MovesToCsr)
     GKO_ASSERT_MTX_NEAR(csr_mtx_c, csr_mtx_m, 0.0);
     ASSERT_EQ(csr_mtx_m->get_strategy(),
               gko::matrix::csr::spmv_strategy::merge_path);
+}
+
+
+TYPED_TEST(Dense, ConvertsToCsrWithInt64RowPtrs)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto csr_mtx = Csr::create(this->mtx3->get_executor());
+
+    this->mtx3->convert_to(csr_mtx);
+
+    assert_csr_eq_mtx3(csr_mtx.get());
+}
+
+
+TYPED_TEST(Dense, MovesToCsrWithInt64RowPtrs)
+{
+    using value_type = typename TestFixture::value_type;
+    using Csr = gko::matrix::Csr<value_type, gko::int32, gko::int64>;
+    auto csr_mtx = Csr::create(this->mtx3->get_executor());
+
+    this->mtx3->move_to(csr_mtx);
+
+    assert_csr_eq_mtx3(csr_mtx.get());
+    ASSERT_FALSE(this->mtx3->get_size());
 }
 
 

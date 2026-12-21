@@ -477,6 +477,34 @@ TEST_F(Dense, MoveToCsrIsEquivalentToRef)
 }
 
 
+TEST_F(Dense, ConvertToCsrWithInt64RowPtrsIsEquivalentToRef)
+{
+    using Csr = gko::matrix::Csr<value_type, index_type, gko::int64>;
+    set_up_apply_data();
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    x->convert_to(csr_mtx);
+    dx->convert_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(dcsr_mtx, csr_mtx, 0);
+}
+
+
+TEST_F(Dense, MoveToCsrWithInt64RowPtrsIsEquivalentToRef)
+{
+    using Csr = gko::matrix::Csr<value_type, index_type, gko::int64>;
+    set_up_apply_data();
+    auto csr_mtx = Csr::create(ref);
+    auto dcsr_mtx = Csr::create(exec);
+
+    x->move_to(csr_mtx);
+    dx->move_to(dcsr_mtx);
+
+    GKO_ASSERT_MTX_NEAR(dcsr_mtx, csr_mtx, 0);
+}
+
+
 TEST_F(Dense, ConvertToSparsityCsrIsEquivalentToRef)
 {
     set_up_apply_data();

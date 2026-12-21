@@ -22,7 +22,7 @@ constexpr int default_stride_factor = 1;
 template <typename ValueType>
 class Dense;
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 class Csr;
 
 /**
@@ -60,6 +60,7 @@ class Sellp
     friend class EnableCloneable<Sellp>;
     friend class Dense<ValueType>;
     friend class Csr<ValueType, IndexType>;
+    friend class Csr<ValueType, IndexType, int64>;
     friend class Sellp<to_complex<ValueType>, IndexType>;
     GKO_ASSERT_SUPPORTED_VALUE_AND_INDEX_TYPE;
 

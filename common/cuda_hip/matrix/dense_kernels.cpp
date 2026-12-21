@@ -235,10 +235,10 @@ __global__ __launch_bounds__(default_block_size) void fill_in_coo(
 }
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void fill_in_csr(
     size_type num_rows, size_type num_cols, size_type stride,
-    const ValueType* __restrict__ source, IndexType* __restrict__ row_ptrs,
+    const ValueType* __restrict__ source, RowPtrType* __restrict__ row_ptrs,
     IndexType* __restrict__ col_idxs, ValueType* __restrict__ values)
 {
     const auto row = thread::get_subwarp_id_flat<config::warp_size>();
@@ -512,10 +512,10 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     GKO_DECLARE_DENSE_CONVERT_TO_COO_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
                     matrix::view::dense<const ValueType> source,
-                    matrix::view::csr<ValueType, IndexType> result)
+                    matrix::view::csr<ValueType, IndexType, RowPtrType> result)
 {
     auto num_rows = result.size[0];
     auto num_cols = result.size[1];
@@ -537,7 +537,7 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
     }
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_DENSE_CONVERT_TO_CSR_KERNEL);
 
 

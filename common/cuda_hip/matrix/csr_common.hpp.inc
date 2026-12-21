@@ -1,13 +1,13 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
 namespace kernel {
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void check_unsorted(
-    const IndexType* __restrict__ row_ptrs,
+    const RowPtrType* __restrict__ row_ptrs,
     const IndexType* __restrict__ col_idxs, IndexType num_rows, bool* flag)
 {
     __shared__ bool sh_flag;
@@ -47,10 +47,10 @@ __global__ __launch_bounds__(default_block_size) void conjugate(
 }
 
 
-template <typename IndexType>
+template <typename IndexType, typename RowPtrType>
 __global__ __launch_bounds__(default_block_size) void check_diagonal_entries(
     const IndexType num_min_rows_cols,
-    const IndexType* const __restrict__ row_ptrs,
+    const RowPtrType* const __restrict__ row_ptrs,
     const IndexType* const __restrict__ col_idxs,
     bool* const __restrict__ has_all_diags)
 {
@@ -60,8 +60,9 @@ __global__ __launch_bounds__(default_block_size) void check_diagonal_entries(
     const auto row = thread::get_subwarp_id_flat<warp_size, IndexType>();
     if (row < num_min_rows_cols) {
         const auto tid_in_warp = tile_grp.thread_rank();
-        const IndexType row_start = row_ptrs[row];
-        const IndexType num_nz = row_ptrs[row + 1] - row_start;
+        const RowPtrType row_start = row_ptrs[row];
+        const auto num_nz =
+            static_cast<IndexType>(row_ptrs[row + 1] - row_start);
         bool row_has_diag_local{false};
         for (IndexType iz = tid_in_warp; iz < num_nz; iz += warp_size) {
             if (col_idxs[iz + row_start] == row) {
