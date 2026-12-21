@@ -350,6 +350,9 @@ void Sellp<ValueType, IndexType>::write(mat_data& data) const
     data = {tmp->get_size(), {}};
 
     auto slice_size = tmp->get_slice_size();
+    // avoid the per-element executor check of val_at() and col_at()
+    const auto values = tmp->get_const_values();
+    const auto col_idxs = tmp->get_const_col_idxs();
     size_type slice_num = static_cast<index_type>(
         (tmp->get_size()[0] + slice_size - 1) / slice_size);
     for (size_type slice = 0; slice < slice_num; slice++) {
@@ -360,8 +363,11 @@ void Sellp<ValueType, IndexType>::write(mat_data& data) const
                 const auto slice_offset = tmp->get_const_slice_sets()[slice];
                 const auto slice_end = tmp->get_const_slice_sets()[slice + 1];
                 for (int64 i = 0; i < slice_end - slice_offset; i++) {
-                    const auto col = tmp->col_at(row_in_slice, slice_offset, i);
-                    const auto val = tmp->val_at(row_in_slice, slice_offset, i);
+                    const auto idx =
+                        static_cast<size_type>(slice_offset + i) * slice_size +
+                        row_in_slice;
+                    const auto col = col_idxs[idx];
+                    const auto val = values[idx];
                     if (col != invalid_index<IndexType>()) {
                         data.nonzeros.emplace_back(row, col, val);
                     }

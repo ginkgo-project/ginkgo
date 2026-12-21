@@ -384,10 +384,14 @@ void Ell<ValueType, IndexType>::write(mat_data& data) const
 
     data = {tmp->get_size(), {}};
 
+    // avoid the per-element executor check of val_at() and col_at()
+    const auto values = tmp->get_const_values();
+    const auto col_idxs = tmp->get_const_col_idxs();
+    const auto stride = tmp->get_stride();
     for (size_type row = 0; row < tmp->get_size()[0]; ++row) {
         for (size_type i = 0; i < tmp->num_stored_elements_per_row_; ++i) {
-            const auto val = tmp->val_at(row, i);
-            const auto col = tmp->col_at(row, i);
+            const auto val = values[row + i * stride];
+            const auto col = col_idxs[row + i * stride];
             if (col != invalid_index<IndexType>()) {
                 data.nonzeros.emplace_back(row, col, val);
             }

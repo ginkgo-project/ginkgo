@@ -133,6 +133,30 @@ TEST_F(HipExecutor, AllocatesAndFreesMemory)
 }
 
 
+TEST_F(HipExecutor, IsNotAccessibleFromHostWithDeviceAllocator)
+{
+    ASSERT_FALSE(hip->is_accessible_from_host());
+}
+
+
+TEST_F(HipExecutor, IsAccessibleFromHostWithUnifiedAllocator)
+{
+    auto unified = gko::HipExecutor::create(
+        0, ref, std::make_shared<gko::HipUnifiedAllocator>(0));
+
+    ASSERT_TRUE(unified->is_accessible_from_host());
+}
+
+
+TEST_F(HipExecutor, IsAccessibleFromHostWithHostAllocator)
+{
+    auto pinned = gko::HipExecutor::create(
+        0, ref, std::make_shared<gko::HipHostAllocator>(0));
+
+    ASSERT_TRUE(pinned->is_accessible_from_host());
+}
+
+
 TEST_F(HipExecutor, FailsWhenOverallocating)
 {
     const gko::size_type num_elems = 1ll << 50;  // 4PB of integers

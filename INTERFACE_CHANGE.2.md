@@ -409,3 +409,11 @@ real scalars can be applied to complex vectors, everything else throws.
 
 `batch::matrix::Identity::apply` accepts (smart) pointers to `batch::MultiVector<ValueType>` of any value type,
 as long as all parameters share the same value type.
+
+## Element access throws for memory the host cannot access [#2203](https://github.com/ginkgo-project/ginkgo/issues/2203)
+`matrix::Dense::at`, `matrix::MultiVector::at`, `batch::MultiVector::at`, `batch::matrix::Dense::at`,
+`distributed::Vector::at_local`, `matrix::Ell::val_at`/`col_at`, `matrix::Sellp::val_at`/`col_at` and
+`matrix::Hybrid::ell_val_at`/`ell_col_at` throw `NotSupported` if `Executor::is_accessible_from_host()` is false for the
+object's executor, e.g. for a `CudaExecutor` with the default allocator. Previously, they accessed the device memory
+from the host. These functions are no longer `noexcept`. To access single elements of such an object, copy it to the
+host executor first, e.g. with `make_temporary_clone(exec->get_host(), mtx)`.

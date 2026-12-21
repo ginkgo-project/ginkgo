@@ -5,6 +5,7 @@
 #include "ginkgo/core/log/papi.hpp"
 
 #include <ginkgo/core/base/dim.hpp>
+#include <ginkgo/core/base/temporary_clone.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 
 #include "core/distributed/helpers.hpp"
@@ -214,15 +215,17 @@ void Papi<ValueType>::on_criterion_check_completed(
     using Vector = matrix::MultiVector<ValueType>;
     double residual_norm_d = 0.0;
     if (residual_norm != nullptr) {
-        auto dense_r_norm = as<Vector>(residual_norm);
-        residual_norm_d =
-            static_cast<double>(std::real(dense_r_norm->at(0, 0)));
+        auto host_r_norm =
+            make_temporary_clone(residual_norm->get_executor()->get_host(),
+                                 as<Vector>(residual_norm));
+        residual_norm_d = static_cast<double>(std::real(host_r_norm->at(0, 0)));
     } else if (residual != nullptr) {
-        auto tmp_res_norm = Vector::create(residual->get_executor(),
-                                           dim<2>{1, residual->get_size()[1]});
-        residual->compute_norm2(tmp_res_norm);
+        auto host_res_norm =
+            Vector::create(residual->get_executor()->get_host(),
+                           dim<2>{1, residual->get_size()[1]});
+        residual->compute_norm2(host_res_norm);
         residual_norm_d =
-            static_cast<double>(std::real(tmp_res_norm->at(0, 0)));
+            static_cast<double>(std::real(host_res_norm->at(0, 0)));
     }
 
     const auto tmp = reinterpret_cast<uintptr>(criterion);

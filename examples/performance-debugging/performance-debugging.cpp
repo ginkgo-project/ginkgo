@@ -298,10 +298,12 @@ void print_usage(const char* filename)
 template <typename ValueType>
 void print_vector(const gko::matrix::MultiVector<ValueType>* vec)
 {
+    auto host_vec =
+        gko::make_temporary_clone(vec->get_executor()->get_host(), vec);
     auto elements_to_print = std::min(gko::size_type(10), vec->get_size()[0]);
     std::cout << "[" << std::endl;
     for (int i = 0; i < elements_to_print; ++i) {
-        std::cout << "\t" << vec->at(i) << std::endl;
+        std::cout << "\t" << host_vec->at(i) << std::endl;
     }
     std::cout << "];" << std::endl;
 }

@@ -680,7 +680,7 @@ void Vector<ValueType>::compute_mean(ptr_param<AbstractMultiVector> result,
 
 template <typename ValueType>
 typename Vector<ValueType>::value_type& Vector<ValueType>::at_local(
-    size_type row, size_type col) noexcept
+    size_type row, size_type col)
 {
     return local_.at(row, col);
 }
@@ -688,7 +688,7 @@ typename Vector<ValueType>::value_type& Vector<ValueType>::at_local(
 
 template <typename ValueType>
 typename Vector<ValueType>::value_type Vector<ValueType>::at_local(
-    size_type row, size_type col) const noexcept
+    size_type row, size_type col) const
 {
     return local_.at(row, col);
 }
@@ -696,14 +696,14 @@ typename Vector<ValueType>::value_type Vector<ValueType>::at_local(
 
 template <typename ValueType>
 typename Vector<ValueType>::value_type& Vector<ValueType>::at_local(
-    size_type idx) noexcept
+    size_type idx)
 {
     return local_.at(idx);
 }
 
 template <typename ValueType>
 typename Vector<ValueType>::value_type Vector<ValueType>::at_local(
-    size_type idx) const noexcept
+    size_type idx) const
 {
     return local_.at(idx);
 }

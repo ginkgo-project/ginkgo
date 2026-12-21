@@ -247,22 +247,22 @@ public:
      * @param slice_set  the slice set of the slice
      * @param idx  the idx-th stored element of the row in the slice
      *
-     * @note  the method has to be called on the same Executor the matrix is
-     *        stored at (e.g. trying to call this method on a GPU matrix from
-     *        the CPU results in a runtime error)
+     * @throw NotSupported  if the matrix is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the matrix to the host executor first.
      */
-    value_type& val_at(size_type row, size_type slice_set,
-                       size_type idx) noexcept
+    value_type& val_at(size_type row, size_type slice_set, size_type idx)
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return values_.get_data()[this->linearize_index(row, slice_set, idx)];
     }
 
     /**
      * @copydoc Sellp::val_at(size_type, size_type, size_type)
      */
-    value_type val_at(size_type row, size_type slice_set,
-                      size_type idx) const noexcept
+    value_type val_at(size_type row, size_type slice_set, size_type idx) const
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return values_
             .get_const_data()[this->linearize_index(row, slice_set, idx)];
     }
@@ -275,22 +275,22 @@ public:
      * @param slice_set  the slice set of the slice
      * @param idx  the idx-th stored element of the row in the slice
      *
-     * @note  the method has to be called on the same Executor the matrix is
-     *        stored at (e.g. trying to call this method on a GPU matrix from
-     *        the CPU results in a runtime error)
+     * @throw NotSupported  if the matrix is stored on an executor whose memory
+     *                      is not accessible from the host, e.g. a GPU. Copy
+     *                      the matrix to the host executor first.
      */
-    index_type& col_at(size_type row, size_type slice_set,
-                       size_type idx) noexcept
+    index_type& col_at(size_type row, size_type slice_set, size_type idx)
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return this->get_col_idxs()[this->linearize_index(row, slice_set, idx)];
     }
 
     /**
      * @copydoc Sellp::col_at(size_type, size_type, size_type)
      */
-    index_type col_at(size_type row, size_type slice_set,
-                      size_type idx) const noexcept
+    index_type col_at(size_type row, size_type slice_set, size_type idx) const
     {
+        GKO_ASSERT_HOST_ACCESSIBLE(this->get_executor_ptr());
         return this
             ->get_const_col_idxs()[this->linearize_index(row, slice_set, idx)];
     }

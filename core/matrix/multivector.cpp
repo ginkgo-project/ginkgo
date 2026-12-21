@@ -363,10 +363,14 @@ inline void write_impl(const MatrixType* mtx, MatrixData& data)
 
     data = {mtx->get_size(), {}};
 
+    // avoid the per-element executor check of at()
+    const auto values = tmp->get_const_values();
+    const auto stride = tmp->get_stride();
     for (size_type row = 0; row < data.size[0]; ++row) {
         for (size_type col = 0; col < data.size[1]; ++col) {
-            if (is_nonzero(tmp->at(row, col))) {
-                data.nonzeros.emplace_back(row, col, tmp->at(row, col));
+            const auto value = values[row * stride + col];
+            if (is_nonzero(value)) {
+                data.nonzeros.emplace_back(row, col, value);
             }
         }
     }
