@@ -77,8 +77,6 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec, size_type,
                               return std::get<0>(pair) != std::get<1>(pair);
                           });
     if (nnz < size) {
-        GKO_NOT_IMPLEMENTED;
-        /* TODO uncomment once oneDPL reduce_by_segment is fixed
         // allocate new storage
         array<ValueType> new_values{exec, static_cast<size_type>(nnz)};
         array<IndexType> new_row_idxs{exec, static_cast<size_type>(nnz)};
@@ -93,7 +91,6 @@ void sum_duplicates(std::shared_ptr<const DefaultExecutor> exec, size_type,
         values = std::move(new_values);
         row_idxs = std::move(new_row_idxs);
         col_idxs = std::move(new_col_idxs);
-        */
     }
 }
 
