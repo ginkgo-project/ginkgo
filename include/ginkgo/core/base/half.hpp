@@ -282,7 +282,9 @@ struct precision_converter<SourceType, ResultType, false> {
                                               source_traits::significand_mask);
         const result_bits sign = shift_sign(data);
 
-        if (magnitude >= min_normal && magnitude < inf_threshold) {
+        // with the same exponent range, this also rounds denormals
+        if (magnitude < inf_threshold &&
+            (magnitude >= min_normal || bias_change == 0)) {
             // adds just below half of the dropped bits, plus the lowest kept
             // bit to round ties up only if it is odd
             const source_bits normal =

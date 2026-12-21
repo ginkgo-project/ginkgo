@@ -192,49 +192,14 @@ private:
     template <typename T>
     void convert_from(const T& val) noexcept
     {
-        if constexpr (std::is_same<T, double>::value) {
-            // rounding double through float would round twice
-            using conv = detail::precision_converter<double, bfloat16>;
+        if constexpr (std::is_same<T, float>::value ||
+                      std::is_same<T, double>::value) {
+            using conv = detail::precision_converter<T, bfloat16>;
             typename conv::source_bits bits{};
-            std::memcpy(&bits, &val, sizeof(double));
+            std::memcpy(&bits, &val, sizeof(T));
             data_ = conv::round_to_nearest(bits);
         } else {
-            this->float2bfloat16(static_cast<float>(val));
-        }
-    }
-
-    void float2bfloat16(const float& val) noexcept
-    {
-        std::uint32_t bit_val(0);
-        std::memcpy(&bit_val, &val, sizeof(float));
-        data_ = float2bfloat16(bit_val);
-    }
-
-    static constexpr std::uint16_t float2bfloat16(std::uint32_t data_) noexcept
-    {
-        using conv = detail::precision_converter<float, bfloat16>;
-        if (f32_traits::is_inf(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask;
-        } else if (f32_traits::is_nan(data_)) {
-            return conv::shift_sign(data_) | f16_traits::exponent_mask |
-                   f16_traits::significand_mask;
-        } else {
-            const auto exp = conv::shift_exponent(data_);
-            if (f16_traits::is_inf(exp)) {
-                return conv::shift_sign(data_) | exp;
-            } else {
-                // Rounding to even
-                const auto result = conv::shift_sign(data_) | exp |
-                                    conv::shift_significand(data_);
-                const auto tail =
-                    data_ & static_cast<f32_traits::bits_type>(
-                                (1 << conv::significand_offset) - 1);
-
-                constexpr auto bfloat16 = static_cast<f32_traits::bits_type>(
-                    1 << (conv::significand_offset - 1));
-                return result + (tail > bfloat16 ||
-                                 ((tail == bfloat16) && (result & 1)));
-            }
+            this->convert_from(static_cast<float>(val));
         }
     }
 
