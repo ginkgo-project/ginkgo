@@ -100,10 +100,12 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(GKO_DECLARE_ELL_COPY_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
-void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
-                    matrix::view::ell<const ValueType, const IndexType> source,
-                    matrix::view::csr<ValueType, IndexType> result)
+template <typename ValueType, typename IndexType, typename CsrIndexType,
+          typename RowPtrType>
+void convert_to_csr(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::ell<const ValueType, const IndexType> source,
+    matrix::view::csr<ValueType, CsrIndexType, RowPtrType> result)
 {
     // ELL is stored in column-major, so we swap row and column parameters
     run_kernel(
@@ -124,15 +126,15 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
         result.row_ptrs, result.col_idxs, result.values);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_CSR_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_ELL_CONVERT_TO_CSR_KERNEL);
 
 
-template <typename ValueType, typename IndexType>
+template <typename ValueType, typename IndexType, typename RowPtrType>
 void count_nonzeros_per_row(
     std::shared_ptr<const DefaultExecutor> exec,
     matrix::view::ell<const ValueType, const IndexType> source,
-    IndexType* result)
+    RowPtrType* result)
 {
     // ELL is stored in column-major, so we swap row and column parameters
     run_kernel_col_reduction(
@@ -141,12 +143,12 @@ void count_nonzeros_per_row(
             const auto ell_idx = ell_col * ell_stride + row;
             return in_cols[ell_idx] != invalid_index<IndexType>() ? 1 : 0;
         },
-        GKO_KERNEL_REDUCE_SUM(IndexType), result,
+        GKO_KERNEL_REDUCE_SUM(RowPtrType), result,
         dim<2>{source.num_stored_elements_per_row, source.size[0]},
         static_cast<int64>(source.stride), source.col_idxs);
 }
 
-GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
+GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_AND_ROW_PTR_TYPE(
     GKO_DECLARE_ELL_COUNT_NONZEROS_PER_ROW_KERNEL);
 
 

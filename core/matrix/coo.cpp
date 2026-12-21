@@ -18,6 +18,7 @@
 
 #include "core/base/device_matrix_data_kernels.hpp"
 #include "core/base/dispatch_helper.hpp"
+#include "core/base/utils.hpp"
 #include "core/base/validation.hpp"
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
@@ -302,8 +303,9 @@ void Coo<ValueType, IndexType>::move_to(
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::convert_to(
-    Csr<ValueType, IndexType>* result) const
+template <typename CsrIndexType, typename RowPtrType>
+void Coo<ValueType, IndexType>::convert_impl(
+    Csr<ValueType, CsrIndexType, RowPtrType>* result) const
 {
     auto exec = this->get_executor();
     result->set_size(this->get_size());
@@ -319,7 +321,9 @@ void Coo<ValueType, IndexType>::convert_to(
 
 
 template <typename ValueType, typename IndexType>
-void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
+template <typename CsrIndexType, typename RowPtrType>
+void Coo<ValueType, IndexType>::move_impl(
+    Csr<ValueType, CsrIndexType, RowPtrType>* result)
 {
     auto exec = this->get_executor();
     const auto nnz = this->get_num_stored_elements();
@@ -331,6 +335,38 @@ void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
         this->get_const_row_idxs(), nnz, this->get_size()[0],
         make_temporary_clone(exec, &result->row_ptrs_)->get_data()));
     result->make_srow();
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::convert_to(
+    Csr<ValueType, IndexType>* result) const
+{
+    this->convert_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::move_to(Csr<ValueType, IndexType>* result)
+{
+    this->move_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::convert_to(
+    Csr<ValueType, int32, int64>* result) const
+{
+    gko::detail::check_indices_fit<int32>(this->get_size());
+    this->convert_impl(result);
+}
+
+
+template <typename ValueType, typename IndexType>
+void Coo<ValueType, IndexType>::move_to(Csr<ValueType, int32, int64>* result)
+{
+    gko::detail::check_indices_fit<int32>(this->get_size());
+    this->move_impl(result);
 }
 
 

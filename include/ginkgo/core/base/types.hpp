@@ -834,6 +834,25 @@ using supported_value_types =
     GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int64, int64)
 
 
+/**
+ * Instantiates a template for each value type and each valid combination of
+ * the index type of a matrix and the index and row pointer type of the Csr
+ * matrix it is converted to.
+ *
+ * @param _macro  A macro which expands the template instantiation
+ *                (not including the leading `template` specifier).
+ *                Should take four arguments, which are replaced by the value
+ *                type, the index type of the matrix and the index and row
+ *                pointer type of the Csr matrix.
+ */
+#define GKO_INSTANTIATE_FOR_EACH_VALUE_INDEX_CSR_INDEX_AND_ROW_PTR_TYPE(    \
+    _macro)                                                                 \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int32, int32); \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int32, int32, int64); \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int64, int64, int64); \
+    GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS(_macro, int64, int32, int64)
+
+
 #if GINKGO_DPCPP_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION_BASE(_macro)             \
     template <>                                                            \
