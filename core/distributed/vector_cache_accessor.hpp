@@ -11,7 +11,7 @@
 #include <ginkgo/core/distributed/vector_cache.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 namespace gko {

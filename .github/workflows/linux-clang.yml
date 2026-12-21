@@ -60,7 +60,7 @@ jobs:
           mkdir install
           INSTALL_PREFIX="${PWD}/install"
           cd build
-          cmake .. -G Ninja -DCMAKE_CXX_FLAGS="-stdlib=libc++ -Wpedantic" -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" -DCMAKE_BUILD_TYPE=Release -DGINKGO_BUILD_OMP=ON -DGINKGO_MIXED_PRECISION=ON -DGINKGO_ENABLE_HALF=ON -DGINKGO_FAST_TESTS=ON
+          cmake .. -G Ninja -DCMAKE_CXX_FLAGS="-stdlib=libc++ -Wpedantic" -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" -DCMAKE_BUILD_TYPE=Release -DGKO_BUILD_OMP=ON -DGKO_MIXED_PRECISION=ON -DGKO_ENABLE_HALF=ON -DGKO_FAST_TESTS=ON
           ccache --zero-stats
           ninja -j4
           ccache --show-stats

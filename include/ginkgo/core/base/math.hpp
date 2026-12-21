@@ -344,10 +344,10 @@ struct find_precision_list_impl<T, step, std::tuple<Visited...>, T, Rest...> {
 template <typename T, int step = 1>
 struct find_precision_impl {
     using type = typename find_precision_list_impl<T, step, std::tuple<>,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
                                                    half,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
                                                    bfloat16,
 #endif
                                                    float, double>::type;

@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/dense_cache.hpp>
@@ -62,10 +62,10 @@ class partition;
 template <typename ValueType = double>
 class Vector : public EnableMultiVector<Vector<ValueType>>,
                public ConvertibleTo<Vector<next_precision<ValueType>>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
                public ConvertibleTo<Vector<next_precision<ValueType, 2>>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
                public ConvertibleTo<Vector<next_precision<ValueType, 3>>>,
 #endif
                public DistributedBase {
@@ -141,7 +141,7 @@ public:
 
     void move_to(Vector<next_precision<ValueType>>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Vector<previous_precision<ValueType, 2>>;
     using ConvertibleTo<Vector<next_precision<ValueType, 2>>>::convert_to;
     using ConvertibleTo<Vector<next_precision<ValueType, 2>>>::move_to;
@@ -152,7 +152,7 @@ public:
     void move_to(Vector<next_precision<ValueType, 2>>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Vector<previous_precision<ValueType, 3>>;
     using ConvertibleTo<Vector<next_precision<ValueType, 3>>>::convert_to;
     using ConvertibleTo<Vector<next_precision<ValueType, 3>>>::move_to;
@@ -528,7 +528,7 @@ struct conversion_target_helper<distributed::Vector<ValueType>> {
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 #endif  // GKO_PUBLIC_CORE_DISTRIBUTED_VECTOR_HPP_

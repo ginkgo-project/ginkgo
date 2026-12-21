@@ -219,7 +219,7 @@ protected:
 
     MultigridReuse() : rand_engine(42)
     {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         const int m = 129;
 #else
         const int m = 597;

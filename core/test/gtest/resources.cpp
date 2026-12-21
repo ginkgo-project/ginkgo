@@ -66,7 +66,7 @@ ctest_resource parse_ctest_resources(std::string resource)
 
 ResourceEnvironment::ResourceEnvironment(int rank, int size)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (size > 1) {
         cuda_device_id = gko::mpi::map_rank_to_device_id(
             MPI_COMM_WORLD, std::max(gko::CudaExecutor::get_num_devices(), 1));

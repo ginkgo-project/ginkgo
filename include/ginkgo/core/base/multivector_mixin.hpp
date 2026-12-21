@@ -531,11 +531,11 @@ protected:
     get_const_local_device_view_impl() const = 0;
 
     [[nodiscard]] std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         AbstractMultiVector::device_view<half>,
         AbstractMultiVector::device_view<std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         AbstractMultiVector::device_view<bfloat16>,
         AbstractMultiVector::device_view<std::complex<bfloat16>>,
 #endif
@@ -546,11 +546,11 @@ protected:
     get_local_device_view_generic_impl() override;
 
     [[nodiscard]] std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         AbstractMultiVector::device_view<const half>,
         AbstractMultiVector::device_view<const std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         AbstractMultiVector::device_view<const bfloat16>,
         AbstractMultiVector::device_view<const std::complex<bfloat16>>,
 #endif
@@ -1333,11 +1333,11 @@ EnableMultiVector<ConcreteType>::as_precision_impl(precision p) const
 
 template <typename ConcreteType>
 std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     AbstractMultiVector::device_view<half>,
     AbstractMultiVector::device_view<std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     AbstractMultiVector::device_view<bfloat16>,
     AbstractMultiVector::device_view<std::complex<bfloat16>>,
 #endif
@@ -1353,11 +1353,11 @@ EnableMultiVector<ConcreteType>::get_local_device_view_generic_impl()
 
 template <typename ConcreteType>
 std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     AbstractMultiVector::device_view<const half>,
     AbstractMultiVector::device_view<const std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     AbstractMultiVector::device_view<const bfloat16>,
     AbstractMultiVector::device_view<const std::complex<bfloat16>>,
 #endif

@@ -4,7 +4,7 @@ unset(CMAKE_CXX_COMPILER_LAUNCHER)
 
 function(_ginkgo_check_build_config _build)
     string(TOUPPER ${_build} _build)
-    if(NOT GINKGO_BUILD_${_build})
+    if(NOT GKO_BUILD_${_build})
         message(
             FATAL_ERROR
             "Building test with ${_build} enabled for Kokkos, but not for Ginkgo."

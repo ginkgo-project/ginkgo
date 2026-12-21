@@ -116,13 +116,13 @@ target_link_libraries(ginkgo_omp PUBLIC ginkgo_device)
 ginkgo_default_includes(ginkgo_omp)
 ginkgo_install_library(ginkgo_omp)
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(
         ginkgo_omp
         "GKO_COMPILING_OMP;GKO_DEVICE_NAMESPACE=omp"
     )
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

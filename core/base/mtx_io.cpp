@@ -1019,13 +1019,13 @@ void write(std::ostream& os, ptr_param<const LinOp> matrix)
 {
     auto op = matrix.get();
     run<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         gko::WritableToMatrixData<gko::float16, int32>,
         gko::WritableToMatrixData<std::complex<gko::float16>, int32>,
         gko::WritableToMatrixData<gko::float16, int64>,
         gko::WritableToMatrixData<std::complex<gko::float16>, int64>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         gko::WritableToMatrixData<gko::bfloat16, int32>,
         gko::WritableToMatrixData<std::complex<gko::bfloat16>, int32>,
         gko::WritableToMatrixData<gko::bfloat16, int64>,

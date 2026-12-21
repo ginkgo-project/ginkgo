@@ -43,7 +43,7 @@ protected:
     using ScaledPerm = gko::matrix::ScaledPermutation<value_type, index_type>;
 
     Csr()
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         : mtx_size(152, 231),
 #else
         : mtx_size(532, 231),
@@ -298,7 +298,7 @@ TEST_F(Csr, SrowAndMaxNnzPerRowMatchRecomputation)
         SCOPED_TRACE("move filled");
         assert_matches_recomputation(moved_filled.get());
     }
-#if !(GINKGO_COMMON_SINGLE_MODE)
+#if !(GKO_COMMON_SINGLE_MODE)
     {
         SCOPED_TRACE("convert");
         auto converted =

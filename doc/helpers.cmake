@@ -57,7 +57,7 @@ function(ginkgo_doc_gen name in pdf mainpage-in)
         ${DIR_BASE}/include
         ${MAINPAGE}
         )
-    if(GINKGO_DOC_GENERATE_EXAMPLES)
+    if(GKO_DOC_GENERATE_EXAMPLES)
         list(APPEND doxygen_base_input
             ${CMAKE_CURRENT_BINARY_DIR}/examples/examples.hpp
             )
@@ -81,7 +81,7 @@ function(ginkgo_doc_gen name in pdf mainpage-in)
         ${PROJECT_BINARY_DIR}/include/ginkgo/config.hpp
         ${PROJECT_BINARY_DIR}/include/ginkgo/ginkgo.hpp
         )
-    if(GINKGO_DOC_GENERATE_EXAMPLES)
+    if(GKO_DOC_GENERATE_EXAMPLES)
         list(APPEND doxygen_depend
             ${CMAKE_CURRENT_BINARY_DIR}/examples/examples.hpp
             )

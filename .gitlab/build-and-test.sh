@@ -36,8 +36,8 @@ if command -v ninja > /dev/null 2>&1; then
 fi
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE="${BUILD_TYPE:-Release}" \
-  -DGINKGO_DEVEL_TOOLS=OFF -DGINKGO_BUILD_TESTS=ON \
-  -DGINKGO_BUILD_EXAMPLES=OFF -DGINKGO_BUILD_BENCHMARKS=OFF \
+  -DGKO_DEVEL_TOOLS=OFF -DGKO_BUILD_TESTS=ON \
+  -DGKO_BUILD_EXAMPLES=OFF -DGKO_BUILD_BENCHMARKS=OFF \
   "${cmake_flags[@]}"
 cmake --build build --parallel "${BUILD_JOBS:-${cores}}"
 

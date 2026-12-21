@@ -42,14 +42,14 @@ protected:
     std::shared_ptr<const Csr> dmtx;
 
     ParIlu()
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         : mtx_size(100, 80),
 #else
         : mtx_size(600, 500),
 #endif
           rand_engine(18)
     {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         std::string file_name(gko::matrices::location_ani1_mtx);
 #else
         std::string file_name(gko::matrices::location_ani4_mtx);

@@ -268,7 +268,7 @@ bool mapping_matches(const matrix::SparsityCsr<ValueType, IndexType>* mapping,
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 /** The distributed matrix types the fine operator can take. */
@@ -278,7 +278,7 @@ template <typename ValueType, typename IndexType>
 using snd_mtx_type = distributed::Matrix<ValueType, IndexType, int64>;
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 }  // namespace
@@ -396,7 +396,7 @@ Pgm<ValueType, IndexType>::generate_local(
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename ValueType, typename IndexType>
@@ -435,7 +435,7 @@ array<GlobalIndexType> Pgm<ValueType, IndexType>::communicate_off_diag_agg(
 #endif
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename ValueType, typename IndexType>
@@ -499,7 +499,7 @@ Pgm<ValueType, IndexType>::convert_distributed_fine_op(
 }
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 template <typename ValueType, typename IndexType>
@@ -533,7 +533,7 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
     std::shared_ptr<const matrix::SparsityCsr<ValueType, IndexType>>
         mapping_off_diag;
     bool distributed = false;
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
             system_matrix_)) {
         distributed = true;
@@ -619,7 +619,7 @@ void Pgm<ValueType, IndexType>::generate(reuse_data_type* reuse_data)
             snd_mtx_type<ValueType, IndexType>>(this->get_fine_op(),
                                                 distributed_setup);
     } else
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
     {
         auto pgm_op = this->convert_local_fine_op(system_matrix_);
         // keep the same precision data in fine_op
@@ -649,7 +649,7 @@ void Pgm<ValueType, IndexType>::generate_from(const reuse_data_type& reuse_data)
 {
     using csr_type = matrix::Csr<ValueType, IndexType>;
     auto exec = this->get_executor();
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (reuse_data.distributed_) {
         auto fine_op = this->convert_distributed_fine_op(system_matrix_);
         // cloning shares the communication setup of the recorded coarse
@@ -715,7 +715,7 @@ void Pgm<ValueType, IndexType>::generate_from(const reuse_data_type& reuse_data)
                                   share(std::move(coarse)),
                                   reuse_data.restrict_op_);
     } else
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
     {
         auto pgm_op = this->convert_local_fine_op(system_matrix_);
         if (!mapping_matches(reuse_data.mapping_local_.get(), pgm_op.get())) {
@@ -754,7 +754,7 @@ void Pgm<ValueType, IndexType>::check_reuse_consistent(
             "factory");
     }
     GKO_ASSERT_EQUAL_DIMENSIONS(input, reuse_data.size_);
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     const bool distributed =
         dynamic_cast<const distributed::DistributedBase*>(input) != nullptr;
 #else

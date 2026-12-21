@@ -58,7 +58,7 @@ configuration_map generate_config_map()
             {"multigrid::Rs", parse<LinOpFactoryType::Rs>},
             {"multigrid::UniformCoarsening",
              parse<LinOpFactoryType::UniformCoarsening>},
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
         {
             "preconditioner::Schwarz", parse<LinOpFactoryType::Schwarz>
         }

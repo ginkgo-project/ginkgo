@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_UTILS_STRUCTURE_HPP
-#define GINKGO_BENCHMARK_UTILS_STRUCTURE_HPP
+#ifndef GKO_BENCHMARK_UTILS_STRUCTURE_HPP
+#define GKO_BENCHMARK_UTILS_STRUCTURE_HPP
 
 
 #include <memory>
@@ -33,7 +33,7 @@ inline std::pair<std::string, json> describe_operator(const gko::LinOp* op)
     if (auto rg = dynamic_cast<const gko::matrix::RowGatherer<itype>*>(op)) {
         return {"row_gatherer", rg->get_size()[0]};
     }
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     // the global count; every rank of the matrix's communicator must call this
     if (auto dist = dynamic_cast<
             const gko::distributed::Matrix<etype, itype, gko::int64>*>(op)) {
@@ -114,4 +114,4 @@ inline json describe_levels(const gko::LinOp* op)
 }
 
 
-#endif  // GINKGO_BENCHMARK_UTILS_STRUCTURE_HPP
+#endif  // GKO_BENCHMARK_UTILS_STRUCTURE_HPP

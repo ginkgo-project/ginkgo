@@ -31,13 +31,13 @@ std::string to_string(precision p)
         return "fp64";
     case precision::complex_fp64:
         return "complex_fp64";
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     case precision::fp16:
         return "fp16";
     case precision::complex_fp16:
         return "complex_fp16";
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     case precision::bf16:
         return "bf16";
     case precision::complex_bf16:
@@ -52,13 +52,13 @@ std::string to_string(precision p)
 syn::variant_from_list<supported_value_types> precision_to_variant(precision p)
 {
     switch (p) {
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     case precision::fp16:
         return half{};
     case precision::complex_fp16:
         return std::complex<half>{};
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     case precision::bf16:
         return bfloat16{};
     case precision::complex_bf16:

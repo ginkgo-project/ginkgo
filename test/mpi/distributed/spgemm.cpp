@@ -686,7 +686,7 @@ TYPED_TEST(DistSpgemm, ThrowsIfColumnPartitionDoesNotMatchRowPartition)
 // default dense communicator; a neighborhood communicator implements that
 // resize and the exchange separately, so run the same product through one and
 // compare.
-#if !GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if !GKO_HAVE_OPENMPI_PRE_4_1_X
 TYPED_TEST(DistSpgemm, NeighborhoodCommunicatorMatchesDefault)
 {
     using value_type = typename TestFixture::value_type;

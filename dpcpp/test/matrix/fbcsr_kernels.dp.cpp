@@ -15,11 +15,11 @@ namespace {
 
 class Fbcsr : public ::testing::Test {
 protected:
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
     using vtype = float;
 #else
     using vtype = double;
-#endif  // GINKGO_DPCPP_SINGLE_MODE
+#endif  // GKO_DPCPP_SINGLE_MODE
     using Mtx = gko::matrix::Fbcsr<vtype>;
 
     void SetUp()

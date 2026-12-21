@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/abstract_factory.hpp>
@@ -227,5 +227,5 @@ private:
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 #endif  // GKO_PUBLIC_CORE_DISTRIBUTED_PRECONDITIONER_SCHWARZ_HPP_

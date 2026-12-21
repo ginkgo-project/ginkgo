@@ -2,11 +2,11 @@ Testing Instructions                            {#testing_ginkgo}
 -------------------------------------
 ### Building the tests
 
-The tests are built by default, with `-DGINKGO_BUILD_TESTS=ON`. Two options
+The tests are built by default, with `-DGKO_BUILD_TESTS=ON`. Two options
 change how they are built:
 
-*   `-DGINKGO_FAST_TESTS=ON` reduces the input sizes of a few slow tests.
-*   `-DGINKGO_TEST_NONDEFAULT_STREAM=ON` runs the CUDA and HIP tests on a
+*   `-DGKO_FAST_TESTS=ON` reduces the input sizes of a few slow tests.
+*   `-DGKO_TEST_NONDEFAULT_STREAM=ON` runs the CUDA and HIP tests on a
     non-default stream and fails a test if it still uses the default stream.
 
 ### Running the tests
@@ -55,7 +55,7 @@ ctest -j 16 --resource-spec-file resources.json --output-on-failure
 
 The generator counts as many CPU slots as OpenMP would use threads, so
 `OMP_NUM_THREADS` limits them. Each OpenMP test then reserves
-`GINKGO_CI_TEST_OMP_PARALLELISM` threads (4 by default), and each CUDA, HIP or
+`GKO_CI_TEST_OMP_PARALLELISM` threads (4 by default), and each CUDA, HIP or
 SYCL test reserves one GPU.
 
 ### MPI tests

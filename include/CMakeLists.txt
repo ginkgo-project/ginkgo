@@ -1,4 +1,4 @@
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     add_library(ginkgo_public_api INTERFACE) # dummy target
     set_property(
         TARGET ginkgo_public_api

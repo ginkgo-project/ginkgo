@@ -115,7 +115,7 @@ int main(int argc, char* argv[])
     // The gko::matrix::Ell class is used here, but any other matrix class such
     // as gko::matrix::Coo, gko::matrix::Hybrid, gko::matrix::Csr or
     // gko::matrix::Sellp could also be used.
-    // Note. the behavior will depends GINKGO_MIXED_PRECISION flags and the
+    // Note. the behavior will depends GKO_MIXED_PRECISION flags and the
     // actual implementation from different matrices.
     using hp_mtx = gko::matrix::Ell<HighPrecision, IndexType>;
     using lp_mtx = gko::matrix::Ell<LowPrecision, IndexType>;

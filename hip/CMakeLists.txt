@@ -25,7 +25,7 @@ list(
     GKO_UNIFIED_COMMON_SOURCES
     ${PROJECT_SOURCE_DIR}/common/unified/matrix/multivector_kernels.instantiate.cpp
 )
-set(GINKGO_HIP_SOURCES
+set(GKO_HIP_SOURCES
     base/device.hip.cpp
     base/event_kernels.cpp
     base/exception.hip.cpp
@@ -50,13 +50,13 @@ set(GINKGO_HIP_SOURCES
 )
 
 if(hipfft_FOUND)
-    list(APPEND GINKGO_HIP_SOURCES matrix/fft_kernels.hip.cpp)
+    list(APPEND GKO_HIP_SOURCES matrix/fft_kernels.hip.cpp)
 else()
-    list(APPEND GINKGO_HIP_SOURCES matrix/fft_kernels_stub.hip.cpp)
+    list(APPEND GKO_HIP_SOURCES matrix/fft_kernels_stub.hip.cpp)
 endif()
 
 set(GKO_HIP_JACOBI_MAX_BLOCK_SIZE 64)
-if(GINKGO_JACOBI_FULL_OPTIMIZATIONS)
+if(GKO_JACOBI_FULL_OPTIMIZATIONS)
     set(GKO_HIP_JACOBI_BLOCK_SIZES)
     foreach(blocksize RANGE 1 ${GKO_HIP_JACOBI_MAX_BLOCK_SIZE})
         list(APPEND GKO_HIP_JACOBI_BLOCK_SIZES ${blocksize})
@@ -83,7 +83,7 @@ set_source_files_properties(
     ${GKO_HIP_JACOBI_SOURCES}
     PROPERTIES COMPILE_OPTIONS $<$<CONFIG:Debug>:-O2>
 )
-list(APPEND GINKGO_HIP_SOURCES ${GKO_HIP_JACOBI_SOURCES})
+list(APPEND GKO_HIP_SOURCES ${GKO_HIP_JACOBI_SOURCES})
 string(
     REPLACE
     ";"
@@ -96,12 +96,8 @@ configure_file(
     common/cuda_hip/preconditioner/jacobi_common.hpp
 )
 
-set_source_files_properties(${GINKGO_HIP_SOURCES} PROPERTIES LANGUAGE HIP)
-add_library(
-    ginkgo_hip
-    $<TARGET_OBJECTS:ginkgo_hip_device>
-    ${GINKGO_HIP_SOURCES}
-)
+set_source_files_properties(${GKO_HIP_SOURCES} PROPERTIES LANGUAGE HIP)
+add_library(ginkgo_hip $<TARGET_OBJECTS:ginkgo_hip_device> ${GKO_HIP_SOURCES})
 
 target_include_directories(
     ginkgo_hip
@@ -112,7 +108,7 @@ target_compile_definitions(
     ginkgo_hip
     PRIVATE GKO_COMPILING_HIP GKO_DEVICE_NAMESPACE=hip
 )
-if(GINKGO_HIP_CUSTOM_THRUST_NAMESPACE)
+if(GKO_HIP_CUSTOM_THRUST_NAMESPACE)
     target_compile_definitions(
         ginkgo_hip
         PRIVATE THRUST_CUB_WRAPPED_NAMESPACE=gko
@@ -133,7 +129,7 @@ target_link_libraries(
 if(hipfft_FOUND)
     target_link_libraries(ginkgo_hip PRIVATE hip::hipfft)
 endif()
-if(GINKGO_HAVE_ROCTX)
+if(GKO_HAVE_ROCTX)
     target_link_libraries(ginkgo_hip PRIVATE roc::roctx)
 endif()
 
@@ -141,9 +137,9 @@ ginkgo_compile_features(ginkgo_hip)
 ginkgo_default_includes(ginkgo_hip)
 ginkgo_install_library(ginkgo_hip)
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     set(check_header_def "GKO_COMPILING_HIP;GKO_DEVICE_NAMESPACE=hip")
-    if(GINKGO_HIP_CUSTOM_THRUST_NAMESPACE)
+    if(GKO_HIP_CUSTOM_THRUST_NAMESPACE)
         set(check_header_def
             "${check_header_def};THRUST_CUB_WRAPPED_NAMESPACE=gko"
         )
@@ -151,6 +147,6 @@ if(GINKGO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(ginkgo_hip "${check_header_def}")
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP
-#define GINKGO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP
+#ifndef GKO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP
+#define GKO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP
 
 
 #include <ginkgo/core/base/scoped_device_id_guard.hpp>
@@ -26,4 +26,4 @@ class noop_scoped_device_id_guard : public generic_scoped_device_id_guard {};
 }  // namespace gko
 
 
-#endif  // GINKGO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP
+#endif  // GKO_CORE_BASE_NOOP_SCOPED_DEVICE_ID_GUARD_HPP

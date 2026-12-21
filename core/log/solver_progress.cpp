@@ -213,13 +213,13 @@ private:
     void store_vector(const LinOp* value, const std::string& name) const
     {
         store_generic<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
             gko::WritableToMatrixData<gko::float16, int32>,
             gko::WritableToMatrixData<std::complex<gko::float16>, int32>,
             gko::WritableToMatrixData<gko::float16, int64>,
             gko::WritableToMatrixData<std::complex<gko::float16>, int64>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
             gko::WritableToMatrixData<gko::bfloat16, int32>,
             gko::WritableToMatrixData<std::complex<gko::bfloat16>, int32>,
             gko::WritableToMatrixData<gko::bfloat16, int64>,
@@ -240,11 +240,11 @@ private:
                       const std::string& name) const
     {
         store_generic<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
             gko::matrix::MultiVector<gko::float16>,
             gko::matrix::MultiVector<std::complex<gko::float16>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
             gko::matrix::MultiVector<gko::bfloat16>,
             gko::matrix::MultiVector<std::complex<gko::bfloat16>>,
 #endif

@@ -63,11 +63,11 @@ struct to_device_type_impl<move_only_type&> {
 }  // namespace gko
 
 
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
 using value_type = float;
 #else
 using value_type = double;
-#endif  // GINKGO_COMMON_SINGLE_MODE
+#endif  // GKO_COMMON_SINGLE_MODE
 using Mtx = gko::matrix::MultiVector<value_type>;
 
 class KernelLaunch : public CommonTestFixture {
@@ -671,7 +671,7 @@ void run2d_col_reduction(std::shared_ptr<gko::EXEC_TYPE> exec)
         for (auto num_cols :
              {0, 1, 2, 3, 4, 5, 7, 8, 9, 16, 31, 32, 63, 127, 128, 129,
               65535 * 128 + 1 /* check for exceeding the gridDim.y limit */}) {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
             if (num_rows > 100 && num_cols > 65535 * 128) {
                 continue;
             }

@@ -64,7 +64,7 @@ target_sources(
         solver/lower_trs_kernels.cu
         solver/upper_trs_kernels.cu
 )
-if(GINKGO_JACOBI_FULL_OPTIMIZATIONS)
+if(GKO_JACOBI_FULL_OPTIMIZATIONS)
     set(GKO_CUDA_JACOBI_BLOCK_SIZES)
     foreach(blocksize RANGE 1 32)
         list(APPEND GKO_CUDA_JACOBI_BLOCK_SIZES ${blocksize})
@@ -136,7 +136,7 @@ target_compile_definitions(
     ginkgo_cuda
     PRIVATE GKO_COMPILING_CUDA GKO_DEVICE_NAMESPACE=cuda
 )
-if(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE)
+if(GKO_CUDA_CUSTOM_THRUST_NAMESPACE)
     target_compile_definitions(
         ginkgo_cuda
         PRIVATE THRUST_CUB_WRAPPED_NAMESPACE=gko
@@ -164,9 +164,9 @@ target_link_libraries(ginkgo_cuda PUBLIC ginkgo_device ${CMAKE_DL_LIBS})
 ginkgo_default_includes(ginkgo_cuda)
 ginkgo_install_library(ginkgo_cuda)
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     set(check_header_def "GKO_COMPILING_CUDA;GKO_DEVICE_NAMESPACE=cuda")
-    if(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE)
+    if(GKO_CUDA_CUSTOM_THRUST_NAMESPACE)
         set(check_header_def
             "${check_header_def};THRUST_CUB_WRAPPED_NAMESPACE=gko"
         )
@@ -174,6 +174,6 @@ if(GINKGO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(ginkgo_cuda "${check_header_def}")
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

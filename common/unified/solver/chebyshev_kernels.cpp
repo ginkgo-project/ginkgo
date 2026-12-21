@@ -18,7 +18,7 @@ namespace GKO_DEVICE_NAMESPACE {
 namespace chebyshev {
 
 
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
 
 
 // we only change type in device code to keep the interface is the same as the

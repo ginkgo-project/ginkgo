@@ -120,7 +120,7 @@ void handle_list(
     auto list_size = smoother_list.size();
     auto gen_default_smoother = [&]() -> std::shared_ptr<const LinOp> {
         auto exec = matrix->get_executor();
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
         if (distributed::detail::is_distributed(matrix.get())) {
             using distributed::Matrix;
             return run<Matrix<ValueType, int32, int32>,
@@ -252,7 +252,7 @@ public:
     void allocate_memory(int level, multigrid::cycle cycle,
                          size_type current_nrows, size_type next_nrows);
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     /**
      * allocate_memory is a helper function to allocate the memory of one level
      *
@@ -344,17 +344,17 @@ void MultigridState::generate(const LinOp* system_matrix_in,
         auto mg_level = mg_level_list.at(i);
 
         run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
             float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
             bfloat16, std::complex<bfloat16>,
 #endif
             std::complex<float>, std::complex<double>>(
             mg_level,
             [&, this](auto mg_level, auto i, auto cycle, auto current_nrows,
                       auto next_nrows) {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
                 if (distributed::detail::is_distributed(system_matrix_in)) {
                     using value_type =
                         typename std::decay_t<decltype(*mg_level)>::value_type;
@@ -426,7 +426,7 @@ void MultigridState::allocate_memory(int level, multigrid::cycle cycle,
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename VectorType>
@@ -489,15 +489,15 @@ void MultigridState::run_mg_cycle(multigrid::cycle cycle, size_type level,
     }
     auto mg_level = multigrid->get_mg_level_list().at(level);
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(
         mg_level, [&, this](auto mg_level) {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
             if (distributed::detail::is_distributed(matrix.get())) {
                 using value_type =
                     typename std::decay_t<decltype(*mg_level)>::value_type;
@@ -733,10 +733,10 @@ void Multigrid::generate_smoothers(
     reuse_data_type::level_data* level_reuse)
 {
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(
@@ -776,10 +776,10 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
 {
     std::unique_ptr<LinOp> coarsest_solver;
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(
@@ -792,7 +792,7 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
             // default coarse grid solver, direct LU
             // TODO: maybe remove fixed index type
             auto gen_default_solver = [&]() -> std::unique_ptr<LinOp> {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
                 if (gko::distributed::detail::is_distributed(matrix.get())) {
                     using absolute_value_type = remove_complex<value_type>;
                     using distributed::Matrix;
@@ -1049,10 +1049,10 @@ void Multigrid::apply_with_initial_guess_impl(const AbstractMultiVector* b,
     };
     auto first_mg_level = this->get_mg_level_list().front();
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(first_mg_level, lambda, b,
@@ -1097,10 +1097,10 @@ void Multigrid::apply_with_initial_guess_impl(const AbstractMultiVector* alpha,
     };
     auto first_mg_level = this->get_mg_level_list().front();
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(first_mg_level, lambda,
@@ -1164,10 +1164,10 @@ void Multigrid::apply_with_initial_guess_prepared_impl(
     auto first_mg_level = this->get_mg_level_list().front();
 
     run<gko::multigrid::EnableMultigridLevel, float, double,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         bfloat16, std::complex<bfloat16>,
 #endif
         std::complex<float>, std::complex<double>>(first_mg_level, lambda, b,

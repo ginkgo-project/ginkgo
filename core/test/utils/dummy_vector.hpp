@@ -105,21 +105,21 @@ protected:
                                 gko::dim<2> global_size) const override
         GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         device_view<gko::half>, device_view<std::complex<gko::half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         device_view<gko::bfloat16>, device_view<std::complex<gko::bfloat16>>,
 #endif
         device_view<float>, device_view<std::complex<float>>,
         device_view<double>, device_view<std::complex<double>>>
     get_local_device_view_generic_impl() override GKO_NOT_IMPLEMENTED;
     [[nodiscard]] std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         device_view<const gko::half>,
         device_view<const std::complex<gko::half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         device_view<const gko::bfloat16>,
         device_view<const std::complex<gko::bfloat16>>,
 #endif

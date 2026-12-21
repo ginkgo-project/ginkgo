@@ -18,7 +18,7 @@
 
 class CommonMpiTestFixture : public ::testing::Test {
 public:
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
     using value_type = float;
 #else
     using value_type = double;

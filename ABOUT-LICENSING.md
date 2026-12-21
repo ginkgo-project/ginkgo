@@ -15,7 +15,7 @@ licensing conditions (note that all of these are extra utilities, and it is
 possible to obtain a fully functional installation of Ginkgo without any of
 them). They include the following:
 
-When compiling Ginkgo with `-DGINKGO_BUILD_TEST=ON`, the build system will
+When compiling Ginkgo with `-DGKO_BUILD_TEST=ON`, the build system will
 download and build [Google Test](https://github.com/google/googletest), and link
 the binary with Ginkgo's unit tests. Google Test is available under the
 following license:
@@ -48,7 +48,7 @@ following license:
 > (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 > OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-When compiling Ginkgo with `-DGINKGO_BUILD_BENCHMARKS=ON` the build system will
+When compiling Ginkgo with `-DGKO_BUILD_BENCHMARKS=ON` the build system will
 download, build, and link [gflags](https://github.com/gflags/gflags) and
 [nlohmann-json](https://github.com/nlohmann/json) with the
 benchmark suites. gtest is available under the following license:

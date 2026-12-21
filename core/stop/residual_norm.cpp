@@ -199,25 +199,25 @@ class ResidualNormFactory : public CriterionFactory {
         run<matrix::MultiVector<double>,
             matrix::MultiVector<std::complex<double>>,
             matrix::MultiVector<float>, matrix::MultiVector<std::complex<float>>
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
             ,
             matrix::MultiVector<half>, matrix::MultiVector<std::complex<half>>
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
             ,
             matrix::MultiVector<bfloat16>,
             matrix::MultiVector<std::complex<bfloat16>>
 #endif
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
             ,
             distributed::Vector<double>,
             distributed::Vector<std::complex<double>>,
             distributed::Vector<float>, distributed::Vector<std::complex<float>>
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
             ,
             distributed::Vector<half>, distributed::Vector<std::complex<half>>
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
             ,
             distributed::Vector<bfloat16>,
             distributed::Vector<std::complex<bfloat16>>

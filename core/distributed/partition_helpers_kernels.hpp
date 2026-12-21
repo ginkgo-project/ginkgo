@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_PARTITION_HELPERS_KERNELS_HPP
-#define GINKGO_PARTITION_HELPERS_KERNELS_HPP
+#ifndef GKO_PARTITION_HELPERS_KERNELS_HPP
+#define GKO_PARTITION_HELPERS_KERNELS_HPP
 
 
 #include <ginkgo/core/base/array.hpp>
@@ -53,4 +53,4 @@ GKO_DECLARE_FOR_ALL_EXECUTOR_NAMESPACES(partition_helpers,
 }  // namespace gko
 
 
-#endif  // GINKGO_PARTITION_HELPERS_KERNELS_HPP
+#endif  // GKO_PARTITION_HELPERS_KERNELS_HPP

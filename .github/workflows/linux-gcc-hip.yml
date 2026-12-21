@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake .. -G Ninja -DGINKGO_BUILD_HIP=ON -DCMAKE_HIP_ARCHITECTURES=${{ matrix.config.arch }} -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH=/opt/rocm -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
+          cmake .. -G Ninja -DGKO_BUILD_HIP=ON -DCMAKE_HIP_ARCHITECTURES=${{ matrix.config.arch }} -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH=/opt/rocm -DGKO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
           ccache --zero-stats
           cmake --build . -j4
           ccache --show-stats

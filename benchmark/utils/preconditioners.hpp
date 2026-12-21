@@ -26,7 +26,7 @@
     "parilut, ic, ilu, paric-isai, parict-isai, parilu-isai, "        \
     "parilut-isai, ic-isai, ilu-isai, ilu-syncfree, ic-syncfree, "    \
     "mg-pgm, mg-pmis, mg-uniform, sor, overhead"
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 DEFINE_string(preconditioners, "none",
               PRECONDITIONERS_COMMON
               ", schwarz-jacobi, schwarz-ilu, schwarz-ic, schwarz-lu");
@@ -420,7 +420,7 @@ const std::map<std::string, std::function<std::unique_ptr<gko::LinOpFactory>(
                  .with_max_levels(FLAGS_mg_max_num_levels)
                  .on(exec);
          }}
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
         ,
         {"schwarz-jacobi",
          [](std::shared_ptr<const gko::Executor> exec) {

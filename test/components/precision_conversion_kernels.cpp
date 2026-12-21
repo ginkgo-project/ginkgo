@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,7 +16,7 @@
 #include "test/utils/common_fixture.hpp"
 
 
-#if !(GINKGO_COMMON_SINGLE_MODE)
+#if !(GKO_COMMON_SINGLE_MODE)
 
 
 class PrecisionConversion : public CommonTestFixture {

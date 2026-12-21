@@ -19,7 +19,7 @@ ginkgo_create_common_test(multigrid_kernels DISABLE_EXECUTORS dpcpp)
 ginkgo_create_common_test(nullspace)
 ginkgo_create_common_test(solver DISABLE_EXECUTORS dpcpp)
 ginkgo_create_common_test(upper_trs_kernels)
-if(GINKGO_BUILD_SYCL)
+if(GKO_BUILD_SYCL)
     gko_add_sycl_to_target(
         TARGET test_solver_idr_kernels_dpcpp
         SOURCES idr_kernels.cpp

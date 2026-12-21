@@ -45,10 +45,10 @@ template <typename ValueType = default_precision, typename IndexType = int32>
 class Csr final
     : public BatchLinOp,
       public EnableCloneable<Csr<ValueType, IndexType>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Csr<next_precision<ValueType, 2>, IndexType>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Csr<next_precision<ValueType, 3>, IndexType>>,
 #endif
       public ConvertibleTo<Csr<next_precision<ValueType>, IndexType>> {
@@ -78,7 +78,7 @@ public:
 
     void move_to(Csr<next_precision<ValueType>, IndexType>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Csr<previous_precision<ValueType, 2>, IndexType>;
     using ConvertibleTo<
         Csr<next_precision<ValueType, 2>, IndexType>>::convert_to;
@@ -90,7 +90,7 @@ public:
     void move_to(Csr<next_precision<ValueType, 2>, IndexType>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Csr<previous_precision<ValueType, 3>, IndexType>;
     using ConvertibleTo<
         Csr<next_precision<ValueType, 3>, IndexType>>::convert_to;

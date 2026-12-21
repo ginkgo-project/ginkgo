@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BLOCK_MATRIX_HPP
-#define GINKGO_BLOCK_MATRIX_HPP
+#ifndef GKO_BLOCK_MATRIX_HPP
+#define GKO_BLOCK_MATRIX_HPP
 
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/dense_cache.hpp>
@@ -111,4 +111,4 @@ private:
 
 }  // namespace gko
 
-#endif  // GINKGO_BLOCK_MATRIX_HPP
+#endif  // GKO_BLOCK_MATRIX_HPP

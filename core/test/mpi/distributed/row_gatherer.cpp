@@ -15,7 +15,7 @@
 
 
 using CollCommType =
-#if GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if GKO_HAVE_OPENMPI_PRE_4_1_X
     gko::mpi::DenseCommunicator;
 #else
     gko::mpi::NeighborhoodCommunicator;

@@ -197,7 +197,7 @@ void finish_reduce(matrix::MultiVector<ValueType>* hessenberg_iter,
                    AbstractMultiVector* next_krylov, const size_type num_rhs,
                    const size_type restart_iter)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     auto dist_vec = dynamic_cast<distributed::Vector<ValueType>*>(next_krylov);
     if (!dist_vec) {
         return;

@@ -5,7 +5,7 @@ execute=1
 automatic_additions=1
 TMPDIR="./tmp_$(date +%s)"
 THIS_DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" &>/dev/null && pwd )
-GINKGO_ROOT_DIR="${THIS_DIR}/../.."
+GKO_ROOT_DIR="${THIS_DIR}/../.."
 
 function print_help {
     echo -e "Usage: $0 [options] NewAlgorithm ModelType ModelName"
@@ -24,7 +24,7 @@ function print_help {
 function list_sources {
     for type in solver preconditioner matrix factorization
     do
-        for i in "${GINKGO_ROOT_DIR}/core/${type}/"*.cpp;
+        for i in "${GKO_ROOT_DIR}/core/${type}/"*.cpp;
         do
             echo "$type $(basename \"$i\" | cut -d'.' -f1)"
         done
@@ -79,13 +79,13 @@ if [[ "$name" == "" ]] || ( [[ "$source_type" != "preconditioner" ]] && [[ "$sou
     exit 1
 fi
 
-if [ -f "${GINKGO_ROOT_DIR}/core/${source_type}/${name}.cpp" ]; then
+if [ -f "${GKO_ROOT_DIR}/core/${source_type}/${name}.cpp" ]; then
     echo "Error: a ${source_type} with this name exists."
     echo "Choose a different name."
     exit 1
 fi
 
-if [ ! -f "${GINKGO_ROOT_DIR}/core/${source_type}/${source_name}.cpp" ]; then
+if [ ! -f "${GKO_ROOT_DIR}/core/${source_type}/${source_name}.cpp" ]; then
     echo "Error: a ${source_type} named ${source_name} does not exist."
     echo "Use --list to list possible sources."
     exit 1
@@ -183,7 +183,7 @@ do
     mkdir -p "${TMPDIR}/${TEMPLATE_FILES_LOCATIONS[$i-1]}"
 
     # Evaluate the extension and try to find the matching files
-    for j in $(ls ${GINKGO_ROOT_DIR}/${sourcepath})
+    for j in $(ls ${GKO_ROOT_DIR}/${sourcepath})
     do
         if [ -f "$j" ]
         then
@@ -192,7 +192,7 @@ do
             destname=$(echo "${filename}" | sed "s/${source_name}/${name}/")
             destpath=${TEMPLATE_FILES_LOCATIONS[$i-1]}/$destname
 
-            cp "${GINKGO_ROOT_DIR}/$source_path" "${TMPDIR}/$destpath"
+            cp "${GKO_ROOT_DIR}/$source_path" "${TMPDIR}/$destpath"
 
             # Replace all instances of source_name by the user's requested name
             perl -n -i -e "print unless m/.*common.*${source_name}_kernels.hpp.inc.*/" "${TMPDIR}/$destpath"
@@ -208,10 +208,10 @@ do
 
             if [ $execute == 1 ]
             then
-                if [ ! -f "${GINKGO_ROOT_DIR}/$destpath" ]; then
-                    cp "${TMPDIR}/${destpath}" "${GINKGO_ROOT_DIR}/${destpath}"
+                if [ ! -f "${GKO_ROOT_DIR}/$destpath" ]; then
+                    cp "${TMPDIR}/${destpath}" "${GKO_ROOT_DIR}/${destpath}"
                 else
-                    echo -e "Error: file ${GINKGO_ROOT_DIR}/$destpath exists"
+                    echo -e "Error: file ${GKO_ROOT_DIR}/$destpath exists"
                     echo -e "Remove file first if you want to replace it."
                     read -p ""
                 fi
@@ -231,7 +231,7 @@ then
         for ((i=1; i<=${#CMAKE_FILES[@]}; i++))
         do
             sourcepath=${TEMPLATE_FILES_LOCATIONS[$i-1]}/${TEMPLATE_FILES[$i-1]}
-            for j in $(ls ${GINKGO_ROOT_DIR}/${sourcepath})
+            for j in $(ls ${GKO_ROOT_DIR}/${sourcepath})
             do
                 filename=$(basename -- "$j")
                 shortname=$(echo "$filename" | cut -d"." -f1)
@@ -241,14 +241,14 @@ then
                     continue
                 fi
 
-                cmake_file="${GINKGO_ROOT_DIR}/${CMAKE_FILES[$i-1]}"
+                cmake_file="${GKO_ROOT_DIR}/${CMAKE_FILES[$i-1]}"
                 if [[ $cmake_file == *"test/"* ]]
                 then
                     insert=$(grep -E "\(${sourcename}[_\)]{1}" "$cmake_file" | sed "s/$source_name/$name/")
                     echo "$insert" >> "$cmake_file"
                     sort < "$cmake_file" > tmp
                     mv tmp "$cmake_file"
-                elif [[ "$cmake_file" != "${GINKGO_ROOT_DIR}/" ]]
+                elif [[ "$cmake_file" != "${GKO_ROOT_DIR}/" ]]
                 then
                     ## For most directories this works with something of the form:
                     ##target_sources(
@@ -257,13 +257,13 @@ then
                     ##     ...
                     ##     <libn>)
                     ## For HIP:
-                    ##set(GINKGO_HIP_SOURCES
+                    ##set(GKO_HIP_SOURCES
                     ##    <lib1>
                     ##    ...
                     ##    <libn>)
                     if [[ $cmake_file == *"hip/"* ]]
                     then
-                        list=( $(awk '/^set\(GINKGO_HIP_SOURCES/,/    .*\)/ {if ( match($0, "GINKGO_HIP_SOURCES") == 0 ) { print $0 }}' $cmake_file) )
+                        list=( $(awk '/^set\(GKO_HIP_SOURCES/,/    .*\)/ {if ( match($0, "GKO_HIP_SOURCES") == 0 ) { print $0 }}' $cmake_file) )
                     else
                         list=( $(awk '/^target_sources/,/    .*\)/ {if ( match($0, "target_sources") == 0 && match($0, "PRIVATE") == 0 ) { print $0 }}' "$cmake_file") )
                     fi
@@ -279,8 +279,8 @@ then
                     ## find the correct position and clear up the CMakeList.txt
                     if [[ $cmake_file == *"hip/"* ]]
                     then
-                        insert_to=$(grep -n -m 1 "GINKGO_HIP_SOURCES" "$cmake_file" | sed 's/:.*//')
-                        awk '/^set\(GINKGO_HIP_SOURCES/,/    .*\)/ {if (match($0, "GINKGO_HIP_SOURCES") != 0 ){ print $0 }; next}1'  "$cmake_file" > tmp
+                        insert_to=$(grep -n -m 1 "GKO_HIP_SOURCES" "$cmake_file" | sed 's/:.*//')
+                        awk '/^set\(GKO_HIP_SOURCES/,/    .*\)/ {if (match($0, "GKO_HIP_SOURCES") != 0 ){ print $0 }; next}1'  "$cmake_file" > tmp
                     else
                         insert_to=$(grep -n -m 1 "target_sources" "$cmake_file" | sed 's/:.*//')
                         insert_to=$((insert_to + 1)) # account for the "PRIVATE"
@@ -302,7 +302,7 @@ then
 
 
         ## Automatically duplicate the entry of common_kernels.inc.cpp
-        common_kernels_file="${GINKGO_ROOT_DIR}/core/device_hooks/common_kernels.inc.cpp"
+        common_kernels_file="${GKO_ROOT_DIR}/core/device_hooks/common_kernels.inc.cpp"
         # add the new kernel file to headers
         headers=( "$(grep '#include \"' "$common_kernels_file")" )
         headers+=( "#include \"core/${source_type}/${name}_kernels.hpp\"")
@@ -431,10 +431,10 @@ echo -e "In all of the previous files ${source_name} was automatically replaced 
 echo -e ""                                                    | tee -a "todo_${name}.txt"
 echo -e "All the imported code was commented and TODO items were generated in the new files." | tee -a "todo_${name}.txt"
 echo -e "Check all the modified files for \"// TODO (script:${name}):\" items"| tee -a "todo_${name}.txt"
-echo -e "e.g. by using  grep -nR \"// TODO (script:${name}):\" ${GINKGO_ROOT_DIR} | grep -v \"create_new_algorithm.sh\" | grep -v \"todo_${name}.txt\"." | tee -a "todo_${name}.txt"
+echo -e "e.g. by using  grep -nR \"// TODO (script:${name}):\" ${GKO_ROOT_DIR} | grep -v \"create_new_algorithm.sh\" | grep -v \"todo_${name}.txt\"." | tee -a "todo_${name}.txt"
 echo ""                                                       | tee -a "todo_${name}.txt"
 echo "A tentative list of relevant TODO items follows:"       | tee -a "todo_${name}.txt"
-grep -nR "// TODO (script:${name}):" "${GINKGO_ROOT_DIR}" | grep -v "create_new_algorithm.sh" | grep -v "todo_${name}.txt" | tee -a "todo_${name}.txt"
+grep -nR "// TODO (script:${name}):" "${GKO_ROOT_DIR}" | grep -v "create_new_algorithm.sh" | grep -v "todo_${name}.txt" | tee -a "todo_${name}.txt"
 
 
 echo "A summary of the required next steps has been written to:"

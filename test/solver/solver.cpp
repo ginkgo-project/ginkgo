@@ -38,11 +38,11 @@
 #include "test/utils/common_fixture.hpp"
 
 
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
 using solver_value_type = float;
 #else
 using solver_value_type = double;
-#endif  // GINKGO_COMMON_SINGLE_MODE
+#endif  // GKO_COMMON_SINGLE_MODE
 
 
 template <typename SolverType>

@@ -52,7 +52,7 @@ look at our coding guidelines before proposing a pull request.
 ## Most important stuff (A TL;DR)
 
 * Install [pre-commit](https://pre-commit.com/) and configure Ginkgo with
-  `-DGINKGO_DEVEL_TOOLS=ON`, which installs the git hooks that format your
+  `-DGKO_DEVEL_TOOLS=ON`, which installs the git hooks that format your
   changes when you commit. See [Automatic code
   formatting](#automatic-code-formatting) for more details.
 
@@ -141,7 +141,7 @@ create new instances of a polymorphic class inside a kernel (or in general
 inside any kernel module like cuda/hip/omp/reference) as this creates circular
 dependencies between the `core` and the backend library. With this in mind, our
 CI contains a job which checks if such a circular dependency exists.
-These checks can be run manually using the `-DGINKGO_CHECK_CIRCULAR_DEPS=ON`
+These checks can be run manually using the `-DGKO_CHECK_CIRCULAR_DEPS=ON`
 option in the CMake configuration.
 
 For example, when creating a new matrix class `AB` by combining existing classes
@@ -259,7 +259,7 @@ system. __Make sure you have pre-commit set up and running properly__ before
 committing anything that will end up in a pull request against
 `ginkgo-project/ginkgo` repository.
 
-Configuring Ginkgo with `-DGINKGO_DEVEL_TOOLS=ON` runs `pre-commit install`,
+Configuring Ginkgo with `-DGKO_DEVEL_TOOLS=ON` runs `pre-commit install`,
 which installs the git hooks, and adds a `format` target that runs the hooks
 on the staged files. To format all changes of your branch, run
 
@@ -479,7 +479,7 @@ Please note that this only applies to implementation files, so files ending in `
 
 1. Private headers of Ginkgo should not be included within the public Ginkgo header.
 2. It is a good idea to keep the headers self-sufficient, See [Google Style guide for reasoning](https://google.github.io/styleguide/cppguide.html#Self_contained_Headers).
-When compiling with `GINKGO_CHECK_CIRCULAR_DEPS` enabled, this property is explicitly checked.
+When compiling with `GKO_CHECK_CIRCULAR_DEPS` enabled, this property is explicitly checked.
 3. The recommendations of the `iwyu` (Include what you use) tool can be used to make sure that the headers are self-sufficient and that the compiled files ( `.cu`, `.cpp`, `.hip.cpp` ) include only what they use. Please be aware that this tool can be incorrect in some cases.
 
 
@@ -523,7 +523,7 @@ macros to propagate variables to the whole project.
 
 #### Naming style
 
-All Ginkgo specific variables should be prefixed with a `GINKGO_` and all
+All Ginkgo specific variables should be prefixed with a `GKO_` and all
 functions by `ginkgo_`.
 
 
@@ -703,7 +703,7 @@ warnings, as most CI jobs do, and avoid adding new warnings.
 
 To facilitate finding circular dependencies issues (see [Using library
 classes](#using-library-classes) for more details), the GitLab CI job
-`no-circular-deps` builds Ginkgo with `-DGINKGO_CHECK_CIRCULAR_DEPS=ON`. Note
+`no-circular-deps` builds Ginkgo with `-DGKO_CHECK_CIRCULAR_DEPS=ON`. Note
 that this is not enough to guarantee with 100% accuracy that no circular
 dependency is present, as some incorrect dependencies only show up with
 specific compilers.

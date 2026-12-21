@@ -554,7 +554,7 @@ void Vector<ValueType>::move_to(Vector<next_precision<ValueType>>* result)
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void Vector<ValueType>::convert_to(
     Vector<next_precision<ValueType, 2>>* result) const
@@ -574,7 +574,7 @@ void Vector<ValueType>::move_to(Vector<next_precision<ValueType, 2>>* result)
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void Vector<ValueType>::convert_to(
     Vector<next_precision<ValueType, 3>>* result) const

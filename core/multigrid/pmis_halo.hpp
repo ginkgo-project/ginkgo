@@ -8,7 +8,7 @@
 
 #include <ginkgo/config.hpp>
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <algorithm>
@@ -293,5 +293,5 @@ std::unique_ptr<matrix::Csr<ValueType, IndexType>> splice_extended_matrix(
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 #endif  // GKO_CORE_MULTIGRID_PMIS_HALO_HPP_

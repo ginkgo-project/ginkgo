@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_EXTENSIONS_KOKKOS_TYPES_HPP
-#define GINKGO_EXTENSIONS_KOKKOS_TYPES_HPP
+#ifndef GKO_EXTENSIONS_KOKKOS_TYPES_HPP
+#define GKO_EXTENSIONS_KOKKOS_TYPES_HPP
 
 #include <Kokkos_Complex.hpp>
 #include <Kokkos_Core.hpp>
@@ -48,14 +48,14 @@ struct value_type {
     static_assert(sizeof(std::decay_t<T>) == sizeof(std::decay_t<type>),
                   "Can't handle C++ data type and corresponding Kokkos "
                   "type with mismatching type sizes.");
-#if GINKGO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT
+#if GKO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT
     static_assert(
         alignof(std::decay_t<T>) == alignof(std::decay_t<type>),
         "Can't handle C++ data type and corresponding Kokkos type with "
         "mismatching alignments. If std::complex is used, please make sure "
         "to configure Kokkos with `KOKKOS_ENABLE_COMPLEX_ALIGN=ON`.\n"
         "Alternatively, disable this check by setting the CMake option "
-        "-DGINKGO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT=OFF.");
+        "-DGKO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT=OFF.");
 #endif
 };
 
@@ -282,4 +282,4 @@ inline auto map_data(std::shared_ptr<T>& data)
 }  // namespace gko
 
 
-#endif  // GINKGO_EXTENSIONS_KOKKOS_TYPES_HPP
+#endif  // GKO_EXTENSIONS_KOKKOS_TYPES_HPP

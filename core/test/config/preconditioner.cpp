@@ -463,7 +463,7 @@ struct GaussSeidel
 };
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 struct Schwarz
     : PreconditionerConfigTest<
@@ -550,7 +550,7 @@ struct Schwarz
 };
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 template <typename T>
@@ -590,9 +590,9 @@ protected:
 
 
 using PreconditionerTypes = ::testing::Types<
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     ::Schwarz,
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
     ::GaussSeidel, ::Ic, ::Ilu, ::Isai, ::Jacobi, ::NullspaceProjection, ::Sor>;
 
 

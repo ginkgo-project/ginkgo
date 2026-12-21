@@ -1,4 +1,4 @@
-if(NOT GINKGO_BUILD_CUDA)
+if(NOT GKO_BUILD_CUDA)
     return()
 endif()
 

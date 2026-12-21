@@ -46,28 +46,25 @@ function(ginkgo_set_test_target_properties test_target_name test_library_suffix)
         "${gko_test_single_args}"
         "${gko_test_multi_args}"
     )
-    if(GINKGO_FAST_TESTS)
-        target_compile_definitions(
-            ${test_target_name}
-            PRIVATE GINKGO_FAST_TESTS
-        )
+    if(GKO_FAST_TESTS)
+        target_compile_definitions(${test_target_name} PRIVATE GKO_FAST_TESTS)
     endif()
-    if(GINKGO_TEST_NONDEFAULT_STREAM)
+    if(GKO_TEST_NONDEFAULT_STREAM)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE GKO_TEST_NONDEFAULT_STREAM
         )
     endif()
-    if(GINKGO_COMPILING_DPCPP_TEST AND GINKGO_DPCPP_SINGLE_MODE)
+    if(GKO_COMPILING_DPCPP_TEST AND GKO_DPCPP_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
-            PRIVATE GINKGO_DPCPP_SINGLE_MODE=1
+            PRIVATE GKO_DPCPP_SINGLE_MODE=1
         )
     endif()
-    if(GINKGO_CHECK_CIRCULAR_DEPS)
+    if(GKO_CHECK_CIRCULAR_DEPS)
         target_link_libraries(
             ${test_target_name}
-            PRIVATE "${GINKGO_CIRCULAR_DEPS_FLAGS}"
+            PRIVATE "${GKO_CIRCULAR_DEPS_FLAGS}"
         )
     endif()
     if(NOT set_properties_NO_GTEST_MAIN)
@@ -118,7 +115,7 @@ function(ginkgo_add_resource_requirement test_name)
         set(single_resource "cpu:1")
     elseif(add_rr_RESOURCE_TYPE STREQUAL "cpu")
         if(NOT add_rr_RESOURCE_LOCAL_CORES)
-            set(add_rr_RESOURCE_LOCAL_CORES ${GINKGO_CI_TEST_OMP_PARALLELISM})
+            set(add_rr_RESOURCE_LOCAL_CORES ${GKO_CI_TEST_OMP_PARALLELISM})
         endif()
         if(NOT add_rr_RESOURCE_LOCAL_CORES MATCHES "^[0-9]+")
             message(
@@ -153,7 +150,7 @@ endfunction()
 ## Possible additional arguments:
 ## - `MPI_SIZE size` causes the tests to be run with `size` MPI processes.
 ## - `RESOURCE_LOCAL_CORES` the number of threads used by a test, default is
-##    $GINKGO_CI_TEST_OMP_PARALLELISM
+##    $GKO_CI_TEST_OMP_PARALLELISM
 ## - `RESOURCE_TYPE` the resource type, can be cpu, cudagpu, hipgpu, sycl
 ## - `DISABLE_EXECUTORS exec1 exec2` disables the test for certain backends (if built for multiple)
 ## - `ADDITIONAL_LIBRARIES lib1 lib2` adds additional target link dependencies
@@ -212,12 +209,12 @@ function(ginkgo_add_test test_name test_target_name)
     )
 
     set(test_preload)
-    if(GINKGO_TEST_NONDEFAULT_STREAM AND GINKGO_BUILD_CUDA)
+    if(GKO_TEST_NONDEFAULT_STREAM AND GKO_BUILD_CUDA)
         set(test_preload
             $<TARGET_FILE:identify_stream_usage_cuda>:${test_preload}
         )
     endif()
-    if(GINKGO_TEST_NONDEFAULT_STREAM AND GINKGO_BUILD_HIP)
+    if(GKO_TEST_NONDEFAULT_STREAM AND GKO_BUILD_HIP)
         set(test_preload
             $<TARGET_FILE:identify_stream_usage_hip>:${test_preload}
         )
@@ -249,7 +246,7 @@ endfunction(ginkgo_create_test)
 function(ginkgo_create_dpcpp_test test_name)
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.dp.cpp)
-    target_compile_options(${test_target_name} PRIVATE ${GINKGO_DPCPP_FLAGS})
+    target_compile_options(${test_target_name} PRIVATE ${GKO_DPCPP_FLAGS})
     gko_add_sycl_to_target(
         TARGET ${test_target_name}
         SOURCES ${test_name}.dp.cpp
@@ -287,7 +284,7 @@ function(ginkgo_create_cuda_test_internal test_name filename test_target_name)
         ${test_target_name}
         PRIVATE GKO_COMPILING_CUDA GKO_DEVICE_NAMESPACE=cuda
     )
-    if(GINKGO_CUDA_CUSTOM_THRUST_NAMESPACE)
+    if(GKO_CUDA_CUSTOM_THRUST_NAMESPACE)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE THRUST_CUB_WRAPPED_NAMESPACE=gko
@@ -342,7 +339,7 @@ function(ginkgo_create_hip_test_internal test_name filename test_target_name)
         ${test_target_name}
         PRIVATE GKO_COMPILING_HIP GKO_DEVICE_NAMESPACE=hip
     )
-    if(GINKGO_HIP_CUSTOM_THRUST_NAMESPACE)
+    if(GKO_HIP_CUSTOM_THRUST_NAMESPACE)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE THRUST_CUB_WRAPPED_NAMESPACE=gko
@@ -383,13 +380,13 @@ endfunction()
 
 ## Common test compiled with the host compiler, one target for each enabled backend
 function(ginkgo_create_common_test test_name)
-    if(GINKGO_BUILD_OMP)
+    if(GKO_BUILD_OMP)
         ginkgo_create_common_test_internal(${test_name} OmpExecutor omp ${ARGN})
     endif()
-    if(GINKGO_BUILD_HIP)
+    if(GKO_BUILD_HIP)
         ginkgo_create_common_test_internal(${test_name} HipExecutor hip ${ARGN})
     endif()
-    if(GINKGO_BUILD_CUDA)
+    if(GKO_BUILD_CUDA)
         ginkgo_create_common_test_internal(
             ${test_name}
             CudaExecutor
@@ -397,7 +394,7 @@ function(ginkgo_create_common_test test_name)
             ${ARGN}
         )
     endif()
-    if(GINKGO_BUILD_SYCL)
+    if(GKO_BUILD_SYCL)
         ginkgo_create_common_test_internal(
             ${test_name}
             SyclExecutor
@@ -454,14 +451,14 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         PRIVATE ${common_test_ADDITIONAL_LIBRARIES}
     )
     # use float for DPC++ if necessary
-    if((exec STREQUAL "dpcpp") AND GINKGO_DPCPP_SINGLE_MODE)
+    if((exec STREQUAL "dpcpp") AND GKO_DPCPP_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
-            PRIVATE GINKGO_COMMON_SINGLE_MODE=1
+            PRIVATE GKO_COMMON_SINGLE_MODE=1
         )
         target_compile_definitions(
             ${test_target_name}
-            PRIVATE GINKGO_DPCPP_SINGLE_MODE=1
+            PRIVATE GKO_DPCPP_SINGLE_MODE=1
         )
     endif()
     ginkgo_set_test_target_properties(${test_target_name} "_${exec}" ${ARGN})
@@ -490,7 +487,7 @@ function(ginkgo_create_common_device_test test_name)
         "*/\n#line 5 \"${CMAKE_CURRENT_SOURCE_DIR}/${test_name}.cpp\"\n/*"
     )
     if(
-        GINKGO_BUILD_SYCL
+        GKO_BUILD_SYCL
         AND NOT ("dpcpp" IN_LIST common_device_test_DISABLE_EXECUTORS)
     )
         ginkgo_create_common_test_internal(
@@ -501,7 +498,7 @@ function(ginkgo_create_common_device_test test_name)
         )
         target_compile_options(
             ${test_target_name}_dpcpp
-            PRIVATE ${GINKGO_DPCPP_FLAGS}
+            PRIVATE ${GKO_DPCPP_FLAGS}
         )
         # We need to use a new file to avoid sycl setting in other backends because add_sycl_to_target will change the source property.
         configure_file(${test_name}.cpp ${test_name}.dp.cpp @ONLY)
@@ -516,14 +513,14 @@ function(ginkgo_create_common_device_test test_name)
         ginkgo_add_sycl_device_lib(${test_target_name}_dpcpp)
     endif()
     if(
-        GINKGO_BUILD_OMP
+        GKO_BUILD_OMP
         AND NOT ("omp" IN_LIST common_device_test_DISABLE_EXECUTORS)
     )
         ginkgo_create_common_test_internal(${test_name} OmpExecutor omp ${ARGN})
         target_link_libraries(${test_target_name}_omp PUBLIC OpenMP::OpenMP_CXX)
     endif()
     if(
-        GINKGO_BUILD_CUDA
+        GKO_BUILD_CUDA
         AND NOT ("cuda" IN_LIST common_device_test_DISABLE_EXECUTORS)
     )
         # need to make a separate file for this, since we can't set conflicting properties on the same file
@@ -540,7 +537,7 @@ function(ginkgo_create_common_device_test test_name)
         )
     endif()
     if(
-        GINKGO_BUILD_HIP
+        GKO_BUILD_HIP
         AND NOT ("hip" IN_LIST common_device_test_DISABLE_EXECUTORS)
     )
         # need to make a separate file for this, since we can't set conflicting properties on the same file

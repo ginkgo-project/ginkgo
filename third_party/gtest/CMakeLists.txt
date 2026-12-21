@@ -18,9 +18,9 @@ set_target_properties(
     gtest
     gtest_main
     PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
-        ARCHIVE_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
-        LIBRARY_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
+        RUNTIME_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
+        ARCHIVE_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
+        LIBRARY_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
 )
 # If CXX compiler is dpcpp, use -ffp-model=precise
 # Otherwise, it will throw src/gtest.cc:1583:8: error: comparison with NaN always evaluates to false in fast floating point modes

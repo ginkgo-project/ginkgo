@@ -1,4 +1,4 @@
-set(GINKGO_LIBRARY_PATH "${PROJECT_BINARY_DIR}/lib")
+set(GKO_LIBRARY_PATH "${PROJECT_BINARY_DIR}/lib")
 
 function(ginkgo_default_includes name)
     # set include path depending on used interface
@@ -17,22 +17,22 @@ function(ginkgo_compile_features name)
     # The CUDA and HIP features must not be part of the interface: they would
     # be exported with the Ginkgo targets, and CMake rejects them in consuming
     # projects that did not enable the CUDA or HIP language.
-    if(GINKGO_BUILD_CUDA)
+    if(GKO_BUILD_CUDA)
         target_compile_features("${name}" PRIVATE cuda_std_17)
     endif()
-    if(GINKGO_BUILD_HIP)
+    if(GKO_BUILD_HIP)
         target_compile_features("${name}" PRIVATE hip_std_17)
     endif()
-    if(GINKGO_WITH_CLANG_TIDY AND GINKGO_CLANG_TIDY_PATH)
+    if(GKO_WITH_CLANG_TIDY AND GKO_CLANG_TIDY_PATH)
         set_property(
             TARGET "${name}"
-            PROPERTY CXX_CLANG_TIDY "${GINKGO_CLANG_TIDY_PATH}"
+            PROPERTY CXX_CLANG_TIDY "${GKO_CLANG_TIDY_PATH}"
         )
     endif()
-    if(GINKGO_WITH_IWYU AND GINKGO_IWYU_PATH)
+    if(GKO_WITH_IWYU AND GKO_IWYU_PATH)
         set_property(
             TARGET "${name}"
-            PROPERTY CXX_INCLUDE_WHAT_YOU_USE ${GINKGO_IWYU_PATH}
+            PROPERTY CXX_INCLUDE_WHAT_YOU_USE ${GKO_IWYU_PATH}
         )
     endif()
     # Set an appropriate SONAME
@@ -40,19 +40,19 @@ function(ginkgo_compile_features name)
     # Put all shared libraries and corresponding imported libraries into the specified path
     set_property(
         TARGET "${name}"
-        PROPERTY RUNTIME_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
+        PROPERTY RUNTIME_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
     )
     set_property(
         TARGET "${name}"
-        PROPERTY ARCHIVE_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
+        PROPERTY ARCHIVE_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
     )
     set_property(
         TARGET "${name}"
-        PROPERTY LIBRARY_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
+        PROPERTY LIBRARY_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
     )
 
-    if(GINKGO_CHECK_CIRCULAR_DEPS)
-        target_link_libraries("${name}" PRIVATE "${GINKGO_CIRCULAR_DEPS_FLAGS}")
+    if(GKO_CHECK_CIRCULAR_DEPS)
+        target_link_libraries("${name}" PRIVATE "${GKO_CIRCULAR_DEPS_FLAGS}")
     endif()
 
     set_target_properties("${name}" PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -158,7 +158,7 @@ endmacro()
 function(
     ginkgo_extract_dpcpp_version
     DPCPP_COMPILER
-    GINKGO_DPCPP_VERSION
+    GKO_DPCPP_VERSION
     MACRO_VAR
 )
     set(DPCPP_VERSION_PROG
@@ -186,17 +186,17 @@ function(
         ERROR_STRIP_TRAILING_WHITESPACE
     )
 
-    set(${GINKGO_DPCPP_VERSION} "${FOUND_DPCPP_VERSION}" PARENT_SCOPE)
+    set(${GKO_DPCPP_VERSION} "${FOUND_DPCPP_VERSION}" PARENT_SCOPE)
     file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver.cpp)
     file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver)
 endfunction()
 
-# Add `-fsycl-device-lib=all` before icpx 2026 (before GINKGO_DPCPP_MAJOR_VERSION 9).
+# Add `-fsycl-device-lib=all` before icpx 2026 (before GKO_DPCPP_MAJOR_VERSION 9).
 # Intel mark `-fsycl-device-lib` deprecated in 2025.3.
 # The 2025.3 compiler's detectable version is 8.0.0 which is the same as the 2025.2 compiler.
 # However, `-fsycl-device-lib` is not deprecated in 2025.2, so we can only remove it from 2026 not 2025.3
 function(ginkgo_add_sycl_device_lib target)
-    if(GINKGO_DPCPP_MAJOR_VERSION VERSION_LESS_EQUAL "8")
+    if(GKO_DPCPP_MAJOR_VERSION VERSION_LESS_EQUAL "8")
         # Note: add MKL as PRIVATE not PUBLIC (MKL example shows) to avoid propagating
         # find_package(MKL) everywhere when linking ginkgo (see the MKL example
         # https://software.intel.com/content/www/us/en/develop/documentation/onemkl-windows-developer-guide/top/getting-started/cmake-config-for-onemkl.html)

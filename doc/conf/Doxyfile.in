@@ -2,7 +2,7 @@ QUIET                  = YES
 
 # General project info
 PROJECT_NAME           = "@PROJECT_NAME@"
-PROJECT_NUMBER         = "Generated from @GINKGO_GIT_BRANCH@ branch based on @PROJECT_VERSION_TAG@. Ginkgo version @PROJECT_VERSION@ "
+PROJECT_NUMBER         = "Generated from @GKO_GIT_BRANCH@ branch based on @PROJECT_VERSION_TAG@. Ginkgo version @PROJECT_VERSION@ "
 PROJECT_BRIEF          = "@PROJECT_DESCRIPTION@"
 INLINE_INHERITED_MEMB  = NO
 

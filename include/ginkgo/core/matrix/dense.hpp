@@ -65,10 +65,10 @@ class Dense : public LinOp,
               public EnableCloneable<Dense<ValueType>>,
               public ConvertibleTo<MultiVector<ValueType>>,
               public ConvertibleTo<Dense<next_precision<ValueType>>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
               public ConvertibleTo<Dense<next_precision<ValueType, 2>>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
               public ConvertibleTo<Dense<next_precision<ValueType, 3>>>,
 #endif
               public ConvertibleTo<Coo<ValueType, int32>>,
@@ -170,7 +170,7 @@ public:
 
     void move_to(Dense<next_precision<ValueType>>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Dense<previous_precision<ValueType, 2>>;
     using ConvertibleTo<Dense<next_precision<ValueType, 2>>>::convert_to;
     using ConvertibleTo<Dense<next_precision<ValueType, 2>>>::move_to;
@@ -180,7 +180,7 @@ public:
     void move_to(Dense<next_precision<ValueType, 2>>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Dense<previous_precision<ValueType, 3>>;
     using ConvertibleTo<Dense<next_precision<ValueType, 3>>>::convert_to;
     using ConvertibleTo<Dense<next_precision<ValueType, 3>>>::move_to;

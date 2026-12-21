@@ -30,7 +30,7 @@ jobs:
       # only the compilation database is needed, nothing is compiled
       - name: configure
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DGINKGO_BUILD_CUDA=OFF -DGINKGO_BUILD_HIP=OFF -DGINKGO_BUILD_SYCL=OFF -DGINKGO_BUILD_TESTS=OFF -DGINKGO_ENABLE_HALF=OFF -DGINKGO_ENABLE_BFLOAT16=OFF
+          cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DGKO_BUILD_OMP=ON -DGKO_BUILD_MPI=ON -DGKO_BUILD_CUDA=OFF -DGKO_BUILD_HIP=OFF -DGKO_BUILD_SYCL=OFF -DGKO_BUILD_TESTS=OFF -DGKO_ENABLE_HALF=OFF -DGKO_ENABLE_BFLOAT16=OFF
 
       # Skips any code that requires external dependencies, e.g. CUDA/HIP/SYCL/Kokkos/Umpire/...
       - name: clang-tidy

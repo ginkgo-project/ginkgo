@@ -205,7 +205,7 @@ request NeighborhoodCommunicator::i_all_to_all_v_impl(
     std::shared_ptr<const Executor> exec, const void* send_buffer,
     MPI_Datatype send_type, void* recv_buffer, MPI_Datatype recv_type) const
 {
-#if GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if GKO_HAVE_OPENMPI_PRE_4_1_X
     GKO_NOT_IMPLEMENTED;
 #else
     auto guard = exec->get_scoped_device_id_guard();

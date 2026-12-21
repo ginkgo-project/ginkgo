@@ -1,4 +1,4 @@
-if(GINKGO_BUILD_EXTLIB_EXAMPLE)
+if(GKO_BUILD_EXTLIB_EXAMPLE)
     # This is just an example of the CMakeLists.txt file that can be used after the
     # correct version of deal.ii has been installed.
     cmake_minimum_required(VERSION 3.22)
@@ -22,7 +22,7 @@ if(GINKGO_BUILD_EXTLIB_EXAMPLE)
 
     target_include_directories(
         ${PROJECT_NAME}
-        PRIVATE ${MPI_C_INCLUDE_PATH} ${GINKGO_INC_DIR} ${GINKGO_LIB_DIR}
+        PRIVATE ${MPI_C_INCLUDE_PATH} ${GKO_INC_DIR} ${GKO_LIB_DIR}
     )
 
     deal_ii_setup_target(${PROJECT_NAME})

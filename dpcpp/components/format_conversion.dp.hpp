@@ -18,9 +18,9 @@
 #include "dpcpp/components/thread_ids.dp.hpp"
 
 
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
 #include "benchmark/utils/tuning_variables.hpp"
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
 
 namespace gko {
@@ -47,11 +47,11 @@ size_type calculate_nwarps(std::shared_ptr<const SyclExecutor> exec,
     } else if (nnz >= 2e7) {
         multiple = 32;
     }
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
     if (_tuning_flag) {
         multiple = _tuned_value;
     }
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
     return std::min(multiple * nsgs_in_dpcpp,
                     size_type(ceildiv(nnz, subgroup_size)));
 }

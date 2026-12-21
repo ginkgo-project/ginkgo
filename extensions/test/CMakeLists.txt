@@ -7,6 +7,6 @@ endif()
 
 add_subdirectory(config)
 
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     add_subdirectory(cuda)
 endif()

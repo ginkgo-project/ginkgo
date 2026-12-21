@@ -437,7 +437,7 @@ tum/sycl/nompi/dpcpp/release/shared:
 #     - mkdir build
 #     - mkdir install
 #     - nvidia-smi
-#     - cmake -B build -DBUILD_SHARED_LIBS=ON -DGINKGO_BUILD_CUDA=ON "-DCMAKE_INSTALL_PREFIX=$pwd\install" .
+#     - cmake -B build -DBUILD_SHARED_LIBS=ON -DGKO_BUILD_CUDA=ON "-DCMAKE_INSTALL_PREFIX=$pwd\install" .
 #     - cmake --build build --config Release -j16
 #     - ctest --test-dir build -C Release --no-tests=error --output-on-failure
 #     - $env:PATH+=";$pwd/install/bin"
@@ -455,7 +455,7 @@ tum/sycl/nompi/dpcpp/release/shared:
 #     - if (Test-Path install) { rm -r -fo install }
 #     - mkdir build
 #     - mkdir install
-#     - cmake -B build -DBUILD_SHARED_LIBS=ON -DGINKGO_BUILD_CUDA=OFF "-DCMAKE_INSTALL_PREFIX=$pwd\install" .
+#     - cmake -B build -DBUILD_SHARED_LIBS=ON -DGKO_BUILD_CUDA=OFF "-DCMAKE_INSTALL_PREFIX=$pwd\install" .
 #     - cmake --build build --config Release -j16
 #     - ctest --test-dir build -C Release --no-tests=error --output-on-failure -j16
 #     - $env:PATH+=";$pwd/install/bin"
@@ -475,7 +475,7 @@ no-circular-deps:
     - .use_gko-rocm514-nompi-gnu11-llvm11
   variables:
     BUILD_OMP: "ON"
-    EXTRA_CMAKE_FLAGS: '-DGINKGO_CHECK_CIRCULAR_DEPS=on'
+    EXTRA_CMAKE_FLAGS: '-DGKO_CHECK_CIRCULAR_DEPS=on'
   allow_failure: no
 
 # Ensure Ginkgo builds from a subdirectory
@@ -507,8 +507,8 @@ sonarqube:
     - tum
   script:
     - cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-      -DGINKGO_DEVEL_TOOLS=OFF -DGINKGO_BUILD_CUDA=OFF -DGINKGO_BUILD_HIP=OFF
-      -DGINKGO_BUILD_SYCL=OFF
+      -DGKO_DEVEL_TOOLS=OFF -DGKO_BUILD_CUDA=OFF -DGKO_BUILD_HIP=OFF
+      -DGKO_BUILD_SYCL=OFF
     # the TUM containers have no home directory, only a small writable tmpfs
     - sonar-scanner -Dsonar.token=${SONARQUBE_LOGIN}
       -Dsonar.userHome=${CI_PROJECT_DIR}/build/.sonar
@@ -537,11 +537,11 @@ gh-pages:
     - cmake ${CI_PROJECT_DIR}
         -DCMAKE_CXX_COMPILER=${CXX_COMPILER}
         -DCMAKE_CUDA_COMPILER=${CUDA_COMPILER} -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
-        -DBUILD_SHARED_LIBS=ON ${EXTRA_CMAKE_FLAGS} -DGINKGO_DEVEL_TOOLS=OFF
-        -DGINKGO_BUILD_REFERENCE=OFF -DGINKGO_BUILD_OMP=OFF -DGINKGO_BUILD_CUDA=OFF
-        -DGINKGO_BUILD_HIP=OFF -DGINKGO_BUILD_SYCL=OFF -DGINKGO_BUILD_MPI=OFF
-        -DGINKGO_BUILD_TESTS=OFF -DGINKGO_BUILD_EXAMPLES=OFF
-        -DGINKGO_BUILD_DOC=ON -DGINKGO_DOC_GENERATE_PDF=ON
+        -DBUILD_SHARED_LIBS=ON ${EXTRA_CMAKE_FLAGS} -DGKO_DEVEL_TOOLS=OFF
+        -DGKO_BUILD_REFERENCE=OFF -DGKO_BUILD_OMP=OFF -DGKO_BUILD_CUDA=OFF
+        -DGKO_BUILD_HIP=OFF -DGKO_BUILD_SYCL=OFF -DGKO_BUILD_MPI=OFF
+        -DGKO_BUILD_TESTS=OFF -DGKO_BUILD_EXAMPLES=OFF
+        -DGKO_BUILD_DOC=ON -DGKO_DOC_GENERATE_PDF=ON
     - make usr
     - make pdf
     - popd

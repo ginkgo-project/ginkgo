@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(umpire-shared-pool CXX)
 
 # We only need to find Ginkgo if we build this example stand-alone
-if(NOT GINKGO_BUILD_EXAMPLES)
+if(NOT GKO_BUILD_EXAMPLES)
     find_package(Ginkgo 1.12.0 REQUIRED)
 endif()
 
@@ -11,7 +11,7 @@ endif()
 # would rerun Umpire's CUDA setup.
 if(NOT TARGET umpire::umpire AND NOT TARGET umpire)
     # see the FindCUDA note in cmake/umpire_helpers.cmake
-    if(GINKGO_BUILD_CUDA AND NOT CUDA_TOOLKIT_ROOT_DIR)
+    if(GKO_BUILD_CUDA AND NOT CUDA_TOOLKIT_ROOT_DIR)
         find_package(CUDAToolkit REQUIRED)
         set(CUDA_TOOLKIT_ROOT_DIR "${CUDAToolkit_LIBRARY_ROOT}")
     endif()
@@ -32,14 +32,11 @@ target_link_libraries(
 )
 
 # Umpire >= 2026.07 requires C++20, while 2025.09 to 2025.12 build at C++17.
-if(NOT GINKGO_UMPIRE_CXX_STANDARD)
+if(NOT GKO_UMPIRE_CXX_STANDARD)
     if(umpire_VERSION VERSION_LESS 2026.07)
-        set(GINKGO_UMPIRE_CXX_STANDARD cxx_std_17)
+        set(GKO_UMPIRE_CXX_STANDARD cxx_std_17)
     else()
-        set(GINKGO_UMPIRE_CXX_STANDARD cxx_std_20)
+        set(GKO_UMPIRE_CXX_STANDARD cxx_std_20)
     endif()
 endif()
-target_compile_features(
-    umpire-shared-pool
-    PRIVATE ${GINKGO_UMPIRE_CXX_STANDARD}
-)
+target_compile_features(umpire-shared-pool PRIVATE ${GKO_UMPIRE_CXX_STANDARD})

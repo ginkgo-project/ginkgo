@@ -775,7 +775,7 @@ TYPED_TEST(Pmis, CanGenerateFromIndexMapConstructedMatrix)
 }
 
 
-#if !GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if !GKO_HAVE_OPENMPI_PRE_4_1_X
 TYPED_TEST(Pmis, KeepsCollectiveCommunicatorType)
 {
     SKIP_IF_DEVICE_NO_INT64_SPGEMM(typename TestFixture::local_index_type);
