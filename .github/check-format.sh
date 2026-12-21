@@ -10,7 +10,7 @@ pipx run pre-commit run --show-diff-on-failure --color=always --from-ref "origin
 echo -n "Collecting information on changed files"
 
 git restore --staged .pre-commit-config.yaml
-git checkout -- dev_tools/scripts/*.sh .pre-commit-config.yaml .clang-format
+git checkout -- .pre-commit-config.yaml .clang-format
 
 # check for changed files, replace newlines by \n
 LIST_FILES=$(git diff --name-only | sed '$!s/$/\\n/' | tr -d '\n')

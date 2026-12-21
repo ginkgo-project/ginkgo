@@ -89,3 +89,5 @@ GPATH
 .Trashes
 ehthumbs.db
 Thumbs.db
+.agents/scratch/
+.claude/settings.local.json
