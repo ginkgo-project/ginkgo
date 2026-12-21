@@ -260,6 +260,63 @@ struct precision_converter<SourceType, ResultType, false> {
                                         sign_offset);
     }
 
+    /**
+     * Rounds data to the nearest ResultType number, ties to even. Values
+     * beyond the largest ResultType number give infinity, NaN gives all
+     * significand bits set.
+     */
+    static result_bits round_to_nearest(source_bits data) noexcept
+    {
+        static_assert(significand_offset > 0,
+                      "SourceType has to have more significand bits than "
+                      "ResultType");
+        constexpr source_bits rebias = bias_change << significand_offset;
+        // bits of the smallest normal ResultType number and of the smallest
+        // number with an all-ones ResultType exponent
+        constexpr source_bits min_normal =
+            rebias + (source_bits{1} << source_traits::significand_bits);
+        constexpr source_bits inf_threshold =
+            rebias + (static_cast<source_bits>(result_traits::exponent_mask)
+                      << significand_offset);
+        const source_bits magnitude = data & (source_traits::exponent_mask |
+                                              source_traits::significand_mask);
+        const result_bits sign = shift_sign(data);
+
+        if (magnitude >= min_normal && magnitude < inf_threshold) {
+            // adds just below half of the dropped bits, plus the lowest kept
+            // bit to round ties up only if it is odd
+            const source_bits normal =
+                (magnitude - rebias +
+                 ((source_bits{1} << (significand_offset - 1)) - 1) +
+                 ((magnitude >> significand_offset) & 1)) >>
+                significand_offset;
+            return static_cast<result_bits>(sign | normal);
+        }
+        if (magnitude >= inf_threshold) {
+            return static_cast<result_bits>(
+                sign | result_traits::exponent_mask |
+                (magnitude > source_traits::exponent_mask
+                     ? result_traits::significand_mask
+                     : 0));
+        }
+        // from min_normal * 2^significand_offset on, SourceType numbers are
+        // as far apart as ResultType denormals, so adding it rounds to the
+        // nearest denormal and leaves it in the low bits
+        constexpr source_bits denorm_offset =
+            min_normal + (static_cast<source_bits>(significand_offset)
+                          << source_traits::significand_bits);
+        using source_type = typename source_traits::type;
+        source_type value{};
+        source_type offset{};
+        std::memcpy(&value, &magnitude, sizeof(source_type));
+        std::memcpy(&offset, &denorm_offset, sizeof(source_type));
+        value += offset;
+        source_bits denorm{};
+        std::memcpy(&denorm, &value, sizeof(source_type));
+        return static_cast<result_bits>(
+            sign | (denorm & source_traits::significand_mask));
+    }
+
 private:
     static constexpr source_bits update_bias(source_bits data) noexcept
     {
@@ -305,13 +362,13 @@ public:
                                           std::is_same_v<T, bfloat16>>>
     half(const T& val) : data_(0)
     {
-        this->float2half(static_cast<float>(val));
+        this->convert_from(val);
     }
 
     template <typename V>
     half& operator=(const V& val)
     {
-        this->float2half(static_cast<float>(val));
+        this->convert_from(val);
         return *this;
     }
 
@@ -395,58 +452,18 @@ private:
     using f16_traits = detail::float_traits<half>;
     using f32_traits = detail::float_traits<float>;
 
-    void float2half(const float& val) noexcept
+    template <typename T>
+    void convert_from(const T& val) noexcept
     {
-        std::uint32_t bit_val(0);
-        std::memcpy(&bit_val, &val, sizeof(float));
-        data_ = float2half(bit_val);
-    }
-
-    static std::uint16_t float2half(std::uint32_t data_) noexcept
-    {
-        using conv = detail::precision_converter<float, half>;
-        using bits_type = f32_traits::bits_type;
-        constexpr bits_type rebias = conv::bias_change
-                                     << conv::significand_offset;
-        // bits of the smallest normal half and of 2^16, the smallest value
-        // with an all-ones half exponent
-        constexpr bits_type min_normal =
-            rebias + (bits_type{1} << f32_traits::significand_bits);
-        constexpr bits_type inf_threshold =
-            rebias + (static_cast<bits_type>(f16_traits::exponent_mask)
-                      << conv::significand_offset);
-        const bits_type magnitude =
-            data_ & (f32_traits::exponent_mask | f32_traits::significand_mask);
-        const std::uint16_t sign = conv::shift_sign(data_);
-
-        if (magnitude >= min_normal && magnitude < inf_threshold) {
-            // rounds to nearest even: adds just below half of the dropped
-            // bits, plus the lowest kept bit to round ties up only if it is odd
-            const bits_type normal =
-                (magnitude - rebias +
-                 ((bits_type{1} << (conv::significand_offset - 1)) - 1) +
-                 ((magnitude >> conv::significand_offset) & 1)) >>
-                conv::significand_offset;
-            return static_cast<std::uint16_t>(sign | normal);
+        if constexpr (std::is_same<T, float>::value ||
+                      std::is_same<T, double>::value) {
+            using conv = detail::precision_converter<T, half>;
+            typename conv::source_bits bits{};
+            std::memcpy(&bits, &val, sizeof(T));
+            data_ = conv::round_to_nearest(bits);
+        } else {
+            this->convert_from(static_cast<float>(val));
         }
-        if (magnitude >= inf_threshold) {
-            // overflow and infinity give infinity, NaN gives all significand
-            // bits set
-            return static_cast<std::uint16_t>(
-                sign | f16_traits::exponent_mask |
-                (magnitude > f32_traits::exponent_mask
-                     ? f16_traits::significand_mask
-                     : 0));
-        }
-        // floats in [0.5, 1) are 2^-24 apart like half denormals, so adding
-        // 0.5 rounds to the nearest denormal and leaves it in the low bits
-        float denorm_value{};
-        std::memcpy(&denorm_value, &magnitude, sizeof(float));
-        denorm_value += 0.5f;
-        bits_type denorm{};
-        std::memcpy(&denorm, &denorm_value, sizeof(float));
-        return static_cast<std::uint16_t>(
-            sign | (denorm & f32_traits::significand_mask));
     }
 
     static std::uint32_t half2float(std::uint16_t data_) noexcept

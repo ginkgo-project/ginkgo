@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <bitset>
+#include <cmath>
 #include <complex>
 #include <cstdint>
+#include <limits>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -183,6 +185,70 @@ TEST(FloatToBFloat16, RoundsUpToSmallestNormal)
 }
 
 
+TEST(DoubleToBFloat16, RoundsUpAboveTie)
+{
+    bfloat16 x{1.0 + 0x1p-8 + 0x1p-40};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111111" "0000001"));
+}
+
+
+TEST(DoubleToBFloat16, RoundsDownBelowTie)
+{
+    bfloat16 x{1.0 + 0x1p-7 + 0x1p-8 - 0x1p-40};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "01111111" "0000001"));
+}
+
+
+TEST(DoubleToBFloat16, RoundsDownToLargestNumber)
+{
+    bfloat16 x{0x1.ffp127 - 0x1p90};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111110" "1111111"));
+}
+
+
+TEST(DoubleToBFloat16, FlushesToInf)
+{
+    bfloat16 x{1e300};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111111" "0000000"));
+}
+
+
+TEST(DoubleToBFloat16, FlushesToNegInf)
+{
+    bfloat16 x{-1e300};
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "11111111" "0000000"));
+}
+
+
+TEST(DoubleToBFloat16, FlushesToZero)
+{
+    bfloat16 x{1e-300};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "00000000" "0000000"));
+}
+
+
+TEST(DoubleToBFloat16, FlushesToNegZero)
+{
+    bfloat16 x{-1e-300};
+
+    ASSERT_EQ(get_bits(x), get_bits("1" "00000000" "0000000"));
+}
+
+
+TEST(DoubleToBFloat16, ConvertsNan)
+{
+    bfloat16 x{std::numeric_limits<double>::quiet_NaN()};
+
+    ASSERT_EQ(get_bits(x), get_bits("0" "11111111" "1111111"));
+}
+
+
 TEST(Bfloat16ToFloat, ConvertsOne)
 {
     float x = create_from_bits<bfloat16>("0" "01111111" "0000000");
@@ -307,6 +373,32 @@ TEST(FloatToBFloat16, RoundsAtEveryMidpoint)
             const bfloat16 at{create_from_bits<float>(float_sign | mid)};
             const bfloat16 above{
                 create_from_bits<float>(float_sign | (mid + 1))};
+
+            ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
+            ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));
+            ASSERT_EQ(get_bits(above), std::bitset<16>(sign | next));
+        }
+    }
+}
+
+
+TEST(DoubleToBFloat16, RoundsAtEveryMidpoint)
+{
+    // as for float, but the values next to a midpoint are closer to it than
+    // float precision
+    for (std::uint32_t bits = 0; bits <= 0x7f7f; ++bits) {
+        const auto next = bits + 1;
+        const auto even = (bits & 1) ? next : bits;
+        const auto mid =
+            static_cast<double>(create_from_bits<float>((bits << 16) | 0x8000));
+        for (std::uint32_t sign : {0x0000, 0x8000}) {
+            const double factor = sign ? -1 : 1;
+
+            const bfloat16 below{factor * std::nextafter(mid, 0.0)};
+            const bfloat16 at{factor * mid};
+            const bfloat16 above{
+                factor *
+                std::nextafter(mid, std::numeric_limits<double>::infinity())};
 
             ASSERT_EQ(get_bits(below), std::bitset<16>(sign | bits));
             ASSERT_EQ(get_bits(at), std::bitset<16>(sign | even));

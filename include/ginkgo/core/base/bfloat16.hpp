@@ -94,13 +94,13 @@ public:
                                           std::is_same_v<T, half>>>
     bfloat16(const T& val) : data_(0)
     {
-        this->float2bfloat16(static_cast<float>(val));
+        this->convert_from(val);
     }
 
     template <typename V>
     bfloat16& operator=(const V& val)
     {
-        this->float2bfloat16(static_cast<float>(val));
+        this->convert_from(val);
         return *this;
     }
 
@@ -188,6 +188,20 @@ public:
 private:
     using f16_traits = detail::float_traits<bfloat16>;
     using f32_traits = detail::float_traits<float>;
+
+    template <typename T>
+    void convert_from(const T& val) noexcept
+    {
+        if constexpr (std::is_same<T, double>::value) {
+            // rounding double through float would round twice
+            using conv = detail::precision_converter<double, bfloat16>;
+            typename conv::source_bits bits{};
+            std::memcpy(&bits, &val, sizeof(double));
+            data_ = conv::round_to_nearest(bits);
+        } else {
+            this->float2bfloat16(static_cast<float>(val));
+        }
+    }
 
     void float2bfloat16(const float& val) noexcept
     {
