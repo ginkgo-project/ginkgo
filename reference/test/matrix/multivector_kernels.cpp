@@ -2330,6 +2330,46 @@ TYPED_TEST(MultiVectorWithIndexType, ScaledPermuteRoundtrip)
 }
 
 
+TYPED_TEST(MultiVectorWithIndexType, ScaledPermuteAvoidsIntermediateRangeErrors)
+{
+    using value_type = typename TestFixture::value_type;
+    using real_type = gko::remove_complex<value_type>;
+    using index_type = typename TestFixture::index_type;
+    using Mtx = gko::matrix::MultiVector<value_type>;
+    using Perm = typename TestFixture::ScaledPermutation;
+    using gko::matrix::permute_mode;
+    const auto max_exponent =
+        std::ilogb(static_cast<double>(std::numeric_limits<real_type>::max())) +
+        1;
+    const auto a_exponent = max_exponent - 4;
+    const auto scale_exponent = max_exponent * 3 / 5;
+
+    for (bool inverse : {false, true}) {
+        for (int sign : {-1, 1}) {
+            const auto a = value_type{
+                static_cast<real_type>(std::ldexp(1.0, sign * a_exponent))};
+            const auto scale = value_type{static_cast<real_type>(
+                std::ldexp(1.0, (inverse ? sign : -sign) * scale_exponent))};
+            const auto expected = value_type{static_cast<real_type>(
+                std::ldexp(1.0, sign * (a_exponent - 2 * scale_exponent)))};
+            auto matrix = gko::initialize<Mtx>({a}, this->exec);
+            auto permutation = Perm::create(
+                this->exec, gko::array<value_type>{this->exec, {scale}},
+                gko::array<index_type>{this->exec, {0}});
+
+            auto symmetric = matrix->scale_permute(
+                permutation, inverse ? permute_mode::inverse_symmetric
+                                     : permute_mode::symmetric);
+            auto nonsymmetric =
+                matrix->scale_permute(permutation, permutation, inverse);
+
+            EXPECT_EQ(symmetric->get_const_values()[0], expected);
+            EXPECT_EQ(nonsymmetric->get_const_values()[0], expected);
+        }
+    }
+}
+
+
 TYPED_TEST(MultiVectorWithIndexType, ScaledPermuteStridedIntoMultiVector)
 {
     using gko::matrix::permute_mode;

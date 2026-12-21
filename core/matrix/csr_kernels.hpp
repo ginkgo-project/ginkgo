@@ -180,7 +180,7 @@ namespace kernels {
         std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
         const IndexType* permutation_indices,                                \
         matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> permuted)
+        matrix::view::csr<ValueType, IndexType> permuted, bool inverse_scale)
 
 #define GKO_DECLARE_CSR_ROW_SCALE_PERMUTE_KERNEL(ValueType, IndexType)       \
     void row_scale_permute(                                                  \
@@ -201,7 +201,8 @@ namespace kernels {
         std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale, \
         const IndexType* permutation_indices,                                \
         matrix::view::csr<const ValueType, const IndexType> orig,            \
-        matrix::view::csr<ValueType, IndexType> col_permuted)
+        matrix::view::csr<ValueType, IndexType> col_permuted,                \
+        bool inverse_scale)
 
 #define GKO_DECLARE_CSR_INV_NONSYMM_SCALE_PERMUTE_KERNEL(ValueType, IndexType) \
     void inv_nonsymm_scale_permute(                                            \
@@ -210,7 +211,8 @@ namespace kernels {
         const ValueType* column_scale,                                         \
         const IndexType* column_permutation_indices,                           \
         matrix::view::csr<const ValueType, const IndexType> orig,              \
-        matrix::view::csr<ValueType, IndexType> col_permuted)
+        matrix::view::csr<ValueType, IndexType> col_permuted,                  \
+        bool inverse_scale)
 
 #define GKO_DECLARE_CSR_CALC_NNZ_PER_ROW_IN_SPAN_KERNEL(ValueType, IndexType) \
     void calculate_nonzeros_per_row_in_span(                                  \

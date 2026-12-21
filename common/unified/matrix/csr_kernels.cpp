@@ -58,7 +58,7 @@ void inv_col_scale_permute(
     std::shared_ptr<const DefaultExecutor> exec, const ValueType* scale,
     const IndexType* perm,
     matrix::view::csr<const ValueType, const IndexType> orig,
-    matrix::view::csr<ValueType, IndexType> col_permuted)
+    matrix::view::csr<ValueType, IndexType> col_permuted, bool inverse_scale)
 {
     auto num_rows = orig.size[0];
     auto nnz = orig.num_stored_elements;
@@ -68,11 +68,13 @@ void inv_col_scale_permute(
         [] GKO_KERNEL(auto tid, auto num_rows, auto num_nonzeros, auto scale,
                       auto permutation, auto in_row_ptrs, auto in_col_idxs,
                       auto in_vals, auto out_row_ptrs, auto out_col_idxs,
-                      auto out_vals) {
+                      auto out_vals, auto inverse_scale) {
             if (tid < num_nonzeros) {
                 const auto out_col = permutation[in_col_idxs[tid]];
                 out_col_idxs[tid] = out_col;
-                out_vals[tid] = in_vals[tid] / scale[out_col];
+                out_vals[tid] = inverse_scale
+                                    ? in_vals[tid] / scale[out_col]
+                                    : in_vals[tid] * scale[in_col_idxs[tid]];
             }
             if (tid <= num_rows) {
                 out_row_ptrs[tid] = in_row_ptrs[tid];
@@ -80,7 +82,7 @@ void inv_col_scale_permute(
         },
         size, num_rows, nnz, scale, perm, orig.row_ptrs, orig.col_idxs,
         orig.values, col_permuted.row_ptrs, col_permuted.col_idxs,
-        col_permuted.values);
+        col_permuted.values, inverse_scale);
 }
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
