@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_PUBLIC_EXTENSIONS_CONFIG_JSON_CONFIG_HPP_
-#define GKO_PUBLIC_EXTENSIONS_CONFIG_JSON_CONFIG_HPP_
+#ifndef GKO_PUBLIC_EXTENSIONS_CONFIG_YAML_CONFIG_HPP_
+#define GKO_PUBLIC_EXTENSIONS_CONFIG_YAML_CONFIG_HPP_
 
 #include <iostream>
 #include <stdexcept>
@@ -133,4 +133,4 @@ inline gko::config::pnode parse_yaml_file(std::string filename)
 }  // namespace gko
 
 
-#endif  // GKO_PUBLIC_EXTENSIONS_CONFIG_JSON_CONFIG_HPP_
+#endif  // GKO_PUBLIC_EXTENSIONS_CONFIG_YAML_CONFIG_HPP_
