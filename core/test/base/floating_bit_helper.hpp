@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2024 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -30,6 +30,17 @@ T create_from_bits(const char (&s)[N])
     static_assert(sizeof(T) == sizeof(bits_type),
                   "the type should have the same size as its bits_type");
     std::memcpy(&result, &bits_val, sizeof(bits_type));
+    return result;
+}
+
+
+template <typename T>
+T create_from_bits(typename gko::detail::float_traits<T>::bits_type bits)
+{
+    T result;
+    static_assert(sizeof(T) == sizeof(bits),
+                  "the type should have the same size as its bits_type");
+    std::memcpy(&result, &bits, sizeof(T));
     return result;
 }
 
