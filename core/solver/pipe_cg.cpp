@@ -10,7 +10,7 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/base/span.hpp>
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/config/solver_config.hpp"

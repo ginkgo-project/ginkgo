@@ -240,6 +240,16 @@ between them always returns `false`. This was already the case for HIP on AMD GP
 `GKO_DEVICE_NO_ERROR`. They were only meant for Ginkgo's internal use. Use the CUDA or HIP names directly instead, e.g.
 `cudaError_t`, `cudaErrorInvalidValue` and `cudaSuccess`.
 
+## `gko::range` is removed [#2255](https://github.com/ginkgo-project/ginkgo/pull/2255)
+`gko::range`, its accessor `gko::accessor::row_major`, the range operations (the pointwise operators, `transpose` and
+`mmul`) and the header `base/range_accessors.hpp` are removed, together with the `ginkgo-ranges` example.
+This also removes:
+- the `matrix_data` constructor taking a range. Add the entries to `matrix_data::nonzeros` instead.
+- `matrix::Dense::row_major_range` and `matrix::MultiVector::row_major_range`. Use `create_subview` to view a block of
+  rows and columns.
+
+`gko::span` and `gko::local_span` move from `base/range.hpp` to `base/span.hpp`.
+
 ## Remove deprecated interfaces
 The following deprecated interfaces are removed. Use the replacements listed with them.
 

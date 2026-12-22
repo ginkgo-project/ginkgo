@@ -13,8 +13,6 @@
 
 #include <ginkgo/core/base/dim.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/base/range.hpp>
-#include <ginkgo/core/base/range_accessors.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
 
@@ -236,26 +234,6 @@ struct matrix_data {
     }
 
     /**
-     * Initializes a matrix from a range.
-     *
-     * @tparam Accessor  accessor type of the input range
-     *
-     * @param data  range used to initialize the matrix
-     */
-    template <typename Accessor>
-    matrix_data(const range<Accessor>& data)
-        : size{data.length(0), data.length(1)}
-    {
-        for (gko::size_type row = 0; row < size[0]; ++row) {
-            for (gko::size_type col = 0; col < size[1]; ++col) {
-                if (is_nonzero(data(row, col))) {
-                    nonzeros.emplace_back(row, col, data(row, col));
-                }
-            }
-        }
-    }
-
-    /**
      * Initializes a diagonal matrix.
      *
      * @param size_  dimensions of the matrix
@@ -391,21 +369,27 @@ struct matrix_data {
                             RandomDistribution&& dist, RandomEngine&& engine,
                             size_type num_reflectors)
     {
-        using range = range<accessor::row_major<ValueType, 2>>;
-        std::vector<ValueType> mtx_data(size * size, zero<ValueType>());
-        std::vector<ValueType> ref_data(size);
+        std::vector<ValueType> matrix(size * size, zero<ValueType>());
+        std::vector<ValueType> reflector(size);
         std::vector<ValueType> work(size);
-        range matrix(mtx_data.data(), size, size, size);
-        range reflector(ref_data.data(), size, 1u, 1u);
 
-        initialize_diag_with_cond(condition_number, matrix);
+        initialize_diag_with_cond(condition_number, size, matrix);
         for (size_type i = 0; i < num_reflectors; ++i) {
             generate_random_reflector(dist, engine, reflector);
-            reflect_domain(reflector, matrix, work.data());
+            reflect_domain(reflector, matrix, work);
             generate_random_reflector(dist, engine, reflector);
-            reflect_range(reflector, matrix, work.data());
+            reflect_range(reflector, matrix, work);
         }
-        return matrix;
+        matrix_data result(dim<2>{size, size});
+        for (size_type row = 0; row < size; ++row) {
+            for (size_type col = 0; col < size; ++col) {
+                const auto value = matrix[row * size + col];
+                if (is_nonzero(value)) {
+                    result.nonzeros.emplace_back(row, col, value);
+                }
+            }
+        }
+        return result;
     }
 
     /**
@@ -500,62 +484,84 @@ struct matrix_data {
     }
 
 private:
-    template <typename Accessor>
+    // Sets the diagonal of the zero-initialized row-major size x size matrix.
     static void initialize_diag_with_cond(
-        remove_complex<ValueType> condition_number,
-        const range<Accessor>& matrix)
+        remove_complex<ValueType> condition_number, size_type size,
+        std::vector<ValueType>& matrix)
     {
         using sigma_type = remove_complex<ValueType>;
-        const auto size = matrix.length(0);
         const auto min_sigma = one(condition_number) / sqrt(condition_number);
         const auto max_sigma = sqrt(condition_number);
 
-        matrix = zero(matrix);
-        for (gko::size_type i = 0; i < size; ++i) {
-            matrix(i, i) = max_sigma * static_cast<sigma_type>(size - i - 1) /
-                               static_cast<sigma_type>(size - 1) +
-                           min_sigma * static_cast<sigma_type>(i) /
-                               static_cast<sigma_type>(size - 1);
+        for (size_type i = 0; i < size; ++i) {
+            matrix[i * size + i] = max_sigma *
+                                       static_cast<sigma_type>(size - i - 1) /
+                                       static_cast<sigma_type>(size - 1) +
+                                   min_sigma * static_cast<sigma_type>(i) /
+                                       static_cast<sigma_type>(size - 1);
         }
     }
 
-    template <typename RandomDistribution, typename RandomEngine,
-              typename Accessor>
+    template <typename RandomDistribution, typename RandomEngine>
     static void generate_random_reflector(RandomDistribution&& dist,
                                           RandomEngine&& engine,
-                                          const range<Accessor>& reflector)
+                                          std::vector<ValueType>& reflector)
     {
-        for (gko::size_type i = 0; i < reflector.length(0); ++i) {
-            reflector(i, 0) = detail::get_rand_value<ValueType>(dist, engine);
+        for (auto& value : reflector) {
+            value = detail::get_rand_value<ValueType>(dist, engine);
         }
     }
 
-    template <typename Accessor>
-    static void reflect_domain(const range<Accessor>& reflector,
-                               const range<Accessor>& matrix,
-                               ValueType* work_data)
+    // Returns 2 / (r* r) for the reflector r.
+    static ValueType reflection_scale(const std::vector<ValueType>& reflector)
     {
-        const auto two = one<ValueType>() + one<ValueType>();
-        range<accessor::row_major<ValueType, 2>> work(work_data,
-                                                      matrix.length(0), 1u, 1u);
-        work = mmul(matrix, reflector);
-        const auto ct_reflector = conj(transpose(reflector));
-        const auto scale = two / mmul(ct_reflector, reflector)(0, 0);
-        matrix = matrix - scale * mmul(work, ct_reflector);
+        auto norm_squared = zero<ValueType>();
+        for (const auto& value : reflector) {
+            norm_squared += conj(value) * value;
+        }
+        return (one<ValueType>() + one<ValueType>()) / norm_squared;
     }
 
-    template <typename Accessor>
-    static void reflect_range(const range<Accessor>& reflector,
-                              const range<Accessor>& matrix,
-                              ValueType* work_data)
+    // Applies the reflector I - 2 r r* / (r* r) to the matrix from the right.
+    static void reflect_domain(const std::vector<ValueType>& reflector,
+                               std::vector<ValueType>& matrix,
+                               std::vector<ValueType>& work)
     {
-        const auto two = one<ValueType>() + one<ValueType>();
-        range<accessor::row_major<ValueType, 2>> work(
-            work_data, 1u, matrix.length(0), matrix.length(0));
-        const auto ct_reflector = conj(transpose(reflector));
-        work = mmul(ct_reflector, matrix);
-        const auto scale = two / mmul(ct_reflector, reflector)(0, 0);
-        matrix = matrix - scale * mmul(reflector, work);
+        const auto size = reflector.size();
+        const auto scale = reflection_scale(reflector);
+        for (size_type row = 0; row < size; ++row) {
+            work[row] = zero<ValueType>();
+            for (size_type k = 0; k < size; ++k) {
+                work[row] += matrix[row * size + k] * reflector[k];
+            }
+        }
+        for (size_type row = 0; row < size; ++row) {
+            for (size_type col = 0; col < size; ++col) {
+                matrix[row * size + col] -=
+                    scale * (work[row] * conj(reflector[col]));
+            }
+        }
+    }
+
+    // Applies the reflector I - 2 r r* / (r* r) to the matrix from the left.
+    static void reflect_range(const std::vector<ValueType>& reflector,
+                              std::vector<ValueType>& matrix,
+                              std::vector<ValueType>& work)
+    {
+        const auto size = reflector.size();
+        const auto scale = reflection_scale(reflector);
+        for (size_type col = 0; col < size; ++col) {
+            work[col] = zero<ValueType>();
+            for (size_type k = 0; k < size; ++k) {
+                work[col] += conj(reflector[k]) * matrix[k * size + col];
+            }
+        }
+        for (size_type row = 0; row < size; ++row) {
+            for (size_type col = 0; col < size; ++col) {
+                matrix[row * size + col] -=
+                    scale * (reflector[row] * work[col]);
+            }
+        }
     }
 };
 

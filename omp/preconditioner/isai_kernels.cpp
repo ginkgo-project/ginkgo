@@ -5,6 +5,7 @@
 #include "core/preconditioner/isai_kernels.hpp"
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -15,6 +16,7 @@
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/matrix/csr.hpp>
 
+#include "accessor/row_major.hpp"
 #include "core/components/prefix_sum_kernels.hpp"
 #include "core/matrix/csr_builder.hpp"
 #include "core/preconditioner/isai_spd_row.hpp"
@@ -102,10 +104,9 @@ void generic_generate(std::shared_ptr<const DefaultExecutor> exec,
                 // short rows: treat directly as dense system
                 excess_rhs_ptrs[row] = 0;
                 excess_nz_ptrs[row] = 0;
-                auto dense_system = range<accessor::row_major<ValueType, 2>>(
-                    dense_system_ptr, static_cast<size_type>(i_size),
-                    static_cast<size_type>(i_size),
-                    static_cast<size_type>(i_size));
+                auto dense_system = acc::range<acc::row_major<ValueType, 2>>(
+                    std::array<acc::size_type, 2>{i_size, i_size},
+                    dense_system_ptr);
                 std::fill_n(dense_system_ptr, i_size * i_size,
                             zero<ValueType>());
                 // For general ISAI, the index of the one in the rhs depends on
@@ -192,7 +193,7 @@ void generate_tri_inverse(
     IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs, bool lower)
 {
     auto trs_solve =
-        [lower](const range<accessor::row_major<ValueType, 2>> trisystem,
+        [lower](const acc::range<acc::row_major<ValueType, 2>> trisystem,
                 ValueType* rhs, const IndexType) {
             const IndexType size = trisystem.length(0);
             if (size <= 0) {
@@ -268,7 +269,7 @@ void generate_general_inverse(
     IndexType* excess_rhs_ptrs, IndexType* excess_nz_ptrs)
 {
     using std::swap;
-    auto general_solve = [](const range<accessor::row_major<ValueType, 2>>
+    auto general_solve = [](const acc::range<acc::row_major<ValueType, 2>>
                                 transposed_system_range,
                             ValueType* rhs, const IndexType rhs_one_idx) {
         const IndexType size = transposed_system_range.length(0);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -136,22 +136,6 @@ TEST(MatrixData, InitializesDiagonalMatrix)
     ASSERT_EQ(m.nonzeros.size(), 2);
     EXPECT_EQ(m.nonzeros[0], nnz(0, 0, 5.0));
     EXPECT_EQ(m.nonzeros[1], nnz(1, 1, 5.0));
-}
-
-
-TEST(MatrixData, InitializesFromRange)
-{
-    using nnz = gko::matrix_data<double, int>::nonzero_type;
-    double data[]{1.2, 0.0, 1.4, 0.0, 0.0, 2.3, 2.4, 0.0};
-    gko::range<gko::accessor::row_major<double, 2>> r(data, 2u, 3u, 4u);
-
-    gko::matrix_data<double> m(r);
-
-    ASSERT_EQ(m.size, gko::dim<2>(2, 3));
-    EXPECT_EQ(m.nonzeros[0], nnz(0, 0, 1.2));
-    EXPECT_EQ(m.nonzeros[1], nnz(0, 2, 1.4));
-    EXPECT_EQ(m.nonzeros[2], nnz(1, 1, 2.3));
-    EXPECT_EQ(m.nonzeros[3], nnz(1, 2, 2.4));
 }
 
 

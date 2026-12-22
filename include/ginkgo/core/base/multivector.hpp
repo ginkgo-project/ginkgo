@@ -10,7 +10,7 @@
 #include <ginkgo/config.hpp>
 #include <ginkgo/core/base/math.hpp>
 #include <ginkgo/core/base/precision.hpp>
-#include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/base/span.hpp>
 #include <ginkgo/core/base/temporary_conversion.hpp>
 #include <ginkgo/core/base/type_traits.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>

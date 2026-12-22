@@ -156,8 +156,6 @@ public:
     using device_view = view::dense<value_type>;
     using const_device_view = view::dense<const value_type>;
 
-    using row_major_range = gko::range<gko::accessor::row_major<ValueType, 2>>;
-
     void convert_to(Dense* result) const override;
 
     void move_to(Dense* result) override;

@@ -14,7 +14,6 @@
 
 #include <ginkgo/core/base/device_matrix_data.hpp>
 #include <ginkgo/core/base/mpi.hpp>
-#include <ginkgo/core/base/range.hpp>
 
 
 namespace gko {

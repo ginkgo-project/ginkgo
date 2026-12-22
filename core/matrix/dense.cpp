@@ -821,17 +821,16 @@ template <typename ValueType>
 std::unique_ptr<Dense<ValueType>> Dense<ValueType>::create_subview(span rows,
                                                                    span cols)
 {
-    row_major_range range_this{this->get_values(), this->get_size()[0],
-                               this->get_size()[1], this->get_stride()};
-    auto sub_range = range_this(rows, cols);
-    size_type storage_size =
-        rows.length() > 0 ? sub_range.length(1) +
-                                (sub_range.length(0) - 1) * this->get_stride()
-                          : 0;
+    GKO_ASSERT(rows.is_valid() && rows.end <= this->get_size()[0]);
+    GKO_ASSERT(cols.is_valid() && cols.end <= this->get_size()[1]);
+    const auto stride = this->get_stride();
+    const size_type storage_size =
+        rows.length() > 0 ? cols.length() + (rows.length() - 1) * stride : 0;
     return Dense::create(
-        this->get_executor(), dim<2>{sub_range.length(0), sub_range.length(1)},
-        make_array_view(this->get_executor(), storage_size, sub_range->data),
-        this->get_stride());
+        this->get_executor(), dim<2>{rows.length(), cols.length()},
+        make_array_view(this->get_executor(), storage_size,
+                        this->get_values() + rows.begin * stride + cols.begin),
+        stride);
 }
 
 

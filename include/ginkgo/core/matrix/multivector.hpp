@@ -13,7 +13,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/multivector_mixin.hpp>
-#include <ginkgo/core/base/range_accessors.hpp>
+#include <ginkgo/core/base/span.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>
@@ -107,8 +107,6 @@ public:
     using device_view = typename EnableMultiVector<MultiVector>::device_view;
     using const_device_view =
         typename EnableMultiVector<MultiVector>::const_device_view;
-
-    using row_major_range = gko::range<gko::accessor::row_major<ValueType, 2>>;
 
     [[nodiscard]] static std::unique_ptr<MultiVector> create_with_type_of(
         ptr_param<const MultiVector> other,
