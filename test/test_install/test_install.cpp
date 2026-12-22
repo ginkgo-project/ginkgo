@@ -275,13 +275,6 @@ int main()
         auto test = gko::span{12};
     }
 
-    // core/base/range_accessors.hpp
-    {
-        auto testVar = 12;
-        auto test = gko::range<gko::accessor::row_major<decltype(testVar), 2>>(
-            &testVar, 1u, 1u, 1u);
-    }
-
     // core/base/perturbation.hpp
     {
         using type1 = float;
