@@ -223,8 +223,8 @@ The function `Executor::get_master()` is renamed to `Executor::get_host()`. Addi
 Use `Sellp::get_const_slice_sets()` instead: the length of slice `i` is `slice_sets[i + 1] - slice_sets[i]`.
 
 ## HIP no longer supports NVIDIA GPUs [#2232](https://github.com/ginkgo-project/ginkgo/pull/2232)
-The HIP backend only supports AMD GPUs now. Use the CUDA backend (`GINKGO_BUILD_CUDA`) for NVIDIA GPUs.
-Configuring with `GINKGO_BUILD_HIP` and an NVIDIA HIP compiler, e.g. `HIPCXX=nvcc`, fails with an error.
+The HIP backend only supports AMD GPUs now. Use the CUDA backend (`GKO_BUILD_CUDA`) for NVIDIA GPUs.
+Configuring with `GKO_BUILD_HIP` and an NVIDIA HIP compiler, e.g. `HIPCXX=nvcc`, fails with an error.
 This also removes:
 - the macros `GINKGO_HIP_PLATFORM_HCC` and `GINKGO_HIP_PLATFORM_NVCC` from `ginkgo/config.hpp`. Code that checks them
   can assume an AMD GPU whenever HIP is used.
@@ -308,7 +308,7 @@ Loggers:
   `log::Record` and `log::Stream`: use the overloads without the executor.
 
 CMake:
-- `GINKGO_BUILD_DPCPP`, `GINKGO_COMPILER_FLAGS` and `GINKGO_CUDA_COMPILER_FLAGS`: use `GINKGO_BUILD_SYCL`,
+- `GINKGO_BUILD_DPCPP`, `GINKGO_COMPILER_FLAGS` and `GINKGO_CUDA_COMPILER_FLAGS`: use `GKO_BUILD_SYCL`,
   `CMAKE_CXX_FLAGS` and `CMAKE_CUDA_FLAGS`. Configuring fails while one of them is set.
 
 # Changed Interface
@@ -409,3 +409,10 @@ real scalars can be applied to complex vectors, everything else throws.
 
 `batch::matrix::Identity::apply` accepts (smart) pointers to `batch::MultiVector<ValueType>` of any value type,
 as long as all parameters share the same value type.
+
+## The `GINKGO_` prefix is now `GKO_` [#2252](https://github.com/ginkgo-project/ginkgo/pull/2252)
+The CMake options, the variables set by `GinkgoConfig.cmake` and the macros in `ginkgo/config.hpp` that started with
+`GINKGO_` now start with `GKO_`, e.g. `GKO_BUILD_CUDA` instead of `GINKGO_BUILD_CUDA` and `GKO_HAVE_GPU_AWARE_MPI`
+instead of `GINKGO_HAVE_GPU_AWARE_MPI`. Options that are still set with the old name, e.g. in an existing build
+directory, are moved to the new name with a warning. `GinkgoConfig.cmake` and `ginkgo/config.hpp` still define the old
+names, but they are deprecated: reading a `GINKGO_` variable from `GinkgoConfig.cmake` prints a deprecation warning.
