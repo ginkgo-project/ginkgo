@@ -95,7 +95,7 @@ computational routines for each supported architecture:
   declarations (`*_kernels.hpp`) and the unit tests of the core classes.
 * `reference`: sequential reference kernels, which the kernels of all other
   backends are tested against.
-* `omp`, `cuda`, `hip`, `dpcpp`: the kernels for OpenMP, CUDA, HIP and SYCL.
+* `omp`, `cuda`, `hip`, `sycl`: the kernels for OpenMP, CUDA, HIP and SYCL.
 * `common/unified`: kernels written once for OpenMP, CUDA, HIP and SYCL.
 * `common/cuda_hip`: kernels shared by CUDA and HIP. Most CUDA and HIP kernels
   live here.
@@ -291,8 +291,8 @@ Filenames use `snake_case` and use the following extensions:
 *   CUDA header files: `.cuh`
 *   HIP source files: `.hip.cpp`
 *   HIP header files: `.hip.hpp`
-*   SYCL source files: `.dp.cpp`
-*   SYCL header files: `.dp.hpp`
+*   SYCL source files: `.sycl.cpp`
+*   SYCL header files: `.sycl.hpp`
 *   Source and header files in `common/cuda_hip`, which are compiled for both
     CUDA and HIP: `.cpp` and `.hpp`
 *   Kernel templates and their explicit instantiations, which CMake can split
@@ -555,7 +555,7 @@ in the folder where the script is run, which lists all the TODO's. These TODO's 
 also be found in the corresponding files.
 
 The script only copies the files of the model from `core`, `reference`, `omp`,
-`cuda`, `hip` and `dpcpp`. Kernels and tests in `common/` and `test/` (for
+`cuda`, `hip` and `sycl`. Kernels and tests in `common/` and `test/` (for
 `gmres`, `common/unified/solver/gmres_kernels.cpp` and
 `test/solver/gmres_kernels.cpp`) have to be copied by hand.
 

@@ -77,7 +77,7 @@ jobs:
           gcovr --root . --object-directory build
           --exclude-directories 'build/CMakeFiles/[0-9.]+/' --exclude-directories build/_deps
           --exclude build/ --exclude third_party/ --exclude '(.+/)?test/' --exclude core/device_hooks/
-          --exclude 'devices/(cuda|hip|dpcpp)/'
+          --exclude 'devices/(cuda|hip|sycl)/'
           -j 4 --cobertura coverage.xml --print-summary
 
       # the uploader's plugins are off, so it doesn't run gcov again on every object file;

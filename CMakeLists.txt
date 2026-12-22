@@ -495,7 +495,7 @@ if(GKO_BUILD_HIP)
     add_subdirectory(hip) # High-performance kernels for AMD GPUs
 endif()
 if(GKO_BUILD_SYCL)
-    add_subdirectory(dpcpp) # High-performance DPC++ kernels
+    add_subdirectory(sycl) # High-performance DPC++ kernels
 endif()
 if(GKO_BUILD_OMP)
     add_subdirectory(omp) # High-performance omp kernels

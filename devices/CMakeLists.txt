@@ -17,7 +17,7 @@ ginkgo_add_library(ginkgo_device device.cpp)
 ginkgo_install_library(ginkgo_device)
 
 add_subdirectory(cuda)
-add_subdirectory(dpcpp)
+add_subdirectory(sycl)
 add_subdirectory(hip)
 add_subdirectory(omp)
 add_subdirectory(reference)

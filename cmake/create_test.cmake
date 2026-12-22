@@ -245,11 +245,11 @@ endfunction(ginkgo_create_test)
 ## Test compiled with dpcpp
 function(ginkgo_create_dpcpp_test test_name)
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
-    add_executable(${test_target_name} ${test_name}.dp.cpp)
+    add_executable(${test_target_name} ${test_name}.sycl.cpp)
     target_compile_options(${test_target_name} PRIVATE ${GKO_DPCPP_FLAGS})
     gko_add_sycl_to_target(
         TARGET ${test_target_name}
-        SOURCES ${test_name}.dp.cpp
+        SOURCES ${test_name}.sycl.cpp
     )
     target_link_options(
         ${test_target_name}
@@ -501,10 +501,10 @@ function(ginkgo_create_common_device_test test_name)
             PRIVATE ${GKO_DPCPP_FLAGS}
         )
         # We need to use a new file to avoid sycl setting in other backends because add_sycl_to_target will change the source property.
-        configure_file(${test_name}.cpp ${test_name}.dp.cpp @ONLY)
+        configure_file(${test_name}.cpp ${test_name}.sycl.cpp @ONLY)
         gko_add_sycl_to_target(
             TARGET ${test_target_name}_dpcpp
-            SOURCES ${test_name}.dp.cpp
+            SOURCES ${test_name}.sycl.cpp
         )
         target_link_options(
             ${test_target_name}_dpcpp

@@ -281,7 +281,7 @@ fi
 
 # global reverse fix
 replace_regex="s/dim3_t/dim3/g"
-replace_regex="${replace_regex};s|trick/dim3\.hpp|dpcpp/base/dim3.dp.hpp|g"
+replace_regex="${replace_regex};s|trick/dim3\.hpp|sycl/base/dim3.sycl.hpp|g"
 replace_regex="${replace_regex};s/this_thread_block_t/this_thread_block/g"
 replace_regex="${replace_regex};s/thread_t::/thread::/g"
 replace_regex="${replace_regex};s/this_grid_t/this_grid/g"
@@ -292,10 +292,10 @@ replace_regex="${replace_regex};s/sycl::nd_range<3>.*, *$/sycl_nd_range(grid, bl
 # do not use c-style casting. use .get() to get the pointer.
 replace_regex="${replace_regex};s/\(uninitialized_array<.*> \*\)(.*\.get_pointer\(\))/\1.get()/g"
 replace_regex="${replace_regex};s/tiled_partition_t/tiled_partition/g"
-replace_regex="${replace_regex};s|trick/thread_ids.hpp|dpcpp/components/thread_ids.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/cooperative_groups\.hpp|dpcpp/components/cooperative_groups.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/sorting\.hpp|dpcpp/components/sorting.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/reduction\.hpp|dpcpp/components/reduction.dp.hpp|g"
+replace_regex="${replace_regex};s|trick/thread_ids.hpp|sycl/components/thread_ids.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/cooperative_groups\.hpp|sycl/components/cooperative_groups.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/sorting\.hpp|sycl/components/sorting.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/reduction\.hpp|sycl/components/reduction.sycl.hpp|g"
 replace_regex="${replace_regex};s|cuda/base/math\.hpp|limits|g"
 replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::inf(,|;)|std::numeric_limits\1::infinity()\3|g"
 replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::(.*)(,|;)|std::numeric_limits\1::\2()\3|g"
@@ -306,12 +306,12 @@ replace_regex="${replace_regex};s/cuda/dpcpp/g"
 replace_regex="${replace_regex};s/Cuda/Dpcpp/g"
 replace_regex="${replace_regex};s/CUDA/DPCPP/g"
 replace_regex="${replace_regex};s/(cusparse|cublas)_bindings/onemkl_bindings/g"
-replace_regex="${replace_regex};s/\.cuh/.dp.hpp/g"
-replace_regex="${replace_regex};s/\.cu/.dp.cpp/g"
+replace_regex="${replace_regex};s/\.cuh/.sycl.hpp/g"
+replace_regex="${replace_regex};s/\.cu/.sycl.cpp/g"
 replace_regex="${replace_regex};s/${HOST_SUFFIX}//g"
 replace_regex="${replace_regex};s|#include <dpct/dpct\.hpp>||g"
-replace_regex="${replace_regex};s|#include \"dpcpp/base/types\.hpp\"||g"
-replace_regex="${replace_regex};s|#include \"dpcpp/test/utils\.hpp\"|#include \"core/test/utils.hpp\"|g"
+replace_regex="${replace_regex};s|#include \"sycl/base/types\.hpp\"||g"
+replace_regex="${replace_regex};s|#include \"sycl/test/utils\.hpp\"|#include \"core/test/utils.hpp\"|g"
 # remove as_dpcpp_type\(content\) -> content
 # If the content use some brackets, only allowed one nested bracket now.
 replace_regex="${replace_regex};s/as_dpcpp_type\((([^()]*(\([^()]*\))[^()]*)*)\)/\1/g"
@@ -350,7 +350,7 @@ sed -i -E "${replace_regex}" "${dpct_file}"
 need_dpct=$(grep -Eq "__(dpct_align|dpct_inline)__" ${dpct_file})
 if grep -Eq "__(dpct_align|dpct_inline)__" ${dpct_file}; then
     # Found
-    sed -i '1 i#include "dpcpp/base/dpct.hpp"' ${dpct_file}
+    sed -i '1 i#include "sycl/base/dpct.hpp"' ${dpct_file}
 fi
 
 # extract device_code
@@ -370,7 +370,7 @@ if [ "${EXTRACT_KERNEL}" = "true" ]; then
 fi
 
 # Integrate the new DPC++ file into the correct place
-target_file=$(echo "${input}" | sed 's|cuda/|dpcpp/|g;s/\.cuh/\.dp\.hpp/g;s/\.cu/.dp.cpp/g')
+target_file=$(echo "${input}" | sed 's|cuda/|sycl/|g;s/\.cuh/\.sycl\.hpp/g;s/\.cu/.sycl.cpp/g')
 target_dir=$(dirname "${target_file}")
 mkdir -p "${ROOT_DIR}/${target_dir}"
 echo "cp ${dpct_file} ${ROOT_DIR}/${target_file}"

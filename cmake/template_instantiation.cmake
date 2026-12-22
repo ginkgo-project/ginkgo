@@ -69,7 +69,7 @@ function(add_instantiation_files source_dir source_file output_files_var)
         # create an output filename
         string(
             REGEX REPLACE
-            "(\.hip\.cpp|\.dp\.cpp|\.cpp|\.cu)$"
+            "(\.hip\.cpp|\.sycl\.cpp|\.cpp|\.cu)$"
             ".${range}\\1"
             target_file
             "${source_file}"

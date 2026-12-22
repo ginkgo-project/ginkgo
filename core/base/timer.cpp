@@ -12,8 +12,8 @@
 #include <ginkgo/core/base/executor.hpp>
 
 #include "cuda/base/device.hpp"
-#include "dpcpp/base/device.hpp"
 #include "hip/base/device.hpp"
+#include "sycl/base/device.hpp"
 
 
 namespace gko {

@@ -36,7 +36,7 @@
 
 
 #if GKO_COMPILING_DPCPP
-#include "dpcpp/base/device.hpp"
+#include "sycl/base/device.hpp"
 #endif
 
 

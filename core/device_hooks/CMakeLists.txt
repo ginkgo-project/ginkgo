@@ -10,7 +10,7 @@ if(NOT GKO_BUILD_SYCL)
     add_library(
         ginkgo_dpcpp
         $<TARGET_OBJECTS:ginkgo_dpcpp_device>
-        dpcpp_hooks.cpp
+        sycl_hooks.cpp
     )
     target_link_libraries(ginkgo_dpcpp PUBLIC ginkgo_device)
     ginkgo_compile_features(ginkgo_dpcpp)
