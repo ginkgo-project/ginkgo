@@ -133,6 +133,30 @@ set(GKO_HAVE_METIS "@GKO_HAVE_METIS@")
 set(GKO_HAVE_UMPIRE @GKO_HAVE_UMPIRE@)
 set_and_check(VTune_PATH "@VTune_PATH@")
 
+# Deprecated GINKGO_ names of the GKO_ variables
+function(_ginkgo_warn_deprecated_variable variable access)
+    if(access STREQUAL "READ_ACCESS")
+        string(REGEX REPLACE "^GINKGO_" "GKO_" new_variable "${variable}")
+        message(DEPRECATION "${variable} is deprecated, use ${new_variable} instead.")
+    endif()
+endfunction()
+# find_package(Ginkgo) can run more than once, but each variable is watched only once
+get_property(_ginkgo_watched GLOBAL PROPERTY _GINKGO_DEPRECATED_VARIABLES_WATCHED)
+get_directory_property(_ginkgo_variables VARIABLES)
+list(FILTER _ginkgo_variables INCLUDE REGEX "^GKO_")
+foreach(_ginkgo_variable IN LISTS _ginkgo_variables)
+    string(REGEX REPLACE "^GKO_" "GINKGO_" _ginkgo_old_variable "${_ginkgo_variable}")
+    set(${_ginkgo_old_variable} "${${_ginkgo_variable}}")
+    if(NOT _ginkgo_watched)
+        variable_watch(${_ginkgo_old_variable} _ginkgo_warn_deprecated_variable)
+    endif()
+endforeach()
+set_property(GLOBAL PROPERTY _GINKGO_DEPRECATED_VARIABLES_WATCHED TRUE)
+unset(_ginkgo_watched)
+unset(_ginkgo_variables)
+unset(_ginkgo_variable)
+unset(_ginkgo_old_variable)
+
 # ensure Threads settings
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
