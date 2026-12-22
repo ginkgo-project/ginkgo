@@ -39,7 +39,7 @@ void compute_cumulative_block_storage(
     std::shared_ptr<const DefaultExecutor> exec, const size_type num_blocks,
     const IndexType* block_pointers, IndexType* blocks_cumulative_offsets)
 {
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(num_blocks, [=](auto id) {
             const auto bsize = block_pointers[id + 1] - block_pointers[id];
             blocks_cumulative_offsets[id] = bsize * bsize;
@@ -59,7 +59,7 @@ void find_row_block_map(std::shared_ptr<const DefaultExecutor> exec,
                         const IndexType* block_pointers,
                         IndexType* map_block_to_row)
 {
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(num_blocks, [=](auto id) {
             for (int i = block_pointers[id]; i < block_pointers[id + 1]; i++)
                 map_block_to_row[i] = id;
@@ -83,7 +83,7 @@ void extract_common_blocks_pattern(
     constexpr int subgroup_size = config::warp_size;
     auto device = exec->get_queue()->get_device();
     auto group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
 
     const dim3 block(group_size);
     const dim3 grid(ceildiv(nrows * subgroup_size, group_size));
@@ -91,10 +91,10 @@ void extract_common_blocks_pattern(
     const auto row_ptrs = first_sys_csr.row_ptrs;
     const auto col_idxs = first_sys_csr.col_idxs;
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(subgroup_size)]] {
                     batch_single_kernels::extract_common_block_pattern_kernel(
                         static_cast<int>(nrows), row_ptrs, col_idxs, num_blocks,
@@ -127,7 +127,7 @@ void compute_block_jacobi_helper(
     constexpr int subgroup_size = config::warp_size;
     auto device = exec->get_queue()->get_device();
     auto group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
 
     const auto nbatch = sys_csr->get_num_batch_items();
     const auto nrows = sys_csr->get_common_size()[0];
@@ -137,10 +137,10 @@ void compute_block_jacobi_helper(
     dim3 block(group_size);
     dim3 grid(ceildiv(num_blocks * nbatch * subgroup_size, group_size));
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(subgroup_size)]] {
                     batch_single_kernels::compute_block_jacobi_kernel(
                         nbatch, static_cast<int>(nnz), sys_csr_values,

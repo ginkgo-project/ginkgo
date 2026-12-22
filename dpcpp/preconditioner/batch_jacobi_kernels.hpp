@@ -40,7 +40,7 @@ __dpct_inline__ void extract_common_block_pattern_kernel(
     const int* const __restrict__ blocks_cumulative_storage,
     const int* const __restrict__ block_pointers,
     const int* const __restrict__ map_block_to_row, int* const blocks_pattern,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     const auto sg = item_ct1.get_sub_group();
     const int sg_size = sg.get_max_local_range().size();
@@ -82,7 +82,7 @@ template <typename ValueType>
 __dpct_inline__ int choose_pivot(const int block_size,
                                  const ValueType* const __restrict__ block_row,
                                  const int& perm, int k,
-                                 sycl::nd_item<3> item_ct1)
+                                 ::sycl::nd_item<3> item_ct1)
 {
     using real_type = remove_complex<ValueType>;
     const auto sg = item_ct1.get_sub_group();
@@ -96,19 +96,19 @@ __dpct_inline__ int choose_pivot(const int block_size,
     if (sg_tid >= block_size) {
         my_abs_ele = static_cast<real_type>(-1);
     }
-    sycl::group_barrier(sg);
+    ::sycl::group_barrier(sg);
     int my_piv_idx = sg_tid;
     for (int a = sg_size / 2; a > 0; a /= 2) {
         const real_type abs_ele_other =
-            sycl::shift_group_left(sg, my_abs_ele, a);
-        const int piv_idx_other = sycl::shift_group_left(sg, my_piv_idx, a);
+            ::sycl::shift_group_left(sg, my_abs_ele, a);
+        const int piv_idx_other = ::sycl::shift_group_left(sg, my_piv_idx, a);
         if (my_abs_ele < abs_ele_other) {
             my_abs_ele = abs_ele_other;
             my_piv_idx = piv_idx_other;
         }
     }
-    sycl::group_barrier(sg);
-    const int ipiv = sycl::select_from_group(sg, my_piv_idx, 0);
+    ::sycl::group_barrier(sg);
+    const int ipiv = ::sycl::select_from_group(sg, my_piv_idx, 0);
     return ipiv;
 }
 
@@ -116,7 +116,7 @@ __dpct_inline__ int choose_pivot(const int block_size,
 template <typename ValueType>
 __dpct_inline__ void invert_dense_block(const int block_size,
                                         ValueType* const block_row, int& perm,
-                                        sycl::nd_item<3> item_ct1)
+                                        ::sycl::nd_item<3> item_ct1)
 {
     const auto sg = item_ct1.get_sub_group();
     const int sg_size = sg.get_local_range().size();
@@ -130,10 +130,10 @@ __dpct_inline__ void invert_dense_block(const int block_size,
             perm = k;
         }
         const ValueType d =
-            (sycl::select_from_group(sg, block_row[k], ipiv) ==
+            (::sycl::select_from_group(sg, block_row[k], ipiv) ==
              zero<ValueType>())
                 ? one<ValueType>()
-                : sycl::select_from_group(sg, block_row[k], ipiv);
+                : ::sycl::select_from_group(sg, block_row[k], ipiv);
         // scale kth col
         block_row[k] /= -d;
         if (sg_tid == ipiv) {
@@ -143,7 +143,7 @@ __dpct_inline__ void invert_dense_block(const int block_size,
         // rank-1 update
         for (int col = 0; col < block_size; col++) {
             const ValueType col_val =
-                sycl::select_from_group(sg, block_row[col], ipiv);
+                ::sycl::select_from_group(sg, block_row[col], ipiv);
             block_row[col] += row_val * col_val;
         }
         // Computations for the threads of the subwarp having local id >=
@@ -166,7 +166,7 @@ __dpct_inline__ void compute_block_jacobi_kernel(
     const int* const __restrict__ blocks_cumulative_storage,
     const int* const __restrict__ block_pointers,
     const int* const blocks_pattern, ValueType* const blocks,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     const auto sg = item_ct1.get_sub_group();
     constexpr int sg_size = config::warp_size;
@@ -218,14 +218,14 @@ __dpct_inline__ void compute_block_jacobi_kernel(
     // not mean anything. Also, values in the block_row for
     // index >= block_size are meaningless
     invert_dense_block(block_size, block_row, perm, item_ct1);
-    sycl::group_barrier(sg);
+    ::sycl::group_barrier(sg);
 
     // write back the transpose of the transposed inverse matrix to block
     // array
     for (int a = 0; a < block_size; a++) {
         const int col_inv_transposed_mat = a;
         const int col =
-            sycl::select_from_group(sg, perm, a);  // column permutation
+            ::sycl::select_from_group(sg, perm, a);  // column permutation
         const int row_inv_transposed_mat =
             perm;  // accumulated row swaps during pivoting
         const auto val_to_write = block_row[col];

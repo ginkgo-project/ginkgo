@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2024 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,9 +21,9 @@ class complex;
 
 
 template <>
-class complex<sycl::half> {
+class complex<::sycl::half> {
 public:
-    using value_type = sycl::half;
+    using value_type = ::sycl::half;
 
     complex(const value_type& real = value_type(0.f),
             const value_type& imag = value_type(0.f))

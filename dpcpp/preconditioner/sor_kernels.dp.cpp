@@ -40,7 +40,7 @@ void initialize_weighted_l(
     const auto l_values = l_mtx.values;
 
     exec->get_queue()->parallel_for(
-        sycl_nd_range(grid_dim, block_size), [=](sycl::nd_item<3> item_ct1) {
+        sycl_nd_range(grid_dim, block_size), [=](::sycl::nd_item<3> item_ct1) {
             factorization::helpers::initialize_l(
                 num_rows, in_row_ptrs, in_col_idxs, in_values, l_row_ptrs,
                 l_col_idxs, l_values,
@@ -84,7 +84,7 @@ void initialize_weighted_l_u(
     const auto u_values = u_mtx.values;
 
     exec->get_queue()->parallel_for(
-        sycl_nd_range(grid_dim, block_size), [=](sycl::nd_item<3> item_ct1) {
+        sycl_nd_range(grid_dim, block_size), [=](::sycl::nd_item<3> item_ct1) {
             factorization::helpers::initialize_l_u(
                 num_rows, in_row_ptrs, in_col_idxs, in_values, l_row_ptrs,
                 l_col_idxs, l_values, u_row_ptrs, u_col_idxs, u_values,

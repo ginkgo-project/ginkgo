@@ -20,12 +20,12 @@ void add_at_indices(std::shared_ptr<const DefaultExecutor> exec, size_type num,
                     IndexType* out)
 {
     // idxs may repeat across neighbours, hence the atomic
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>(num), [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>(num), [=](::sycl::item<1> item) {
             const auto i = item.get_linear_id();
-            sycl::atomic_ref<IndexType, sycl::memory_order::relaxed,
-                             sycl::memory_scope::device,
-                             sycl::access::address_space::global_space>
+            ::sycl::atomic_ref<IndexType, ::sycl::memory_order::relaxed,
+                               ::sycl::memory_scope::device,
+                               ::sycl::access::address_space::global_space>
                 ref(out[idxs[i]]);
             ref.fetch_add(values ? values[i] : IndexType{1});
         });

@@ -60,7 +60,7 @@ public:
                                   const batch::matrix::ell::batch_item<
                                       const value_type, const index_type>& mat,
                                   value_type* const work,
-                                  sycl::nd_item<3> item_ct1)
+                                  ::sycl::nd_item<3> item_ct1)
     {
         const auto col = mat.col_idxs;
         const auto val = mat.values;
@@ -81,7 +81,7 @@ public:
             }
             work_[tidx] = temp;
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     /**
@@ -97,7 +97,7 @@ public:
                                   const batch::matrix::csr::batch_item<
                                       const value_type, const index_type>& mat,
                                   value_type* const work,
-                                  sycl::nd_item<3> item_ct1)
+                                  ::sycl::nd_item<3> item_ct1)
     {
         work_ = work;
         const auto sg = item_ct1.get_sub_group();
@@ -116,7 +116,7 @@ public:
                 }
             }
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     /**
@@ -131,7 +131,7 @@ public:
     __dpct_inline__ void generate(
         size_type,
         const batch::matrix::dense::batch_item<const value_type>& mat,
-        value_type* const work, sycl::nd_item<3> item_ct1)
+        value_type* const work, ::sycl::nd_item<3> item_ct1)
     {
         work_ = work;
         const auto sg = item_ct1.get_sub_group();
@@ -145,12 +145,12 @@ public:
                               ? one<value_type>() / mat.values[iz]
                               : one<value_type>();
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     __dpct_inline__ void apply(const int num_rows, const value_type* const r,
                                value_type* const z,
-                               sycl::nd_item<3> item_ct1) const
+                               ::sycl::nd_item<3> item_ct1) const
     {
         for (int i = item_ct1.get_local_linear_id(); i < num_rows;
              i += item_ct1.get_local_range().size()) {

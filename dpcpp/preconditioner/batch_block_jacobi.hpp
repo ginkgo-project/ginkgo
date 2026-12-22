@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -70,33 +70,35 @@ public:
     __dpct_inline__ void generate(size_type batch_id,
                                   const batch::matrix::ell::batch_item<
                                       const value_type, const index_type>&,
-                                  value_type* const, sycl::nd_item<3> item_ct1)
+                                  value_type* const,
+                                  ::sycl::nd_item<3> item_ct1)
     {
         common_generate_for_all_system_matrix_types(batch_id);
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     __dpct_inline__ void generate(size_type batch_id,
                                   const batch::matrix::csr::batch_item<
                                       const value_type, const index_type>&,
-                                  value_type* const, sycl::nd_item<3> item_ct1)
+                                  value_type* const,
+                                  ::sycl::nd_item<3> item_ct1)
     {
         common_generate_for_all_system_matrix_types(batch_id);
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     __dpct_inline__ void generate(
         size_type batch_id,
         const batch::matrix::dense::batch_item<const value_type>&,
-        value_type* const, sycl::nd_item<3> item_ct1)
+        value_type* const, ::sycl::nd_item<3> item_ct1)
     {
         common_generate_for_all_system_matrix_types(batch_id);
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
     }
 
     __dpct_inline__ void apply(const int num_rows, const value_type* const r,
                                value_type* const z,
-                               sycl::nd_item<3> item_ct1) const
+                               ::sycl::nd_item<3> item_ct1) const
     {
         // Structure-aware SpMV
         const auto sg = item_ct1.get_sub_group();
@@ -138,10 +140,10 @@ public:
                           std::is_same_v<value_type,
                                          device_type<gko::bfloat16>>) {
                 for (int i = sg_size / 2; i > 0; i /= 2) {
-                    sum += sycl::shift_group_left(sg, sum, i);
+                    sum += ::sycl::shift_group_left(sg, sum, i);
                 }
             } else {
-                sum = sycl::reduce_over_group(sg, sum, sycl::plus<>());
+                sum = ::sycl::reduce_over_group(sg, sum, ::sycl::plus<>());
             }
 
             if (sg_tid == 0) {

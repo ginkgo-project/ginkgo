@@ -48,7 +48,7 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
     const auto num_batches = x_ub.num_batch_items;
     auto device = exec->get_queue()->get_device();
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -58,9 +58,9 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
 
     // Launch a kernel that has nbatches blocks, each block has max group size
     if (alpha->get_common_size()[1] == 1) {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
                     const auto alpha_b =
@@ -72,9 +72,9 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
                 });
         });
     } else if (alpha->get_common_size() == x->get_common_size()) {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
                     const auto alpha_b =
@@ -88,9 +88,9 @@ void scale(std::shared_ptr<const DefaultExecutor> exec,
                 });
         });
     } else {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
                     const auto alpha_b =
@@ -120,7 +120,7 @@ void add_scaled(std::shared_ptr<const DefaultExecutor> exec,
     const auto num_batches = x->get_num_batch_items();
     auto device = exec->get_queue()->get_device();
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -131,9 +131,9 @@ void add_scaled(std::shared_ptr<const DefaultExecutor> exec,
     const auto x_ub = get_batch_struct(x);
     const auto y_ub = get_batch_struct(y);
     if (alpha->get_common_size()[1] == 1) {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
                     const auto alpha_b =
@@ -146,9 +146,9 @@ void add_scaled(std::shared_ptr<const DefaultExecutor> exec,
                 });
         });
     } else {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
                     const auto alpha_b =
@@ -183,7 +183,7 @@ void compute_dot(std::shared_ptr<const DefaultExecutor> exec,
     auto device = exec->get_queue()->get_device();
 
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -191,10 +191,10 @@ void compute_dot(std::shared_ptr<const DefaultExecutor> exec,
     const dim3 block(group_size);
     const dim3 grid(num_batches);
     if (x->get_common_size()[1] == 1) {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
                 sycl_nd_range(grid, block),
-                [=](sycl::nd_item<3> item_ct1)
+                [=](::sycl::nd_item<3> item_ct1)
                     [[sycl::reqd_sub_group_size(max_subgroup_size)]] {
                         auto group = item_ct1.get_group();
                         auto group_id = group.get_group_linear_id();
@@ -211,10 +211,10 @@ void compute_dot(std::shared_ptr<const DefaultExecutor> exec,
         });
     } else {
         // TODO: Remove reqd_sub_group size and use sycl::reduce_over_group
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
                 sycl_nd_range(grid, block),
-                [=](sycl::nd_item<3> item_ct1)
+                [=](::sycl::nd_item<3> item_ct1)
                     [[sycl::reqd_sub_group_size(max_subgroup_size)]] {
                         auto group = item_ct1.get_group();
                         auto group_id = group.get_group_linear_id();
@@ -251,7 +251,7 @@ void compute_conj_dot(std::shared_ptr<const DefaultExecutor> exec,
     const auto num_batches = x_ub.num_batch_items;
     auto device = exec->get_queue()->get_device();
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -259,10 +259,10 @@ void compute_conj_dot(std::shared_ptr<const DefaultExecutor> exec,
     const dim3 block(group_size);
     const dim3 grid(num_batches);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(max_subgroup_size)]] {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
@@ -295,7 +295,7 @@ void compute_norm2(std::shared_ptr<const DefaultExecutor> exec,
 
     constexpr int max_subgroup_size = config::warp_size;
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -303,10 +303,10 @@ void compute_norm2(std::shared_ptr<const DefaultExecutor> exec,
     const dim3 block(group_size);
     const dim3 grid(num_batches);
     if (x->get_common_size()[1] == 1) {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
                 sycl_nd_range(grid, block),
-                [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
+                [=](::sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
                     max_subgroup_size)]] {
                     auto group = item_ct1.get_group();
                     auto group_id = group.get_group_linear_id();
@@ -318,10 +318,10 @@ void compute_norm2(std::shared_ptr<const DefaultExecutor> exec,
                 });
         });
     } else {
-        exec->get_queue()->submit([&](sycl::handler& cgh) {
+        exec->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
                 sycl_nd_range(grid, block),
-                [=](sycl::nd_item<3> item_ct1)
+                [=](::sycl::nd_item<3> item_ct1)
                     [[sycl::reqd_sub_group_size(max_subgroup_size)]] {
                         auto group = item_ct1.get_group();
                         auto group_id = group.get_group_linear_id();
@@ -353,7 +353,7 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
     auto device = exec->get_queue()->get_device();
     constexpr int max_subgroup_size = config::warp_size;
     int64 max_group_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     int group_size =
         std::min(ceildiv(num_rows, max_subgroup_size) * max_subgroup_size,
                  max_group_size);
@@ -361,9 +361,9 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
     const dim3 block(group_size);
     const dim3 grid(num_batches);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 auto group = item_ct1.get_group();
                 auto group_id = group.get_group_linear_id();
                 const auto x_b = batch::extract_batch_item(x_ub, group_id);

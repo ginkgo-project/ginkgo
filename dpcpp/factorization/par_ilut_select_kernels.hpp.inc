@@ -26,7 +26,7 @@ constexpr auto basecase_block_size = basecase_size / basecase_local_size;
 template <typename ValueType, typename IndexType>
 void build_searchtree(const ValueType* __restrict__ input, IndexType size,
                       remove_complex<ValueType>* __restrict__ tree_output,
-                      sycl::nd_item<3> item_ct1,
+                      ::sycl::nd_item<3> item_ct1,
                       remove_complex<ValueType>* sh_samples)
 {
     using AbsType = remove_complex<ValueType>;
@@ -59,15 +59,15 @@ void build_searchtree(const ValueType* __restrict__ input, IndexType size,
 
 template <typename ValueType, typename IndexType>
 void build_searchtree(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, const ValueType* input,
+                      ::sycl::queue* queue, const ValueType* input,
                       IndexType size, remove_complex<ValueType>* tree_output)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<remove_complex<ValueType>, 1> sh_samples(
-            sycl::range<1>(1024 /*sample_size*/), cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<remove_complex<ValueType>, 1> sh_samples(
+            ::sycl::range<1>(1024 /*sample_size*/), cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(config::warp_size)]] {
                                  build_searchtree(input, size, tree_output,
                                                   item_ct1, &sh_samples[0]);
@@ -88,7 +88,7 @@ template <typename ValueType, typename IndexType>
 void count_buckets(const ValueType* __restrict__ input, IndexType size,
                    const remove_complex<ValueType>* __restrict__ tree,
                    IndexType* counter, unsigned char* oracles,
-                   int items_per_thread, sycl::nd_item<3> item_ct1,
+                   int items_per_thread, ::sycl::nd_item<3> item_ct1,
                    remove_complex<ValueType>* sh_tree, IndexType* sh_counter)
 {
     // load tree into shared memory, initialize counters
@@ -137,18 +137,18 @@ void count_buckets(const ValueType* __restrict__ input, IndexType size,
 
 template <typename ValueType, typename IndexType>
 void count_buckets(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                   sycl::queue* queue, const ValueType* input, IndexType size,
+                   ::sycl::queue* queue, const ValueType* input, IndexType size,
                    const remove_complex<ValueType>* tree, IndexType* counter,
                    unsigned char* oracles, int items_per_thread)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<remove_complex<ValueType>, 1> sh_tree(
-            sycl::range<1>(255 /*searchtree_inner_size*/), cgh);
-        sycl::local_accessor<IndexType, 1> sh_counter(
-            sycl::range<1>(256 /*searchtree_width*/), cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<remove_complex<ValueType>, 1> sh_tree(
+            ::sycl::range<1>(255 /*searchtree_inner_size*/), cgh);
+        ::sycl::local_accessor<IndexType, 1> sh_counter(
+            ::sycl::range<1>(256 /*searchtree_width*/), cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              count_buckets(input, size, tree, counter, oracles,
                                            items_per_thread, item_ct1,
                                            &sh_tree[0], &sh_counter[0]);
@@ -168,7 +168,7 @@ void count_buckets(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 template <typename IndexType>
 void block_prefix_sum(IndexType* __restrict__ counters,
                       IndexType* __restrict__ totals, IndexType num_blocks,
-                      sycl::nd_item<3> item_ct1, IndexType* warp_sums)
+                      ::sycl::nd_item<3> item_ct1, IndexType* warp_sums)
 {
     constexpr auto num_warps = default_block_size / config::warp_size;
     static_assert(num_warps < config::warp_size,
@@ -237,17 +237,17 @@ void block_prefix_sum(IndexType* __restrict__ counters,
 
 template <typename IndexType>
 void block_prefix_sum(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, IndexType* counters,
+                      ::sycl::queue* queue, IndexType* counters,
                       IndexType* totals, IndexType num_blocks)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> warp_sums(
-            sycl::range<1>(default_block_size /
-                           config::warp_size /*num_warps*/),
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> warp_sums(
+            ::sycl::range<1>(default_block_size /
+                             config::warp_size /*num_warps*/),
             cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(config::warp_size)]] {
                                  block_prefix_sum(counters, totals, num_blocks,
                                                   item_ct1, &warp_sums[0]);
@@ -267,7 +267,7 @@ void filter_bucket(const ValueType* __restrict__ input, IndexType size,
                    unsigned char bucket, const unsigned char* oracles,
                    const IndexType* block_offsets,
                    remove_complex<ValueType>* __restrict__ output,
-                   int items_per_thread, sycl::nd_item<3> item_ct1,
+                   int items_per_thread, ::sycl::nd_item<3> item_ct1,
                    IndexType* counter)
 {
     // initialize the counter with the block prefix sum.
@@ -299,16 +299,16 @@ void filter_bucket(const ValueType* __restrict__ input, IndexType size,
 
 template <typename ValueType, typename IndexType>
 void filter_bucket(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                   sycl::queue* queue, const ValueType* input, IndexType size,
+                   ::sycl::queue* queue, const ValueType* input, IndexType size,
                    unsigned char bucket, const unsigned char* oracles,
                    const IndexType* block_offsets,
                    remove_complex<ValueType>* output, int items_per_thread)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> counter(1, cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> counter(1, cgh);
 
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 filter_bucket(input, size, bucket, oracles, block_offsets,
                               output, items_per_thread, item_ct1, &counter[0]);
             });
@@ -324,7 +324,7 @@ void filter_bucket(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 template <typename ValueType, typename IndexType>
 void basecase_select(const ValueType* __restrict__ input, IndexType size,
                      IndexType rank, ValueType* __restrict__ out,
-                     sycl::nd_item<3> item_ct1, ValueType* sh_local)
+                     ::sycl::nd_item<3> item_ct1, ValueType* sh_local)
 {
     constexpr auto sentinel = device_numeric_limits<ValueType>::inf();
     ValueType local[basecase_local_size];
@@ -341,15 +341,15 @@ void basecase_select(const ValueType* __restrict__ input, IndexType size,
 
 template <typename ValueType, typename IndexType>
 void basecase_select(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                     sycl::queue* queue, const ValueType* input, IndexType size,
-                     IndexType rank, ValueType* out)
+                     ::sycl::queue* queue, const ValueType* input,
+                     IndexType size, IndexType rank, ValueType* out)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<ValueType, 1> sh_local(
-            sycl::range<1>(1024 /*basecase_size*/), cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<ValueType, 1> sh_local(
+            ::sycl::range<1>(1024 /*basecase_size*/), cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(config::warp_size)]] {
                                  basecase_select(input, size, rank, out,
                                                  item_ct1, &sh_local[0]);
@@ -367,7 +367,7 @@ void basecase_select(dim3 grid, dim3 block, size_type dynamic_shared_memory,
  */
 template <typename IndexType>
 void find_bucket(IndexType* prefix_sum, IndexType rank,
-                 sycl::nd_item<3> item_ct1)
+                 ::sycl::nd_item<3> item_ct1)
 {
     auto warp = group::tiled_partition<config::warp_size>(
         group::this_thread_block(item_ct1));
@@ -386,10 +386,10 @@ void find_bucket(IndexType* prefix_sum, IndexType rank,
 
 template <typename IndexType>
 void find_bucket(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                 sycl::queue* queue, IndexType* prefix_sum, IndexType rank)
+                 ::sycl::queue* queue, IndexType* prefix_sum, IndexType rank)
 {
     queue->parallel_for(sycl_nd_range(grid, block),
-                        [=](sycl::nd_item<3> item_ct1)
+                        [=](::sycl::nd_item<3> item_ct1)
                             [[sycl::reqd_sub_group_size(config::warp_size)]] {
                                 find_bucket(prefix_sum, rank, item_ct1);
                             });

@@ -22,8 +22,8 @@ namespace detail {
 
 
 template <>
-struct basic_float_traits<sycl::half> {
-    using type = sycl::half;
+struct basic_float_traits<::sycl::half> {
+    using type = ::sycl::half;
     static constexpr int sign_bits = 1;
     static constexpr int significand_bits = 10;
     static constexpr int exponent_bits = 5;
@@ -41,7 +41,7 @@ struct basic_float_traits<vendor_bf16> {
 
 
 template <>
-struct is_complex_or_scalar_impl<sycl::half> : public std::true_type {};
+struct is_complex_or_scalar_impl<::sycl::half> : public std::true_type {};
 
 template <>
 struct is_complex_or_scalar_impl<vendor_bf16> : public std::true_type {};
@@ -52,8 +52,8 @@ struct complex_helper {
 };
 
 template <>
-struct complex_helper<sycl::half> {
-    using type = gko::complex<sycl::half>;
+struct complex_helper<::sycl::half> {
+    using type = gko::complex<::sycl::half>;
 };
 
 template <>
@@ -88,12 +88,12 @@ struct is_complex_or_scalar_impl<gko::complex<T>>
     : public is_complex_or_scalar_impl<T> {};
 
 template <>
-struct highest_precision_impl<sycl::half, vendor_bf16> {
+struct highest_precision_impl<::sycl::half, vendor_bf16> {
     using type = float;
 };
 
 template <>
-struct highest_precision_impl<vendor_bf16, sycl::half> {
+struct highest_precision_impl<vendor_bf16, ::sycl::half> {
     using type = float;
 };
 
@@ -157,52 +157,52 @@ template <>
 struct device_numeric_limits<vendor_bf16> {
     static GKO_ATTRIBUTES GKO_INLINE auto inf()
     {
-        return sycl::bit_cast<vendor_bf16>(
+        return ::sycl::bit_cast<vendor_bf16>(
             static_cast<unsigned short>(0b0'11111111'0000000u));
     }
 
     static GKO_ATTRIBUTES GKO_INLINE auto max()
     {
-        return sycl::bit_cast<vendor_bf16>(
+        return ::sycl::bit_cast<vendor_bf16>(
             static_cast<unsigned short>(0b0'11111110'1111111u));
     }
 
     static GKO_ATTRIBUTES GKO_INLINE auto min()
     {
-        return sycl::bit_cast<vendor_bf16>(
+        return ::sycl::bit_cast<vendor_bf16>(
             static_cast<unsigned short>(0b0'00000001'0000000u));
     }
 };
 
 
-sycl::half __dpct_inline__ abs(const sycl::half& val)
+::sycl::half __dpct_inline__ abs(const ::sycl::half& val)
 {
     return abs(static_cast<float>(val));
 }
 
-sycl::half __dpct_inline__ abs(const gko::complex<sycl::half>& val)
+::sycl::half __dpct_inline__ abs(const gko::complex<::sycl::half>& val)
 {
     return abs(static_cast<std::complex<float>>(val));
 }
 
-sycl::half __dpct_inline__ sqrt(const sycl::half& val)
+::sycl::half __dpct_inline__ sqrt(const ::sycl::half& val)
 {
     return sqrt(static_cast<float>(val));
 }
 
-gko::complex<sycl::half> __dpct_inline__
-sqrt(const gko::complex<sycl::half>& val)
+gko::complex<::sycl::half> __dpct_inline__
+sqrt(const gko::complex<::sycl::half>& val)
 {
     return sqrt(static_cast<std::complex<float>>(val));
 }
 
 
-bool __dpct_inline__ is_finite(const sycl::half& value)
+bool __dpct_inline__ is_finite(const ::sycl::half& value)
 {
-    return abs(value) < std::numeric_limits<sycl::half>::infinity();
+    return abs(value) < std::numeric_limits<::sycl::half>::infinity();
 }
 
-bool __dpct_inline__ is_finite(const gko::complex<sycl::half>& value)
+bool __dpct_inline__ is_finite(const gko::complex<::sycl::half>& value)
 {
     return is_finite(value.real()) && is_finite(value.imag());
 }

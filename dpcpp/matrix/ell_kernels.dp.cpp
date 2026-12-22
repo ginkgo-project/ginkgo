@@ -91,8 +91,8 @@ void spmv_kernel(
     acc::range<a_accessor> val, const IndexType* __restrict__ col,
     const size_type stride, const size_type num_stored_elements_per_row,
     acc::range<b_accessor> b, OutputValueType* __restrict__ c,
-    const size_type c_stride, Closure op, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage)
+    const size_type c_stride, Closure op, ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage)
 {
     using arithmetic_type = typename a_accessor::arithmetic_type;
     const auto tidx = thread::get_thread_id_flat(item_ct1);
@@ -125,7 +125,7 @@ void spmv_kernel(
             storage[item_ct1.get_local_id(2)] = zero<arithmetic_type>();
         }
 
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
         auto temp = zero<arithmetic_type>();
         if (runnable) {
             for (size_type idx =
@@ -143,7 +143,7 @@ void spmv_kernel(
                                             temp);
         }
 
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        item_ct1.barrier(::sycl::access::fence_space::local_space);
         if (runnable && idx_in_worker == 0) {
             const auto c_ind = x * c_stride + column_id;
             if constexpr (atomic) {
@@ -163,8 +163,8 @@ void spmv(const size_type num_rows, const int num_worker_per_row,
           acc::range<a_accessor> val, const IndexType* __restrict__ col,
           const size_type stride, const size_type num_stored_elements_per_row,
           acc::range<b_accessor> b, OutputValueType* __restrict__ c,
-          const size_type c_stride, sycl::nd_item<3> item_ct1,
-          sycl::local_accessor<typename a_accessor::arithmetic_type> storage)
+          const size_type c_stride, ::sycl::nd_item<3> item_ct1,
+          ::sycl::local_accessor<typename a_accessor::arithmetic_type> storage)
 {
     spmv_kernel<num_thread_per_worker, atomic>(
         num_rows, num_worker_per_row, val, col, stride,
@@ -178,18 +178,18 @@ void spmv(const size_type num_rows, const int num_worker_per_row,
 template <int num_thread_per_worker, bool atomic = false, typename b_accessor,
           typename a_accessor, typename OutputValueType, typename IndexType>
 void spmv(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-          sycl::queue* queue, const size_type num_rows,
+          ::sycl::queue* queue, const size_type num_rows,
           const int num_worker_per_row, acc::range<a_accessor> val,
           const IndexType* col, const size_type stride,
           const size_type num_stored_elements_per_row, acc::range<b_accessor> b,
           OutputValueType* c, const size_type c_stride)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage(
             default_block_size / num_thread_per_worker, cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              spmv<num_thread_per_worker, atomic>(
                                  num_rows, num_worker_per_row, val, col, stride,
                                  num_stored_elements_per_row, b, c, c_stride,
@@ -201,14 +201,14 @@ void spmv(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 
 template <int num_thread_per_worker, bool atomic = false, typename b_accessor,
           typename a_accessor, typename OutputValueType, typename IndexType>
-void spmv(const size_type num_rows, const int num_worker_per_row,
-          acc::range<a_accessor> alpha, acc::range<a_accessor> val,
-          const IndexType* __restrict__ col, const size_type stride,
-          const size_type num_stored_elements_per_row, acc::range<b_accessor> b,
-          const OutputValueType* __restrict__ beta,
-          OutputValueType* __restrict__ c, const size_type c_stride,
-          sycl::nd_item<3> item_ct1,
-          sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage)
+void spmv(
+    const size_type num_rows, const int num_worker_per_row,
+    acc::range<a_accessor> alpha, acc::range<a_accessor> val,
+    const IndexType* __restrict__ col, const size_type stride,
+    const size_type num_stored_elements_per_row, acc::range<b_accessor> b,
+    const OutputValueType* __restrict__ beta, OutputValueType* __restrict__ c,
+    const size_type c_stride, ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage)
 {
     using arithmetic_type = typename a_accessor::arithmetic_type;
     const auto alpha_val = alpha(0);
@@ -253,19 +253,19 @@ void spmv(const size_type num_rows, const int num_worker_per_row,
 template <int num_thread_per_worker, bool atomic = false, typename b_accessor,
           typename a_accessor, typename OutputValueType, typename IndexType>
 void spmv(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-          sycl::queue* queue, const size_type num_rows,
+          ::sycl::queue* queue, const size_type num_rows,
           const int num_worker_per_row, acc::range<a_accessor> alpha,
           acc::range<a_accessor> val, const IndexType* col,
           const size_type stride, const size_type num_stored_elements_per_row,
           acc::range<b_accessor> b, const OutputValueType* beta,
           OutputValueType* c, const size_type c_stride)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<typename a_accessor::arithmetic_type, 1> storage(
             default_block_size / num_thread_per_worker, cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              spmv<num_thread_per_worker, atomic>(
                                  num_rows, num_worker_per_row, alpha, val, col,
                                  stride, num_stored_elements_per_row, b, beta,

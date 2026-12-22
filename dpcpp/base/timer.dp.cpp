@@ -16,7 +16,7 @@ SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
     : queue_{exec->get_queue()}
 {
     if (!queue_->template has_property<
-            sycl::property::queue::enable_profiling>()) {
+            ::sycl::property::queue::enable_profiling>()) {
         GKO_NOT_SUPPORTED(exec);
     }
 }
@@ -25,15 +25,15 @@ SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
 void SyclTimer::init_time_point(time_point& time)
 {
     time.type_ = time_point::type::dpcpp;
-    time.data_.dpcpp_event = new sycl::event{};
+    time.data_.dpcpp_event = new ::sycl::event{};
 }
 
 
 void SyclTimer::record(time_point& time)
 {
     GKO_ASSERT(time.type_ == time_point::type::dpcpp);
-    *time.data_.dpcpp_event = queue_->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(1, [=](sycl::id<1> id) {});
+    *time.data_.dpcpp_event = queue_->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(1, [=](::sycl::id<1> id) {});
     });
 }
 
@@ -51,12 +51,11 @@ std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
     GKO_ASSERT(start.type_ == time_point::type::dpcpp);
     GKO_ASSERT(stop.type_ == time_point::type::dpcpp);
     stop.data_.dpcpp_event->wait_and_throw();
-    auto stop_time =
-        stop.data_.dpcpp_event
-            ->get_profiling_info<sycl::info::event_profiling::command_start>();
+    auto stop_time = stop.data_.dpcpp_event->get_profiling_info<
+        ::sycl::info::event_profiling::command_start>();
     auto start_time =
         start.data_.dpcpp_event
-            ->get_profiling_info<sycl::info::event_profiling::command_end>();
+            ->get_profiling_info<::sycl::info::event_profiling::command_end>();
     return std::chrono::nanoseconds{static_cast<int64>(stop_time - start_time)};
 }
 

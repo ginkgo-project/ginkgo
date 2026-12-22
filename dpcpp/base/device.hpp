@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -15,7 +15,7 @@ namespace dpcpp {
 
 
 /** calls delete on the given event. */
-void destroy_event(sycl::event* event);
+void destroy_event(::sycl::event* event);
 
 
 std::string get_device_name(int device_id);

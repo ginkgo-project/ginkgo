@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -68,7 +68,7 @@ public:
 
         auto device = exec_->get_queue()->get_device();
         auto max_group_size =
-            device.get_info<sycl::info::device::max_work_group_size>();
+            device.get_info<::sycl::info::device::max_work_group_size>();
         int group_size = get_group_size(num_rows);
         group_size = std::min(
             std::max(group_size, static_cast<int>(2 * config::warp_size)),
@@ -81,7 +81,7 @@ public:
             5 * sizeof(sycl_value_type) + 2 * sizeof(real_type);
         int shmem_per_blk = std::max(
             static_cast<int>(
-                device.get_info<sycl::info::device::local_mem_size>()) -
+                device.get_info<::sycl::info::device::local_mem_size>()) -
                 static_var_mem,
             0);
         const int padded_num_rows = num_rows;

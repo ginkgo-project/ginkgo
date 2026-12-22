@@ -109,8 +109,8 @@ void convert_to_coo(std::shared_ptr<const DefaultExecutor> exec,
     auto cols = result.col_idxs;
     auto vals = as_device_type(result.values);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             auto write_to = row_ptrs[row];
 
@@ -144,8 +144,8 @@ void convert_to_csr(std::shared_ptr<const DefaultExecutor> exec,
     auto cols = result.col_idxs;
     auto vals = as_device_type(result.values);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             auto write_to = row_ptrs[row];
 
@@ -179,8 +179,8 @@ void convert_to_ell(std::shared_ptr<const DefaultExecutor> exec,
     auto vals = as_device_type(result.values);
     const auto stride = result.stride;
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             size_type col_idx = 0;
             for (size_type col = 0; col < num_cols; col++) {
@@ -241,8 +241,8 @@ void convert_to_hybrid(std::shared_ptr<const DefaultExecutor> exec,
     auto coo_cols = result.coo_part.col_idxs;
     auto coo_vals = as_device_type(result.coo_part.values);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             size_type ell_count = 0;
             size_type col = 0;
@@ -294,8 +294,8 @@ void convert_to_sellp(std::shared_ptr<const DefaultExecutor> exec,
     auto vals = as_device_type(result.values);
     auto col_idxs = result.col_idxs;
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             const auto local_row = row % slice_size;
             const auto slice = row / slice_size;
@@ -335,8 +335,8 @@ void convert_to_sparsity_csr(std::shared_ptr<const DefaultExecutor> exec,
     const auto row_ptrs = result->get_const_row_ptrs();
     auto cols = result->get_col_idxs();
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_rows, [=](sycl::item<1> item) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_rows, [=](::sycl::item<1> item) {
             const auto row = static_cast<size_type>(item[0]);
             auto write_to = row_ptrs[row];
 

@@ -38,7 +38,7 @@ __dpct_inline__ void extract_transposed_diag_blocks(
     const ValueType* __restrict__ values,
     const IndexType* __restrict__ block_ptrs, size_type num_blocks,
     ValueType* __restrict__ block_row, int increment, ValueType* workspace,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     const int tid =
         item_ct1.get_local_id(1) * item_ct1.get_local_range().get(2) +

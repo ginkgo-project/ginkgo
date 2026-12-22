@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -34,8 +34,8 @@ gko::bitvector<IndexType> from_predicate(
     const auto bits = bit_array.get_data();
     const auto ranks = rank_array.get_data();
     const auto queue = exec->get_queue();
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_blocks, [=](sycl::id<1> block_i) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_blocks, [=](::sycl::id<1> block_i) {
             const auto base_i = static_cast<IndexType>(block_i) * block_size;
             storage_type mask{};
             const auto local_op = [&](int local_i) {
@@ -82,20 +82,20 @@ from_sorted_indices(
     const auto bits = bit_array.get_data();
     const auto ranks = rank_array.get_data();
     const auto queue = exec->get_queue();
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(count, [=](sycl::id<1> i) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(count, [=](::sycl::id<1> i) {
             auto value = it[i];
             const auto [block, mask] =
                 device_bitvector<index_type>::get_block_and_mask(value);
-            sycl::atomic_ref<storage_type, sycl::memory_order::relaxed,
-                             sycl::memory_scope::device,
-                             sycl::access::address_space::global_space>
+            ::sycl::atomic_ref<storage_type, ::sycl::memory_order::relaxed,
+                               ::sycl::memory_scope::device,
+                               ::sycl::access::address_space::global_space>
                 atomic(bits[block]);
             atomic.fetch_or(mask);
         });
     });
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(num_blocks, [=](sycl::id<1> i) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(num_blocks, [=](::sycl::id<1> i) {
             ranks[i] = gko::detail::popcount(bits[i]);
         });
     });

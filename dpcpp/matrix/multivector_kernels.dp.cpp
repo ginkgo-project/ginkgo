@@ -49,8 +49,8 @@ template <std::uint32_t sg_size, typename ValueType, typename Closure>
 void transpose(const size_type nrows, const size_type ncols,
                const ValueType* __restrict__ in, const size_type in_stride,
                ValueType* __restrict__ out, const size_type out_stride,
-               Closure op, sycl::nd_item<3> item_ct1,
-               sycl::local_accessor<device_type<ValueType>, 1> space)
+               Closure op, ::sycl::nd_item<3> item_ct1,
+               ::sycl::local_accessor<device_type<ValueType>, 1> space)
 {
     auto local_x = item_ct1.get_local_id(2);
     auto local_y = item_ct1.get_local_id(1);
@@ -60,7 +60,7 @@ void transpose(const size_type nrows, const size_type ncols,
         space[local_y * (sg_size + 1) + local_x] = op(in[y * in_stride + x]);
     }
 
-    item_ct1.barrier(sycl::access::fence_space::local_space);
+    item_ct1.barrier(::sycl::access::fence_space::local_space);
     x = item_ct1.get_group(1) * sg_size + local_x;
     y = item_ct1.get_group(2) * sg_size + local_y;
     if (y < ncols && x < nrows) {
@@ -72,8 +72,8 @@ template <typename DeviceConfig, typename ValueType>
 void transpose(const size_type nrows, const size_type ncols,
                const ValueType* __restrict__ in, const size_type in_stride,
                ValueType* __restrict__ out, const size_type out_stride,
-               sycl::nd_item<3> item_ct1,
-               sycl::local_accessor<device_type<ValueType>, 1> space)
+               ::sycl::nd_item<3> item_ct1,
+               ::sycl::local_accessor<device_type<ValueType>, 1> space)
 {
     transpose<DeviceConfig::subgroup_size>(
         nrows, ncols, in, in_stride, out, out_stride,
@@ -81,7 +81,7 @@ void transpose(const size_type nrows, const size_type ncols,
 }
 
 template <typename DeviceConfig, typename ValueType>
-void transpose(sycl::queue* queue, matrix::view::dense<const ValueType> orig,
+void transpose(::sycl::queue* queue, matrix::view::dense<const ValueType> orig,
                matrix::view::dense<ValueType> trans)
 {
     auto size = orig.size;
@@ -89,8 +89,8 @@ void transpose(sycl::queue* queue, matrix::view::dense<const ValueType> orig,
     dim3 grid(ceildiv(size[1], sg_size), ceildiv(size[0], sg_size));
     dim3 block(sg_size, sg_size);
 
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<device_type<ValueType>, 1> space_acc(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<device_type<ValueType>, 1> space_acc(
             sg_size * (sg_size + 1), cgh);
         // Can not pass the member to device function directly
         auto in = as_device_type(orig.values);
@@ -98,7 +98,7 @@ void transpose(sycl::queue* queue, matrix::view::dense<const ValueType> orig,
         auto out = as_device_type(trans.values);
         auto out_stride = trans.stride;
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 transpose<DeviceConfig>(size[0], size[1], in, in_stride, out,
                                         out_stride, item_ct1, space_acc);
             });
@@ -113,8 +113,8 @@ template <typename DeviceConfig, typename ValueType>
 void conj_transpose(const size_type nrows, const size_type ncols,
                     const ValueType* __restrict__ in, const size_type in_stride,
                     ValueType* __restrict__ out, const size_type out_stride,
-                    sycl::nd_item<3> item_ct1,
-                    sycl::local_accessor<device_type<ValueType>, 1> space)
+                    ::sycl::nd_item<3> item_ct1,
+                    ::sycl::local_accessor<device_type<ValueType>, 1> space)
 {
     transpose<DeviceConfig::subgroup_size>(
         nrows, ncols, in, in_stride, out, out_stride,
@@ -123,19 +123,19 @@ void conj_transpose(const size_type nrows, const size_type ncols,
 
 template <typename DeviceConfig, typename ValueType>
 void conj_transpose(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                    sycl::queue* queue, const size_type nrows,
+                    ::sycl::queue* queue, const size_type nrows,
                     const size_type ncols, const ValueType* in,
                     const size_type in_stride, ValueType* out,
                     const size_type out_stride)
 {
     constexpr auto sg_size = DeviceConfig::subgroup_size;
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<device_type<ValueType>, 1> space_acc(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<device_type<ValueType>, 1> space_acc(
             sg_size * (sg_size + 1), cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1) __WG_BOUND__(sg_size, sg_size) {
+            [=](::sycl::nd_item<3> item_ct1) __WG_BOUND__(sg_size, sg_size) {
                 conj_transpose<DeviceConfig>(nrows, ncols, in, in_stride, out,
                                              out_stride, item_ct1, space_acc);
             });
@@ -209,7 +209,7 @@ void transpose(std::shared_ptr<const DefaultExecutor> exec,
             return validate(queue, cfg.block_size, sg_size) &&
                    sg_size * (sg_size + 1) * sizeof(ValueType) <=
                        queue->get_device()
-                           .get_info<sycl::info::device::local_mem_size>();
+                           .get_info<::sycl::info::device::local_mem_size>();
         },
         queue, orig, trans);
 }
@@ -231,7 +231,7 @@ void conj_transpose(std::shared_ptr<const DefaultExecutor> exec,
             return validate(queue, DCFG_1D::decode<0>(cfg), sg_size) &&
                    sg_size * (sg_size + 1) * sizeof(ValueType) <=
                        queue->get_device()
-                           .get_info<sycl::info::device::local_mem_size>();
+                           .get_info<::sycl::info::device::local_mem_size>();
         });
     const auto sg_size = DCFG_1D::decode<1>(cfg);
     dim3 grid(ceildiv(size[1], sg_size), ceildiv(size[0], sg_size));
@@ -264,15 +264,17 @@ void scatter_add(std::shared_ptr<const SyclExecutor> exec,
         auto src_stride = source.stride;
         auto tgt_vals = target.values;
         auto tgt_stride = target.stride;
-        queue->submit([&](sycl::handler& cgh) {
-            cgh.parallel_for(sycl::range<1>(total), [=](sycl::id<1> idx_id) {
-                auto idx = idx_id[0];
-                auto row = idx / ncols;
-                auto col = idx % ncols;
-                auto target_row = static_cast<size_type>(scatter_indices[row]);
-                atomic_add(tgt_vals + target_row * tgt_stride + col,
-                           src_vals[row * src_stride + col]);
-            });
+        queue->submit([&](::sycl::handler& cgh) {
+            cgh.parallel_for(
+                ::sycl::range<1>(total), [=](::sycl::id<1> idx_id) {
+                    auto idx = idx_id[0];
+                    auto row = idx / ncols;
+                    auto col = idx % ncols;
+                    auto target_row =
+                        static_cast<size_type>(scatter_indices[row]);
+                    atomic_add(tgt_vals + target_row * tgt_stride + col,
+                               src_vals[row * src_stride + col]);
+                });
         });
     } else {
         // no 16-bit atomic_add support

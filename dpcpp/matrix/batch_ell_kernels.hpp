@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -31,7 +31,7 @@ namespace batch_single_kernels {
 template <typename ValueType, typename IndexType>
 __dpct_inline__ void simple_apply(
     const gko::batch::matrix::ell::batch_item<const ValueType, IndexType>& mat,
-    const ValueType* b, ValueType* x, sycl::nd_item<3>& item_ct1)
+    const ValueType* b, ValueType* x, ::sycl::nd_item<3>& item_ct1)
 {
     for (int tidx = item_ct1.get_local_linear_id(); tidx < mat.num_rows;
          tidx += item_ct1.get_local_range().size()) {
@@ -54,7 +54,7 @@ __dpct_inline__ void advanced_apply(
     const ValueType alpha,
     const gko::batch::matrix::ell::batch_item<const ValueType, IndexType>& mat,
     const ValueType* b, const ValueType beta, ValueType* x,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     for (int tidx = item_ct1.get_local_linear_id(); tidx < mat.num_rows;
          tidx += item_ct1.get_local_range().size()) {
@@ -76,7 +76,7 @@ template <typename ValueType, typename IndexType>
 __dpct_inline__ void scale(
     const ValueType* const col_scale, const ValueType* const row_scale,
     gko::batch::matrix::ell::batch_item<ValueType, IndexType>& mat,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     for (int row = item_ct1.get_local_linear_id(); row < mat.num_rows;
          row += item_ct1.get_local_range().size()) {
@@ -98,7 +98,7 @@ template <typename ValueType, typename IndexType>
 __dpct_inline__ void add_scaled_identity(
     const ValueType alpha, const ValueType beta,
     const gko::batch::matrix::ell::batch_item<ValueType, IndexType>& mat,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     for (int row = item_ct1.get_local_linear_id(); row < mat.num_rows;
          row += item_ct1.get_local_range().size()) {

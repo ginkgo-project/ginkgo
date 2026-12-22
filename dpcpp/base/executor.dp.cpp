@@ -20,17 +20,17 @@ namespace gko {
 namespace detail {
 
 
-const std::vector<sycl::device> get_devices(std::string device_type)
+const std::vector<::sycl::device> get_devices(std::string device_type)
 {
-    std::map<std::string, sycl::info::device_type> device_type_map{
-        {"accelerator", sycl::info::device_type::accelerator},
-        {"all", sycl::info::device_type::all},
-        {"cpu", sycl::info::device_type::cpu},
-        {"host", sycl::info::device_type::host},
-        {"gpu", sycl::info::device_type::gpu}};
+    std::map<std::string, ::sycl::info::device_type> device_type_map{
+        {"accelerator", ::sycl::info::device_type::accelerator},
+        {"all", ::sycl::info::device_type::all},
+        {"cpu", ::sycl::info::device_type::cpu},
+        {"host", ::sycl::info::device_type::host},
+        {"gpu", ::sycl::info::device_type::gpu}};
     std::for_each(device_type.begin(), device_type.end(),
                   [](char& c) { c = std::tolower(c); });
-    return sycl::device::get_devices(device_type_map.at(device_type));
+    return ::sycl::device::get_devices(device_type_map.at(device_type));
 }
 
 
@@ -83,8 +83,8 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
     // TODO: maybe a light wait implementation?
     try {
         queue_->wait_and_throw();
-        sycl::free(ptr, queue_->get_context());
-    } catch (sycl::exception& err) {
+        ::sycl::free(ptr, queue_->get_context());
+    } catch (::sycl::exception& err) {
 #if GKO_VERBOSE_LEVEL >= 1
         // Unfortunately, if memory free fails, there's not much we can do
         std::cerr << "Unrecoverable Dpcpp error on device "
@@ -106,7 +106,7 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
 
 void* SyclExecutor::raw_alloc(size_type num_bytes) const
 {
-    void* dev_ptr = sycl::malloc_device(num_bytes, *queue_.get());
+    void* dev_ptr = ::sycl::malloc_device(num_bytes, *queue_.get());
     GKO_ENSURE_ALLOCATED(dev_ptr, "SYCL", num_bytes);
     return dev_ptr;
 }
@@ -182,7 +182,7 @@ std::string SyclExecutor::get_description() const
            " (" +
            this->get_queue()
                ->get_device()
-               .get_info<sycl::info::device::name>() +
+               .get_info<::sycl::info::device::name>() +
            ") with host " + this->get_host()->get_description();
 }
 
@@ -216,21 +216,21 @@ bool SyclExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
 namespace detail {
 
 
-void delete_queue(sycl::queue* queue)
+void delete_queue(::sycl::queue* queue)
 {
     queue->wait();
     delete queue;
 }
 
 
-sycl::property_list get_property_list(sycl_queue_property property)
+::sycl::property_list get_property_list(sycl_queue_property property)
 {
     if (property == sycl_queue_property::in_order) {
-        return {sycl::property::queue::in_order{}};
+        return {::sycl::property::queue::in_order{}};
     } else if (property == (sycl_queue_property::in_order |
                             sycl_queue_property::enable_profiling)) {
-        return {sycl::property::queue::in_order{},
-                sycl::property::queue::enable_profiling{}};
+        return {::sycl::property::queue::in_order{},
+                ::sycl::property::queue::enable_profiling{}};
     } else {
         GKO_NOT_SUPPORTED(property);
     }
@@ -248,36 +248,36 @@ void SyclExecutor::set_device_property(sycl_queue_property property)
         this->get_exec_info().device_type)[this->get_exec_info().device_id];
     try {
         auto subgroup_sizes =
-            device.get_info<sycl::info::device::sub_group_sizes>();
+            device.get_info<::sycl::info::device::sub_group_sizes>();
         for (auto& i : subgroup_sizes) {
             this->get_exec_info().subgroup_sizes.push_back(i);
         }
-    } catch (sycl::exception& err) {
+    } catch (::sycl::exception& err) {
         GKO_NOT_SUPPORTED(device);
     }
     this->get_exec_info().num_computing_units = static_cast<int>(
-        device.get_info<sycl::info::device::max_compute_units>());
+        device.get_info<::sycl::info::device::max_compute_units>());
     const auto subgroup_sizes = this->get_exec_info().subgroup_sizes;
     if (subgroup_sizes.size()) {
         this->get_exec_info().max_subgroup_size = static_cast<int>(
             *std::max_element(subgroup_sizes.begin(), subgroup_sizes.end()));
     }
     this->get_exec_info().max_workgroup_size = static_cast<int>(
-        device.get_info<sycl::info::device::max_work_group_size>());
+        device.get_info<::sycl::info::device::max_work_group_size>());
     auto max_workitem_sizes =
-        device.get_info<sycl::info::device::max_work_item_sizes<3>>();
+        device.get_info<::sycl::info::device::max_work_item_sizes<3>>();
     // Get the max dimension of a sycl::id object
     auto max_work_item_dimensions =
-        device.get_info<sycl::info::device::max_work_item_dimensions>();
+        device.get_info<::sycl::info::device::max_work_item_dimensions>();
     for (uint32 i = 0; i < max_work_item_dimensions; i++) {
         this->get_exec_info().max_workitem_sizes.push_back(
             max_workitem_sizes[i]);
     }
 
     // Get the hardware threads per eu
-    if (device.has(sycl::aspect::ext_intel_gpu_hw_threads_per_eu)) {
+    if (device.has(::sycl::aspect::ext_intel_gpu_hw_threads_per_eu)) {
         this->get_exec_info().num_pu_per_cu = device.get_info<
-            sycl::ext::intel::info::device::gpu_hw_threads_per_eu>();
+            ::sycl::ext::intel::info::device::gpu_hw_threads_per_eu>();
     } else {
         // To make the usage still valid.
         // TODO: check the value for other vendor gpu or cpu.
@@ -292,9 +292,10 @@ void SyclExecutor::set_device_property(sycl_queue_property property)
     // We need to create the context for each device. Otherwise, we get -999
     // Unknown PI error after second device.
     // Ref: https://github.com/intel/llvm/issues/10982
-    auto* queue = new sycl::queue{sycl::context(device), device,
-                                  detail::get_property_list(property)};
-    queue_ = std::move(queue_manager<sycl::queue>{queue, detail::delete_queue});
+    auto* queue = new ::sycl::queue{::sycl::context(device), device,
+                                    detail::get_property_list(property)};
+    queue_ =
+        std::move(queue_manager<::sycl::queue>{queue, detail::delete_queue});
 }
 
 
@@ -302,7 +303,7 @@ namespace kernels {
 namespace dpcpp {
 
 
-void destroy_event(sycl::event* event) { delete event; }
+void destroy_event(::sycl::event* event) { delete event; }
 
 
 std::string get_device_name(int device_id)
@@ -312,7 +313,7 @@ std::string get_device_name(int device_id)
         return "CPU";
     }
 
-    return devices[device_id].get_info<sycl::info::device::name>();
+    return devices[device_id].get_info<::sycl::info::device::name>();
 }
 
 

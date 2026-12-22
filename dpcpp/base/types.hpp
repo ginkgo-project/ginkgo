@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -52,7 +52,7 @@ struct sycl_type_impl<volatile T> {
 
 template <>
 struct sycl_type_impl<half> {
-    using type = sycl::half;
+    using type = ::sycl::half;
 };
 
 template <>

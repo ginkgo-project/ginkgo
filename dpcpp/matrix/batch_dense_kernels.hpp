@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -31,12 +31,12 @@ namespace batch_single_kernels {
 template <typename ValueType>
 __dpct_inline__ void simple_apply(
     const gko::batch::matrix::dense::batch_item<const ValueType>& mat,
-    const ValueType* b, ValueType* x, sycl::nd_item<3>& item_ct1)
+    const ValueType* b, ValueType* x, ::sycl::nd_item<3>& item_ct1)
 {
     constexpr auto tile_size = config::warp_size;
     auto subg =
         group::tiled_partition<tile_size>(group::this_thread_block(item_ct1));
-    const auto subgroup = static_cast<sycl::sub_group>(subg);
+    const auto subgroup = static_cast<::sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
     const int num_subgroups = subgroup.get_group_range().size();
@@ -64,12 +64,12 @@ __dpct_inline__ void advanced_apply(
     const ValueType alpha,
     const gko::batch::matrix::dense::batch_item<const ValueType>& mat,
     const ValueType* b, const ValueType beta, ValueType* x,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     constexpr auto tile_size = config::warp_size;
     auto subg =
         group::tiled_partition<tile_size>(group::this_thread_block(item_ct1));
-    const auto subgroup = static_cast<sycl::sub_group>(subg);
+    const auto subgroup = static_cast<::sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
     const int num_subgroup = subgroup.get_group_range().size();
@@ -96,12 +96,12 @@ template <typename ValueType>
 __dpct_inline__ void scale(
     const ValueType* const col_scale, const ValueType* const row_scale,
     gko::batch::matrix::dense::batch_item<ValueType>& mat,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     constexpr auto tile_size = config::warp_size;
     auto subg =
         group::tiled_partition<tile_size>(group::this_thread_block(item_ct1));
-    const auto subgroup = static_cast<sycl::sub_group>(subg);
+    const auto subgroup = static_cast<::sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
     const int num_subgroup = subgroup.get_group_range().size();
@@ -121,12 +121,12 @@ __dpct_inline__ void scale_add(
     const ValueType alpha,
     const gko::batch::matrix::dense::batch_item<const ValueType>& mat,
     const gko::batch::matrix::dense::batch_item<ValueType>& in_out,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     constexpr auto tile_size = config::warp_size;
     auto subg =
         group::tiled_partition<tile_size>(group::this_thread_block(item_ct1));
-    const auto subgroup = static_cast<sycl::sub_group>(subg);
+    const auto subgroup = static_cast<::sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
     const int num_subgroup = subgroup.get_group_range().size();
@@ -146,12 +146,12 @@ template <typename ValueType>
 __dpct_inline__ void add_scaled_identity(
     const ValueType alpha, const ValueType beta,
     const gko::batch::matrix::dense::batch_item<ValueType>& mat,
-    sycl::nd_item<3>& item_ct1)
+    ::sycl::nd_item<3>& item_ct1)
 {
     constexpr auto tile_size = config::warp_size;
     auto subg =
         group::tiled_partition<tile_size>(group::this_thread_block(item_ct1));
-    const auto subgroup = static_cast<sycl::sub_group>(subg);
+    const auto subgroup = static_cast<::sycl::sub_group>(subg);
     const int subgroup_id = subgroup.get_group_id();
     const int subgroup_size = subgroup.get_local_range().size();
     const int num_subgroup = subgroup.get_group_range().size();

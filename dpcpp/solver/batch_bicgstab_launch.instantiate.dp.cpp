@@ -52,13 +52,13 @@ void launch_apply_kernel(
     auto max_iters = settings.max_iterations;
     auto res_tol = as_device_type(settings.residual_tol);
 
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<device_type<ValueType>, 1> slm_values(
-            sycl::range<1>(shared_size), cgh);
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<device_type<ValueType>, 1> slm_values(
+            ::sycl::range<1>(shared_size), cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
+            [=](::sycl::nd_item<3> item_ct1) [[sycl::reqd_sub_group_size(
                 subgroup_size)]] [[intel::kernel_args_restrict]] {
                 auto batch_id = item_ct1.get_group_linear_id();
                 const auto mat_global_entry =

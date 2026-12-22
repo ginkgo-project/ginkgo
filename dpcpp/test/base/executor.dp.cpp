@@ -82,7 +82,8 @@ TEST_F(SyclExecutor, CanGetExecInfo)
 
 TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeAll)
 {
-    auto count = sycl::device::get_devices(sycl::info::device_type::all).size();
+    auto count =
+        ::sycl::device::get_devices(::sycl::info::device_type::all).size();
 
     auto num_devices = gko::SyclExecutor::get_num_devices("all");
 
@@ -92,7 +93,8 @@ TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeAll)
 
 TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeCPU)
 {
-    auto count = sycl::device::get_devices(sycl::info::device_type::cpu).size();
+    auto count =
+        ::sycl::device::get_devices(::sycl::info::device_type::cpu).size();
 
     auto num_devices = gko::SyclExecutor::get_num_devices("cpu");
 
@@ -102,7 +104,8 @@ TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeCPU)
 
 TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeGPU)
 {
-    auto count = sycl::device::get_devices(sycl::info::device_type::gpu).size();
+    auto count =
+        ::sycl::device::get_devices(::sycl::info::device_type::gpu).size();
 
     auto num_devices = gko::SyclExecutor::get_num_devices("gpu");
 
@@ -113,7 +116,8 @@ TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeGPU)
 TEST_F(SyclExecutor, KnowsNumberOfDevicesOfTypeAccelerator)
 {
     auto count =
-        sycl::device::get_devices(sycl::info::device_type::accelerator).size();
+        ::sycl::device::get_devices(::sycl::info::device_type::accelerator)
+            .size();
 
     auto num_devices = gko::SyclExecutor::get_num_devices("accelerator");
 
@@ -164,7 +168,7 @@ TEST_F(SyclExecutor, CopiesDataToCPU)
 
     is_set.set_executor(dpcpp);
     ASSERT_NO_THROW(dpcpp->synchronize());
-    ASSERT_NO_THROW(dpcpp->get_queue()->submit([&](sycl::handler& cgh) {
+    ASSERT_NO_THROW(dpcpp->get_queue()->submit([&](::sycl::handler& cgh) {
         auto* is_set_ptr = is_set.get_data();
         cgh.single_task([=]() { check_data(copy, is_set_ptr); });
     }));
@@ -184,7 +188,7 @@ TEST_F(SyclExecutor, CopiesDataFromCPU)
 {
     int copy[2];
     auto orig = dpcpp->alloc<int>(2);
-    dpcpp->get_queue()->submit([&](sycl::handler& cgh) {
+    dpcpp->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.single_task([=]() { init_data(orig); });
     });
 
@@ -205,7 +209,7 @@ TEST_F(SyclExecutor, CopiesDataFromDpcppToDpcpp)
     int copy[2];
     gko::array<bool> is_set(ref, 1);
     auto orig = dpcpp->alloc<int>(2);
-    dpcpp->get_queue()->submit([&](sycl::handler& cgh) {
+    dpcpp->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.single_task([=]() { init_data(orig); });
     });
 
@@ -213,7 +217,7 @@ TEST_F(SyclExecutor, CopiesDataFromDpcppToDpcpp)
     dpcpp2->copy_from(dpcpp, 2, orig, copy_dpcpp2);
     // Check that the data is really on GPU
     is_set.set_executor(dpcpp2);
-    ASSERT_NO_THROW(dpcpp2->get_queue()->submit([&](sycl::handler& cgh) {
+    ASSERT_NO_THROW(dpcpp2->get_queue()->submit([&](::sycl::handler& cgh) {
         auto* is_set_ptr = is_set.get_data();
         cgh.single_task([=]() { check_data(copy_dpcpp2, is_set_ptr); });
     }));
@@ -245,9 +249,9 @@ TEST_F(SyclExecutor, FreeAfterKernel)
         gko::array<float> y(dpcpp, length);
         auto x_val = x.get_data();
         auto y_val = y.get_data();
-        dpcpp->get_queue()->submit([&](sycl::handler& cgh) {
-            cgh.parallel_for(sycl::range<1>{length},
-                             [=](sycl::id<1> i) { y_val[i] += x_val[i]; });
+        dpcpp->get_queue()->submit([&](::sycl::handler& cgh) {
+            cgh.parallel_for(::sycl::range<1>{length},
+                             [=](::sycl::id<1> i) { y_val[i] += x_val[i]; });
         });
     }
     // to ensure everything on queue is finished.

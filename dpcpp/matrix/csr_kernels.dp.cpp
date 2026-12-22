@@ -82,7 +82,7 @@ __dpct_inline__ T ceildivT(T nom, T denom)
 template <typename ValueType, typename IndexType>
 __dpct_inline__ bool block_segment_scan_reverse(const IndexType* ind,
                                                 ValueType* val,
-                                                sycl::nd_item<3> item_ct1)
+                                                ::sycl::nd_item<3> item_ct1)
 {
     bool last = true;
     const auto reg_ind = ind[item_ct1.get_local_id(2)];
@@ -193,7 +193,7 @@ __dpct_inline__ void spmv_kernel(
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
     const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c, Closure scale,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     const IndexType warp_idx =
@@ -239,7 +239,7 @@ void abstract_spmv(const IndexType nwarps, const IndexType num_rows,
                    const IndexType* __restrict__ row_ptrs,
                    const IndexType* __restrict__ srow,
                    acc::range<input_accessor> b, acc::range<output_accessor> c,
-                   sycl::nd_item<3> item_ct1)
+                   ::sycl::nd_item<3> item_ct1)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     using output_type = typename output_accessor::storage_type;
@@ -266,7 +266,7 @@ void abstract_spmv(
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
     const IndexType* __restrict__ row_ptrs, const IndexType* __restrict__ srow,
     acc::range<input_accessor> b, acc::range<output_accessor> c,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     using output_type = typename output_accessor::storage_type;
@@ -310,9 +310,9 @@ void merge_path_reduce(const IndexType nwarps,
                        const arithmetic_type* __restrict__ last_val,
                        const IndexType* __restrict__ last_row,
                        acc::range<output_accessor> c, Alpha_op alpha_op,
-                       sycl::nd_item<3> item_ct1,
-                       sycl::local_accessor<IndexType, 1> tmp_ind,
-                       sycl::local_accessor<arithmetic_type, 1> tmp_val)
+                       ::sycl::nd_item<3> item_ct1,
+                       ::sycl::local_accessor<IndexType, 1> tmp_ind,
+                       ::sycl::local_accessor<arithmetic_type, 1> tmp_val)
 {
     const IndexType cache_lines = ceildivT<IndexType>(nwarps, spmv_block_size);
     const IndexType tid = item_ct1.get_local_id(2);
@@ -357,8 +357,8 @@ void merge_path_spmv(
     const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     acc::range<output_accessor> c, IndexType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out,
-    Alpha_op alpha_op, Beta_op beta_op, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<IndexType, 1> shared_row_ptrs)
+    Alpha_op alpha_op, Beta_op beta_op, ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<IndexType, 1> shared_row_ptrs)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     const auto* row_end_ptrs = row_ptrs + 1;
@@ -434,8 +434,8 @@ void abstract_merge_path_spmv(
     const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     acc::range<output_accessor> c, IndexType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out,
-    sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<IndexType, 1> shared_row_ptrs)
+    ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<IndexType, 1> shared_row_ptrs)
 {
     using type = typename output_accessor::arithmetic_type;
     merge_path_spmv<items_per_thread>(
@@ -447,18 +447,19 @@ void abstract_merge_path_spmv(
 template <int items_per_thread, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType>
 void abstract_merge_path_spmv(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    const IndexType num_rows, acc::range<matrix_accessor> val,
-    const IndexType* col_idxs, const IndexType* row_ptrs,
-    acc::range<input_accessor> b, acc::range<output_accessor> c,
-    IndexType* row_out, typename output_accessor::arithmetic_type* val_out)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, const IndexType num_rows,
+    acc::range<matrix_accessor> val, const IndexType* col_idxs,
+    const IndexType* row_ptrs, acc::range<input_accessor> b,
+    acc::range<output_accessor> c, IndexType* row_out,
+    typename output_accessor::arithmetic_type* val_out)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> shared_row_ptrs(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> shared_row_ptrs(
             spmv_block_size * items_per_thread, cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              abstract_merge_path_spmv<items_per_thread>(
                                  num_rows, val, col_idxs, row_ptrs, b, c,
                                  row_out, val_out, item_ct1, shared_row_ptrs);
@@ -477,8 +478,8 @@ void abstract_merge_path_spmv(
     const typename output_accessor::storage_type* __restrict__ beta,
     acc::range<output_accessor> c, IndexType* __restrict__ row_out,
     typename output_accessor::arithmetic_type* __restrict__ val_out,
-    sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<IndexType, 1> shared_row_ptrs)
+    ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<IndexType, 1> shared_row_ptrs)
 {
     using type = typename output_accessor::arithmetic_type;
     const type alpha_val = static_cast<type>(alpha[0]);
@@ -501,8 +502,8 @@ void abstract_merge_path_spmv(
 template <int items_per_thread, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType>
 void abstract_merge_path_spmv(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    const IndexType num_rows,
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, const IndexType num_rows,
     const typename matrix_accessor::storage_type* alpha,
     acc::range<matrix_accessor> val, const IndexType* col_idxs,
     const IndexType* row_ptrs, acc::range<input_accessor> b,
@@ -510,12 +511,12 @@ void abstract_merge_path_spmv(
     acc::range<output_accessor> c, IndexType* row_out,
     typename output_accessor::arithmetic_type* val_out)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> shared_row_ptrs(
-            sycl::range<1>(spmv_block_size * items_per_thread), cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> shared_row_ptrs(
+            ::sycl::range<1>(spmv_block_size * items_per_thread), cgh);
 
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 abstract_merge_path_spmv<items_per_thread>(
                     num_rows, alpha, val, col_idxs, row_ptrs, b, beta, c,
                     row_out, val_out, item_ct1, shared_row_ptrs);
@@ -529,9 +530,9 @@ template <typename arithmetic_type, typename IndexType,
 void abstract_reduce(const IndexType nwarps,
                      const arithmetic_type* __restrict__ last_val,
                      const IndexType* __restrict__ last_row,
-                     acc::range<output_accessor> c, sycl::nd_item<3> item_ct1,
-                     sycl::local_accessor<IndexType, 1> tmp_ind,
-                     sycl::local_accessor<arithmetic_type, 1> tmp_val)
+                     acc::range<output_accessor> c, ::sycl::nd_item<3> item_ct1,
+                     ::sycl::local_accessor<IndexType, 1> tmp_ind,
+                     ::sycl::local_accessor<arithmetic_type, 1> tmp_val)
 {
     merge_path_reduce(
         nwarps, last_val, last_row, c,
@@ -541,17 +542,18 @@ void abstract_reduce(const IndexType nwarps,
 template <typename arithmetic_type, typename IndexType,
           typename output_accessor>
 void abstract_reduce(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                     sycl::queue* queue, const IndexType nwarps,
+                     ::sycl::queue* queue, const IndexType nwarps,
                      const arithmetic_type* __restrict__ last_val,
                      const IndexType* __restrict__ last_row,
                      acc::range<output_accessor> c)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> tmp_ind(spmv_block_size, cgh);
-        sycl::local_accessor<arithmetic_type, 1> tmp_val(spmv_block_size, cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> tmp_ind(spmv_block_size, cgh);
+        ::sycl::local_accessor<arithmetic_type, 1> tmp_val(spmv_block_size,
+                                                           cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              abstract_reduce(nwarps, last_val, last_row, c,
                                              item_ct1, tmp_ind, tmp_val);
                          });
@@ -565,9 +567,9 @@ void abstract_reduce(const IndexType nwarps,
                      const arithmetic_type* __restrict__ last_val,
                      const IndexType* __restrict__ last_row,
                      const MatrixValueType* __restrict__ alpha,
-                     acc::range<output_accessor> c, sycl::nd_item<3> item_ct1,
-                     sycl::local_accessor<IndexType, 1> tmp_ind,
-                     sycl::local_accessor<arithmetic_type, 1> tmp_val)
+                     acc::range<output_accessor> c, ::sycl::nd_item<3> item_ct1,
+                     ::sycl::local_accessor<IndexType, 1> tmp_ind,
+                     ::sycl::local_accessor<arithmetic_type, 1> tmp_val)
 {
     const auto alpha_val = static_cast<arithmetic_type>(alpha[0]);
     merge_path_reduce(
@@ -579,17 +581,18 @@ void abstract_reduce(const IndexType nwarps,
 template <typename arithmetic_type, typename MatrixValueType,
           typename IndexType, typename output_accessor>
 void abstract_reduce(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                     sycl::queue* queue, const IndexType nwarps,
+                     ::sycl::queue* queue, const IndexType nwarps,
                      const arithmetic_type* last_val, const IndexType* last_row,
                      const MatrixValueType* alpha,
                      acc::range<output_accessor> c)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<IndexType, 1> tmp_ind(spmv_block_size, cgh);
-        sycl::local_accessor<arithmetic_type, 1> tmp_val(spmv_block_size, cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<IndexType, 1> tmp_ind(spmv_block_size, cgh);
+        ::sycl::local_accessor<arithmetic_type, 1> tmp_val(spmv_block_size,
+                                                           cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              abstract_reduce(nwarps, last_val, last_row, alpha,
                                              c, item_ct1, tmp_ind, tmp_val);
                          });
@@ -606,7 +609,7 @@ void device_classical_spmv(const size_type num_rows,
                            const IndexType* __restrict__ row_ptrs,
                            acc::range<input_accessor> b,
                            acc::range<output_accessor> c, Closure scale,
-                           sycl::nd_item<3> item_ct1)
+                           ::sycl::nd_item<3> item_ct1)
 {
     using arithmetic_type = typename output_accessor::arithmetic_type;
     auto subgroup_tile = group::tiled_partition<subgroup_size>(
@@ -644,7 +647,7 @@ void abstract_classical_spmv(const size_type num_rows,
                              const IndexType* __restrict__ row_ptrs,
                              acc::range<input_accessor> b,
                              acc::range<output_accessor> c,
-                             sycl::nd_item<3> item_ct1)
+                             ::sycl::nd_item<3> item_ct1)
 {
     using type = typename output_accessor::arithmetic_type;
     device_classical_spmv<subgroup_size>(
@@ -654,16 +657,19 @@ void abstract_classical_spmv(const size_type num_rows,
 
 template <size_type subgroup_size, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType>
-void abstract_classical_spmv(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    const size_type num_rows, acc::range<matrix_accessor> val,
-    const IndexType* col_idxs, const IndexType* row_ptrs,
-    acc::range<input_accessor> b, acc::range<output_accessor> c)
+void abstract_classical_spmv(dim3 grid, dim3 block,
+                             size_type dynamic_shared_memory,
+                             ::sycl::queue* queue, const size_type num_rows,
+                             acc::range<matrix_accessor> val,
+                             const IndexType* col_idxs,
+                             const IndexType* row_ptrs,
+                             acc::range<input_accessor> b,
+                             acc::range<output_accessor> c)
 {
     if (subgroup_size > 1) {
-        queue->submit([&](sycl::handler& cgh) {
+        queue->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(sycl_nd_range(grid, block),
-                             [=](sycl::nd_item<3> item_ct1)
+                             [=](::sycl::nd_item<3> item_ct1)
                                  [[sycl::reqd_sub_group_size(subgroup_size)]] {
                                      abstract_classical_spmv<subgroup_size>(
                                          num_rows, val, col_idxs, row_ptrs, b,
@@ -671,9 +677,9 @@ void abstract_classical_spmv(
                                  });
         });
     } else {
-        queue->submit([&](sycl::handler& cgh) {
+        queue->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(
-                sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+                sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                     abstract_classical_spmv<subgroup_size>(
                         num_rows, val, col_idxs, row_ptrs, b, c, item_ct1);
                 });
@@ -690,7 +696,7 @@ void abstract_classical_spmv(
     acc::range<matrix_accessor> val, const IndexType* __restrict__ col_idxs,
     const IndexType* __restrict__ row_ptrs, acc::range<input_accessor> b,
     const typename output_accessor::storage_type* __restrict__ beta,
-    acc::range<output_accessor> c, sycl::nd_item<3> item_ct1)
+    acc::range<output_accessor> c, ::sycl::nd_item<3> item_ct1)
 {
     using type = typename output_accessor::arithmetic_type;
     const type alpha_val = static_cast<type>(alpha[0]);
@@ -715,8 +721,8 @@ void abstract_classical_spmv(
 template <size_type subgroup_size, typename matrix_accessor,
           typename input_accessor, typename output_accessor, typename IndexType>
 void abstract_classical_spmv(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    const size_type num_rows,
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, const size_type num_rows,
     const typename matrix_accessor::storage_type* alpha,
     acc::range<matrix_accessor> val, const IndexType* col_idxs,
     const IndexType* row_ptrs, acc::range<input_accessor> b,
@@ -724,9 +730,9 @@ void abstract_classical_spmv(
     acc::range<output_accessor> c)
 {
     if (subgroup_size > 1) {
-        queue->submit([&](sycl::handler& cgh) {
+        queue->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(sycl_nd_range(grid, block),
-                             [=](sycl::nd_item<3> item_ct1)
+                             [=](::sycl::nd_item<3> item_ct1)
                                  [[sycl::reqd_sub_group_size(subgroup_size)]] {
                                      abstract_classical_spmv<subgroup_size>(
                                          num_rows, alpha, val, col_idxs,
@@ -734,9 +740,9 @@ void abstract_classical_spmv(
                                  });
         });
     } else {
-        queue->submit([&](sycl::handler& cgh) {
+        queue->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(sycl_nd_range(grid, block),
-                             [=](sycl::nd_item<3> item_ct1) {
+                             [=](::sycl::nd_item<3> item_ct1) {
                                  abstract_classical_spmv<subgroup_size>(
                                      num_rows, alpha, val, col_idxs, row_ptrs,
                                      b, beta, c, item_ct1);
@@ -750,7 +756,7 @@ template <typename ValueType, typename IndexType>
 void fill_in_dense(size_type num_rows, const IndexType* __restrict__ row_ptrs,
                    const IndexType* __restrict__ col_idxs,
                    const ValueType* __restrict__ values, size_type stride,
-                   ValueType* __restrict__ result, sycl::nd_item<3> item_ct1)
+                   ValueType* __restrict__ result, ::sycl::nd_item<3> item_ct1)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
     if (tidx < num_rows) {
@@ -766,8 +772,8 @@ GKO_ENABLE_DEFAULT_HOST(fill_in_dense, fill_in_dense);
 template <typename IndexType>
 void check_unsorted(const IndexType* __restrict__ row_ptrs,
                     const IndexType* __restrict__ col_idxs, IndexType num_rows,
-                    bool* flag, sycl::nd_item<3> item_ct1,
-                    sycl::local_accessor<bool, 0> sh_flag)
+                    bool* flag, ::sycl::nd_item<3> item_ct1,
+                    ::sycl::local_accessor<bool, 0> sh_flag)
 {
     auto block = group::this_thread_block(item_ct1);
     if (block.thread_rank() == 0) {
@@ -794,14 +800,14 @@ void check_unsorted(const IndexType* __restrict__ row_ptrs,
 
 template <typename IndexType>
 void check_unsorted(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                    sycl::queue* queue, const IndexType* row_ptrs,
+                    ::sycl::queue* queue, const IndexType* row_ptrs,
                     const IndexType* col_idxs, IndexType num_rows, bool* flag)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<bool, 0> sh_flag(cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<bool, 0> sh_flag(cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              check_unsorted(row_ptrs, col_idxs, num_rows, flag,
                                             item_ct1, sh_flag);
                          });
@@ -814,7 +820,7 @@ void extract_diagonal(size_type diag_size, size_type nnz,
                       const ValueType* __restrict__ orig_values,
                       const IndexType* __restrict__ orig_row_ptrs,
                       const IndexType* __restrict__ orig_col_idxs,
-                      ValueType* __restrict__ diag, sycl::nd_item<3> item_ct1)
+                      ValueType* __restrict__ diag, ::sycl::nd_item<3> item_ct1)
 {
     constexpr auto warp_size = config::warp_size;
     const auto row = thread::get_subwarp_id_flat<warp_size>(item_ct1);
@@ -842,7 +848,7 @@ void check_diagonal_entries(const IndexType num_min_rows_cols,
                             const IndexType* const __restrict__ row_ptrs,
                             const IndexType* const __restrict__ col_idxs,
                             bool* const __restrict__ has_all_diags,
-                            sycl::nd_item<3> item_ct1)
+                            ::sycl::nd_item<3> item_ct1)
 {
     constexpr int subgroup_size = config::warp_size;
     auto tile_grp = group::tiled_partition<subgroup_size>(
@@ -879,7 +885,7 @@ void add_scaled_identity(const ValueType* const __restrict__ alpha,
                          const IndexType* const __restrict__ row_ptrs,
                          const IndexType* const __restrict__ col_idxs,
                          ValueType* const __restrict__ values,
-                         sycl::nd_item<3> item_ct1)
+                         ::sycl::nd_item<3> item_ct1)
 {
     constexpr int subgroup_size = config::warp_size;
     auto tile_grp = group::tiled_partition<subgroup_size>(
@@ -915,7 +921,7 @@ void row_ptr_permute_kernel(size_type num_rows,
                             const IndexType* __restrict__ permutation,
                             const IndexType* __restrict__ in_row_ptrs,
                             IndexType* __restrict__ out_nnz,
-                            sycl::nd_item<3> item_ct1)
+                            ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_thread_id_flat(item_ct1);
     if (tid >= num_rows) {
@@ -934,7 +940,7 @@ void inv_row_ptr_permute_kernel(size_type num_rows,
                                 const IndexType* __restrict__ permutation,
                                 const IndexType* __restrict__ in_row_ptrs,
                                 IndexType* __restrict__ out_nnz,
-                                sycl::nd_item<3> item_ct1)
+                                ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_thread_id_flat(item_ct1);
     if (tid >= num_rows) {
@@ -958,7 +964,7 @@ void row_permute_kernel(size_type num_rows,
                         const IndexType* __restrict__ out_row_ptrs,
                         IndexType* __restrict__ out_cols,
                         ValueType* __restrict__ out_vals,
-                        sycl::nd_item<3> item_ct1)
+                        ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -989,7 +995,7 @@ void inv_row_permute_kernel(size_type num_rows,
                             const IndexType* __restrict__ out_row_ptrs,
                             IndexType* __restrict__ out_cols,
                             ValueType* __restrict__ out_vals,
-                            sycl::nd_item<3> item_ct1)
+                            ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1020,7 +1026,7 @@ void inv_symm_permute_kernel(size_type num_rows,
                              const IndexType* __restrict__ out_row_ptrs,
                              IndexType* __restrict__ out_cols,
                              ValueType* __restrict__ out_vals,
-                             sycl::nd_item<3> item_ct1)
+                             ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1052,7 +1058,7 @@ void inv_nonsymm_permute_kernel(size_type num_rows,
                                 const IndexType* __restrict__ out_row_ptrs,
                                 IndexType* __restrict__ out_cols,
                                 ValueType* __restrict__ out_vals,
-                                sycl::nd_item<3> item_ct1)
+                                ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1084,7 +1090,7 @@ void row_scale_permute_kernel(size_type num_rows,
                               const IndexType* __restrict__ out_row_ptrs,
                               IndexType* __restrict__ out_cols,
                               ValueType* __restrict__ out_vals,
-                              sycl::nd_item<3> item_ct1)
+                              ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1116,7 +1122,7 @@ void inv_row_scale_permute_kernel(size_type num_rows,
                                   const IndexType* __restrict__ out_row_ptrs,
                                   IndexType* __restrict__ out_cols,
                                   ValueType* __restrict__ out_vals,
-                                  sycl::nd_item<3> item_ct1)
+                                  ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1149,7 +1155,7 @@ void inv_symm_scale_permute_kernel(size_type num_rows,
                                    const IndexType* __restrict__ out_row_ptrs,
                                    IndexType* __restrict__ out_cols,
                                    ValueType* __restrict__ out_vals,
-                                   sycl::nd_item<3> item_ct1)
+                                   ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1185,7 +1191,7 @@ void inv_nonsymm_scale_permute_kernel(
     const ValueType* __restrict__ in_vals,
     const IndexType* __restrict__ out_row_ptrs,
     IndexType* __restrict__ out_cols, ValueType* __restrict__ out_vals,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     auto tid = thread::get_subwarp_id_flat<subgroup_size>(item_ct1);
     if (tid >= num_rows) {
@@ -1629,7 +1635,7 @@ void calc_nnz_in_span(const span row_span, const span col_span,
                       const IndexType* __restrict__ row_ptrs,
                       const IndexType* __restrict__ col_idxs,
                       IndexType* __restrict__ nnz_per_row,
-                      sycl::nd_item<3> item_ct1)
+                      ::sycl::nd_item<3> item_ct1)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1) + row_span.begin;
     if (tidx < row_span.end) {
@@ -1656,7 +1662,7 @@ void compute_submatrix_idxs_and_vals(size_type num_rows, size_type num_cols,
                                      const IndexType* __restrict__ res_row_ptrs,
                                      IndexType* __restrict__ res_col_idxs,
                                      ValueType* __restrict__ res_values,
-                                     sycl::nd_item<3> item_ct1)
+                                     ::sycl::nd_item<3> item_ct1)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
     if (tidx < num_rows) {
@@ -1965,8 +1971,8 @@ void spgemm(std::shared_ptr<const SyclExecutor> exec,
         reinterpret_cast<col_heap_element<device_value_type, IndexType>*>(heap);
 
     // first sweep: count nnz for each row
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto a_row = static_cast<size_type>(idx[0]);
             c_row_ptrs[a_row] = spgemm_multiway_merge(
                 a_row, a_row_ptrs, a_cols, a_vals, b_row_ptrs, b_cols, b_vals,
@@ -1988,8 +1994,8 @@ void spgemm(std::shared_ptr<const SyclExecutor> exec,
     auto c_col_idxs = c_col_idxs_array.get_data();
     auto c_vals = as_device_type(c_vals_array.get_data());
 
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto a_row = static_cast<size_type>(idx[0]);
             spgemm_multiway_merge(
                 a_row, a_row_ptrs, a_cols, a_vals, b_row_ptrs, b_cols, b_vals,
@@ -2052,8 +2058,8 @@ void advanced_spgemm(std::shared_ptr<const SyclExecutor> exec,
         reinterpret_cast<col_heap_element<device_value_type, IndexType>*>(heap);
 
     // first sweep: count nnz for each row
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto a_row = static_cast<size_type>(idx[0]);
             auto d_nz = d_row_ptrs[a_row];
             const auto d_end = d_row_ptrs[a_row + 1];
@@ -2089,8 +2095,8 @@ void advanced_spgemm(std::shared_ptr<const SyclExecutor> exec,
     auto c_col_idxs = c_col_idxs_array.get_data();
     auto c_vals = as_device_type(c_vals_array.get_data());
 
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto a_row = static_cast<size_type>(idx[0]);
             auto d_nz = d_row_ptrs[a_row];
             const auto d_end = d_row_ptrs[a_row + 1];
@@ -2174,10 +2180,10 @@ void spgemm_reuse(std::shared_ptr<const DefaultExecutor> exec,
         c_lookup.storage_offsets.get_const_data();
     const auto lookup_storage = c_lookup.storage.get_const_data();
     const auto lookup_descs = c_lookup.row_descs.get_const_data();
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl::range<1>{static_cast<size_type>(num_rows)},
-            [=](sycl::id<1> idx) {
+            ::sycl::range<1>{static_cast<size_type>(num_rows)},
+            [=](::sycl::id<1> idx) {
                 const auto row = static_cast<IndexType>(idx[0]);
                 const auto a_begin = a_row_ptrs[row];
                 const auto a_end = a_row_ptrs[row + 1];
@@ -2245,10 +2251,10 @@ void advanced_spgemm_reuse(
         c_lookup.storage_offsets.get_const_data();
     const auto lookup_storage = c_lookup.storage.get_const_data();
     const auto lookup_descs = c_lookup.row_descs.get_const_data();
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl::range<1>{static_cast<size_type>(num_rows)},
-            [=](sycl::id<1> idx) {
+            ::sycl::range<1>{static_cast<size_type>(num_rows)},
+            [=](::sycl::id<1> idx) {
                 const auto row = static_cast<IndexType>(idx[0]);
                 const auto a_begin = a_row_ptrs[row];
                 const auto a_end = a_row_ptrs[row + 1];
@@ -2322,8 +2328,8 @@ void spgeam(std::shared_ptr<const SyclExecutor> exec,
     auto queue = exec->get_queue();
 
     // count number of non-zeros per row
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             auto a_idx = a_row_ptrs[row];
             const auto a_end = a_row_ptrs[row + 1];
@@ -2359,8 +2365,8 @@ void spgeam(std::shared_ptr<const SyclExecutor> exec,
 
     using device_value_type = device_type<ValueType>;
     // count number of non-zeros per row
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             auto a_idx = a_row_ptrs[row];
             const auto a_end = a_row_ptrs[row + 1];
@@ -2415,8 +2421,8 @@ void spgeam_numeric(std::shared_ptr<const SyclExecutor> exec,
 
     using device_value_type = device_type<ValueType>;
     // count number of non-zeros per row
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             auto a_idx = a_row_ptrs[row];
             const auto a_end = a_row_ptrs[row + 1];
@@ -2499,8 +2505,8 @@ void generic_transpose(std::shared_ptr<const SyclExecutor> exec,
     auto out_vals = as_device_type(trans.values);
     components::fill_array(exec, tmp_counts, num_cols, IndexType{});
 
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             const auto begin = row_ptrs[row];
             const auto end = row_ptrs[row + 1];
@@ -2513,8 +2519,8 @@ void generic_transpose(std::shared_ptr<const SyclExecutor> exec,
     components::prefix_sum_nonnegative(exec, tmp_counts, num_cols + 1);
     exec->copy(num_cols + 1, tmp_counts, out_row_ptrs);
 
-    queue->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    queue->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             const auto begin = row_ptrs[row];
             const auto end = row_ptrs[row + 1];
@@ -2770,8 +2776,8 @@ void sort_by_column_index(std::shared_ptr<const SyclExecutor> exec,
     const auto row_ptrs = to_sort.row_ptrs;
     auto cols = to_sort.col_idxs;
     auto vals = as_device_type(to_sort.values);
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             const auto begin = row_ptrs[row];
             auto size = row_ptrs[row + 1] - begin;
@@ -2831,8 +2837,8 @@ void is_sorted_by_column_index(
     const auto row_ptrs = to_check.row_ptrs;
     const auto cols = to_check.col_idxs;
     auto is_sorted_device = is_sorted_device_array.get_data();
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             const auto begin = row_ptrs[row];
             const auto end = row_ptrs[row + 1];
@@ -3016,8 +3022,8 @@ void build_lookup(std::shared_ptr<const SyclExecutor> exec,
                   int32* storage)
 {
     using matrix::csr::sparsity_type;
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{num_rows}, [=](sycl::id<1> idx) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{num_rows}, [=](::sycl::id<1> idx) {
             const auto row = static_cast<size_type>(idx[0]);
             const auto row_begin = row_ptrs[row];
             const auto row_len = row_ptrs[row + 1] - row_begin;

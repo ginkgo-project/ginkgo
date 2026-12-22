@@ -41,7 +41,7 @@ __dpct_inline__ void initialize(
     ValueType* const x_shared_entry, ValueType* const r_shared_entry,
     const PrecType& prec_shared, ValueType* const z_shared_entry,
     ValueType& rho_old, ValueType* const __restrict__ p_shared_entry,
-    gko::remove_complex<ValueType>& rhs_norms, sycl::nd_item<3> item_ct1)
+    gko::remove_complex<ValueType>& rhs_norms, ::sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
     const auto sg_id = sg.get_group_id();
@@ -54,18 +54,18 @@ __dpct_inline__ void initialize(
         x_shared_entry[iz] = x_global_entry[iz];
         r_shared_entry[iz] = b_global_entry[iz];
     }
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
     // r = b - A*x
     // before icpx 2025.0.1, unary on bfloat16 rvalue will return float
     advanced_apply(static_cast<ValueType>(-one<ValueType>()), mat_global_entry,
                    x_shared_entry, one<ValueType>(), r_shared_entry, item_ct1);
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
 
     // z = precond * r
     prec_shared.apply(num_rows, r_shared_entry, z_shared_entry, item_ct1);
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
     // Compute norms of rhs
     // and rho_old = r' * z
@@ -76,7 +76,7 @@ __dpct_inline__ void initialize(
         single_rhs_compute_conj_dot_sg(num_rows, r_shared_entry, z_shared_entry,
                                        rho_old, item_ct1);
     }
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
     // p = z
     for (int iz = tid; iz < num_rows; iz += group_size) {
@@ -90,7 +90,7 @@ __dpct_inline__ void update_p(
     const int num_rows, const ValueType& rho_new_shared_entry,
     const ValueType& rho_old_shared_entry,
     const ValueType* const __restrict__ z_shared_entry,
-    ValueType* const __restrict__ p_shared_entry, sycl::nd_item<3> item_ct1)
+    ValueType* const __restrict__ p_shared_entry, ::sycl::nd_item<3> item_ct1)
 {
     const ValueType beta = rho_new_shared_entry / rho_old_shared_entry;
     for (int li = item_ct1.get_local_linear_id(); li < num_rows;
@@ -105,7 +105,7 @@ __dpct_inline__ void update_x_and_r(
     const ValueType* const __restrict__ p_shared_entry,
     const ValueType* const __restrict__ Ap_shared_entry,
     ValueType& alpha_shared_entry, ValueType* const __restrict__ x_shared_entry,
-    ValueType* const __restrict__ r_shared_entry, sycl::nd_item<3> item_ct1)
+    ValueType* const __restrict__ r_shared_entry, ::sycl::nd_item<3> item_ct1)
 {
     auto sg = item_ct1.get_sub_group();
     const auto tid = item_ct1.get_local_linear_id();
@@ -114,18 +114,18 @@ __dpct_inline__ void update_x_and_r(
                                        Ap_shared_entry, alpha_shared_entry,
                                        item_ct1);
     }
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
     if (tid == 0) {
         alpha_shared_entry = rho_old_shared_entry / alpha_shared_entry;
     }
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
     for (int li = item_ct1.get_local_linear_id(); li < num_rows;
          li += item_ct1.get_local_range().size()) {
         x_shared_entry[li] += alpha_shared_entry * p_shared_entry[li];
         r_shared_entry[li] -= alpha_shared_entry * Ap_shared_entry[li];
     }
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 }
 
 
@@ -137,8 +137,8 @@ __dpct_inline__ void apply_kernel(
     PrecType prec_shared, const BatchMatrixType& mat_global_entry,
     const ValueType* const __restrict__ b_global_entry,
     ValueType* const __restrict__ x_global_entry, const size_type num_rows,
-    const size_type nnz, ValueType* const slm_values, sycl::nd_item<3> item_ct1,
-    ValueType* const workspace = nullptr)
+    const size_type nnz, ValueType* const slm_values,
+    ::sycl::nd_item<3> item_ct1, ValueType* const workspace = nullptr)
 {
     using real_type = typename gko::remove_complex<ValueType>;
 
@@ -154,11 +154,11 @@ __dpct_inline__ void apply_kernel(
     // these variables are stored in reg. mem, not on SLM
     using tile_value_t = ValueType[3];
     tile_value_t& values =
-        *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_value_t>(
+        *::sycl::ext::oneapi::group_local_memory_for_overwrite<tile_value_t>(
             group);
     using tile_real_t = real_type[2];
     tile_real_t& reals =
-        *sycl::ext::oneapi::group_local_memory_for_overwrite<tile_real_t>(
+        *::sycl::ext::oneapi::group_local_memory_for_overwrite<tile_real_t>(
             group);
     ValueType* rho_old_sh = &values[0];
     ValueType* rho_new_sh = &values[1];
@@ -217,7 +217,7 @@ __dpct_inline__ void apply_kernel(
     initialize(num_rows, mat_global_entry, b_global_entry, x_global_entry, x_sh,
                r_sh, prec_shared, z_sh, rho_old_sh[0], p_sh, norms_rhs_sh[0],
                item_ct1);
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
     // stopping criterion object
     StopType stop(tol, norms_rhs_sh);
@@ -227,49 +227,49 @@ __dpct_inline__ void apply_kernel(
         if (sg.leader()) {
             norms_res_sh[0] = sqrt(abs(rho_old_sh[0]));
         }
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
         if (stop.check_converged(norms_res_sh)) {
             logger.log_iteration(batch_id, iter, norms_res_sh[0]);
             break;
         }
         // Ap = A * p
         simple_apply(mat_global_entry, p_sh, Ap_sh, item_ct1);
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
         // alpha = rho_old / (p' * Ap)
         // x = x + alpha * p
         // r = r - alpha * Ap
         update_x_and_r(num_rows, rho_old_sh[0], p_sh, Ap_sh, alpha_sh[0], x_sh,
                        r_sh, item_ct1);
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
 
         // z = precond * r
         prec_shared.apply(num_rows, r_sh, z_sh, item_ct1);
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
         //  rho_new =  (r)' * (z)
         if (sg_id == 0) {
             single_rhs_compute_conj_dot_sg(num_rows, r_sh, z_sh, rho_new_sh[0],
                                            item_ct1);
         }
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 
         // beta = rho_new / rho_old
         // p = z + beta * p
         update_p(num_rows, rho_new_sh[0], rho_old_sh[0], z_sh, p_sh, item_ct1);
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
         if (sg.leader()) {
             rho_old_sh[0] = rho_new_sh[0];
         }
-        item_ct1.barrier(sycl::access::fence_space::global_and_local);
+        item_ct1.barrier(::sycl::access::fence_space::global_and_local);
     }
 
     logger.log_iteration(batch_id, iter, norms_res_sh[0]);
 
     // copy x back to global memory
     copy_kernel(num_rows, x_sh, x_global_entry, item_ct1);
-    item_ct1.barrier(sycl::access::fence_space::global_and_local);
+    item_ct1.barrier(::sycl::access::fence_space::global_and_local);
 }
 
 

@@ -154,7 +154,7 @@ void reduce(const Group& __restrict__ group, ValueType* data,
 template <unsigned int sg_size = config::warp_size, typename Operator,
           typename ValueType>
 void reduce_array(size_type size, const ValueType* __restrict__ source,
-                  ValueType* result, sycl::nd_item<3> item_ct1,
+                  ValueType* result, ::sycl::nd_item<3> item_ct1,
                   Operator reduce_op = Operator{})
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
@@ -181,8 +181,9 @@ void reduce_array(size_type size, const ValueType* __restrict__ source,
  */
 template <typename DeviceConfig, typename ValueType>
 void reduce_add_array(size_type size, const ValueType* __restrict__ source,
-                      ValueType* __restrict__ result, sycl::nd_item<3> item_ct1,
-                      sycl::local_accessor<ValueType, 1> block_sum)
+                      ValueType* __restrict__ result,
+                      ::sycl::nd_item<3> item_ct1,
+                      ::sycl::local_accessor<ValueType, 1> block_sum)
 {
     reduce_array<DeviceConfig::subgroup_size>(
         size, source, &block_sum[0], item_ct1,
@@ -195,16 +196,16 @@ void reduce_add_array(size_type size, const ValueType* __restrict__ source,
 
 template <typename DeviceConfig = device_config<256, 16>, typename ValueType>
 void reduce_add_array(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, size_type size,
+                      ::sycl::queue* queue, size_type size,
                       const ValueType* source, ValueType* result)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<device_type<ValueType>, 1> block_sum(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<device_type<ValueType>, 1> block_sum(
             DeviceConfig::block_size, cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(DeviceConfig::subgroup_size)]] {
                     reduce_add_array<DeviceConfig>(size, as_device_type(source),
                                                    as_device_type(result),

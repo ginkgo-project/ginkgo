@@ -50,7 +50,7 @@ constexpr int default_dot_size = default_dot_dim * default_dot_dim;
 template <typename ValueType>
 void zero_matrix_kernel(size_type m, size_type n, size_type stride,
                         ValueType* __restrict__ array,
-                        sycl::nd_item<3> item_ct1)
+                        ::sycl::nd_item<3> item_ct1)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
     if (tidx < n) {
@@ -70,7 +70,7 @@ template <size_type block_size, typename ValueType, typename Accessor3d>
 void restart_1_kernel(size_type num_rows, size_type num_rhs,
                       size_type krylov_dim, Accessor3d krylov_bases,
                       ValueType* __restrict__ residual_norm_collection,
-                      size_type stride_residual_nc, sycl::nd_item<3> item_ct1)
+                      size_type stride_residual_nc, ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto krylov_stride =
@@ -98,14 +98,15 @@ void restart_1_kernel(size_type num_rows, size_type num_rhs,
 
 template <size_type block_size, typename ValueType, typename Accessor3d>
 void restart_1_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, size_type num_rows, size_type num_rhs,
-                      size_type krylov_dim, Accessor3d krylov_bases,
+                      ::sycl::queue* queue, size_type num_rows,
+                      size_type num_rhs, size_type krylov_dim,
+                      Accessor3d krylov_bases,
                       ValueType* residual_norm_collection,
                       size_type stride_residual_nc)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 restart_1_kernel<block_size>(
                     num_rows, num_rhs, krylov_dim, krylov_bases,
                     residual_norm_collection, stride_residual_nc, item_ct1);
@@ -122,7 +123,7 @@ void restart_2_kernel(
     const remove_complex<ValueType>* __restrict__ residual_norm,
     ValueType* __restrict__ residual_norm_collection, Accessor3d krylov_bases,
     ValueType* __restrict__ next_krylov_basis, size_type stride_next_krylov,
-    size_type* __restrict__ final_iter_nums, sycl::nd_item<3> item_ct1)
+    size_type* __restrict__ final_iter_nums, ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto krylov_stride =
@@ -146,16 +147,17 @@ void restart_2_kernel(
 
 template <size_type block_size, typename ValueType, typename Accessor3d>
 void restart_2_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, size_type num_rows, size_type num_rhs,
-                      const ValueType* residual, size_type stride_residual,
+                      ::sycl::queue* queue, size_type num_rows,
+                      size_type num_rhs, const ValueType* residual,
+                      size_type stride_residual,
                       const remove_complex<ValueType>* residual_norm,
                       ValueType* residual_norm_collection,
                       Accessor3d krylov_bases, ValueType* next_krylov_basis,
                       size_type stride_next_krylov, size_type* final_iter_nums)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 restart_2_kernel<block_size>(
                     num_rows, num_rhs, residual, stride_residual, residual_norm,
                     residual_norm_collection, krylov_bases, next_krylov_basis,
@@ -168,7 +170,7 @@ void restart_2_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 void increase_final_iteration_numbers_kernel(
     size_type* __restrict__ final_iter_nums,
     const stopping_status* __restrict__ stop_status, size_type total_number,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     if (global_id < total_number) {
@@ -185,8 +187,9 @@ void multinorm2_kernel(
     size_type num_rows, size_type num_cols,
     const ValueType* __restrict__ next_krylov_basis,
     size_type stride_next_krylov, remove_complex<ValueType>* __restrict__ norms,
-    const stopping_status* __restrict__ stop_status, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper)
+    const stopping_status* __restrict__ stop_status,
+    ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper)
 {
     using rc_vtype = remove_complex<ValueType>;
     const auto tidx = item_ct1.get_local_id(2);
@@ -223,19 +226,19 @@ void multinorm2_kernel(
 
 template <typename ValueType>
 void multinorm2_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                       sycl::queue* queue, size_type num_rows,
+                       ::sycl::queue* queue, size_type num_rows,
                        size_type num_cols, const ValueType* next_krylov_basis,
                        size_type stride_next_krylov,
                        remove_complex<ValueType>* norms,
                        const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<remove_complex<ValueType>, 1>
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<remove_complex<ValueType>, 1>
             reduction_helper_array(default_dot_dim * (default_dot_dim + 1),
                                    cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(default_dot_dim)]] {
                                  multinorm2_kernel(
                                      num_rows, num_cols, next_krylov_basis,
@@ -251,8 +254,8 @@ void multinorminf_without_stop_kernel(
     size_type num_rows, size_type num_cols,
     const ValueType* __restrict__ next_krylov_basis,
     size_type stride_next_krylov, remove_complex<ValueType>* __restrict__ norms,
-    size_type stride_norms, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper)
+    size_type stride_norms, ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper)
 {
     using rc_vtype = remove_complex<ValueType>;
     const auto tidx = item_ct1.get_local_id(2);
@@ -292,18 +295,18 @@ void multinorminf_without_stop_kernel(
 
 template <typename ValueType>
 void multinorminf_without_stop_kernel(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    size_type num_rows, size_type num_cols, const ValueType* next_krylov_basis,
-    size_type stride_next_krylov, remove_complex<ValueType>* norms,
-    size_type stride_norms)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, size_type num_rows, size_type num_cols,
+    const ValueType* next_krylov_basis, size_type stride_next_krylov,
+    remove_complex<ValueType>* norms, size_type stride_norms)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<remove_complex<ValueType>, 1>
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<remove_complex<ValueType>, 1>
             reduction_helper_array(default_dot_dim * (default_dot_dim + 1),
                                    cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(default_dot_dim)]] {
                                  multinorminf_without_stop_kernel(
                                      num_rows, num_cols, next_krylov_basis,
@@ -322,9 +325,10 @@ void multinorm2_inf_kernel(
     size_type stride_next_krylov,
     remove_complex<ValueType>* __restrict__ norms1,
     remove_complex<ValueType>* __restrict__ norms2,
-    const stopping_status* __restrict__ stop_status, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_add,
-    sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_max)
+    const stopping_status* __restrict__ stop_status,
+    ::sycl::nd_item<3> item_ct1,
+    ::sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_add,
+    ::sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_max)
 {
     using rc_vtype = remove_complex<ValueType>;
     const auto tidx = item_ct1.get_local_id(2);
@@ -382,20 +386,22 @@ void multinorm2_inf_kernel(
 
 template <bool compute_inf, typename ValueType>
 void multinorm2_inf_kernel(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    size_type num_rows, size_type num_cols, const ValueType* next_krylov_basis,
-    size_type stride_next_krylov, remove_complex<ValueType>* norms1,
-    remove_complex<ValueType>* norms2, const stopping_status* stop_status)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, size_type num_rows, size_type num_cols,
+    const ValueType* next_krylov_basis, size_type stride_next_krylov,
+    remove_complex<ValueType>* norms1, remove_complex<ValueType>* norms2,
+    const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_sum(
-            default_dot_dim * (default_dot_dim + 1), cgh);
-        sycl::local_accessor<remove_complex<ValueType>, 1> reduction_helper_max(
-            compute_inf * default_dot_dim * (default_dot_dim + 1), cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<remove_complex<ValueType>, 1>
+            reduction_helper_sum(default_dot_dim * (default_dot_dim + 1), cgh);
+        ::sycl::local_accessor<remove_complex<ValueType>, 1>
+            reduction_helper_max(
+                compute_inf * default_dot_dim * (default_dot_dim + 1), cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(default_dot_dim)]] {
                     multinorm2_inf_kernel<compute_inf>(
                         num_rows, num_cols, next_krylov_basis,
@@ -414,8 +420,8 @@ void multidot_kernel(size_type num_rows, size_type num_cols,
                      ValueType* __restrict__ hessenberg_iter,
                      size_type stride_hessenberg,
                      const stopping_status* __restrict__ stop_status,
-                     sycl::nd_item<3> item_ct1,
-                     sycl::local_accessor<ValueType, 1> reduction_helper)
+                     ::sycl::nd_item<3> item_ct1,
+                     ::sycl::local_accessor<ValueType, 1> reduction_helper)
 {
     /*
      * In general in this kernel:
@@ -470,19 +476,19 @@ void multidot_kernel(size_type num_rows, size_type num_cols,
 
 template <int dot_dim, typename ValueType, typename Accessor3d>
 void multidot_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                     sycl::queue* queue, size_type num_rows, size_type num_cols,
-                     const ValueType* next_krylov_basis,
+                     ::sycl::queue* queue, size_type num_rows,
+                     size_type num_cols, const ValueType* next_krylov_basis,
                      size_type stride_next_krylov,
                      const Accessor3d krylov_bases, ValueType* hessenberg_iter,
                      size_type stride_hessenberg,
                      const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<ValueType, 1> reduction_helper_array(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<ValueType, 1> reduction_helper_array(
             dot_dim * dot_dim, cgh);
 
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1)
+                         [=](::sycl::nd_item<3> item_ct1)
                              [[sycl::reqd_sub_group_size(dot_dim)]] {
                                  multidot_kernel<dot_dim>(
                                      num_rows, num_cols, next_krylov_basis,
@@ -496,12 +502,15 @@ void multidot_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 
 
 template <int block_size, typename ValueType, typename Accessor3d>
-void singledot_kernel(
-    size_type num_rows, const ValueType* __restrict__ next_krylov_basis,
-    size_type stride_next_krylov, const Accessor3d krylov_bases,
-    ValueType* __restrict__ hessenberg_iter, size_type stride_hessenberg,
-    const stopping_status* __restrict__ stop_status, sycl::nd_item<3> item_ct1,
-    sycl::local_accessor<ValueType, 1> reduction_helper)
+void singledot_kernel(size_type num_rows,
+                      const ValueType* __restrict__ next_krylov_basis,
+                      size_type stride_next_krylov,
+                      const Accessor3d krylov_bases,
+                      ValueType* __restrict__ hessenberg_iter,
+                      size_type stride_hessenberg,
+                      const stopping_status* __restrict__ stop_status,
+                      ::sycl::nd_item<3> item_ct1,
+                      ::sycl::local_accessor<ValueType, 1> reduction_helper)
 {
     /*
      * In general in this kernel:
@@ -546,20 +555,20 @@ void singledot_kernel(
 
 template <int block_size, typename ValueType, typename Accessor3d>
 void singledot_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, size_type num_rows,
+                      ::sycl::queue* queue, size_type num_rows,
                       const ValueType* next_krylov_basis,
                       size_type stride_next_krylov,
                       const Accessor3d krylov_bases, ValueType* hessenberg_iter,
                       size_type stride_hessenberg,
                       const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<ValueType, 1> reduction_helper_array(block_size,
-                                                                  cgh);
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<ValueType, 1> reduction_helper_array(block_size,
+                                                                    cgh);
 
         cgh.parallel_for(
             sycl_nd_range(grid, block),
-            [=](sycl::nd_item<3> item_ct1)
+            [=](::sycl::nd_item<3> item_ct1)
                 [[sycl::reqd_sub_group_size(config::warp_size)]] {
                     singledot_kernel<block_size>(
                         num_rows, next_krylov_basis, stride_next_krylov,
@@ -573,12 +582,15 @@ void singledot_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 // Must be called with at least `num_rows * stride_next_krylov` threads in
 // total.
 template <int block_size, typename ValueType, typename Accessor3d>
-void update_next_krylov_kernel(
-    size_type num_iters, size_type num_rows, size_type num_cols,
-    ValueType* __restrict__ next_krylov_basis, size_type stride_next_krylov,
-    const Accessor3d krylov_bases,
-    const ValueType* __restrict__ hessenberg_iter, size_type stride_hessenberg,
-    const stopping_status* __restrict__ stop_status, sycl::nd_item<3> item_ct1)
+void update_next_krylov_kernel(size_type num_iters, size_type num_rows,
+                               size_type num_cols,
+                               ValueType* __restrict__ next_krylov_basis,
+                               size_type stride_next_krylov,
+                               const Accessor3d krylov_bases,
+                               const ValueType* __restrict__ hessenberg_iter,
+                               size_type stride_hessenberg,
+                               const stopping_status* __restrict__ stop_status,
+                               ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto row_idx = global_id / stride_next_krylov;
@@ -600,15 +612,16 @@ void update_next_krylov_kernel(
 
 template <int block_size, typename ValueType, typename Accessor3d>
 void update_next_krylov_kernel(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    size_type num_iters, size_type num_rows, size_type num_cols,
-    ValueType* next_krylov_basis, size_type stride_next_krylov,
-    const Accessor3d krylov_bases, const ValueType* hessenberg_iter,
-    size_type stride_hessenberg, const stopping_status* stop_status)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, size_type num_iters, size_type num_rows,
+    size_type num_cols, ValueType* next_krylov_basis,
+    size_type stride_next_krylov, const Accessor3d krylov_bases,
+    const ValueType* hessenberg_iter, size_type stride_hessenberg,
+    const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 update_next_krylov_kernel<block_size>(
                     num_iters, num_rows, num_cols, next_krylov_basis,
                     stride_next_krylov, krylov_bases, hessenberg_iter,
@@ -628,7 +641,7 @@ void update_next_krylov_and_add_kernel(
     size_type stride_hessenberg, const ValueType* __restrict__ buffer_iter,
     size_type stride_buffer, const stopping_status* __restrict__ stop_status,
     const stopping_status* __restrict__ reorth_status,
-    sycl::nd_item<3> item_ct1)
+    ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto row_idx = global_id / stride_next_krylov;
@@ -654,17 +667,17 @@ void update_next_krylov_and_add_kernel(
 
 template <int block_size, typename ValueType, typename Accessor3d>
 void update_next_krylov_and_add_kernel(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    size_type num_iters, size_type num_rows, size_type num_cols,
-    ValueType* next_krylov_basis, size_type stride_next_krylov,
-    const Accessor3d krylov_bases, ValueType* hessenberg_iter,
-    size_type stride_hessenberg, const ValueType* buffer_iter,
-    size_type stride_buffer, const stopping_status* stop_status,
-    const stopping_status* reorth_status)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, size_type num_iters, size_type num_rows,
+    size_type num_cols, ValueType* next_krylov_basis,
+    size_type stride_next_krylov, const Accessor3d krylov_bases,
+    ValueType* hessenberg_iter, size_type stride_hessenberg,
+    const ValueType* buffer_iter, size_type stride_buffer,
+    const stopping_status* stop_status, const stopping_status* reorth_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 update_next_krylov_and_add_kernel<block_size>(
                     num_iters, num_rows, num_cols, next_krylov_basis,
                     stride_next_krylov, krylov_bases, hessenberg_iter,
@@ -683,7 +696,7 @@ void check_arnoldi_norms(
     size_type stride_hessenberg, size_type iter, Accessor3d krylov_bases,
     const stopping_status* __restrict__ stop_status,
     stopping_status* __restrict__ reorth_status,
-    size_type* __restrict__ num_reorth, sycl::nd_item<3> item_ct1)
+    size_type* __restrict__ num_reorth, ::sycl::nd_item<3> item_ct1)
 {
     const remove_complex<ValueType> eta_squared = 1.0 / 2.0;
     const auto col_idx = thread::get_thread_id_flat(item_ct1);
@@ -711,7 +724,7 @@ void check_arnoldi_norms(
 
 template <int block_size, typename ValueType, typename Accessor3d>
 void check_arnoldi_norms(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                         sycl::queue* queue, size_type num_rhs,
+                         ::sycl::queue* queue, size_type num_rhs,
                          remove_complex<ValueType>* arnoldi_norm,
                          size_type stride_norm, ValueType* hessenberg_iter,
                          size_type stride_hessenberg, size_type iter,
@@ -719,9 +732,9 @@ void check_arnoldi_norms(dim3 grid, dim3 block, size_type dynamic_shared_memory,
                          const stopping_status* stop_status,
                          stopping_status* reorth_status, size_type* num_reorth)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 check_arnoldi_norms<block_size>(
                     num_rhs, arnoldi_norm, stride_norm, hessenberg_iter,
                     stride_hessenberg, iter, krylov_bases, stop_status,
@@ -737,7 +750,7 @@ void set_scalar_kernel(size_type num_rhs, size_type num_blocks,
                        size_type stride_residual,
                        const RealValueType* __restrict__ arnoldi_inf,
                        size_type stride_inf, Accessor3d krylov_bases,
-                       sycl::nd_item<3> item_ct1)
+                       ::sycl::nd_item<3> item_ct1)
 {
     static_assert(!is_complex_s<RealValueType>::value,
                   "ValueType must not be complex!");
@@ -764,15 +777,15 @@ void set_scalar_kernel(size_type num_rhs, size_type num_blocks,
 
 template <int block_size, typename RealValueType, typename Accessor3d>
 void set_scalar_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                       sycl::queue* queue, size_type num_rhs,
+                       ::sycl::queue* queue, size_type num_rhs,
                        size_type num_blocks, const RealValueType* residual_norm,
                        size_type stride_residual,
                        const RealValueType* arnoldi_inf, size_type stride_inf,
                        Accessor3d krylov_bases)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 set_scalar_kernel<block_size>(
                     num_rhs, num_blocks, residual_norm, stride_residual,
                     arnoldi_inf, stride_inf, krylov_bases, item_ct1);
@@ -789,7 +802,8 @@ void update_krylov_next_krylov_kernel(
     ValueType* __restrict__ next_krylov_basis, size_type stride_next_krylov,
     Accessor3d krylov_bases, const ValueType* __restrict__ hessenberg_iter,
     size_type stride_hessenberg,
-    const stopping_status* __restrict__ stop_status, sycl::nd_item<3> item_ct1)
+    const stopping_status* __restrict__ stop_status,
+    ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto row_idx = global_id / stride_next_krylov;
@@ -811,15 +825,16 @@ void update_krylov_next_krylov_kernel(
 
 template <int block_size, typename ValueType, typename Accessor3d>
 void update_krylov_next_krylov_kernel(
-    dim3 grid, dim3 block, size_type dynamic_shared_memory, sycl::queue* queue,
-    size_type iter, size_type num_rows, size_type num_cols,
-    ValueType* next_krylov_basis, size_type stride_next_krylov,
-    Accessor3d krylov_bases, const ValueType* hessenberg_iter,
-    size_type stride_hessenberg, const stopping_status* stop_status)
+    dim3 grid, dim3 block, size_type dynamic_shared_memory,
+    ::sycl::queue* queue, size_type iter, size_type num_rows,
+    size_type num_cols, ValueType* next_krylov_basis,
+    size_type stride_next_krylov, Accessor3d krylov_bases,
+    const ValueType* hessenberg_iter, size_type stride_hessenberg,
+    const stopping_status* stop_status)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 update_krylov_next_krylov_kernel<block_size>(
                     iter, num_rows, num_cols, next_krylov_basis,
                     stride_next_krylov, krylov_bases, hessenberg_iter,
@@ -838,7 +853,7 @@ void calculate_Qy_kernel(size_type num_rows, size_type num_cols,
                          ValueType* __restrict__ before_preconditioner,
                          size_type stride_preconditioner,
                          const size_type* __restrict__ final_iter_nums,
-                         sycl::nd_item<3> item_ct1)
+                         ::sycl::nd_item<3> item_ct1)
 {
     const auto global_id = thread::get_thread_id_flat(item_ct1);
     const auto row_id = global_id / stride_preconditioner;
@@ -855,16 +870,16 @@ void calculate_Qy_kernel(size_type num_rows, size_type num_cols,
 
 template <size_type block_size, typename ValueType, typename Accessor3d>
 void calculate_Qy_kernel(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                         sycl::queue* queue, size_type num_rows,
+                         ::sycl::queue* queue, size_type num_rows,
                          size_type num_cols, const Accessor3d krylov_bases,
                          const ValueType* y, size_type stride_y,
                          ValueType* before_preconditioner,
                          size_type stride_preconditioner,
                          const size_type* final_iter_nums)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              calculate_Qy_kernel<block_size>(
                                  num_rows, num_cols, krylov_bases, y, stride_y,
                                  before_preconditioner, stride_preconditioner,

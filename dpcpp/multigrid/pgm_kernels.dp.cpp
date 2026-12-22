@@ -33,19 +33,19 @@ void match_edge(std::shared_ptr<const DefaultExecutor> exec,
     exec->get_queue()->submit([size = agg.get_size(), agg = agg.get_data(),
                                strongest_neighbor =
                                    strongest_neighbor.get_const_data()](
-                                  sycl::handler& cgh) {
+                                  ::sycl::handler& cgh) {
         cgh.parallel_for(
-            sycl::range<1>{static_cast<std::size_t>(size)},
-            [=](sycl::id<1> idx_id) {
+            ::sycl::range<1>{static_cast<std::size_t>(size)},
+            [=](::sycl::id<1> idx_id) {
                 auto tidx = static_cast<IndexType>(idx_id[0]);
-                if (load(agg + tidx, sycl::memory_order_relaxed) != -1) {
+                if (load(agg + tidx, ::sycl::memory_order_relaxed) != -1) {
                     return;
                 }
                 auto neighbor = strongest_neighbor[tidx];
                 if (neighbor != -1 && strongest_neighbor[neighbor] == tidx &&
                     tidx <= neighbor) {
-                    store(agg + tidx, tidx, sycl::memory_order_relaxed);
-                    store(agg + neighbor, tidx, sycl::memory_order_relaxed);
+                    store(agg + tidx, tidx, ::sycl::memory_order_relaxed);
+                    store(agg + neighbor, tidx, ::sycl::memory_order_relaxed);
                 }
             });
     });

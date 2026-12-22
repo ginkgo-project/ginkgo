@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -31,7 +31,7 @@ void initialize_l_u(size_type num_rows, const IndexType* __restrict__ row_ptrs,
                     const IndexType* __restrict__ u_row_ptrs,
                     IndexType* __restrict__ u_col_idxs,
                     ValueType* __restrict__ u_values, LClosure l_closure,
-                    UClosure u_closure, sycl::nd_item<3> item_ct1)
+                    UClosure u_closure, ::sycl::nd_item<3> item_ct1)
 {
     const auto row = thread::get_thread_id_flat<IndexType>(item_ct1);
     if (row < num_rows) {
@@ -75,7 +75,7 @@ void initialize_l(size_type num_rows, const IndexType* __restrict__ row_ptrs,
                   const IndexType* __restrict__ l_row_ptrs,
                   IndexType* __restrict__ l_col_idxs,
                   ValueType* __restrict__ l_values, LClosure l_closure,
-                  sycl::nd_item<3> item_ct1)
+                  ::sycl::nd_item<3> item_ct1)
 {
     const auto row = thread::get_thread_id_flat<IndexType>(item_ct1);
     if (row < num_rows) {

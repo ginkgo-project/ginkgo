@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2025 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -10,7 +10,7 @@
 namespace gko {
 
 
-using vendor_bf16 = sycl::ext::oneapi::bfloat16;
+using vendor_bf16 = ::sycl::ext::oneapi::bfloat16;
 
 
 }

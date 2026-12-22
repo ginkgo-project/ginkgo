@@ -102,8 +102,8 @@ __dpct_inline__ void subwarp_prefix_sum(ValueType element,
 template <typename DeviceConfig, typename ValueType>
 void start_prefix_sum(size_type num_elements, ValueType* __restrict__ elements,
                       ValueType* __restrict__ block_sum,
-                      sycl::nd_item<3> item_ct1,
-                      sycl::local_accessor<ValueType, 1> prefix_helper)
+                      ::sycl::nd_item<3> item_ct1,
+                      ::sycl::local_accessor<ValueType, 1> prefix_helper)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
     const auto element_id = item_ct1.get_local_id(2);
@@ -155,15 +155,15 @@ void start_prefix_sum(size_type num_elements, ValueType* __restrict__ elements,
 
 template <typename DeviceConfig, typename ValueType>
 void start_prefix_sum(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                      sycl::queue* queue, size_type num_elements,
+                      ::sycl::queue* queue, size_type num_elements,
                       ValueType* elements, ValueType* block_sum)
 {
-    queue->submit([&](sycl::handler& cgh) {
-        sycl::local_accessor<ValueType, 1> prefix_helper(
+    queue->submit([&](::sycl::handler& cgh) {
+        ::sycl::local_accessor<ValueType, 1> prefix_helper(
             DeviceConfig::block_size, cgh);
 
         cgh.parallel_for(
-            sycl_nd_range(grid, block), [=](sycl::nd_item<3> item_ct1) {
+            sycl_nd_range(grid, block), [=](::sycl::nd_item<3> item_ct1) {
                 start_prefix_sum<DeviceConfig>(
                     num_elements, elements, block_sum, item_ct1, prefix_helper);
             });
@@ -189,7 +189,7 @@ template <typename DeviceConfig, typename ValueType>
 void finalize_prefix_sum(size_type num_elements,
                          ValueType* __restrict__ elements,
                          const ValueType* __restrict__ block_sum,
-                         sycl::nd_item<3> item_ct1)
+                         ::sycl::nd_item<3> item_ct1)
 {
     const auto tidx = thread::get_thread_id_flat(item_ct1);
 
@@ -204,12 +204,12 @@ void finalize_prefix_sum(size_type num_elements,
 
 template <typename DeviceConfig, typename ValueType>
 void finalize_prefix_sum(dim3 grid, dim3 block, size_type dynamic_shared_memory,
-                         sycl::queue* queue, size_type num_elements,
+                         ::sycl::queue* queue, size_type num_elements,
                          ValueType* elements, const ValueType* block_sum)
 {
-    queue->submit([&](sycl::handler& cgh) {
+    queue->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(sycl_nd_range(grid, block),
-                         [=](sycl::nd_item<3> item_ct1) {
+                         [=](::sycl::nd_item<3> item_ct1) {
                              finalize_prefix_sum<DeviceConfig>(
                                  num_elements, elements, block_sum, item_ct1);
                          });

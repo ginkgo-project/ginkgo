@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,14 +12,14 @@ namespace kernels {
 namespace dpcpp {
 
 
-bool validate(sycl::queue* queue, unsigned int workgroup_size,
+bool validate(::sycl::queue* queue, unsigned int workgroup_size,
               unsigned int subgroup_size)
 {
     auto device = queue->get_device();
     auto subgroup_size_list =
-        device.get_info<sycl::info::device::sub_group_sizes>();
+        device.get_info<::sycl::info::device::sub_group_sizes>();
     auto max_workgroup_size =
-        device.get_info<sycl::info::device::max_work_group_size>();
+        device.get_info<::sycl::info::device::max_work_group_size>();
     bool allowed = false;
     for (auto& i : subgroup_size_list) {
         allowed |= (i == subgroup_size);

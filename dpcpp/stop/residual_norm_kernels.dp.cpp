@@ -26,8 +26,8 @@ namespace {
 void init_kernel(std::shared_ptr<const SyclExecutor> exec,
                  stopping_indicators* device_storage)
 {
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{1}, [=](sycl::id<1>) {
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(::sycl::range<1>{1}, [=](::sycl::id<1>) {
             device_storage->all_converged = true;
             device_storage->one_changed = false;
         });
@@ -62,19 +62,20 @@ void residual_norm(std::shared_ptr<const SyclExecutor> exec,
     auto orig_tau_val = orig_tau.values;
     auto tau_val = as_device_type(tau.values);
     auto stop_status_val = stop_status.get_data();
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{tau.size[1]}, [=](sycl::id<1> idx_id) {
-            const auto tidx = idx_id[0];
-            if (tau_val[tidx] <= rel_residual_goal * orig_tau_val[tidx]) {
-                stop_status_val[tidx].converge(stoppingId, setFinalized);
-                device_storage_val->one_changed = true;
-            }
-            // because only false is written to all_converged, write
-            // conflicts should not cause any problem
-            else if (!stop_status_val[tidx].has_stopped()) {
-                device_storage_val->all_converged = false;
-            }
-        });
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(
+            ::sycl::range<1>{tau.size[1]}, [=](::sycl::id<1> idx_id) {
+                const auto tidx = idx_id[0];
+                if (tau_val[tidx] <= rel_residual_goal * orig_tau_val[tidx]) {
+                    stop_status_val[tidx].converge(stoppingId, setFinalized);
+                    device_storage_val->one_changed = true;
+                }
+                // because only false is written to all_converged, write
+                // conflicts should not cause any problem
+                else if (!stop_status_val[tidx].has_stopped()) {
+                    device_storage_val->all_converged = false;
+                }
+            });
     });
 
     *indicators = get_element(device_storage, 0);
@@ -109,20 +110,21 @@ void implicit_residual_norm(
     auto orig_tau_val = orig_tau.values;
     auto tau_val = as_device_type(tau.values);
     auto stop_status_val = stop_status.get_data();
-    exec->get_queue()->submit([&](sycl::handler& cgh) {
-        cgh.parallel_for(sycl::range<1>{tau.size[1]}, [=](sycl::id<1> idx_id) {
-            const auto tidx = idx_id[0];
-            if (gko::sqrt(gko::abs(tau_val[tidx])) <=
-                rel_residual_goal * orig_tau_val[tidx]) {
-                stop_status_val[tidx].converge(stoppingId, setFinalized);
-                device_storage_val->one_changed = true;
-            }
-            // because only false is written to all_converged, write
-            // conflicts should not cause any problem
-            else if (!stop_status_val[tidx].has_stopped()) {
-                device_storage_val->all_converged = false;
-            }
-        });
+    exec->get_queue()->submit([&](::sycl::handler& cgh) {
+        cgh.parallel_for(
+            ::sycl::range<1>{tau.size[1]}, [=](::sycl::id<1> idx_id) {
+                const auto tidx = idx_id[0];
+                if (gko::sqrt(gko::abs(tau_val[tidx])) <=
+                    rel_residual_goal * orig_tau_val[tidx]) {
+                    stop_status_val[tidx].converge(stoppingId, setFinalized);
+                    device_storage_val->one_changed = true;
+                }
+                // because only false is written to all_converged, write
+                // conflicts should not cause any problem
+                else if (!stop_status_val[tidx].has_stopped()) {
+                    device_storage_val->all_converged = false;
+                }
+            });
     });
 
     *indicators = get_element(device_storage, 0);
