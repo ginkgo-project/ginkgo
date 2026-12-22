@@ -13,7 +13,7 @@
 
 
 #include <ginkgo/core/base/mpi.hpp>
-#include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/base/span.hpp>
 
 
 namespace gko {

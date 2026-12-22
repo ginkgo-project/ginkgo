@@ -9,7 +9,6 @@
 #include <sycl/sycl.hpp>
 
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/base/range.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/stop/stopping_status.hpp>
 

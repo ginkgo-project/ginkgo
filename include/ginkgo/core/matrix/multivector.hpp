@@ -13,7 +13,7 @@
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/lin_op.hpp>
 #include <ginkgo/core/base/multivector_mixin.hpp>
-#include <ginkgo/core/base/range.hpp>
+#include <ginkgo/core/base/span.hpp>
 #include <ginkgo/core/base/types.hpp>
 #include <ginkgo/core/base/utils.hpp>
 #include <ginkgo/core/matrix/device_views.hpp>

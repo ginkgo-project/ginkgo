@@ -270,17 +270,17 @@ int main()
         auto test = gko::layout_type::array;
     }
 
-    // core/base/range.hpp
-    {
-        auto test = gko::span{12};
-    }
-
     // core/base/perturbation.hpp
     {
         using type1 = float;
         static_assert(
             std::is_same<gko::Perturbation<type1>::value_type, type1>::value,
             "perturbation.hpp not included properly");
+    }
+
+    // core/base/span.hpp
+    {
+        auto test = gko::span{12};
     }
 
     // core/base/std_extensions.hpp

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_PUBLIC_CORE_BASE_RANGE_HPP_
-#define GKO_PUBLIC_CORE_BASE_RANGE_HPP_
+#ifndef GKO_PUBLIC_CORE_BASE_SPAN_HPP_
+#define GKO_PUBLIC_CORE_BASE_SPAN_HPP_
 
 
 #include <ginkgo/core/base/types.hpp>
@@ -155,4 +155,4 @@ struct local_span {
 }  // namespace gko
 
 
-#endif  // GKO_PUBLIC_CORE_BASE_RANGE_HPP_
+#endif  // GKO_PUBLIC_CORE_BASE_SPAN_HPP_
