@@ -8,7 +8,6 @@
 
 #include <ginkgo/core/base/array.hpp>
 #include <ginkgo/core/base/math.hpp>
-#include <ginkgo/core/base/range_accessors.hpp>
 #include <ginkgo/core/matrix/diagonal.hpp>
 
 #include "accessor/block_col_major.hpp"
