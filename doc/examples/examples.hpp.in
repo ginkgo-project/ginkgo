@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -151,12 +151,6 @@
  *       <td>@ref custom_stopping_criterion</td>
  *       <td> Creating a custom stopping criterion for the iterative solution
  *            process.
- *       </td></tr>
- *
- *   <tr valign="top">
- *       <td>@ref ginkgo_ranges</td>
- *       <td> Using the ranges concept to factorize a matrix with the LU
- *            factorization.
  *       </td></tr>
  *
  *   <tr valign="top">
@@ -355,13 +349,6 @@
  *     <td> Constructing your own stopping criterion
  *     </td>
  *     <td> @ref custom_stopping_criterion
- *     </td>
- *   </tr>
- *
- *   <tr valign="top">
- *     <td> Using ranges in Ginkgo
- *     </td>
- *     <td> @ref ginkgo_ranges
  *     </td>
  *   </tr>
  *
