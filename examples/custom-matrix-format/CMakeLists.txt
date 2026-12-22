@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.22)
 project(custom-matrix-format CXX CUDA)
 
 # We only need to find Ginkgo if we build this example stand-alone
-if(NOT GINKGO_BUILD_EXAMPLES)
+if(NOT GKO_BUILD_EXAMPLES)
     find_package(Ginkgo 1.12.0 REQUIRED)
     find_package(OpenMP 3.1 REQUIRED)
 endif()
 
-if(NOT (GINKGO_BUILD_CUDA AND GINKGO_BUILD_OMP))
+if(NOT (GKO_BUILD_CUDA AND GKO_BUILD_OMP))
     message(
         FATAL_ERROR
         "This example needs Ginkgo built with CUDA and OpenMP support"

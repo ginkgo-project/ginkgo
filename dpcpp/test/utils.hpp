@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -12,7 +12,7 @@
 namespace {
 
 
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
 #define SKIP_IF_SINGLE_MODE GTEST_SKIP() << "Skip due to single mode"
 #else
 #define SKIP_IF_SINGLE_MODE                                                  \

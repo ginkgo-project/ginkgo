@@ -12,8 +12,8 @@
 # OPTIONAL:
 #   ROOT_DIR: the ginkgo folder. The default is current path
 #   BUILD_DIR: the ginkgo build folder, which needs cmake to generate config.hpp and gtest include. The default is "build"
-#              Note. It requires GINKGO_BUILD_TESTS=ON to download gtest but it is not required to compile ginkgo.
-#                    If GTEST_HEADER_DIR is available elsewhere GINKGO_BUILD_TESTS is not required.
+#              Note. It requires GKO_BUILD_TESTS=ON to download gtest but it is not required to compile ginkgo.
+#                    If GTEST_HEADER_DIR is available elsewhere GKO_BUILD_TESTS is not required.
 #                    CMake's step is not required if copying the ginkgo config.hpp from another ginkgo build into "${ROOT_DIR}/include/ginkgo/".
 #   ROOT_BUILD_DIR: the complete path for build folder. The default is "${ROOT_DIR}/${BUILD_DIR}"
 #   GTEST_HEADER_DIR: the gtest header folder. The default is "${ROOT_BUILD_DIR}/_deps/googletest-src/googletest/include"
@@ -164,9 +164,9 @@ fi
 rm "${OUTPUT_FILE}"
 echo "#define GET_QUEUE 0" >> "${OUTPUT_FILE}"
 CURRENT_YEAR=$(date +%Y)
-echo "${GINKGO_LICENSE_BEGIN} ${CURRENT_YEAR} The Ginkgo authors" >> "${OUTPUT_FILE}"
+echo "${GKO_LICENSE_BEGIN} ${CURRENT_YEAR} The Ginkgo authors" >> "${OUTPUT_FILE}"
 echo "//" >> "${OUTPUT_FILE}"
-echo "${GINKGO_LICENSE_END} BSD-3-Clause" >> "${OUTPUT_FILE}"
+echo "${GKO_LICENSE_END} BSD-3-Clause" >> "${OUTPUT_FILE}"
 rm "${GLOBAL_FILE}"
 rm "${EMBED_FILE}"
 

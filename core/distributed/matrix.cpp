@@ -256,7 +256,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::move_to(
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::convert_to(
     Matrix<next_precision<value_type, 2>, local_index_type, global_index_type>*
@@ -296,7 +296,7 @@ void Matrix<ValueType, LocalIndexType, GlobalIndexType>::move_to(
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename LocalIndexType, typename GlobalIndexType>
 void Matrix<ValueType, LocalIndexType, GlobalIndexType>::convert_to(
     Matrix<next_precision<value_type, 3>, local_index_type, global_index_type>*

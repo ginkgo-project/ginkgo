@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_EXTENSIONS_KOKKOS_SPACES_HPP
-#define GINKGO_EXTENSIONS_KOKKOS_SPACES_HPP
+#ifndef GKO_EXTENSIONS_KOKKOS_SPACES_HPP
+#define GKO_EXTENSIONS_KOKKOS_SPACES_HPP
 
 #include <Kokkos_Core.hpp>
 
@@ -297,4 +297,4 @@ inline std::shared_ptr<Executor> create_default_executor(
 }  // namespace gko
 
 
-#endif  // GINKGO_EXTENSIONS_KOKKOS_SPACES_HPP
+#endif  // GKO_EXTENSIONS_KOKKOS_SPACES_HPP

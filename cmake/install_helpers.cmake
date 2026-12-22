@@ -1,26 +1,26 @@
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
-set(GINKGO_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/Ginkgo")
-set(GINKGO_INSTALL_MODULE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/Ginkgo/Modules")
+set(GKO_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/Ginkgo")
+set(GKO_INSTALL_MODULE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/Ginkgo/Modules")
 
 # This function adds the correct RPATH properties to a Ginkgo target.
 #
-# The behavior depends on three options GINKGO_INSTALL_RPATH[*] variables. It
+# The behavior depends on three options GKO_INSTALL_RPATH[*] variables. It
 # does the following:
 #
-# 1. GINKGO_INSTALL_RPATH : If this flag is not set, no RPATH information is
+# 1. GKO_INSTALL_RPATH : If this flag is not set, no RPATH information is
 #    added.
-# 2. GINKGO_INSTALL_RPATH_ORIGIN : Allows adding the library directory to the
+# 2. GKO_INSTALL_RPATH_ORIGIN : Allows adding the library directory to the
 #    RPATH.
-# 3. GINKGO_INSTALL_RPATH_DEPENDENCIES : Allows adding any extra paths to the
+# 3. GKO_INSTALL_RPATH_DEPENDENCIES : Allows adding any extra paths to the
 #    RPATH.
 #
 # @param name  the name of the target
 # @param ARGN  any external dependencies path to be added
 function(ginkgo_add_install_rpath name)
     set(ORIGIN_OR_LOADER_PATH "")
-    if(GINKGO_INSTALL_RPATH_ORIGIN)
+    if(GKO_INSTALL_RPATH_ORIGIN)
         if(APPLE)
             set(ORIGIN_OR_LOADER_PATH "@loader_path")
         else()
@@ -28,10 +28,10 @@ function(ginkgo_add_install_rpath name)
         endif()
     endif()
     set(RPATH_DEPENDENCIES "")
-    if(GINKGO_INSTALL_RPATH_DEPENDENCIES)
+    if(GKO_INSTALL_RPATH_DEPENDENCIES)
         set(RPATH_DEPENDENCIES "${ARGN}")
     endif()
-    if(GINKGO_INSTALL_RPATH)
+    if(GKO_INSTALL_RPATH)
         set_property(
             TARGET "${name}"
             PROPERTY
@@ -64,7 +64,7 @@ endfunction()
 function(ginkgo_install)
     # static linking with pkg-config is not possible with HIP, since
     # some linker information cannot be expressed in pkg-config files
-    if(BUILD_SHARED_LIBS OR NOT GINKGO_BUILD_HIP)
+    if(BUILD_SHARED_LIBS OR NOT GKO_BUILD_HIP)
         # generate pkg-config file, a three-step process is necessary to include the correct install prefix
         # Step 1: substitute project variables in the generation script
         configure_file(
@@ -106,13 +106,13 @@ function(ginkgo_install)
     # Install CMake modules
     install(
         DIRECTORY "${Ginkgo_SOURCE_DIR}/cmake/Modules/"
-        DESTINATION "${GINKGO_INSTALL_MODULE_DIR}"
+        DESTINATION "${GKO_INSTALL_MODULE_DIR}"
         COMPONENT Ginkgo_Development
         FILES_MATCHING
         PATTERN "*.cmake"
     )
 
-    set(GINKGO_EXPORT_BINARY_DIR OFF)
+    set(GKO_EXPORT_BINARY_DIR OFF)
 
     # export configuration file for importing
     write_basic_package_version_file(
@@ -123,25 +123,25 @@ function(ginkgo_install)
     configure_package_config_file(
         "${Ginkgo_SOURCE_DIR}/cmake/GinkgoConfig.cmake.in"
         "${Ginkgo_BINARY_DIR}/cmake/GinkgoConfig.cmake"
-        INSTALL_DESTINATION "${GINKGO_INSTALL_CONFIG_DIR}"
+        INSTALL_DESTINATION "${GKO_INSTALL_CONFIG_DIR}"
         PATH_VARS
             CMAKE_INSTALL_INCLUDEDIR
             CMAKE_INSTALL_LIBDIR
             CMAKE_INSTALL_PREFIX
-            GINKGO_INSTALL_MODULE_DIR
+            GKO_INSTALL_MODULE_DIR
     )
     install(
         FILES
             "${Ginkgo_BINARY_DIR}/cmake/GinkgoConfig.cmake"
             "${Ginkgo_BINARY_DIR}/cmake/GinkgoConfigVersion.cmake"
-        DESTINATION "${GINKGO_INSTALL_CONFIG_DIR}"
+        DESTINATION "${GKO_INSTALL_CONFIG_DIR}"
         COMPONENT Ginkgo_Development
     )
     install(
         EXPORT Ginkgo
         NAMESPACE Ginkgo::
         FILE GinkgoTargets.cmake
-        DESTINATION "${GINKGO_INSTALL_CONFIG_DIR}"
+        DESTINATION "${GKO_INSTALL_CONFIG_DIR}"
         COMPONENT Ginkgo_Development
     )
 
@@ -163,8 +163,8 @@ function(ginkgo_export_binary_dir)
         FILE "${Ginkgo_BINARY_DIR}/GinkgoTargets.cmake"
     )
 
-    set(GINKGO_EXPORT_BINARY_DIR ON)
-    set(GINKGO_INSTALL_MODULE_DIR "${Ginkgo_SOURCE_DIR}/cmake/Modules/")
+    set(GKO_EXPORT_BINARY_DIR ON)
+    set(GKO_INSTALL_MODULE_DIR "${Ginkgo_SOURCE_DIR}/cmake/Modules/")
 
     # export configuration file for importing
     write_basic_package_version_file(
@@ -175,8 +175,8 @@ function(ginkgo_export_binary_dir)
     configure_package_config_file(
         "${Ginkgo_SOURCE_DIR}/cmake/GinkgoConfig.cmake.in"
         "${Ginkgo_BINARY_DIR}/GinkgoConfig.cmake"
-        INSTALL_DESTINATION "${GINKGO_INSTALL_CONFIG_DIR}"
-        PATH_VARS GINKGO_INSTALL_MODULE_DIR
+        INSTALL_DESTINATION "${GKO_INSTALL_CONFIG_DIR}"
+        PATH_VARS GKO_INSTALL_MODULE_DIR
         INSTALL_PREFIX ${Ginkgo_BINARY_DIR}
     )
 

@@ -15,7 +15,7 @@ set(config_source
     config/write_solver.cpp
     config/write_stop.cpp
 )
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     list(APPEND config_source config/schwarz_config.cpp)
 endif()
 # MSVC: LNK1189 issue
@@ -148,17 +148,17 @@ target_sources(
         stop/time.cpp
 )
 
-if(GINKGO_HAVE_PAPI_SDE)
+if(GKO_HAVE_PAPI_SDE)
     target_sources(${ginkgo_core} PRIVATE log/papi.cpp)
 endif()
 
-if(GINKGO_HAVE_METIS)
+if(GKO_HAVE_METIS)
     target_sources(${ginkgo_core} PRIVATE reorder/nested_dissection.cpp)
 endif()
 
 ginkgo_add_umpire_to_target(${ginkgo_core})
 
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     target_sources(
         ${ginkgo_core}
         PRIVATE
@@ -181,7 +181,7 @@ endif()
 
 # The distributed spgemm runs its local csr::spgemm in LocalIndexType, and
 # cuSPARSE only supports 64-bit indices in spgemm from CUDA 13 on.
-if(GINKGO_BUILD_MPI AND GINKGO_BUILD_CUDA)
+if(GKO_BUILD_MPI AND GKO_BUILD_CUDA)
     target_compile_definitions(
         ${ginkgo_core}
         PRIVATE GKO_CUDA_TOOLKIT_VERSION_MAJOR=${CUDAToolkit_VERSION_MAJOR}
@@ -195,7 +195,7 @@ if((MSVC OR MINGW) AND BUILD_SHARED_LIBS)
     ginkgo_compile_features(ginkgo)
     ginkgo_default_includes(ginkgo)
     ginkgo_install_library(ginkgo)
-    if(GINKGO_CHECK_CIRCULAR_DEPS)
+    if(GKO_CHECK_CIRCULAR_DEPS)
         ginkgo_check_headers(ginkgo "")
     endif()
 else()
@@ -220,42 +220,38 @@ target_link_libraries(
         ginkgo_hip
         ginkgo_dpcpp
 )
-if(GINKGO_HAVE_PAPI_SDE)
+if(GKO_HAVE_PAPI_SDE)
     target_link_libraries(${ginkgo_core} PUBLIC PAPI::PAPI_SDE)
 endif()
 
-if(GINKGO_HAVE_TAU)
+if(GKO_HAVE_TAU)
     target_link_libraries(${ginkgo_core} PRIVATE perfstubs)
 endif()
 
-if(GINKGO_HAVE_VTUNE)
+if(GKO_HAVE_VTUNE)
     target_link_libraries(${ginkgo_core} PRIVATE VTune::ITT)
 endif()
 
-if(GINKGO_HAVE_METIS)
+if(GKO_HAVE_METIS)
     target_link_libraries(${ginkgo_core} PRIVATE METIS::METIS)
 endif()
 
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     target_link_libraries(${ginkgo_core} PUBLIC MPI::MPI_CXX)
 endif()
 
 ginkgo_default_includes(${ginkgo_core})
 ginkgo_install_library(${ginkgo_core})
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(${ginkgo_core} "")
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()
 
-if(
-    GINKGO_DEVEL_TOOLS
-    AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
-    AND BUILD_SHARED_LIBS
-)
+if(GKO_DEVEL_TOOLS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND BUILD_SHARED_LIBS)
     # Copy pretty-printer next to library
     add_custom_command(
         TARGET ${ginkgo_core}

@@ -1,6 +1,6 @@
 function(add_instantiation_files source_dir source_file output_files_var)
     # if instantiation is disabled, compile the file directly
-    if(NOT GINKGO_SPLIT_TEMPLATE_INSTANTIATIONS)
+    if(NOT GKO_SPLIT_TEMPLATE_INSTANTIATIONS)
         set(${output_files_var} "${source_dir}/${source_file}" PARENT_SCOPE)
         return()
     endif()

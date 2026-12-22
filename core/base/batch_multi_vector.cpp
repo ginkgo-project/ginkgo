@@ -292,7 +292,7 @@ void MultiVector<ValueType>::move_to(
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 2>>* result) const
@@ -311,7 +311,7 @@ void MultiVector<ValueType>::move_to(
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void MultiVector<ValueType>::convert_to(
     MultiVector<next_precision<ValueType, 3>>* result) const

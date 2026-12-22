@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake .. -G Ninja -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=${{ matrix.config.arch }} -DGINKGO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
+          cmake .. -G Ninja -DGKO_BUILD_CUDA=ON -DGKO_CUDA_ARCHITECTURES=${{ matrix.config.arch }} -DGKO_BUILD_OMP=ON -DCMAKE_BUILD_TYPE=Release
           ccache --zero-stats
           cmake --build . -j4
           ccache --show-stats

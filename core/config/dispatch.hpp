@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -107,10 +107,10 @@ using value_type_list_base =
 
 using value_type_list =
     syn::type_list<double, float,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
                    float16, std::complex<float16>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
                    bfloat16, std::complex<bfloat16>,
 #endif
                    std::complex<double>, std::complex<float>>;

@@ -58,10 +58,10 @@ template <typename ValueType = default_precision>
 class MultiVector
     : public PolymorphicObject,
       public EnableCloneable<MultiVector<ValueType>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
       public ConvertibleTo<MultiVector<next_precision<ValueType, 2>>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
       public ConvertibleTo<MultiVector<next_precision<ValueType, 3>>>,
 #endif
       public ConvertibleTo<MultiVector<next_precision<ValueType>>> {
@@ -100,7 +100,7 @@ public:
 
     void move_to(MultiVector<next_precision<ValueType>>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class MultiVector<previous_precision<ValueType, 2>>;
     using ConvertibleTo<MultiVector<next_precision<ValueType, 2>>>::convert_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType, 2>>>::move_to;
@@ -111,7 +111,7 @@ public:
     void move_to(MultiVector<next_precision<ValueType, 2>>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class MultiVector<previous_precision<ValueType, 3>>;
     using ConvertibleTo<MultiVector<next_precision<ValueType, 3>>>::convert_to;
     using ConvertibleTo<MultiVector<next_precision<ValueType, 3>>>::move_to;

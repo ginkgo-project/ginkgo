@@ -95,7 +95,7 @@ macro(ginkgo_print_foreach_variable log_type)
     endforeach()
 endmacro()
 
-if("${GINKGO_GIT_SHORTREV}" STREQUAL "")
+if("${GKO_GIT_SHORTREV}" STREQUAL "")
     set(to_print
         "Summary of Configuration for Ginkgo (version ${Ginkgo_VERSION} with tag ${Ginkgo_VERSION_TAG})
 --"
@@ -104,7 +104,7 @@ if("${GINKGO_GIT_SHORTREV}" STREQUAL "")
     ginkgo_print_generic_header(${minimal_log} "${to_print}")
 else()
     set(to_print
-        "Summary of Configuration for Ginkgo (version ${Ginkgo_VERSION} with tag ${Ginkgo_VERSION_TAG}, shortrev ${GINKGO_GIT_SHORTREV})"
+        "Summary of Configuration for Ginkgo (version ${Ginkgo_VERSION} with tag ${Ginkgo_VERSION_TAG}, shortrev ${GKO_GIT_SHORTREV})"
     )
     ginkgo_print_generic_header(${detailed_log} "${to_print}")
     ginkgo_print_generic_header(${minimal_log} "${to_print}")
@@ -146,12 +146,12 @@ foreach(log_type ${log_types})
     ginkgo_print_module_footer(${${log_type}} "  Enabled modules:")
     ginkgo_print_foreach_variable(
         ${${log_type}}
-        "GINKGO_BUILD_OMP;GINKGO_BUILD_MPI;GINKGO_BUILD_REFERENCE;GINKGO_BUILD_CUDA;GINKGO_BUILD_HIP;GINKGO_BUILD_SYCL"
+        "GKO_BUILD_OMP;GKO_BUILD_MPI;GKO_BUILD_REFERENCE;GKO_BUILD_CUDA;GKO_BUILD_HIP;GKO_BUILD_SYCL"
     )
     ginkgo_print_module_footer(${${log_type}} "  Enabled features:")
     ginkgo_print_foreach_variable(
         ${${log_type}}
-        "GINKGO_MIXED_PRECISION;GINKGO_HAVE_GPU_AWARE_MPI;GINKGO_ENABLE_HALF;GINKGO_ENABLE_BFLOAT16"
+        "GKO_MIXED_PRECISION;GKO_HAVE_GPU_AWARE_MPI;GKO_ENABLE_HALF;GKO_ENABLE_BFLOAT16"
     )
     ginkgo_print_module_footer(
         ${${log_type}}
@@ -159,12 +159,12 @@ foreach(log_type ${log_types})
     )
     ginkgo_print_foreach_variable(
         ${${log_type}}
-        "GINKGO_BUILD_TESTS;GINKGO_FAST_TESTS;GINKGO_BUILD_EXAMPLES;GINKGO_EXTLIB_EXAMPLE;GINKGO_BUILD_BENCHMARKS;GINKGO_BENCHMARK_ENABLE_TUNING"
+        "GKO_BUILD_TESTS;GKO_FAST_TESTS;GKO_BUILD_EXAMPLES;GKO_EXTLIB_EXAMPLE;GKO_BUILD_BENCHMARKS;GKO_BENCHMARK_ENABLE_TUNING"
     )
     ginkgo_print_module_footer(${${log_type}} "  Documentation:")
     ginkgo_print_foreach_variable(
         ${${log_type}}
-        "GINKGO_BUILD_DOC;GINKGO_VERBOSE_LEVEL"
+        "GKO_BUILD_DOC;GKO_VERBOSE_LEVEL"
     )
     ginkgo_print_module_footer(${${log_type}} "")
 endforeach()
@@ -177,27 +177,27 @@ ginkgo_print_generic_header(${detailed_log} "${to_print}")
 
 include(core/get_info.cmake)
 
-if(GINKGO_BUILD_REFERENCE)
+if(GKO_BUILD_REFERENCE)
     include(reference/get_info.cmake)
 endif()
 
-if(GINKGO_BUILD_OMP)
+if(GKO_BUILD_OMP)
     include(omp/get_info.cmake)
 endif()
 
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     include(core/mpi/get_info.cmake)
 endif()
 
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     include(cuda/get_info.cmake)
 endif()
 
-if(GINKGO_BUILD_HIP)
+if(GKO_BUILD_HIP)
     include(hip/get_info.cmake)
 endif()
 
-if(GINKGO_BUILD_SYCL)
+if(GKO_BUILD_SYCL)
     include(dpcpp/get_info.cmake)
 endif()
 
@@ -205,27 +205,27 @@ ginkgo_print_generic_header(${minimal_log} "  Developer Tools:")
 ginkgo_print_generic_header(${detailed_log} "  Developer Tools:")
 ginkgo_print_foreach_variable(
     ${minimal_log}
-    "GINKGO_DEVEL_TOOLS;GINKGO_WITH_CLANG_TIDY;GINKGO_WITH_IWYU"
-    "GINKGO_CHECK_CIRCULAR_DEPS;GINKGO_WITH_CCACHE"
+    "GKO_DEVEL_TOOLS;GKO_WITH_CLANG_TIDY;GKO_WITH_IWYU"
+    "GKO_CHECK_CIRCULAR_DEPS;GKO_WITH_CCACHE"
 )
 ginkgo_print_foreach_variable(
     ${detailed_log}
-    "GINKGO_DEVEL_TOOLS;GINKGO_WITH_CLANG_TIDY;GINKGO_WITH_IWYU"
-    "GINKGO_CHECK_CIRCULAR_DEPS;GINKGO_WITH_CCACHE"
+    "GKO_DEVEL_TOOLS;GKO_WITH_CLANG_TIDY;GKO_WITH_IWYU"
+    "GKO_CHECK_CIRCULAR_DEPS;GKO_WITH_CCACHE"
 )
 ginkgo_print_module_footer(${detailed_log} "  CCACHE:")
 ginkgo_print_variable(${detailed_log} "CCACHE_PROGRAM")
 ginkgo_print_env_variable(${detailed_log} "CCACHE_DIR")
 ginkgo_print_env_variable(${detailed_log} "CCACHE_MAXSIZE")
 ginkgo_print_module_footer(${detailed_log} "  PATH of other tools:")
-ginkgo_print_variable(${detailed_log} "GINKGO_CLANG_TIDY_PATH")
-ginkgo_print_variable(${detailed_log} "GINKGO_IWYU_PATH")
+ginkgo_print_variable(${detailed_log} "GKO_CLANG_TIDY_PATH")
+ginkgo_print_variable(${detailed_log} "GKO_IWYU_PATH")
 ginkgo_print_module_footer(${detailed_log} "")
 
 ginkgo_print_generic_header(${minimal_log} "  Components:")
 ginkgo_print_generic_header(${detailed_log} "  Components:")
-ginkgo_print_variable(${minimal_log} "GINKGO_BUILD_PAPI_SDE")
-ginkgo_print_variable(${detailed_log} "GINKGO_BUILD_PAPI_SDE")
+ginkgo_print_variable(${minimal_log} "GKO_BUILD_PAPI_SDE")
+ginkgo_print_variable(${detailed_log} "GKO_BUILD_PAPI_SDE")
 if(TARGET PAPI::PAPI)
     ginkgo_print_variable(${detailed_log} "PAPI_VERSION")
     ginkgo_print_variable(${detailed_log} "PAPI_INCLUDE_DIR")
@@ -236,7 +236,7 @@ ginkgo_print_module_footer(${detailed_log} "")
 ginkgo_print_generic_header(${detailed_log} "  Extensions:")
 ginkgo_print_variable(
     ${detailed_log}
-    "GINKGO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT"
+    "GKO_EXTENSION_KOKKOS_CHECK_TYPE_ALIGNMENT"
 )
 
 _minimal(

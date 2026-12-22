@@ -23,7 +23,7 @@ nothing was left behind once the solve went out of scope.
 
 <h3> Notes </h3>
 
-Ginkgo must be configured with `-DGINKGO_BUILD_UMPIRE=ON` for this example to
+Ginkgo must be configured with `-DGKO_BUILD_UMPIRE=ON` for this example to
 be built, and the application has to link Umpire itself: Ginkgo links it
 privately and does not re-export it.
 

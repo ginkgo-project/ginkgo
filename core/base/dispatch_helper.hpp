@@ -320,7 +320,7 @@ void apply_precision_dispatch(Fn&& fn, const AbstractMultiVector* alpha,
 
 /**
  * Helper function for mixed precision dispatch.
- * Falls back to apply_dispatch if GINKGO_MIXED_PRECISION is not defined.
+ * Falls back to apply_dispatch if GKO_MIXED_PRECISION is not defined.
  *
  * The input vectors will _not_ be converted to the precision of the
  * operator. Instead, the underlying precision of each vector will be used.
@@ -340,7 +340,7 @@ template <typename ValueType, typename Fn>
 void mixed_precision_dispatch(Fn&& fn, const AbstractMultiVector* b,
                               AbstractMultiVector* x)
 {
-#ifdef GINKGO_MIXED_PRECISION
+#ifdef GKO_MIXED_PRECISION
     auto precision_b = precision_to_variant(b->get_precision());
     auto precision_x = precision_to_variant(x->get_precision());
     std::visit(

@@ -113,7 +113,7 @@ void Diagonal<ValueType>::move_to(Diagonal<next_precision<ValueType>>* result)
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void Diagonal<ValueType>::convert_to(
     Diagonal<next_precision<ValueType, 2>>* result) const
@@ -132,7 +132,7 @@ void Diagonal<ValueType>::move_to(
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType>
 void Diagonal<ValueType>::convert_to(
     Diagonal<next_precision<ValueType, 3>>* result) const

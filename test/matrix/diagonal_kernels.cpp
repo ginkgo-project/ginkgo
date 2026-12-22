@@ -28,7 +28,7 @@ protected:
     using ComplexDiag = gko::matrix::Diagonal<ComplexValueType>;
 
     Diagonal()
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         : mtx_size(152, 231),
 #else
         : mtx_size(532, 231),

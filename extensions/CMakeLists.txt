@@ -1,8 +1,8 @@
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     find_package(cudss 1.0.0 CONFIG)
 endif()
 
 add_subdirectory(cuda)
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

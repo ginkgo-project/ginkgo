@@ -509,7 +509,7 @@ protected:
     {}
 
 
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
 
 
     /**
@@ -528,7 +528,7 @@ protected:
 #endif
 
 
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
 
 
     /**

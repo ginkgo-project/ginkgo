@@ -7,8 +7,8 @@ endforeach()
 find_package(MKL CONFIG REQUIRED HINTS "${MKLROOT_hint}" "${MKL_ROOT_hint}")
 find_package(oneDPL REQUIRED HINTS "${DPL_ROOT_hint}" "${DPLROOT_hint}")
 # use the parameter from cmake
-set(GINKGO_MKL_ROOT "${MKL_DIR}" PARENT_SCOPE)
-set(GINKGO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
+set(GKO_MKL_ROOT "${MKL_DIR}" PARENT_SCOPE)
+set(GKO_DPL_ROOT "${oneDPL_DIR}" PARENT_SCOPE)
 
 include(${PROJECT_SOURCE_DIR}/cmake/template_instantiation.cmake)
 add_instantiation_files(
@@ -145,11 +145,11 @@ target_compile_definitions(
         _ONEDPL_COMPILE_KERNEL=0
 )
 
-if(NOT DEFINED GINKGO_DPCPP_FLAGS)
-    set(GINKGO_DPCPP_FLAGS "")
+if(NOT DEFINED GKO_DPCPP_FLAGS)
+    set(GKO_DPCPP_FLAGS "")
 endif()
-set(GINKGO_DPCPP_FLAGS "${GINKGO_DPCPP_FLAGS}" PARENT_SCOPE)
-target_compile_options(ginkgo_dpcpp PRIVATE "${GINKGO_DPCPP_FLAGS}")
+set(GKO_DPCPP_FLAGS "${GKO_DPCPP_FLAGS}" PARENT_SCOPE)
+target_compile_options(ginkgo_dpcpp PRIVATE "${GKO_DPCPP_FLAGS}")
 # all file in target ginkgo_dpcpp are necessarily compiled with sycl, so we can ignore the warning.
 # If we would like to use SOURCES, please use the new files copied from GKO_UNIFIED_COMMON_SOURCES.
 # Otherwise, the source's properties will be changed by add_sycl_to_target
@@ -176,20 +176,20 @@ if(MKL_VERSION_MAJOR VERSION_GREATER_EQUAL 2024)
 else()
     target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_DPCPP)
 endif()
-if(GINKGO_DPCPP_SINGLE_MODE)
-    target_compile_definitions(ginkgo_dpcpp PRIVATE GINKGO_DPCPP_SINGLE_MODE=1)
+if(GKO_DPCPP_SINGLE_MODE)
+    target_compile_definitions(ginkgo_dpcpp PRIVATE GKO_DPCPP_SINGLE_MODE=1)
 endif()
 
 ginkgo_default_includes(ginkgo_dpcpp)
 ginkgo_install_library(ginkgo_dpcpp)
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(
         ginkgo_dpcpp
         "GKO_COMPILING_DPCPP;GKO_DEVICE_NAMESPACE=dpcpp"
     )
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

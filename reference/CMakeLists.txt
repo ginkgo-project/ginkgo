@@ -114,10 +114,10 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC")
     )
 endif()
 
-if(GINKGO_CHECK_CIRCULAR_DEPS)
+if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(ginkgo_reference "")
 endif()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     add_subdirectory(test)
 endif()

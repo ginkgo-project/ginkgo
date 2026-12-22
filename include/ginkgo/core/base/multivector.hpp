@@ -730,10 +730,10 @@ protected:
                                 dim<2> global_size) const = 0;
 
     [[nodiscard]] virtual std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         device_view<half>, device_view<std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         device_view<bfloat16>, device_view<std::complex<bfloat16>>,
 #endif
         device_view<float>, device_view<std::complex<float>>,
@@ -741,10 +741,10 @@ protected:
     get_local_device_view_generic_impl() = 0;
 
     [[nodiscard]] virtual std::variant<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         device_view<const half>, device_view<const std::complex<half>>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         device_view<const bfloat16>, device_view<const std::complex<bfloat16>>,
 #endif
         device_view<const float>, device_view<const std::complex<float>>,

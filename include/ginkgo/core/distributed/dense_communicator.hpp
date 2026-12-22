@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/mpi.hpp>

@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_SEGMENTED_ARRAY_HPP
-#define GINKGO_SEGMENTED_ARRAY_HPP
+#ifndef GKO_SEGMENTED_ARRAY_HPP
+#define GKO_SEGMENTED_ARRAY_HPP
 
 
 #include <ginkgo/core/base/segmented_array.hpp>
@@ -85,4 +85,4 @@ constexpr device_segmented_array<const T> to_device_const(
 
 }  // namespace gko
 
-#endif  // GINKGO_SEGMENTED_ARRAY_HPP
+#endif  // GKO_SEGMENTED_ARRAY_HPP

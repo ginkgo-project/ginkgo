@@ -18,7 +18,7 @@
 
 #include "core/base/dispatch_helper.hpp"
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 #include <ginkgo/core/base/mpi.hpp>
 
 #include "core/mpi/mpi_op.hpp"
@@ -28,7 +28,7 @@
 namespace gko {
 namespace distributed {
 namespace detail {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename ValueType>
@@ -98,7 +98,7 @@ T global_add(std::shared_ptr<const Executor> exec,
 template <typename Arg>
 bool is_distributed(Arg* linop)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     return dynamic_cast<const DistributedBase*>(linop);
 #else
     return false;
@@ -109,7 +109,7 @@ bool is_distributed(Arg* linop)
 template <typename Arg, typename... Rest>
 bool is_distributed(Arg* linop, Rest*... rest)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     bool is_distributed_value = dynamic_cast<const DistributedBase*>(linop);
     GKO_ASSERT(is_distributed_value == is_distributed(rest...));
     return is_distributed_value;
@@ -119,7 +119,7 @@ bool is_distributed(Arg* linop, Rest*... rest)
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 /**
@@ -136,7 +136,7 @@ auto run_matrix(T* linop, F&& f, Args&&... args)
         with_same_constness_t<Matrix<float, int32, int32>, T>,
         with_same_constness_t<Matrix<float, int32, int64>, T>,
         with_same_constness_t<Matrix<float, int64, int64>, T>,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         with_same_constness_t<Matrix<float16, int32, int32>, T>,
         with_same_constness_t<Matrix<float16, int32, int64>, T>,
         with_same_constness_t<Matrix<float16, int64, int64>, T>,
@@ -144,7 +144,7 @@ auto run_matrix(T* linop, F&& f, Args&&... args)
         with_same_constness_t<Matrix<std::complex<float16>, int32, int64>, T>,
         with_same_constness_t<Matrix<std::complex<float16>, int64, int64>, T>,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         with_same_constness_t<Matrix<bfloat16, int32, int32>, T>,
         with_same_constness_t<Matrix<bfloat16, int32, int64>, T>,
         with_same_constness_t<Matrix<bfloat16, int64, int64>, T>,
@@ -167,7 +167,7 @@ auto run_matrix(T* linop, F&& f, Args&&... args)
 
 inline const LinOp* get_local(const LinOp* mtx)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (is_distributed(mtx)) {
         return run_matrix(mtx, [](auto concrete) {
             return concrete->get_diag_matrix().get();
@@ -180,7 +180,7 @@ inline const LinOp* get_local(const LinOp* mtx)
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 /**
@@ -273,7 +273,7 @@ array<ValueType> exchange_with_neighbors(
 }
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 }  // namespace detail

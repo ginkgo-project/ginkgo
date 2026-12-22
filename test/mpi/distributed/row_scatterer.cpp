@@ -21,7 +21,7 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#if GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if GKO_HAVE_OPENMPI_PRE_4_1_X
 using CollCommType = gko::mpi::DenseCommunicator;
 #else
 using CollCommType = gko::mpi::NeighborhoodCommunicator;

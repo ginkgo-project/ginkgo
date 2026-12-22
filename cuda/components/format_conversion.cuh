@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -13,9 +13,9 @@
 #include "common/cuda_hip/components/thread_ids.hpp"
 
 
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
 #include "benchmark/utils/tuning_variables.hpp"
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
 
 namespace gko {
@@ -86,11 +86,11 @@ __host__ size_type calculate_nwarps(std::shared_ptr<const CudaExecutor> exec,
     } else if (nnz >= 2e5) {
         multiple = 32;
     }
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
     if (_tuning_flag) {
         multiple = _tuned_value;
     }
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
     return std::min(multiple * nwarps_in_cuda,
                     size_type(ceildiv(nnz, config::warp_size)));
 }

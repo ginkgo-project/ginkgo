@@ -26,11 +26,11 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
 using solver_value_type = float;
 #else
 using solver_value_type = double;
-#endif  // GINKGO_DPCPP_SINGLE_MODE
+#endif  // GKO_DPCPP_SINGLE_MODE
 
 
 template <typename ValueLocalGlobalIndexType>

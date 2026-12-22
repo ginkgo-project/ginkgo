@@ -134,7 +134,7 @@ void Fbcsr<ValueType, IndexType>::move_to(
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename IndexType>
 void Fbcsr<ValueType, IndexType>::convert_to(
     Fbcsr<next_precision<ValueType, 2>, IndexType>* const result) const
@@ -157,7 +157,7 @@ void Fbcsr<ValueType, IndexType>::move_to(
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename IndexType>
 void Fbcsr<ValueType, IndexType>::convert_to(
     Fbcsr<next_precision<ValueType, 3>, IndexType>* const result) const

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP
-#define GINKGO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP
+#ifndef GKO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP
+#define GKO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP
 
 
 #include "benchmark/utils/formats.hpp"
@@ -44,4 +44,4 @@ std::string broadcast_json_input(std::istream& is, gko::mpi::communicator comm)
 }
 
 
-#endif  // GINKGO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP
+#endif  // GKO_BENCHMARK_UTILS_DISTRIBUTED_HELPERS_HPP

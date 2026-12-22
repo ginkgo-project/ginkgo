@@ -28,13 +28,13 @@ jobs:
             cmake: "3.22.6"
             image: nvidia/cuda:13.3.1-devel-ubuntu24.04
             packages: libopenmpi-dev openmpi-bin
-            flags: -DGINKGO_BUILD_CUDA=ON -DGINKGO_CUDA_ARCHITECTURES=80
+            flags: -DGKO_BUILD_CUDA=ON -DGKO_CUDA_ARCHITECTURES=80
           # the latest CMake release; the image ships Intel MPI
           - name: sycl
             cmake: "4.5.1"
             image: intel/oneapi-basekit:2025.3.2-0-devel-ubuntu24.04
             packages: ""
-            flags: -DCMAKE_CXX_COMPILER=icpx -DGINKGO_BUILD_SYCL=ON
+            flags: -DCMAKE_CXX_COMPILER=icpx -DGKO_BUILD_SYCL=ON
     name: ${{ matrix.name }}/cmake-${{ matrix.cmake }}
     runs-on: [ubuntu-24.04]
     container: ${{ matrix.image }}
@@ -59,7 +59,7 @@ jobs:
         run: cmake --version
 
       - name: configure shared debug with ${{ matrix.name }}, OpenMP and MPI
-        run: cmake -S . -B build-shared -G Ninja ${CMAKE_FLAGS} ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DGINKGO_BUILD_OMP=ON -DGINKGO_BUILD_MPI=ON -DGINKGO_MIXED_PRECISION=ON
+        run: cmake -S . -B build-shared -G Ninja ${CMAKE_FLAGS} ${{ matrix.flags }} -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DGKO_BUILD_OMP=ON -DGKO_BUILD_MPI=ON -DGKO_MIXED_PRECISION=ON
 
       - name: configure static release without GPU backends, OpenMP and MPI
-        run: cmake -S . -B build-static -G Ninja ${CMAKE_FLAGS} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGINKGO_BUILD_CUDA=OFF -DGINKGO_BUILD_HIP=OFF -DGINKGO_BUILD_SYCL=OFF -DGINKGO_BUILD_OMP=OFF -DGINKGO_BUILD_MPI=OFF -DGINKGO_ENABLE_HALF=OFF -DGINKGO_ENABLE_BFLOAT16=OFF
+        run: cmake -S . -B build-static -G Ninja ${CMAKE_FLAGS} -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGKO_BUILD_CUDA=OFF -DGKO_BUILD_HIP=OFF -DGKO_BUILD_SYCL=OFF -DGKO_BUILD_OMP=OFF -DGKO_BUILD_MPI=OFF -DGKO_ENABLE_HALF=OFF -DGKO_ENABLE_BFLOAT16=OFF

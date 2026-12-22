@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP
-#define GINKGO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP
+#ifndef GKO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP
+#define GKO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP
 
 
 #include <ginkgo/core/base/matrix_data.hpp>
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 #include <ginkgo/core/base/mpi.hpp>
 
@@ -487,7 +487,7 @@ std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>> generate_stencil(
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 /**
@@ -588,4 +588,4 @@ std::pair<gko::matrix_data<ValueType, IndexType>, gko::dim<2>> generate_stencil(
 
 
 #endif
-#endif  // GINKGO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP
+#endif  // GKO_BENCHMARK_UTILS_STENCIL_MATRIX_HPP

@@ -14,7 +14,7 @@
 #include <ginkgo/core/distributed/vector.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 namespace gko {
@@ -151,5 +151,5 @@ private:
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 #endif  // GKO_PUBLIC_CORE_DISTRIBUTED_VECTOR_CACHE_HPP_

@@ -8,7 +8,7 @@ if(CMAKE_HIP_COMPILER_ID STREQUAL "NVIDIA")
     message(
         FATAL_ERROR
         "The HIP backend only supports AMD GPUs. "
-        "Use GINKGO_BUILD_CUDA for NVIDIA GPUs."
+        "Use GKO_BUILD_CUDA for NVIDIA GPUs."
     )
 endif()
 
@@ -23,7 +23,7 @@ find_package(rocrand REQUIRED)
 find_package(rocthrust REQUIRED)
 find_package(ROCTX)
 
-if(GINKGO_HIP_AMD_UNSAFE_ATOMIC)
+if(GKO_HIP_AMD_UNSAFE_ATOMIC)
     set(CMAKE_HIP_FLAGS
         "${CMAKE_HIP_FLAGS} -munsafe-fp-atomics -Wno-unused-command-line-argument"
     )

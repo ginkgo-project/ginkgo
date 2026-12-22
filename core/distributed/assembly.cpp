@@ -103,7 +103,7 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
     }
     auto exchange = [&](const auto* send_buffer, auto* recv_buffer) {
         auto mpi_exec = use_host_buffer ? exec->get_host() : exec;
-#if GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if GKO_HAVE_OPENMPI_PRE_4_1_X
         // OpenMPI 4.0.x runs a nonblocking exchange whose send and receive
         // buffers are both null in place, which deadlocks later collectives
         comm.all_to_all_v(mpi_exec, send_buffer, send_sizes.get_data(),

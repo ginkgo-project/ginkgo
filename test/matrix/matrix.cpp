@@ -26,11 +26,11 @@
 #include "test/utils/common_fixture.hpp"
 
 
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
 using matrix_value_type = float;
 #else
 using matrix_value_type = double;
-#endif  // GINKGO_COMMON_SINGLE_MODE
+#endif  // GKO_COMMON_SINGLE_MODE
 
 
 template <typename MtxType>
@@ -639,7 +639,7 @@ protected:
     template <typename TestFunction>
     void forall_matrix_data_scenarios(TestFunction fn)
     {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         const int num_rows = 100;
         const int num_cols = 50;
 #else
@@ -908,7 +908,7 @@ TYPED_TEST(Matrix, AdvancedSpMVWithZerosIgnoresNaNs)
 }
 
 
-#if !(GINKGO_COMMON_SINGLE_MODE)
+#if !(GKO_COMMON_SINGLE_MODE)
 TYPED_TEST(Matrix, MixedSpMVIsEquivalentToRef)
 {
     using MixedVec = typename TestFixture::MixedVec;

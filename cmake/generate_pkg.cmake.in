@@ -7,32 +7,32 @@
 # content
 
 # add escape character '\' for space
-string(REPLACE " " "\ " GINKGO_PKG_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+string(REPLACE " " "\ " GKO_PKG_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 # add escape character '\' for space in regex mode
-string(REPLACE ";" "\ " GINKGO_INTERFACE_LINK_FLAGS "@GINKGO_INTERFACE_LINK_FLAGS@")
-string(REPLACE ";" "\ " GINKGO_INTERFACE_CXX_FLAGS "@GINKGO_INTERFACE_CXX_FLAGS@")
+string(REPLACE ";" "\ " GKO_INTERFACE_LINK_FLAGS "@GKO_INTERFACE_LINK_FLAGS@")
+string(REPLACE ";" "\ " GKO_INTERFACE_CXX_FLAGS "@GKO_INTERFACE_CXX_FLAGS@")
 
 # @TODO: better to use file(REAL_PATH ...) with cmake 3.19+
-get_filename_component(GINKGO_PKG_INSTALL_PREFIX ${GINKGO_PKG_INSTALL_PREFIX} ABSOLUTE)
+get_filename_component(GKO_PKG_INSTALL_PREFIX ${GKO_PKG_INSTALL_PREFIX} ABSOLUTE)
 
-set(GINKGO_INSTALL_LIBDIR "@CMAKE_INSTALL_LIBDIR@")
-set(GINKGO_INSTALL_INCLUDEDIR "@CMAKE_INSTALL_INCLUDEDIR@")
-set(GINKGO_PROJECT_NAME "@CMAKE_PROJECT_NAME@")
-set(GINKGO_DESCRIPTION "@Ginkgo_DESCRIPTION@")
-set(GINKGO_VERSION "@Ginkgo_VERSION@")
+set(GKO_INSTALL_LIBDIR "@CMAKE_INSTALL_LIBDIR@")
+set(GKO_INSTALL_INCLUDEDIR "@CMAKE_INSTALL_INCLUDEDIR@")
+set(GKO_PROJECT_NAME "@CMAKE_PROJECT_NAME@")
+set(GKO_DESCRIPTION "@Ginkgo_DESCRIPTION@")
+set(GKO_VERSION "@Ginkgo_VERSION@")
 
-set(GINKGO_INSTALL_PKGCONFIG_DIR "$ENV{DESTDIR}${GINKGO_PKG_INSTALL_PREFIX}/${GINKGO_INSTALL_LIBDIR}/pkgconfig")
+set(GKO_INSTALL_PKGCONFIG_DIR "$ENV{DESTDIR}${GKO_PKG_INSTALL_PREFIX}/${GKO_INSTALL_LIBDIR}/pkgconfig")
 
-set(GINKGO_SOURCE_DIR "@Ginkgo_SOURCE_DIR@")
-set(GINKGO_BINARY_DIR "@Ginkgo_BINARY_DIR@")
+set(GKO_SOURCE_DIR "@Ginkgo_SOURCE_DIR@")
+set(GKO_BINARY_DIR "@Ginkgo_BINARY_DIR@")
 
 
-message(STATUS "Installing: ${GINKGO_INSTALL_PKGCONFIG_DIR}/ginkgo_$<CONFIG>.pc")
-configure_file(${GINKGO_SOURCE_DIR}/cmake/ginkgo.pc.in
-               ${GINKGO_INSTALL_PKGCONFIG_DIR}/ginkgo_$<CONFIG>.pc
+message(STATUS "Installing: ${GKO_INSTALL_PKGCONFIG_DIR}/ginkgo_$<CONFIG>.pc")
+configure_file(${GKO_SOURCE_DIR}/cmake/ginkgo.pc.in
+               ${GKO_INSTALL_PKGCONFIG_DIR}/ginkgo_$<CONFIG>.pc
                @ONLY)
 
-message(STATUS "Installing: ${GINKGO_INSTALL_PKGCONFIG_DIR}/ginkgo.pc")
-configure_file(${GINKGO_SOURCE_DIR}/cmake/ginkgo.pc.in
-               ${GINKGO_INSTALL_PKGCONFIG_DIR}/ginkgo.pc
+message(STATUS "Installing: ${GKO_INSTALL_PKGCONFIG_DIR}/ginkgo.pc")
+configure_file(${GKO_SOURCE_DIR}/cmake/ginkgo.pc.in
+               ${GKO_INSTALL_PKGCONFIG_DIR}/ginkgo.pc
                @ONLY)

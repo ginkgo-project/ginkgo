@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -18,7 +18,7 @@
 #include "test/utils/executor.hpp"
 
 
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
 #define SKIP_IF_SINGLE_MODE GTEST_SKIP() << "Skip due to single mode"
 #else
 #define SKIP_IF_SINGLE_MODE                                                  \
@@ -30,7 +30,7 @@
 
 class CommonTestFixture : public ::testing::Test {
 public:
-#if GINKGO_COMMON_SINGLE_MODE
+#if GKO_COMMON_SINGLE_MODE
     using value_type = float;
 #else
     using value_type = double;

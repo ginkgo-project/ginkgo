@@ -38,7 +38,7 @@ protected:
     using Csr = gko::matrix::Csr<value_type, index_type>;
 
     ParIlut()
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         : mtx_size(152, 231),
 #else
         : mtx_size(532, 423),
@@ -66,7 +66,7 @@ protected:
             std::uniform_int_distribution<index_type>(1, mtx_size[0]),
             std::normal_distribution<>(0.0, 1.0), rand_engine, ref);
         // stays above the basecase size of threshold_select on GPUs
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         const index_type l3_size = 200;
         const index_type l3_row_nnz = 64;
 #else
@@ -94,7 +94,7 @@ protected:
         dmtx_l3 = gko::clone(exec, mtx_l3);
         dmtx_u = gko::clone(exec, mtx_u);
 
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         std::string file_name(gko::matrices::location_ani1_mtx);
 #else
         std::string file_name(gko::matrices::location_ani4_mtx);

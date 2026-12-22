@@ -79,7 +79,7 @@ protected:
 
     void initialize_data()
     {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         m = 129;
         n = 65;
         int nrhs = 2;

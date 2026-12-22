@@ -19,9 +19,9 @@ if(NOT yaml-cpp_FOUND)
     set_target_properties(
         yaml-cpp
         PROPERTIES
-            RUNTIME_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
-            ARCHIVE_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
-            LIBRARY_OUTPUT_DIRECTORY "${GINKGO_LIBRARY_PATH}"
+            RUNTIME_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
+            ARCHIVE_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
+            LIBRARY_OUTPUT_DIRECTORY "${GKO_LIBRARY_PATH}"
     )
 
     # The default standard c++11, which introduces an issue on dpcpp compiler.

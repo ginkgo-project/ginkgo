@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_SPMV_SPMV_COMMON_HPP
-#define GINKGO_BENCHMARK_SPMV_SPMV_COMMON_HPP
+#ifndef GKO_BENCHMARK_SPMV_SPMV_COMMON_HPP
+#define GKO_BENCHMARK_SPMV_SPMV_COMMON_HPP
 
 
 #include <sstream>
@@ -16,9 +16,9 @@
 #include "benchmark/utils/runner.hpp"
 #include "benchmark/utils/timer.hpp"
 #include "benchmark/utils/types.hpp"
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
 #include "benchmark/utils/tuning_variables.hpp"
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
 
 // Command-line arguments
@@ -147,7 +147,7 @@ struct SpmvBenchmark : Benchmark<spmv_benchmark_state<Generator>> {
             formats::describe_format(system_matrix.get());
 
         // tuning run
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
         auto& format_case = spmv_case[format_name];
         format_case["tuning"] = json::object();
         auto& tuning_case = format_case["tuning"];
@@ -177,7 +177,7 @@ struct SpmvBenchmark : Benchmark<spmv_benchmark_state<Generator>> {
         // We put back the flag to false to use the default (non-tuned) values
         // for the following
         gko::_tuning_flag = false;
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
         // timed run
         auto x_clone = clone(state.x);
@@ -214,4 +214,4 @@ struct SpmvBenchmark : Benchmark<spmv_benchmark_state<Generator>> {
 };
 
 
-#endif  // GINKGO_BENCHMARK_SPMV_SPMV_COMMON_HPP
+#endif  // GKO_BENCHMARK_SPMV_SPMV_COMMON_HPP

@@ -9,7 +9,7 @@
 #include <type_traits>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <mpi.h>

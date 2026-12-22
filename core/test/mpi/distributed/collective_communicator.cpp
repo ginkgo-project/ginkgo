@@ -67,7 +67,7 @@ protected:
 using gko::mpi::DenseCommunicator;
 using gko::mpi::NeighborhoodCommunicator;
 using CommunicatorTypes = ::testing::Types<
-#if !GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if !GKO_HAVE_OPENMPI_PRE_4_1_X
     NeighborhoodCommunicator,
 #endif
     DenseCommunicator>;
@@ -228,7 +228,7 @@ TYPED_TEST(CollectiveCommunicator, CanCommunicateIalltoall)
 
 TYPED_TEST(CollectiveCommunicator, IalltoallIsNonBlocking)
 {
-#if GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if GKO_HAVE_OPENMPI_PRE_4_1_X
     GTEST_SKIP() << "the communication is blocking for Open MPI < 4.1";
 #endif
     auto spcomm = this->create_default_comm();

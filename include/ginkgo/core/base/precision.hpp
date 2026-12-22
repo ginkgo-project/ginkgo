@@ -21,11 +21,11 @@ enum class precision : std::uint16_t {
     complex_fp32 = 1u << 1u,
     fp64 = 1u << 2u,
     complex_fp64 = 1u << 3u,
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     fp16 = 1u << 4u,
     complex_fp16 = 1u << 5u,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     bf16 = 1u << 6u,
     complex_bf16 = 1u << 7u,
 #endif
@@ -60,11 +60,11 @@ GKO_INSTANTIATE_PRECISION_VALUE(float, fp32);
 GKO_INSTANTIATE_PRECISION_VALUE(std::complex<float>, complex_fp32);
 GKO_INSTANTIATE_PRECISION_VALUE(double, fp64);
 GKO_INSTANTIATE_PRECISION_VALUE(std::complex<double>, complex_fp64);
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
 GKO_INSTANTIATE_PRECISION_VALUE(half, fp16);
 GKO_INSTANTIATE_PRECISION_VALUE(std::complex<half>, complex_fp16);
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
 GKO_INSTANTIATE_PRECISION_VALUE(bfloat16, bf16);
 GKO_INSTANTIATE_PRECISION_VALUE(std::complex<bfloat16>, complex_bf16);
 #endif
@@ -87,10 +87,10 @@ inline constexpr precision precision_v = detail::precision_value<T>::value;
 constexpr bool is_complex(precision p)
 {
     return
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
         p == precision::complex_fp16 ||
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
         p == precision::complex_bf16 ||
 #endif
         p == precision::complex_fp32 || p == precision::complex_fp64;
@@ -136,11 +136,11 @@ constexpr precision as_real(precision p)
         return precision::fp32;
     case precision::complex_fp64:
         return precision::fp64;
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     case precision::complex_fp16:
         return precision::fp16;
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     case precision::complex_bf16:
         return precision::bf16;
 #endif
@@ -169,11 +169,11 @@ constexpr precision as_complex(precision p)
         return precision::complex_fp32;
     case precision::fp64:
         return precision::complex_fp64;
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     case precision::fp16:
         return precision::complex_fp16;
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     case precision::bf16:
         return precision::complex_bf16;
 #endif

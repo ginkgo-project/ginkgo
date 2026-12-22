@@ -15,10 +15,10 @@ namespace gko_test {
 auto precisions = {
     gko::precision::fp32, gko::precision::complex_fp32,
     gko::precision::fp64, gko::precision::complex_fp64,
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     gko::precision::bf16, gko::precision::complex_bf16,
 #endif
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     gko::precision::fp16, gko::precision::complex_fp16,
 #endif
 };
@@ -58,12 +58,12 @@ TEST(Precision, TypeToPrecision)
     EXPECT_EQ(gko::precision_v<double>, gko::precision::fp64);
     EXPECT_EQ(gko::precision_v<std::complex<double>>,
               gko::precision::complex_fp64);
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     EXPECT_EQ(gko::precision_v<gko::bfloat16>, gko::precision::bf16);
     EXPECT_EQ(gko::precision_v<std::complex<gko::bfloat16>>,
               gko::precision::complex_bf16);
 #endif
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     EXPECT_EQ(gko::precision_v<gko::half>, gko::precision::fp16);
     EXPECT_EQ(gko::precision_v<std::complex<gko::half>>,
               gko::precision::complex_fp16);
@@ -83,11 +83,11 @@ TEST(Precision, IsComplex)
     test_is_complex<double>();
     test_is_complex<std::complex<float>>();
     test_is_complex<std::complex<double>>();
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     test_is_complex<gko::half>();
     test_is_complex<std::complex<gko::half>>();
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     test_is_complex<gko::bfloat16>();
     test_is_complex<std::complex<gko::bfloat16>>();
 #endif
@@ -106,11 +106,11 @@ TEST(Precision, IsReal)
     test_is_real<double>();
     test_is_real<std::complex<float>>();
     test_is_real<std::complex<double>>();
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     test_is_real<gko::half>();
     test_is_real<std::complex<gko::half>>();
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     test_is_real<gko::bfloat16>();
     test_is_real<std::complex<gko::bfloat16>>();
 #endif
@@ -122,11 +122,11 @@ TEST(Precision, AsReal)
     EXPECT_EQ(gko::as_real(gko::precision::fp64), gko::precision::fp64);
     EXPECT_EQ(gko::as_real(gko::precision::complex_fp32), gko::precision::fp32);
     EXPECT_EQ(gko::as_real(gko::precision::complex_fp64), gko::precision::fp64);
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     EXPECT_EQ(gko::as_real(gko::precision::bf16), gko::precision::bf16);
     EXPECT_EQ(gko::as_real(gko::precision::complex_bf16), gko::precision::bf16);
 #endif
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     EXPECT_EQ(gko::as_real(gko::precision::fp16), gko::precision::fp16);
     EXPECT_EQ(gko::as_real(gko::precision::complex_fp16), gko::precision::fp16);
 #endif
@@ -142,13 +142,13 @@ TEST(Precision, AsComplex)
               gko::precision::complex_fp32);
     EXPECT_EQ(gko::as_complex(gko::precision::complex_fp64),
               gko::precision::complex_fp64);
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     EXPECT_EQ(gko::as_complex(gko::precision::bf16),
               gko::precision::complex_bf16);
     EXPECT_EQ(gko::as_complex(gko::precision::complex_bf16),
               gko::precision::complex_bf16);
 #endif
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     EXPECT_EQ(gko::as_complex(gko::precision::fp16),
               gko::precision::complex_fp16);
     EXPECT_EQ(gko::as_complex(gko::precision::complex_fp16),
@@ -166,13 +166,13 @@ TEST(Precision, PrecisionToVariant)
         gko::precision_to_variant(gko::precision::complex_fp32)));
     EXPECT_TRUE(std::holds_alternative<std::complex<double>>(
         gko::precision_to_variant(gko::precision::complex_fp64)));
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     EXPECT_TRUE(std::holds_alternative<gko::half>(
         gko::precision_to_variant(gko::precision::fp16)));
     EXPECT_TRUE(std::holds_alternative<std::complex<gko::half>>(
         gko::precision_to_variant(gko::precision::complex_fp16)));
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     EXPECT_TRUE(std::holds_alternative<gko::bfloat16>(
         gko::precision_to_variant(gko::precision::bf16)));
     EXPECT_TRUE(std::holds_alternative<std::complex<gko::bfloat16>>(

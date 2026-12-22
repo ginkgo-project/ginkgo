@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/dense_cache.hpp>
@@ -270,11 +270,11 @@ class Matrix
           Matrix<ValueType, LocalIndexType, GlobalIndexType>>,
       public ConvertibleTo<
           Matrix<next_precision<ValueType>, LocalIndexType, GlobalIndexType>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Matrix<next_precision<ValueType, 2>, LocalIndexType,
                                   GlobalIndexType>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Matrix<next_precision<ValueType, 3>, LocalIndexType,
                                   GlobalIndexType>>,
 #endif
@@ -314,7 +314,7 @@ public:
     void move_to(Matrix<next_precision<value_type>, local_index_type,
                         global_index_type>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Matrix<previous_precision<ValueType, 2>, LocalIndexType,
                         GlobalIndexType>;
     using ConvertibleTo<Matrix<next_precision<value_type, 2>, local_index_type,
@@ -329,7 +329,7 @@ public:
                         global_index_type>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Matrix<previous_precision<ValueType, 3>, LocalIndexType,
                         GlobalIndexType>;
     using ConvertibleTo<Matrix<next_precision<value_type, 3>, local_index_type,

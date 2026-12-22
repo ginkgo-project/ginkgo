@@ -1,12 +1,12 @@
 prefix=${pcfiledir}/../..
-libdir=${prefix}/@GINKGO_INSTALL_LIBDIR@
-includedir=${prefix}/@GINKGO_INSTALL_INCLUDEDIR@
+libdir=${prefix}/@GKO_INSTALL_LIBDIR@
+includedir=${prefix}/@GKO_INSTALL_INCLUDEDIR@
 
-Name: @GINKGO_PROJECT_NAME@
-Description: @GINKGO_DESCRIPTION@
-Version: @GINKGO_VERSION@
+Name: @GKO_PROJECT_NAME@
+Description: @GKO_DESCRIPTION@
+Version: @GKO_VERSION@
 URL: https://ginkgo-project.github.io/
 
 Requires:
-Libs: @GINKGO_INTERFACE_LINK_FLAGS@
-Cflags: @GINKGO_INTERFACE_CXX_FLAGS@
+Libs: @GKO_INTERFACE_LINK_FLAGS@
+Cflags: @GKO_INTERFACE_CXX_FLAGS@

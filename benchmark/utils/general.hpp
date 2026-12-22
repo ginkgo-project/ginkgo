@@ -347,7 +347,7 @@ const std::map<std::string, std::function<std::shared_ptr<gko::Executor>(bool)>>
          }}};
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 const std::map<std::string,

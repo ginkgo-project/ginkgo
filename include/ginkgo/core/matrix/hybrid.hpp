@@ -42,10 +42,10 @@ class Hybrid
     : public LinOp,
       public EnableCloneable<Hybrid<ValueType, IndexType>>,
       public ConvertibleTo<Hybrid<next_precision<ValueType>, IndexType>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Hybrid<next_precision<ValueType, 2>, IndexType>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Hybrid<next_precision<ValueType, 3>, IndexType>>,
 #endif
       public ConvertibleTo<Dense<ValueType>>,
@@ -375,7 +375,7 @@ public:
 
     void move_to(Hybrid<next_precision<ValueType>, IndexType>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Hybrid<previous_precision<ValueType, 2>, IndexType>;
     using ConvertibleTo<
         Hybrid<next_precision<ValueType, 2>, IndexType>>::convert_to;
@@ -389,7 +389,7 @@ public:
         Hybrid<next_precision<ValueType, 2>, IndexType>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Hybrid<previous_precision<ValueType, 3>, IndexType>;
     using ConvertibleTo<
         Hybrid<next_precision<ValueType, 3>, IndexType>>::convert_to;

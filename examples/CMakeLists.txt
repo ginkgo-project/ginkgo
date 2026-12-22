@@ -1,5 +1,5 @@
 option(
-    GINKGO_BUILD_EXTLIB_EXAMPLE
+    GKO_BUILD_EXTLIB_EXAMPLE
     "Build the external-lib-interfacing with deal.II, you need to link the deal.II library."
     OFF
 )
@@ -23,7 +23,7 @@ set(EXAMPLES_EXEC_LIST
 )
 
 # This example calls the Umpire API itself, so it needs Umpire support.
-if(GINKGO_HAVE_UMPIRE)
+if(GKO_HAVE_UMPIRE)
     list(APPEND EXAMPLES_EXEC_LIST umpire-shared-pool)
 endif()
 
@@ -45,11 +45,11 @@ set(EXAMPLES_LIST
     simple-solver-logging
 )
 
-if(GINKGO_BUILD_CUDA AND GINKGO_BUILD_OMP)
+if(GKO_BUILD_CUDA AND GKO_BUILD_OMP)
     list(APPEND EXAMPLES_LIST custom-matrix-format)
 endif()
 
-if(GINKGO_BUILD_EXTLIB_EXAMPLE)
+if(GKO_BUILD_EXTLIB_EXAMPLE)
     list(APPEND EXAMPLES_LIST external-lib-interfacing)
 endif()
 
@@ -60,11 +60,11 @@ else()
     message(STATUS "No OpenCV found, disabling examples with video output")
 endif()
 
-if(GINKGO_HAVE_PAPI_SDE)
+if(GKO_HAVE_PAPI_SDE)
     list(APPEND EXAMPLES_LIST papi-logging)
 endif()
 
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     list(
         APPEND
         EXAMPLES_LIST
@@ -85,24 +85,24 @@ foreach(example ${EXAMPLES_LIST})
     add_subdirectory(${example})
 endforeach()
 
-if(GINKGO_BUILD_TESTS)
+if(GKO_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     set(executors)
-    if(GINKGO_BUILD_REFERENCE)
+    if(GKO_BUILD_REFERENCE)
         list(APPEND executors reference)
     endif()
     # OpenMP support is needed for some host kernels
-    if(GINKGO_BUILD_CUDA AND GINKGO_BUILD_OMP)
+    if(GKO_BUILD_CUDA AND GKO_BUILD_OMP)
         list(APPEND executors cuda)
     endif()
-    if(GINKGO_BUILD_HIP AND GINKGO_BUILD_OMP)
+    if(GKO_BUILD_HIP AND GKO_BUILD_OMP)
         list(APPEND executors hip)
     endif()
     # DPC++ support is incomplete
-    #if(GINKGO_BUILD_SYCL)
+    #if(GKO_BUILD_SYCL)
     #    list(APPEND executors dpcpp)
     #endif()
-    if(GINKGO_BUILD_OMP)
+    if(GKO_BUILD_OMP)
         list(APPEND executors omp)
     endif()
     foreach(example IN LISTS EXAMPLES_EXEC_LIST)

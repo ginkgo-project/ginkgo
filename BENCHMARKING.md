@@ -10,7 +10,7 @@ the results of regular benchmark runs of the `develop` branch, which can be
 used for performance comparison, see
 [Analyzing the results](#5-analyzing-the-results).
 
-The benchmarks are built by default (`-DGINKGO_BUILD_BENCHMARKS=ON`). In
+The benchmarks are built by default (`-DGKO_BUILD_BENCHMARKS=ON`). In
 addition, the [`ssget` command-line utility](https://github.com/ginkgo-project/ssget)
 can be installed on the system to load matrices. The purpose of this file is to
 explain in detail the capacities of this benchmarking suite as well as how to
@@ -53,14 +53,14 @@ order to ensure best performance.
 
 In addition, the following specific options can be considered:
 1. When specifically using the adaptive block jacobi preconditioner, enable
-   the `GINKGO_JACOBI_FULL_OPTIMIZATIONS` CMake flag. Be careful that this will
+   the `GKO_JACOBI_FULL_OPTIMIZATIONS` CMake flag. Be careful that this will
    use much more memory and time for the compilation due to compiler performance
    issues with register optimizations, in particular.
 2. To measure only Ginkgo's overhead, the solver and preconditioner benchmarks
    can use the special `overhead` solver or preconditioner, which runs the
    library logic on dummy data without doing any computation
    (`--solvers=overhead` or `--preconditioners=overhead`).
-3. `GINKGO_BENCHMARK_ENABLE_TUNING` exposes tuning variables of some kernels to
+3. `GKO_BENCHMARK_ENABLE_TUNING` exposes tuning variables of some kernels to
    the benchmarks. It disables the tests and examples, and specific use cases
    may need code changes.
 

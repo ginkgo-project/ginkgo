@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -16,9 +16,9 @@
 #include "benchmark/utils/types.hpp"
 
 
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
 #include "benchmark/utils/tuning_variables.hpp"
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
 
 // See en.wikipedia.org/wiki/Five-number_summary

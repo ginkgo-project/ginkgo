@@ -230,7 +230,7 @@ GKO_THRUST_NAMESPACE_PREFIX
 namespace thrust {
 
 
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
 
 
 template <>
@@ -246,10 +246,10 @@ GKO_ATTRIBUTES GKO_INLINE __half abs<__half>(const complex<__half>& z)
     return abs(static_cast<complex<float>>(z));
 }
 
-#endif  // GINKGO_ENABLE_HALF
+#endif  // GKO_ENABLE_HALF
 
 
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
 
 template <>
 GKO_ATTRIBUTES GKO_INLINE complex<gko::vendor_bf16> sqrt<gko::vendor_bf16>(
@@ -268,7 +268,7 @@ GKO_ATTRIBUTES GKO_INLINE gko::vendor_bf16 abs<gko::vendor_bf16>(
 }
 
 
-#endif  // GINKGO_ENABLE_BFLOAT16
+#endif  // GKO_ENABLE_BFLOAT16
 
 
 }  // namespace thrust
@@ -283,7 +283,7 @@ namespace gko {
 #if defined(__CUDACC__) || defined(GKO_COMPILING_HIP)
 
 
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
 
 
 __device__ __forceinline__ __half abs(const __half& val)
@@ -320,10 +320,10 @@ __device__ __forceinline__ bool is_finite(const thrust::complex<__half>& value)
 }
 
 
-#endif  // GINKGO_ENABLE_HALF
+#endif  // GKO_ENABLE_HALF
 
 
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
 
 
 __device__ __forceinline__ vendor_bf16 abs(const vendor_bf16& val)
@@ -360,7 +360,7 @@ __device__ __forceinline__ bool is_finite(
 }
 
 
-#endif  // GINKGO_ENABLE_BFLOAT16
+#endif  // GKO_ENABLE_BFLOAT16
 #endif  // defined(__CUDACC__) || defined(GKO_COMPILING_HIP)
 
 

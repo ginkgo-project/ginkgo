@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/mpi.hpp>
@@ -70,7 +70,7 @@ private:
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 
 
 #endif  // GKO_PUBLIC_CORE_DISTRIBUTED_BASE_HPP_

@@ -36,11 +36,11 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
 using solver_value_type = float;
 #else
 using solver_value_type = double;
-#endif  // GINKGO_DPCPP_SINGLE_MODE
+#endif  // GKO_DPCPP_SINGLE_MODE
 
 
 template <typename SolverType>
@@ -441,14 +441,14 @@ protected:
                        gen_out_vec<DistVecType>(part, solver, 2, 4));
         }
         {
-#ifndef GINKGO_FAST_TESTS
+#ifndef GKO_FAST_TESTS
             SCOPED_TRACE("Multivector with 17 columns");
             guarded_fn(gen_in_vec<DistVecType>(part, solver, 17, 17),
                        gen_out_vec<DistVecType>(part, solver, 17, 17));
 #endif
         }
         {
-#ifndef GINKGO_FAST_TESTS
+#ifndef GKO_FAST_TESTS
             SCOPED_TRACE("Strided multivector with 17 columns");
             guarded_fn(gen_in_vec<DistVecType>(part, solver, 17, 21),
                        gen_out_vec<DistVecType>(part, solver, 17, 21));
@@ -557,7 +557,7 @@ TYPED_TEST(Solver, AdvancedApplyIsEquivalentToRef)
     });
 }
 
-#if !(GINKGO_DPCPP_SINGLE_MODE)
+#if !(GKO_DPCPP_SINGLE_MODE)
 TYPED_TEST(Solver, MixedApplyIsEquivalentToRef)
 {
     using MixedVec = typename TestFixture::MixedVec;

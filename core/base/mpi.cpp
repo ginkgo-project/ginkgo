@@ -5,7 +5,7 @@
 #include <ginkgo/core/base/mpi.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <string>

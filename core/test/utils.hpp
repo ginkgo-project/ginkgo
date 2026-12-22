@@ -328,20 +328,20 @@ using add_inner_wrapper_t =
 
 
 using RealValueTypesBase =
-#if GINKGO_DPCPP_SINGLE_MODE
+#if GKO_DPCPP_SINGLE_MODE
     ::testing::Types<float>;
 #else
     ::testing::Types<float, double>;
 #endif
 
 using RealValueTypes = ::testing::Types<
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
     gko::float16,
 #endif
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
     gko::bfloat16,
 #endif
-#if !GINKGO_DPCPP_SINGLE_MODE
+#if !GKO_DPCPP_SINGLE_MODE
     double,
 #endif
     float>;

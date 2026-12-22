@@ -9,7 +9,7 @@
 #include <ginkgo/config.hpp>
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 #include <ginkgo/core/base/device_matrix_data.hpp>
@@ -51,5 +51,5 @@ device_matrix_data<ValueType, GlobalIndexType> assemble_rows_from_neighbors(
 }  // namespace gko
 
 
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
 #endif  // GKO_PUBLIC_CORE_DISTRIBUTED_ASSEMBLY_HPP_

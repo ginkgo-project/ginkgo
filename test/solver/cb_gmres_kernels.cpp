@@ -71,7 +71,7 @@ protected:
 
     void initialize_data()
     {
-#ifdef GINKGO_FAST_TESTS
+#ifdef GKO_FAST_TESTS
         int m = 123;
 #else
         int m = 597;

@@ -44,7 +44,7 @@ void sum_over_ranks(const AbstractMultiVector* v,
                     matrix::MultiVector<ValueType>* values,
                     const gko::detail::DenseCache<ValueType>& host_buffer)
 {
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (auto distributed =
             dynamic_cast<const distributed::DistributedBase*>(v)) {
         distributed::detail::all_reduce_sum(distributed->get_communicator(),

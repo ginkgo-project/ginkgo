@@ -186,7 +186,7 @@ protected:
     generate_local(
         std::shared_ptr<const matrix::Csr<ValueType, IndexType>> local_matrix);
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     /**
      * Communicates the non-local aggregate indices across MPI ranks.
      *

@@ -313,7 +313,7 @@ UniformCoarsening<ValueType, IndexType>::generate_local(
 }
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename ValueType, typename IndexType>
@@ -385,7 +385,7 @@ void UniformCoarsening<ValueType, IndexType>::generate()
 {
     // TODO: dedup the distributed generate() scaffolding with Pgm.
     using csr_type = matrix::Csr<ValueType, IndexType>;
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
             system_matrix_)) {
         auto convert_fine_op = [&](auto matrix) {
@@ -526,7 +526,7 @@ void UniformCoarsening<ValueType, IndexType>::generate()
         // the fine op is using csr with the current ValueType
         run<fst_mtx_type, snd_mtx_type>(this->get_fine_op(), distributed_setup);
     } else
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
     {
         auto exec = this->get_executor();
         // Only support csr matrix currently.

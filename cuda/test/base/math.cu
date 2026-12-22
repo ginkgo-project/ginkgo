@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -110,7 +110,7 @@ TEST_F(IsFinite, Float) { ASSERT_TRUE(test_real_is_finite_kernel<float>()); }
 TEST_F(IsFinite, Double) { ASSERT_TRUE(test_real_is_finite_kernel<double>()); }
 
 
-#if GINKGO_ENABLE_HALF
+#if GKO_ENABLE_HALF
 
 
 TEST_F(IsFinite, Half) { ASSERT_TRUE(test_real_is_finite_kernel<__half>()); }
@@ -122,10 +122,10 @@ TEST_F(IsFinite, HalfComplex)
 }
 
 
-#endif  // GINKGO_ENABLE_HALF
+#endif  // GKO_ENABLE_HALF
 
 
-#if GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_BFLOAT16
 
 
 TEST_F(IsFinite, Bfloat16)
@@ -141,7 +141,7 @@ TEST_F(IsFinite, Bfloat16Complex)
 }
 
 
-#endif  // GINKGO_ENABLE_BFLOAT16
+#endif  // GKO_ENABLE_BFLOAT16
 
 
 TEST_F(IsFinite, FloatComplex)

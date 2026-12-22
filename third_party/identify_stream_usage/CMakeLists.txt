@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(identify_stream_usage LANGUAGES CXX)
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
     set(CMAKE_CUDA_RUNTIME_LIBRARY SHARED)
@@ -39,7 +39,7 @@ if(GINKGO_BUILD_CUDA)
     )
 endif()
 
-if(GINKGO_BUILD_HIP)
+if(GKO_BUILD_HIP)
     find_package(hip REQUIRED)
     set_source_files_properties(
         identify_stream_usage.hip.cpp

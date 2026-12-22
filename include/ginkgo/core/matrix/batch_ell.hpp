@@ -50,10 +50,10 @@ template <typename ValueType = default_precision, typename IndexType = int32>
 class Ell final
     : public BatchLinOp,
       public EnableCloneable<Ell<ValueType, IndexType>>,
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Ell<next_precision<ValueType, 2>, IndexType>>,
 #endif
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
       public ConvertibleTo<Ell<next_precision<ValueType, 3>, IndexType>>,
 #endif
       public ConvertibleTo<Ell<next_precision<ValueType>, IndexType>> {
@@ -83,7 +83,7 @@ public:
 
     void move_to(Ell<next_precision<ValueType>, IndexType>* result) override;
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
     friend class Ell<previous_precision<ValueType, 2>, IndexType>;
     using ConvertibleTo<
         Ell<next_precision<ValueType, 2>, IndexType>>::convert_to;
@@ -95,7 +95,7 @@ public:
     void move_to(Ell<next_precision<ValueType, 2>, IndexType>* result) override;
 #endif
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
     friend class Ell<previous_precision<ValueType, 3>, IndexType>;
     using ConvertibleTo<
         Ell<next_precision<ValueType, 3>, IndexType>>::convert_to;

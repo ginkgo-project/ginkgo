@@ -259,7 +259,7 @@ void Coo<ValueType, IndexType>::move_to(
 }
 
 
-#if GINKGO_ENABLE_HALF || GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF || GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Coo<next_precision<ValueType, 2>, IndexType>* result) const
@@ -280,7 +280,7 @@ void Coo<ValueType, IndexType>::move_to(
 #endif
 
 
-#if GINKGO_ENABLE_HALF && GINKGO_ENABLE_BFLOAT16
+#if GKO_ENABLE_HALF && GKO_ENABLE_BFLOAT16
 template <typename ValueType, typename IndexType>
 void Coo<ValueType, IndexType>::convert_to(
     Coo<next_precision<ValueType, 3>, IndexType>* result) const

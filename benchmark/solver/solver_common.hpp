@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP
-#define GINKGO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP
+#ifndef GKO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP
+#define GKO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP
 
 
 #include "benchmark/utils/config_json.hpp"
@@ -17,9 +17,9 @@
 #include "benchmark/utils/runner.hpp"
 
 
-#ifdef GINKGO_BENCHMARK_ENABLE_TUNING
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
 #include "benchmark/utils/tuning_variables.hpp"
-#endif  // GINKGO_BENCHMARK_ENABLE_TUNING
+#endif  // GKO_BENCHMARK_ENABLE_TUNING
 
 
 // Command-line arguments
@@ -663,4 +663,4 @@ struct SolverBenchmark : Benchmark<solver_benchmark_state<Generator>> {
 };
 
 
-#endif  // GINKGO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP
+#endif  // GKO_BENCHMARK_SOLVER_SOLVER_COMMON_HPP

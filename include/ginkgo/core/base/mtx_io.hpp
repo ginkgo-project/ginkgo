@@ -41,7 +41,7 @@ matrix_data<ValueType, IndexType> read_raw(std::istream& is);
  *
  * The binary format has the following structure (in system endianness):
  * 1. A 32 byte header consisting of 4 uint64_t values:
- *    magic = GINKGO__: The highest two bytes stand for value and index type.
+ *    magic = GKO__: The highest two bytes stand for value and index type.
  *                      value type: S (float), D (double),
  *                                  C (complex<float>), Z(complex<double>)
  *                      index type: I (int32), L (int64)

@@ -28,7 +28,7 @@ ginkgo_create_common_and_reference_test(
     distributed
 )
 
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     target_compile_definitions(
         test_mpi_multigrid_pmis_cuda
         PRIVATE GKO_CUDA_TOOLKIT_VERSION_MAJOR=${CUDAToolkit_VERSION_MAJOR}

@@ -2,7 +2,7 @@
 
 # set up script
 if [ $# -ne 1 ]; then
-    echo -e "Usage: $0 GINKGO_BUILD_DIRECTORY"
+    echo -e "Usage: $0 GKO_BUILD_DIRECTORY"
     exit 1
 fi
 BUILD_DIR=$1

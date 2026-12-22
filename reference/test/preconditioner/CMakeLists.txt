@@ -6,7 +6,7 @@ ginkgo_create_test(isai_kernels)
 # need to split the isai_kernels due to NVHPC compilation limitation
 if(
     CMAKE_CXX_COMPILER_ID MATCHES "PGI|NVHPC"
-    AND (GINKGO_ENABLE_HALF OR GINKGO_ENABLE_BFLOAT16)
+    AND (GKO_ENABLE_HALF OR GKO_ENABLE_BFLOAT16)
 )
     ginkgo_create_test(isai_kernels EXECUTABLE_NAME isai_kernels_float16)
     ginkgo_build_test_name(

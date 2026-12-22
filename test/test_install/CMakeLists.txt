@@ -23,22 +23,22 @@ include(CheckLanguage)
 check_language(CUDA)
 
 set(HAS_REFERENCE 0)
-if(GINKGO_BUILD_REFERENCE)
+if(GKO_BUILD_REFERENCE)
     set(HAS_REFERENCE 1)
 endif()
 add_executable(test_install test_install.cpp)
 target_compile_definitions(test_install PRIVATE HAS_REFERENCE=${HAS_REFERENCE})
 target_link_libraries(test_install PRIVATE Ginkgo::ginkgo)
-if(GINKGO_BUILD_MPI)
+if(GKO_BUILD_MPI)
     find_package(MPI 3.1 COMPONENTS CXX REQUIRED)
     target_link_libraries(test_install PRIVATE MPI::MPI_CXX)
 endif()
 
-if(GINKGO_HAVE_UMPIRE)
+if(GKO_HAVE_UMPIRE)
     # Ginkgo links Umpire privately, so an application that creates the pool
     # itself has to find Umpire for itself.
     # see the FindCUDA note in cmake/umpire_helpers.cmake
-    if(GINKGO_BUILD_CUDA AND NOT CUDA_TOOLKIT_ROOT_DIR)
+    if(GKO_BUILD_CUDA AND NOT CUDA_TOOLKIT_ROOT_DIR)
         find_package(CUDAToolkit REQUIRED)
         set(CUDA_TOOLKIT_ROOT_DIR "${CUDAToolkit_LIBRARY_ROOT}")
     endif()
@@ -63,7 +63,7 @@ if(GINKGO_HAVE_UMPIRE)
     # umpire-shared-pool example covers the device allocators instead.
 endif()
 
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     enable_language(CUDA)
     configure_file(test_install.cpp test_install.cu COPYONLY)
     add_executable(
@@ -79,7 +79,7 @@ if(GINKGO_BUILD_CUDA)
     target_link_libraries(test_install_cuda PRIVATE Ginkgo::ginkgo)
 endif()
 
-if(GINKGO_BUILD_HIP)
+if(GKO_BUILD_HIP)
     enable_language(HIP)
     configure_file(test_install.cpp test_install.hip.cpp COPYONLY)
     set_source_files_properties(
@@ -101,18 +101,18 @@ if(GINKGO_BUILD_HIP)
 endif()
 
 # Installation step
-set(TESTINSTALL_INSTALL_DIR "${GINKGO_INSTALL_PREFIX}/smoke_tests")
+set(TESTINSTALL_INSTALL_DIR "${GKO_INSTALL_PREFIX}/smoke_tests")
 set(TESTINSTALL_INSTALL_DATADIR "${TESTINSTALL_INSTALL_DIR}/data")
 
 # Install the binaries and data
 install(TARGETS test_install RUNTIME DESTINATION ${TESTINSTALL_INSTALL_DIR})
-if(GINKGO_BUILD_CUDA)
+if(GKO_BUILD_CUDA)
     install(
         TARGETS test_install_cuda
         RUNTIME DESTINATION ${TESTINSTALL_INSTALL_DIR}
     )
 endif()
-if(GINKGO_BUILD_HIP)
+if(GKO_BUILD_HIP)
     install(
         TARGETS test_install_hip
         RUNTIME DESTINATION ${TESTINSTALL_INSTALL_DIR}

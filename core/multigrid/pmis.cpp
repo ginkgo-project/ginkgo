@@ -177,7 +177,7 @@ template <typename ValueType, typename IndexType>
 void Pmis<ValueType, IndexType>::generate()
 {
     using csr_type = matrix::Csr<ValueType, IndexType>;
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     if (std::dynamic_pointer_cast<const distributed::DistributedBase>(
             system_matrix_)) {
         if (parameters_.interpolation == interpolation_type::classical) {
@@ -640,7 +640,7 @@ void Pmis<ValueType, IndexType>::generate()
         };
         run<fst_mtx_type, snd_mtx_type>(this->get_fine_op(), distributed_setup);
     } else
-#endif  // GINKGO_BUILD_MPI
+#endif  // GKO_BUILD_MPI
     {
         auto exec = this->get_executor();
         // the kernels require a sorted Csr matrix, so convert if necessary

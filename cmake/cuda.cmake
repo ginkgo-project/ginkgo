@@ -1,5 +1,5 @@
 # enable_language(CUDA) caches the compiler's default architectures, which
-# would take precedence over GINKGO_CUDA_ARCHITECTURES. CMake treats an empty
+# would take precedence over GKO_CUDA_ARCHITECTURES. CMake treats an empty
 # CUDAARCHS as unset.
 set(cuda_archs_env "")
 if(DEFINED ENV{CUDAARCHS})
@@ -20,7 +20,7 @@ if(NOT CMAKE_CUDA_ARCHITECTURES)
     # Detect the CUDA architecture and propagate it to the entire project
     cas_variable_cmake_cuda_architectures(
         CMAKE_CUDA_ARCHITECTURES
-        ${GINKGO_CUDA_ARCHITECTURES}
+        ${GKO_CUDA_ARCHITECTURES}
     )
 endif()
 

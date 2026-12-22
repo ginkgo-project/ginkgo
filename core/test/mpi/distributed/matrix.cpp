@@ -664,7 +664,7 @@ TYPED_TEST(MatrixBuilder, DefaultMatrixUsesDenseCommunicator)
 }
 
 
-#if !GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#if !GKO_HAVE_OPENMPI_PRE_4_1_X
 TYPED_TEST(MatrixBuilder, CreateFromRowGathererUsesItsCommunicatorType)
 {
     using dist_mtx_type = typename TestFixture::dist_mtx_type;

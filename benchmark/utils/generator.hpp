@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GINKGO_BENCHMARK_UTILS_GENERATOR_HPP
-#define GINKGO_BENCHMARK_UTILS_GENERATOR_HPP
+#ifndef GKO_BENCHMARK_UTILS_GENERATOR_HPP
+#define GKO_BENCHMARK_UTILS_GENERATOR_HPP
 
 
 #include <string>
@@ -12,7 +12,7 @@
 #include "benchmark/utils/general.hpp"
 #include "benchmark/utils/loggers.hpp"
 #include "benchmark/utils/stencil_matrix.hpp"
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 #include "benchmark/utils/distributed_helpers.hpp"
 #endif
 
@@ -168,7 +168,7 @@ struct DefaultSystemGenerator {
 };
 
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
 
 
 template <typename LocalGeneratorType>
@@ -359,4 +359,4 @@ struct DistributedDefaultSystemGenerator {
 
 
 #endif
-#endif  // GINKGO_BENCHMARK_UTILS_GENERATOR_HPP
+#endif  // GKO_BENCHMARK_UTILS_GENERATOR_HPP

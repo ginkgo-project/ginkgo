@@ -270,7 +270,7 @@ protected:
     std::shared_ptr<const matrix::Csr<ValueType, IndexType>>
     convert_local_fine_op(std::shared_ptr<const LinOp> system_matrix) const;
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     /**
      * Converts a distributed system matrix into one whose diagonal and
      * off-diagonal blocks are Csr with the current value type.

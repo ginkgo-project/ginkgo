@@ -20,7 +20,7 @@
  * 1 activates important messages.
  */
 // clang-format off
-#define GKO_VERBOSE_LEVEL @GINKGO_VERBOSE_LEVEL@
+#define GKO_VERBOSE_LEVEL @GKO_VERBOSE_LEVEL@
 // clang-format on
 
 
@@ -33,45 +33,45 @@
 
 
 /* Should we use all optimizations for Jacobi? */
-#cmakedefine GINKGO_JACOBI_FULL_OPTIMIZATIONS
+#cmakedefine GKO_JACOBI_FULL_OPTIMIZATIONS
 
 
 /* Should we compile Ginkgo specifically to tune values? */
-#cmakedefine GINKGO_BENCHMARK_ENABLE_TUNING
+#cmakedefine GKO_BENCHMARK_ENABLE_TUNING
 
 
 /* Should we compile mixed-precision kernels for Ginkgo? */
-#cmakedefine GINKGO_MIXED_PRECISION
+#cmakedefine GKO_MIXED_PRECISION
 
 
 /* What is the major version of dpcpp compiler */
 // clang-format off
-#define GINKGO_DPCPP_MAJOR_VERSION @GINKGO_DPCPP_MAJOR_VERSION@
-#define GINKGO_DPCPP_MINOR_VERSION @GINKGO_DPCPP_MINOR_VERSION@
+#define GKO_DPCPP_MAJOR_VERSION @GKO_DPCPP_MAJOR_VERSION@
+#define GKO_DPCPP_MINOR_VERSION @GKO_DPCPP_MINOR_VERSION@
 // clang-format on
 
 
 /* Is PAPI SDE available for Logging? */
 // clang-format off
-#define GKO_HAVE_PAPI_SDE @GINKGO_HAVE_PAPI_SDE@
+#define GKO_HAVE_PAPI_SDE @GKO_HAVE_PAPI_SDE@
 // clang-format on
 
 
 /* Is TAU available for Profiling? */
 // clang-format off
-#define GKO_HAVE_TAU @GINKGO_HAVE_TAU@
+#define GKO_HAVE_TAU @GKO_HAVE_TAU@
 // clang-format on
 
 
 /* Is VTune ITT available for Profiling? */
 // clang-format off
-#define GKO_HAVE_VTUNE @GINKGO_HAVE_VTUNE@
+#define GKO_HAVE_VTUNE @GKO_HAVE_VTUNE@
 // clang-format on
 
 
 /* Is METIS available for Reordering? */
 // clang-format off
-#define GKO_HAVE_METIS @GINKGO_HAVE_METIS@
+#define GKO_HAVE_METIS @GKO_HAVE_METIS@
 // clang-format on
 
 #if GKO_HAVE_METIS
@@ -82,40 +82,59 @@
 
 /* Is Umpire available for memory allocation? */
 // clang-format off
-#define GKO_HAVE_UMPIRE @GINKGO_HAVE_UMPIRE@
+#define GKO_HAVE_UMPIRE @GKO_HAVE_UMPIRE@
 // clang-format on
 
 /* Is ROCTX available for Profiling? */
 // clang-format off
-#define GKO_HAVE_ROCTX @GINKGO_HAVE_ROCTX@
+#define GKO_HAVE_ROCTX @GKO_HAVE_ROCTX@
 // clang-format on
 
 
 /* Is MPI available ? */
 // clang-format off
-#cmakedefine01 GINKGO_BUILD_MPI
+#cmakedefine01 GKO_BUILD_MPI
 // clang-format on
 
 /* Is the MPI implementation GPU aware? */
 // clang-format off
-#cmakedefine01 GINKGO_HAVE_GPU_AWARE_MPI
+#cmakedefine01 GKO_HAVE_GPU_AWARE_MPI
 // clang-format on
 
 /* Is half operation available ? */
 // clang-format off
-#cmakedefine01 GINKGO_ENABLE_HALF
+#cmakedefine01 GKO_ENABLE_HALF
 // clang-format on
 
 /* Is bfloat16 operation available ? */
 // clang-format off
-#cmakedefine01 GINKGO_ENABLE_BFLOAT16
+#cmakedefine01 GKO_ENABLE_BFLOAT16
 // clang-format on
 
 
 /* Do we need to use blocking communication in our SpMV? */
 // clang-format off
-#cmakedefine01 GINKGO_HAVE_OPENMPI_PRE_4_1_X
+#cmakedefine01 GKO_HAVE_OPENMPI_PRE_4_1_X
 // clang-format on
+
+
+/* Deprecated GINKGO_ names of the macros above */
+#ifdef GKO_JACOBI_FULL_OPTIMIZATIONS
+#define GINKGO_JACOBI_FULL_OPTIMIZATIONS
+#endif
+#ifdef GKO_BENCHMARK_ENABLE_TUNING
+#define GINKGO_BENCHMARK_ENABLE_TUNING
+#endif
+#ifdef GKO_MIXED_PRECISION
+#define GINKGO_MIXED_PRECISION
+#endif
+#define GINKGO_DPCPP_MAJOR_VERSION GKO_DPCPP_MAJOR_VERSION
+#define GINKGO_DPCPP_MINOR_VERSION GKO_DPCPP_MINOR_VERSION
+#define GINKGO_BUILD_MPI GKO_BUILD_MPI
+#define GINKGO_HAVE_GPU_AWARE_MPI GKO_HAVE_GPU_AWARE_MPI
+#define GINKGO_ENABLE_HALF GKO_ENABLE_HALF
+#define GINKGO_ENABLE_BFLOAT16 GKO_ENABLE_BFLOAT16
+#define GINKGO_HAVE_OPENMPI_PRE_4_1_X GKO_HAVE_OPENMPI_PRE_4_1_X
 
 
 #endif  // GKO_INCLUDE_CONFIG_H

@@ -111,7 +111,7 @@ struct StorageLogger : gko::log::Logger {
         output["storage"] = total;
     }
 
-#if GINKGO_BUILD_MPI
+#if GKO_BUILD_MPI
     void write_data(gko::mpi::communicator comm, json& output)
     {
         const std::lock_guard<std::mutex> lock(mutex);
