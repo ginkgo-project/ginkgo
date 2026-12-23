@@ -26,7 +26,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The Jacobi preconditioner namespace.
  * @ref Jacobi
@@ -279,8 +279,8 @@ void adaptive_generate(
     // make sure all blocks in the group have the same precision
     const auto warp = group::tiled_partition<config::warp_size>(block);
     const auto prec = preconditioner::detail::get_optimal_storage_reduction(
-        ::gko::kernels::dpcpp::reduce(
-            warp, prec_descriptor, [](uint32 x, uint32 y) { return x & y; }));
+        ::gko::kernels::sycl::reduce(warp, prec_descriptor,
+                                     [](uint32 x, uint32 y) { return x & y; }));
 
     // store the block back into memory
     if (block_id < num_blocks) {
@@ -392,6 +392,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 }  // namespace jacobi
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

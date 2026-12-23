@@ -10,7 +10,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 template <typename KernelFunction, typename... KernelArgs>
@@ -35,14 +35,14 @@ void run_kernel_solver(std::shared_ptr<const SyclExecutor> exec,
                        KernelArgs&&... args)
 {
     exec->get_queue()->submit([&](::sycl::handler& cgh) {
-        kernels::dpcpp::generic_kernel_2d_solver(
+        kernels::sycl::generic_kernel_2d_solver(
             cgh, static_cast<int64>(size[0]), static_cast<int64>(size[1]),
             static_cast<int64>(default_stride), fn,
-            kernels::dpcpp::map_to_device(args)...);
+            kernels::sycl::map_to_device(args)...);
     });
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

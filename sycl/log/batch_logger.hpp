@@ -17,7 +17,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_log {
 
 
@@ -49,7 +49,7 @@ private:
 
 
 }  // namespace batch_log
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

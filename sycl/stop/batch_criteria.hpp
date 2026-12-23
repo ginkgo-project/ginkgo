@@ -17,7 +17,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_stop {
 
 
@@ -68,7 +68,7 @@ private:
 
 
 }  // namespace batch_stop
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

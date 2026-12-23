@@ -10,7 +10,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace jacobi {
 
 
@@ -38,6 +38,6 @@ constexpr int get_larger_power(int value, int guess = 1)
 
 
 }  // namespace jacobi
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

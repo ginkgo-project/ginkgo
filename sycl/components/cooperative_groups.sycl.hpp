@@ -16,7 +16,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 /**
@@ -459,7 +459,7 @@ __dpct_inline__ auto ballot(const Group& g, int predicate)
 
 
 }  // namespace group
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 
@@ -471,7 +471,7 @@ namespace detail {
 
 template <unsigned Size>
 struct is_sub_group<
-    ::gko::kernels::dpcpp::group::detail::thread_block_tile<Size>>
+    ::gko::kernels::sycl::group::detail::thread_block_tile<Size>>
     : std::true_type {};
 
 
@@ -483,7 +483,7 @@ struct group_scope;
 
 template <unsigned Size>
 struct group_scope<
-    ::gko::kernels::dpcpp::group::detail::thread_block_tile<Size>> {
+    ::gko::kernels::sycl::group::detail::thread_block_tile<Size>> {
     static constexpr __spv::Scope::Flag value = __spv::Scope::Flag::Subgroup;
 };
 

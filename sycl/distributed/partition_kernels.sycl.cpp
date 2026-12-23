@@ -15,7 +15,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace partition {
 namespace kernel {
 
@@ -158,6 +158,6 @@ void build_ranges_by_part(std::shared_ptr<const DefaultExecutor> exec,
 
 
 }  // namespace partition
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

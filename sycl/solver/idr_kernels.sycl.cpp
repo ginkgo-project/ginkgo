@@ -29,7 +29,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The IDR solver namespace.
  *
@@ -104,7 +104,7 @@ void orthonormalize_subspace_vectors_kernel(
             // Ensure already finish reading this shared memory
             item_ct1.barrier(::sycl::access::fence_space::local_space);
             reduction_helper[tidx] = dot;
-            ::gko::kernels::dpcpp::reduce(
+            ::gko::kernels::sycl::reduce(
                 group::this_thread_block(item_ct1), reduction_helper,
                 [](const ValueType& a, const ValueType& b) { return a + b; });
             item_ct1.barrier(::sycl::access::fence_space::local_space);
@@ -123,7 +123,7 @@ void orthonormalize_subspace_vectors_kernel(
         // Ensure already finish reading this shared memory
         item_ct1.barrier(::sycl::access::fence_space::local_space);
         reduction_helper_real[tidx] = norm;
-        ::gko::kernels::dpcpp::reduce(
+        ::gko::kernels::sycl::reduce(
             group::this_thread_block(item_ct1), reduction_helper_real,
             [](const remove_complex<ValueType>& a,
                const remove_complex<ValueType>& b) { return a + b; });
@@ -337,7 +337,7 @@ void multidot_kernel(size_type num_rows, size_type nrhs,
     local_res = reduction_helper[tidy * (default_dot_dim + 1) + tidx];
     const auto tile_block = group::tiled_partition<default_dot_dim>(
         group::this_thread_block(item_ct1));
-    const auto sum = ::gko::kernels::dpcpp::reduce(
+    const auto sum = ::gko::kernels::sycl::reduce(
         tile_block, local_res,
         [](const ValueType& a, const ValueType& b) { return a + b; });
     const auto new_rhs = item_ct1.get_group(2) * default_dot_dim + tidy;
@@ -871,6 +871,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(GKO_DECLARE_IDR_COMPUTE_OMEGA_KERNEL);
 
 
 }  // namespace idr
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

@@ -16,7 +16,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 /** @file batch_struct.hpp
@@ -127,7 +127,7 @@ get_batch_struct(batch::matrix::Ell<ValueType, IndexType>* const op)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

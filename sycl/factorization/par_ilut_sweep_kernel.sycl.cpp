@@ -29,7 +29,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The parallel ILUT factorization namespace.
  *
@@ -115,7 +115,7 @@ void sweep(const IndexType* __restrict__ a_row_ptrs,
             return true;
         });
     // accumulate result from all threads
-    sum = ::gko::kernels::dpcpp::reduce(
+    sum = ::gko::kernels::sycl::reduce(
         subwarp, sum, [](ValueType a, ValueType b) { return a + b; });
 
     if (subwarp.thread_rank() == 0) {
@@ -221,6 +221,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 }  // namespace par_ilut_factorization
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

@@ -15,7 +15,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 namespace device_std = std;
@@ -68,6 +68,6 @@ void run_kernel(std::shared_ptr<const SyclExecutor> exec, KernelFunction fn,
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

@@ -27,7 +27,7 @@
 namespace {
 
 
-using namespace gko::kernels::dpcpp;
+using namespace gko::kernels::sycl;
 constexpr auto default_config_list = dcfg_1sg_list_t();
 
 
@@ -52,8 +52,7 @@ protected:
     {
         auto subgroup_size = GetParam();
         auto queue = dpcpp->get_queue();
-        if (gko::kernels::dpcpp::validate(queue, subgroup_size,
-                                          subgroup_size)) {
+        if (gko::kernels::sycl::validate(queue, subgroup_size, subgroup_size)) {
             const auto cfg = DCFG_1D::encode(subgroup_size, subgroup_size);
             for (int i = 0; i < test_case * subgroup_size; i++) {
                 result.get_data()[i] = true;

@@ -300,7 +300,7 @@ void SyclExecutor::set_device_property(sycl_queue_property property)
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 void destroy_event(::sycl::event* event) { delete event; }
@@ -317,6 +317,6 @@ std::string get_device_name(int device_id)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

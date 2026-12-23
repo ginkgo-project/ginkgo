@@ -30,7 +30,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 static constexpr int default_block_size = 256;
@@ -85,7 +85,7 @@ __dpct_inline__ int choose_pivot(const Group& group, ValueType local_data,
     // one<value_type>(), which is rvalue, such that it converts to float first
     // then take minus.
     real lmag = is_pivoted ? static_cast<real>(-one<real>()) : abs(local_data);
-    const auto pivot = ::gko::kernels::dpcpp::reduce(
+    const auto pivot = ::gko::kernels::sycl::reduce(
         group, group.thread_rank(), [&](int lidx, int ridx) {
             const auto rmag = group.shfl(lmag, ridx);
             if (rmag > lmag) {
@@ -133,8 +133,8 @@ void reduce(const Group& __restrict__ group, ValueType* data,
     if (warp_id > 0) {
         return;
     }
-    auto result = ::gko::kernels::dpcpp::reduce(warp, data[warp.thread_rank()],
-                                                reduce_op);
+    auto result =
+        ::gko::kernels::sycl::reduce(warp, data[warp.thread_rank()], reduce_op);
     if (warp.thread_rank() == 0) {
         data[0] = result;
     }
@@ -269,7 +269,7 @@ ValueType reduce_add_array(std::shared_ptr<const SyclExecutor> exec,
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

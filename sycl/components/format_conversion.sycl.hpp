@@ -25,7 +25,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace coo {
 namespace host_kernel {
 
@@ -59,7 +59,7 @@ size_type calculate_nwarps(std::shared_ptr<const SyclExecutor> exec,
 
 }  // namespace host_kernel
 }  // namespace coo
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

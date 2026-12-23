@@ -91,11 +91,11 @@ namespace batch {
 namespace solver {
 
 
-namespace device = gko::kernels::dpcpp;
+namespace device = gko::kernels::sycl;
 
 
 template <typename ValueType>
-using DeviceValueType = gko::kernels::dpcpp::sycl_type<ValueType>;
+using DeviceValueType = gko::kernels::sycl::sycl_type<ValueType>;
 
 
 }  // namespace solver

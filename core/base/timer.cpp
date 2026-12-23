@@ -35,7 +35,7 @@ time_point::~time_point()
         kernels::hip::destroy_event(data_.hip_event);
         break;
     case type::dpcpp:
-        kernels::dpcpp::destroy_event(data_.dpcpp_event);
+        kernels::sycl::destroy_event(data_.dpcpp_event);
         break;
     case type::cpu:
     default:

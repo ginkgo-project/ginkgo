@@ -11,7 +11,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 /** calls delete on the given event. */
@@ -21,7 +21,7 @@ void destroy_event(::sycl::event* event);
 std::string get_device_name(int device_id);
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

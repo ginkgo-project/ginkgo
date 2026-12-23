@@ -21,7 +21,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace detail {
 
 
@@ -145,7 +145,7 @@ inline device_type<T> as_device_type(T val)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

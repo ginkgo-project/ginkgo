@@ -48,7 +48,7 @@ private:
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace event {
 
 
@@ -68,6 +68,6 @@ void wait_event(std::shared_ptr<const DefaultExecutor> exec,
 
 
 }  // namespace event
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

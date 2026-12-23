@@ -27,7 +27,7 @@ struct SolveStruct {
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace {
 
 
@@ -156,7 +156,7 @@ void solve_kernel(std::shared_ptr<const SyclExecutor> exec,
 
 
 }  // namespace
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

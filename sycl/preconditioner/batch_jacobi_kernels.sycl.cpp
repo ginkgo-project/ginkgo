@@ -22,13 +22,13 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_jacobi {
 namespace {
 
 
 using batch_jacobi_dpcpp_compiled_max_block_sizes =
-    gko::kernels::dpcpp::jacobi::compiled_kernels;
+    gko::kernels::sycl::jacobi::compiled_kernels;
 
 
 }  // namespace
@@ -121,7 +121,7 @@ void compute_block_jacobi_helper(
     std::shared_ptr<const SyclExecutor> exec)
 {
     //    constexpr int subwarp_size =
-    //        gko::kernels::dpcpp::jacobi::get_larger_power(compiled_max_block_size);
+    //        gko::kernels::sycl::jacobi::get_larger_power(compiled_max_block_size);
     // TODO: Find a way to allow smaller block_sizes (<16)
 
     constexpr int subgroup_size = config::warp_size;
@@ -178,6 +178,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
 
 
 }  // namespace batch_jacobi
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

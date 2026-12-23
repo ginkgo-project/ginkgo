@@ -150,7 +150,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 /**
@@ -192,7 +192,7 @@ std::uint32_t get_first_cfg(const IterArr& arr, Validate verify)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

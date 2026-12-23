@@ -303,7 +303,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * kernel when the operation is executed.
  *
  * The kernels used to bind the operation are searched in `kernels::DEV_TYPE`
- * namespace, where `DEV_TYPE` is replaced by `omp`, `cuda`, `hip`, `dpcpp` and
+ * namespace, where `DEV_TYPE` is replaced by `omp`, `cuda`, `hip`, `sycl` and
  * `reference`.
  *
  * @param _name  operation name
@@ -331,7 +331,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  *      // hip code
  * }
  * }
- * namespace dpcpp {
+ * namespace sycl {
  * void my_kernel(int x) {
  *      // dpcpp code
  * }
@@ -410,7 +410,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
                     std::is_same<                                             \
                         exec_type,                                            \
                         std::shared_ptr<const ::gko::SyclExecutor>>::value) { \
-                    ::gko::kernels::dpcpp::_kernel(                           \
+                    ::gko::kernels::sycl::_kernel(                            \
                         std::dynamic_pointer_cast<const ::gko::SyclExecutor>( \
                             exec),                                            \
                         std::forward<Args>(args)...);                         \
@@ -1908,9 +1908,9 @@ private:
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 using DefaultExecutor = SyclExecutor;
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 
 

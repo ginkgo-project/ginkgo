@@ -13,7 +13,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 inline auto onedpl_policy(std::shared_ptr<const SyclExecutor> exec)
@@ -22,7 +22,7 @@ inline auto onedpl_policy(std::shared_ptr<const SyclExecutor> exec)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 

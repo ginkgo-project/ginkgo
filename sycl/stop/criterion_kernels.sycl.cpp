@@ -11,7 +11,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The Setting of all statuses namespace.
  * @ref set_status
@@ -35,6 +35,6 @@ void set_all_statuses(std::shared_ptr<const SyclExecutor> exec,
 
 
 }  // namespace set_all_statuses
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

@@ -13,7 +13,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace factorization {
 namespace helpers {
 
@@ -105,6 +105,6 @@ void initialize_l(size_type num_rows, const IndexType* __restrict__ row_ptrs,
 
 }  // namespace helpers
 }  // namespace factorization
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

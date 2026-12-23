@@ -26,7 +26,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The Compressed sparse row matrix format namespace.
  *
@@ -70,7 +70,7 @@ void device_classical_spmv(const size_type num_rows,
              ind += subgroup_size) {
             temp_val += value * b(col_idxs[ind], column_id);
         }
-        auto subgroup_result = ::gko::kernels::dpcpp::reduce(
+        auto subgroup_result = ::gko::kernels::sycl::reduce(
             subgroup_tile, temp_val,
             [](const arithmetic_type& a, const arithmetic_type& b) {
                 return a + b;
@@ -348,6 +348,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
 
 
 }  // namespace sparsity_csr
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

@@ -131,13 +131,13 @@ scoped_device_id_guard::scoped_device_id_guard(const SyclExecutor* exec,
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 void destroy_event(::sycl::event* event) GKO_NOT_COMPILED(dpcpp);
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 
 
@@ -162,6 +162,6 @@ std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
 }  // namespace gko
 
 
-#define GKO_HOOK_MODULE dpcpp
+#define GKO_HOOK_MODULE sycl
 #include "core/device_hooks/common_kernels.inc.cpp"
 #undef GKO_HOOK_MODULE

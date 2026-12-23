@@ -17,7 +17,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_bicgstab {
 
 
@@ -81,6 +81,6 @@ void launch_apply_kernel(
 
 
 }  // namespace batch_bicgstab
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

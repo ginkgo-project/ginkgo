@@ -34,7 +34,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_cg {
 
 
@@ -107,6 +107,6 @@ GKO_INSTANTIATE_BATCH_CG_LAUNCH_6_16;
 
 
 }  // namespace batch_cg
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

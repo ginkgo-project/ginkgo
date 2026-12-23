@@ -31,7 +31,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 /**
  * @brief The CB_GMRES solver namespace.
  *
@@ -213,7 +213,7 @@ void multinorm2_kernel(
     local_res = reduction_helper[tidy * (default_dot_dim + 1) + tidx];
     const auto tile_block = group::tiled_partition<default_dot_dim>(
         group::this_thread_block(item_ct1));
-    const auto sum = ::gko::kernels::dpcpp::reduce(
+    const auto sum = ::gko::kernels::sycl::reduce(
         tile_block, local_res,
         [](const rc_vtype& a, const rc_vtype& b) { return a + b; });
     const auto new_col_idx = item_ct1.get_group(2) * default_dot_dim + tidy;
@@ -282,7 +282,7 @@ void multinorminf_without_stop_kernel(
     local_max = reduction_helper[tidy * (default_dot_dim + 1) + tidx];
     const auto tile_block = group::tiled_partition<default_dot_dim>(
         group::this_thread_block(item_ct1));
-    const auto value = ::gko::kernels::dpcpp::reduce(
+    const auto value = ::gko::kernels::sycl::reduce(
         tile_block, local_max, [](const rc_vtype& a, const rc_vtype& b) {
             return ((a >= b) ? a : b);
         });
@@ -362,13 +362,13 @@ void multinorm2_inf_kernel(
     local_res = reduction_helper_add[tidy * (default_dot_dim + 1) + tidx];
     const auto tile_block = group::tiled_partition<default_dot_dim>(
         group::this_thread_block(item_ct1));
-    const auto sum = ::gko::kernels::dpcpp::reduce(
+    const auto sum = ::gko::kernels::sycl::reduce(
         tile_block, local_res,
         [](const rc_vtype& a, const rc_vtype& b) { return a + b; });
     rc_vtype reduced_max{};
     if (compute_inf) {
         local_max = reduction_helper_max[tidy * (default_dot_dim + 1) + tidx];
-        reduced_max = ::gko::kernels::dpcpp::reduce(
+        reduced_max = ::gko::kernels::sycl::reduce(
             tile_block, local_max, [](const rc_vtype& a, const rc_vtype& b) {
                 return ((a >= b) ? a : b);
             });
@@ -464,7 +464,7 @@ void multidot_kernel(size_type num_rows, size_type num_cols,
     const auto new_col_idx =
         item_ct1.get_group(2) * item_ct1.get_local_range().get(2) + tidy;
     const auto tile_block = group::tiled_partition<dot_dim>(thread_block);
-    const auto sum = ::gko::kernels::dpcpp::reduce(
+    const auto sum = ::gko::kernels::sycl::reduce(
         tile_block, local_res,
         [](const ValueType& a, const ValueType& b) { return a + b; });
     if (tidx == 0 && new_col_idx < num_cols &&
@@ -544,7 +544,7 @@ void singledot_kernel(size_type num_rows,
     reduction_helper[tidx] = local_res;
     auto thread_block = group::this_thread_block(item_ct1);
     thread_block.sync();
-    ::gko::kernels::dpcpp::reduce(
+    ::gko::kernels::sycl::reduce(
         thread_block, &reduction_helper[0],
         [](const ValueType& a, const ValueType& b) { return a + b; });
     if (tidx == 0 && !stop_status[col_idx].has_stopped()) {
@@ -954,7 +954,7 @@ void restart(std::shared_ptr<const SyclExecutor> exec,
                                  residual.size[0], residual.size[1], krylov_dim,
                                  krylov_bases, residual_norm_collection.values,
                                  residual_norm_collection.stride);
-    kernels::dpcpp::multivector::compute_norm2_dispatch(
+    kernels::sycl::multivector::compute_norm2_dispatch(
         exec, residual, residual_norm, reduction_tmp);
 
     if (use_scalar) {
@@ -1280,6 +1280,6 @@ GKO_INSTANTIATE_FOR_EACH_CB_GMRES_CONST_TYPE(
 
 
 }  // namespace cb_gmres
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

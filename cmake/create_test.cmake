@@ -429,6 +429,11 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
     endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     string(TOUPPER ${exec} exec_upper)
+    if(exec STREQUAL "dpcpp")
+        set(exec_namespace sycl)
+    else()
+        set(exec_namespace ${exec})
+    endif()
 
     # set up actual test
     set(test_target_name ${test_target_name}_${exec})
@@ -444,7 +449,7 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         PRIVATE
             EXEC_TYPE=${exec_type}
             GKO_COMPILING_${exec_upper}
-            GKO_DEVICE_NAMESPACE=${exec}
+            GKO_DEVICE_NAMESPACE=${exec_namespace}
     )
     target_link_libraries(
         ${test_target_name}

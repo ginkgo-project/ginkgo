@@ -29,7 +29,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_csr {
 
 
@@ -222,6 +222,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE(
 
 
 }  // namespace batch_csr
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

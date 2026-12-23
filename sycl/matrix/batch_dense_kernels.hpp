@@ -49,7 +49,7 @@ __dpct_inline__ void simple_apply(
             temp += val * b[j];
         }
 
-        temp = ::gko::kernels::dpcpp::reduce(
+        temp = ::gko::kernels::sycl::reduce(
             subg, temp, [](ValueType a, ValueType b) { return a + b; });
 
         if (subgroup.get_local_id() == 0) {
@@ -82,7 +82,7 @@ __dpct_inline__ void advanced_apply(
             temp += alpha * val * b[j];
         }
 
-        temp = ::gko::kernels::dpcpp::reduce(
+        temp = ::gko::kernels::sycl::reduce(
             subg, temp, [](ValueType a, ValueType b) { return a + b; });
 
         if (subgroup.get_local_id() == 0) {

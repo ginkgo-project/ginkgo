@@ -22,7 +22,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 static constexpr auto dcfg_1d_list_simple_reduction = dcfg_1d_list_t();
@@ -55,7 +55,7 @@ void generic_kernel_reduction_1d(::sycl::handler& cgh, int64 size,
             for (int64 i = tidx; i < size; i += global_size) {
                 partial = op(partial, fn(i, args...));
             }
-            partial = ::gko::kernels::dpcpp::reduce(subgroup, partial, op);
+            partial = ::gko::kernels::sycl::reduce(subgroup, partial, op);
             if (subgroup.thread_rank() == 0) {
                 subgroup_partial[local_tidx / sg_size] = partial;
             }
@@ -65,7 +65,7 @@ void generic_kernel_reduction_1d(::sycl::handler& cgh, int64 size,
                 for (int64 i = local_tidx; i < num_partials; i += sg_size) {
                     partial = op(partial, subgroup_partial[i]);
                 }
-                partial = ::gko::kernels::dpcpp::reduce(subgroup, partial, op);
+                partial = ::gko::kernels::sycl::reduce(subgroup, partial, op);
                 if (subgroup.thread_rank() == 0) {
                     storage[tidx / wg_size] = finalize(partial);
                 }
@@ -103,7 +103,7 @@ void generic_kernel_reduction_2d(::sycl::handler& cgh, int64 rows, int64 cols,
                 const auto col = i % cols;
                 partial = op(partial, fn(row, col, args...));
             }
-            partial = ::gko::kernels::dpcpp::reduce(subgroup, partial, op);
+            partial = ::gko::kernels::sycl::reduce(subgroup, partial, op);
             if (subgroup.thread_rank() == 0) {
                 subgroup_partial[local_tidx / sg_size] = partial;
             }
@@ -113,7 +113,7 @@ void generic_kernel_reduction_2d(::sycl::handler& cgh, int64 rows, int64 cols,
                 for (int64 i = local_tidx; i < num_partials; i += sg_size) {
                     partial = op(partial, subgroup_partial[i]);
                 }
-                partial = ::gko::kernels::dpcpp::reduce(subgroup, partial, op);
+                partial = ::gko::kernels::sycl::reduce(subgroup, partial, op);
                 if (subgroup.thread_rank() == 0) {
                     storage[tidx / wg_size] = finalize(partial);
                 }
@@ -682,6 +682,6 @@ void run_kernel_col_reduction_cached(std::shared_ptr<const SyclExecutor> exec,
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko

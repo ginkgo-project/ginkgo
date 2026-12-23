@@ -33,7 +33,7 @@
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 namespace batch_dense {
 
 
@@ -263,6 +263,6 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
 
 
 }  // namespace batch_dense
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
