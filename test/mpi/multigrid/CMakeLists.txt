@@ -3,7 +3,7 @@ ginkgo_create_common_and_reference_test(
     MPI_SIZE
     3
     DISABLE_EXECUTORS
-    dpcpp
+    sycl
     LABELS
     distributed
 )
@@ -13,7 +13,7 @@ ginkgo_create_common_and_reference_test(
     MPI_SIZE
     3
     DISABLE_EXECUTORS
-    dpcpp
+    sycl
     LABELS
     distributed
 )
@@ -23,7 +23,7 @@ ginkgo_create_common_and_reference_test(
     MPI_SIZE
     3
     DISABLE_EXECUTORS
-    dpcpp
+    sycl
     LABELS
     distributed
 )

@@ -55,7 +55,7 @@ function(ginkgo_set_test_target_properties test_target_name test_library_suffix)
             PRIVATE GKO_TEST_NONDEFAULT_STREAM
         )
     endif()
-    if(GKO_COMPILING_DPCPP_TEST AND GKO_DPCPP_SINGLE_MODE)
+    if(GKO_COMPILING_SYCL_TEST AND GKO_DPCPP_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE GKO_DPCPP_SINGLE_MODE=1
@@ -242,8 +242,8 @@ function(ginkgo_create_test test_name)
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN})
 endfunction(ginkgo_create_test)
 
-## Test compiled with dpcpp
-function(ginkgo_create_dpcpp_test test_name)
+## Test compiled with sycl
+function(ginkgo_create_sycl_test test_name)
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.sycl.cpp)
     target_compile_options(${test_target_name} PRIVATE ${GKO_DPCPP_FLAGS})
@@ -255,7 +255,7 @@ function(ginkgo_create_dpcpp_test test_name)
         ${test_target_name}
         PRIVATE -fsycl-device-code-split=per_kernel
     )
-    ginkgo_set_test_target_properties(${test_target_name} "_dpcpp" ${ARGN})
+    ginkgo_set_test_target_properties(${test_target_name} "_sycl" ${ARGN})
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN} RESOURCE_TYPE sycl)
     # Note: MKL_ENV is empty on linux. Maybe need to apply MKL_ENV to all test.
     if(MKL_ENV)
@@ -264,7 +264,7 @@ function(ginkgo_create_dpcpp_test test_name)
             PROPERTIES ENVIRONMENT "${MKL_ENV}"
         )
     endif()
-endfunction(ginkgo_create_dpcpp_test)
+endfunction(ginkgo_create_sycl_test)
 
 ## Test compiled with CUDA
 function(ginkgo_create_cuda_test test_name)
@@ -398,7 +398,7 @@ function(ginkgo_create_common_test test_name)
         ginkgo_create_common_test_internal(
             ${test_name}
             SyclExecutor
-            dpcpp
+            sycl
             ${ARGN}
         )
     endif()
@@ -429,11 +429,6 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
     endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     string(TOUPPER ${exec} exec_upper)
-    if(exec STREQUAL "dpcpp")
-        set(exec_namespace sycl)
-    else()
-        set(exec_namespace ${exec})
-    endif()
 
     # set up actual test
     set(test_target_name ${test_target_name}_${exec})
@@ -449,14 +444,14 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         PRIVATE
             EXEC_TYPE=${exec_type}
             GKO_COMPILING_${exec_upper}
-            GKO_DEVICE_NAMESPACE=${exec_namespace}
+            GKO_DEVICE_NAMESPACE=${exec}
     )
     target_link_libraries(
         ${test_target_name}
         PRIVATE ${common_test_ADDITIONAL_LIBRARIES}
     )
     # use float for DPC++ if necessary
-    if((exec STREQUAL "dpcpp") AND GKO_DPCPP_SINGLE_MODE)
+    if((exec STREQUAL "sycl") AND GKO_DPCPP_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE GKO_COMMON_SINGLE_MODE=1
@@ -493,29 +488,29 @@ function(ginkgo_create_common_device_test test_name)
     )
     if(
         GKO_BUILD_SYCL
-        AND NOT ("dpcpp" IN_LIST common_device_test_DISABLE_EXECUTORS)
+        AND NOT ("sycl" IN_LIST common_device_test_DISABLE_EXECUTORS)
     )
         ginkgo_create_common_test_internal(
             ${test_name}
             SyclExecutor
-            dpcpp
+            sycl
             ${ARGN}
         )
         target_compile_options(
-            ${test_target_name}_dpcpp
+            ${test_target_name}_sycl
             PRIVATE ${GKO_DPCPP_FLAGS}
         )
         # We need to use a new file to avoid sycl setting in other backends because add_sycl_to_target will change the source property.
         configure_file(${test_name}.cpp ${test_name}.sycl.cpp @ONLY)
         gko_add_sycl_to_target(
-            TARGET ${test_target_name}_dpcpp
+            TARGET ${test_target_name}_sycl
             SOURCES ${test_name}.sycl.cpp
         )
         target_link_options(
-            ${test_target_name}_dpcpp
+            ${test_target_name}_sycl
             PRIVATE -fsycl-device-code-split=per_kernel
         )
-        ginkgo_add_sycl_device_lib(${test_target_name}_dpcpp)
+        ginkgo_add_sycl_device_lib(${test_target_name}_sycl)
     endif()
     if(
         GKO_BUILD_OMP

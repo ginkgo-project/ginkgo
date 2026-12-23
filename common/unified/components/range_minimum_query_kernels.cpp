@@ -24,7 +24,7 @@ void compute_lookup_inside_blocks(
     IndexType size, bit_packed_span<int, IndexType, uint32>& block_argmin,
     IndexType* block_min, uint16* block_tree_index)
 {
-#ifdef GKO_COMPILING_DPCPP
+#ifdef GKO_COMPILING_SYCL
     // The Intel SYCL compiler doesn't support constexpr initialization of
     // non-trivial objects on the device.
     GKO_NOT_IMPLEMENTED;
@@ -101,7 +101,7 @@ void compute_lookup_across_blocks(
     IndexType num_blocks,
     device_range_minimum_query_superblocks<IndexType>& superblocks)
 {
-#ifdef GKO_COMPILING_DPCPP
+#ifdef GKO_COMPILING_SYCL
     GKO_NOT_IMPLEMENTED;
 #else
     if (num_blocks < 2) {

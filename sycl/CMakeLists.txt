@@ -140,7 +140,7 @@ ginkgo_compile_features(ginkgo_dpcpp)
 target_compile_definitions(
     ginkgo_dpcpp
     PRIVATE
-        GKO_COMPILING_DPCPP
+        GKO_COMPILING_SYCL
         GKO_DEVICE_NAMESPACE=sycl
         _ONEDPL_COMPILE_KERNEL=0
 )
@@ -186,7 +186,7 @@ ginkgo_install_library(ginkgo_dpcpp)
 if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(
         ginkgo_dpcpp
-        "GKO_COMPILING_DPCPP;GKO_DEVICE_NAMESPACE=sycl"
+        "GKO_COMPILING_SYCL;GKO_DEVICE_NAMESPACE=sycl"
     )
 endif()
 

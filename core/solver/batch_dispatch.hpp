@@ -76,7 +76,7 @@ using DeviceValueType = gko::kernels::hip::hip_type<ValueType>;
 }  // namespace gko
 
 
-#elif defined GKO_COMPILING_DPCPP
+#elif defined GKO_COMPILING_SYCL
 
 
 #include "sycl/base/batch_struct.hpp"

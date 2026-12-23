@@ -31,7 +31,7 @@ void copy(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto col, auto input, auto output) {
-#if defined(GKO_COMPILING_DPCPP) || defined(GKO_COMPILING_HIP)
+#if defined(GKO_COMPILING_SYCL) || defined(GKO_COMPILING_HIP)
             using bridge_type =
                 device_type<highest_precision<InValueType, OutValueType>>;
             if constexpr (sizeof(remove_complex<InValueType>) ==
@@ -356,7 +356,7 @@ void row_gather(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto row, auto col, auto orig, auto rows, auto gathered) {
-#if defined(GKO_COMPILING_DPCPP) || defined(GKO_COMPILING_HIP)
+#if defined(GKO_COMPILING_SYCL) || defined(GKO_COMPILING_HIP)
             using bridge_type =
                 device_type<highest_precision<ValueType, OutputType>>;
             if constexpr (sizeof(remove_complex<ValueType>) == sizeof(int16) &&

@@ -1,1 +1,1 @@
-ginkgo_create_dpcpp_test(fbcsr_kernels)
+ginkgo_create_sycl_test(fbcsr_kernels)

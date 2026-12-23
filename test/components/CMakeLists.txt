@@ -6,6 +6,6 @@ ginkgo_create_common_test(precision_conversion_kernels)
 ginkgo_create_common_test(prefix_sum_kernels)
 ginkgo_create_common_device_test(
     range_minimum_query_kernels
-    DISABLE_EXECUTORS dpcpp
+    DISABLE_EXECUTORS sycl
 )
 ginkgo_create_common_test(reduce_array_kernels)

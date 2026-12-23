@@ -13,7 +13,7 @@
 #include "common/cuda_hip/components/bitvector.hpp"
 #elif defined(GKO_COMPILING_OMP)
 #include "omp/components/bitvector.hpp"
-#elif defined(GKO_COMPILING_DPCPP)
+#elif defined(GKO_COMPILING_SYCL)
 #include "sycl/components/bitvector.sycl.hpp"
 #else
 #error "This file should only be used inside Ginkgo device compilation"

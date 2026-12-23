@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -86,7 +86,7 @@ TYPED_TEST(PrefixSum, DoesntOverflowFromLastElement)
 }
 
 
-#ifndef GKO_COMPILING_DPCPP
+#ifndef GKO_COMPILING_SYCL
 // TODO implement overflow check for DPC++
 
 TYPED_TEST(PrefixSum, ThrowsOnOverflow)

@@ -20,7 +20,7 @@ void convert_precision(std::shared_ptr<const DefaultExecutor> exec,
     run_kernel(
         exec,
         [] GKO_KERNEL(auto idx, auto in, auto out) {
-#if defined(GKO_COMPILING_DPCPP) || defined(GKO_COMPILING_HIP)
+#if defined(GKO_COMPILING_SYCL) || defined(GKO_COMPILING_HIP)
             using bridge_type =
                 device_type<highest_precision<SourceType, TargetType>>;
             if constexpr (sizeof(remove_complex<SourceType>) == sizeof(int16) &&

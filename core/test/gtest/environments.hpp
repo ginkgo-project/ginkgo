@@ -35,7 +35,7 @@
 #endif
 
 
-#if GKO_COMPILING_DPCPP
+#if GKO_COMPILING_SYCL
 #include "sycl/base/device.hpp"
 #endif
 
@@ -56,7 +56,7 @@ public:
         std::shared_ptr<gko::CudaExecutor> exec;
 #elif defined(GKO_COMPILING_HIP)
         std::shared_ptr<gko::HipExecutor> exec;
-#elif defined(GKO_COMPILING_DPCPP)
+#elif defined(GKO_COMPILING_SYCL)
         std::shared_ptr<gko::SyclExecutor> exec;
 #else
         std::shared_ptr<gko::ReferenceExecutor> exec;
