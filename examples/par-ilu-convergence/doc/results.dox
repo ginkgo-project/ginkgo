@@ -3,7 +3,7 @@ This is the expected output:
 
 @code{.cpp}
 
-Usage: executable <reference|omp|cuda|hip|dpcpp> [<matrix-file>] [<parilu|parilut|paric|parict] [<max-iterations>] [<num-repetitions>] [fill-in-limit]
+Usage: executable <reference|omp|cuda|hip|sycl> [<matrix-file>] [<parilu|parilut|paric|parict] [<max-iterations>] [<num-repetitions>] [fill-in-limit]
 
 @endcode
 

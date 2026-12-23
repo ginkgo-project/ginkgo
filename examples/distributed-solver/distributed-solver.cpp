@@ -104,7 +104,7 @@ int main(int argc, char* argv[])
                  return gko::HipExecutor::create(
                      device_id, gko::ReferenceExecutor::create());
              }},
-            {"dpcpp", [](MPI_Comm comm) {
+            {"sycl", [](MPI_Comm comm) {
                  int device_id = 0;
                  if (gko::SyclExecutor::get_num_devices("gpu")) {
                      device_id = gko::mpi::map_rank_to_device_id(

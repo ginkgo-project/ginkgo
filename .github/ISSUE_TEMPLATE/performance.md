@@ -28,7 +28,7 @@ labels: 'is:affects-performance'
 ## Hardware and Software Environment
 
 - [ ] Ginkgo version or commit:
-- [ ] Executor(s) affected (reference / omp / cuda / hip / dpcpp):
+- [ ] Executor(s) affected (reference / omp / cuda / hip / sycl):
 - [ ] OS and compiler (with version):
 - [ ] CUDA / ROCm / oneAPI / MPI version, if relevant:
 - [ ] CPU / GPU model:

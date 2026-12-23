@@ -100,7 +100,7 @@ if(GKO_BUILD_TESTS)
     endif()
     # DPC++ support is incomplete
     #if(GKO_BUILD_SYCL)
-    #    list(APPEND executors dpcpp)
+    #    list(APPEND executors sycl)
     #endif()
     if(GKO_BUILD_OMP)
         list(APPEND executors omp)

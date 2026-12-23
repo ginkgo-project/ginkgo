@@ -260,7 +260,7 @@ collection. For details, see the
 Here are the most important options:
 * `BENCHMARK={spmv, conversions, solver, preconditioner}` - allows to select
     the type of benchmark to be run.
-* `EXECUTOR={reference,cuda,hip,omp,dpcpp}` - select the executor and platform
+* `EXECUTOR={reference,cuda,hip,omp,sycl}` - select the executor and platform
     the benchmarks should be run on.
 * `SYSTEM_NAME=<name>` - a name which will be used to designate this platform
     (e.g. GH200, MI300A, ...).
@@ -351,7 +351,7 @@ The supported environment variables are described in the following list:
     *   `preconditioner` - Runs the block-Jacobi preconditioner on artificially
                  generated block-diagonal matrices, for all block sizes from 1
                  to 32 and several storage precisions.
-* `EXECUTOR={reference,cuda,hip,omp,dpcpp}` - select the executor and platform
+* `EXECUTOR={reference,cuda,hip,omp,sycl}` - select the executor and platform
     the benchmarks should be run on. Default is `cuda`.
 * `SYSTEM_NAME=<name>` - a name which will be used to designate this platform
     (e.g. GH200, MI300A, ...) and not overwrite previous results. Default is
@@ -429,7 +429,7 @@ The supported environment variables are described in the following list:
     extra benchmark runs. It can be either `0` (off) or `1` (on). Default is
     `0`.
 * `GPU_TIMER={true, false}` - If set to `true`, use the gpu timer, which is
-    valid for cuda/hip/dpcpp executor, to measure the timing. Default is
+    valid for cuda/hip/sycl executor, to measure the timing. Default is
     `false`.
 * `SOLVERS_JACOBI_MAX_BS` - sets the maximum block size for the Jacobi
     preconditioner (if used, otherwise, it does nothing) in the solvers
