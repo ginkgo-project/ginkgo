@@ -258,7 +258,7 @@ inline std::shared_ptr<Timer> get_timer(
         }
 #endif  // HAS_SYCL_TIMER
     }
-    // No cuda/hip/dpcpp executor available or no gpu_timer used
+    // No cuda/hip/sycl executor available or no gpu_timer used
     return std::make_shared<CpuTimer>(exec);
 }
 

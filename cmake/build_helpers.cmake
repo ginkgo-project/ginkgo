@@ -154,7 +154,7 @@ macro(ginkgo_modify_flags name)
     endif()
 endmacro()
 
-# Extract the DPC++ version
+# Extract the SYCL compiler version
 function(ginkgo_extract_sycl_version SYCL_COMPILER GKO_SYCL_VERSION MACRO_VAR)
     set(SYCL_VERSION_PROG
         "#include <sycl/sycl.hpp>\n#include <iostream>\n"

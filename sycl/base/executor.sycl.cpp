@@ -87,7 +87,7 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
     } catch (::sycl::exception& err) {
 #if GKO_VERBOSE_LEVEL >= 1
         // Unfortunately, if memory free fails, there's not much we can do
-        std::cerr << "Unrecoverable Dpcpp error on device "
+        std::cerr << "Unrecoverable SYCL error on device "
                   << this->get_device_id() << " in " << __func__ << ": "
                   << err.what() << std::endl
                   << "Exiting program" << std::endl;
@@ -95,7 +95,7 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
         // OpenCL error code use 0 for CL_SUCCESS and negative number for others
         // error. if the error is not from OpenCL, it will return CL_SUCCESS.
         int err_code = err.code().value();
-        // if return CL_SUCCESS, exit 1 as DPCPP error.
+        // if return CL_SUCCESS, exit 1 as SYCL error.
         if (err_code == 0) {
             err_code = 1;
         }

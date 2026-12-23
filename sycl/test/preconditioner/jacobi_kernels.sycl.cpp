@@ -606,7 +606,7 @@ TEST_F(Jacobi, AvoidsPrecisionsThatOverflow)
             .on(sycl)
             ->generate(give(mtx));
 
-    // dpcpp considers all block separately
+    // sycl considers all block separately
     auto h_bj = clone(ref, bj);
     auto prec =
         h_bj->get_parameters().storage_optimization.block_wise.get_const_data();

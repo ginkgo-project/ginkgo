@@ -377,7 +377,7 @@ std::array<int, 3> compute_thread_worker_and_atomicity(
 
     const auto nrows = a.size[0];
     const auto ell_ncols = a.num_stored_elements_per_row;
-    // TODO: num_threads_per_core should be tuned for Dpcpp
+    // TODO: num_threads_per_core should be tuned for SYCL
     const auto nwarps = 16 * num_threads_per_core;
 
     // Use multithreads to perform the reduction on each row when the matrix is
@@ -422,7 +422,7 @@ void spmv(std::shared_ptr<const SyclExecutor> exec,
     const int num_worker_per_row = std::get<2>(data);
 
     /**
-     * info is the parameter for selecting the dpcpp kernel.
+     * info is the parameter for selecting the sycl kernel.
      * for info == 0, it uses the kernel by warp_size threads with atomic
      * operation for other value, it uses the kernel without atomic_add
      */
@@ -458,7 +458,7 @@ void advanced_spmv(std::shared_ptr<const SyclExecutor> exec,
     const int num_worker_per_row = std::get<2>(data);
 
     /**
-     * info is the parameter for selecting the dpcpp kernel.
+     * info is the parameter for selecting the sycl kernel.
      * for info == 0, it uses the kernel by warp_size threads with atomic
      * operation for other value, it uses the kernel without atomic_add
      */

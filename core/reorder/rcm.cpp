@@ -79,7 +79,7 @@ std::unique_ptr<LinOp> Rcm<IndexType>::generate_impl(
 {
     GKO_ASSERT_IS_SQUARE_MATRIX(system_matrix);
     const auto exec = this->get_executor();
-    // The reordering is not supported on DPC++, use the host instead
+    // The reordering is not supported on SYCL, use the host instead
     const auto is_sycl_executor = bool(
         std::dynamic_pointer_cast<const SyclExecutor>(this->get_executor()));
     auto work_exec = is_sycl_executor ? this->get_executor()->get_host()

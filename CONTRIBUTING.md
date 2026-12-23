@@ -610,13 +610,13 @@ the tests.
   need to be performed with data that can be as small as possible. For example,
   matrices lesser than 5x5 are acceptable. This allows the reviewers to verify
   the results for exactness with tools such as MATLAB.
-* OpenMP, CUDA, HIP and DPC++ kernels have to be tested against the reference
+* OpenMP, CUDA, HIP and SYCL kernels have to be tested against the reference
   kernels. These tests live in `test/` and use the `CommonTestFixture` from
   `test/utils/common_fixture.hpp`, which provides the reference executor and
   the executor of the backend. Data for the tests of these kernels can be
   generated in the test files using helper functions or read from the matrix
   files in `matrices/test` (through the `gko::matrices::location_*` paths). In
-  particular for CUDA, HIP and DPC++ the data size should be at least bigger
+  particular for CUDA, HIP and SYCL the data size should be at least bigger
   than the architecture's warp size to ensure there is no corner case in the
   kernels.
 

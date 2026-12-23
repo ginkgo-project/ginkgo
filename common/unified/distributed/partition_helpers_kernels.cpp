@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -22,7 +22,7 @@ void check_consecutive_ranges(std::shared_ptr<const DefaultExecutor> exec,
 {
     array<uint32> result_uint32{exec, 1};
     auto num_ranges = range_start_ends.get_size() / 2;
-    // need additional guard because DPCPP doesn't return the initial value for
+    // need additional guard because SYCL doesn't return the initial value for
     // empty inputs
     if (num_ranges > 1) {
         run_kernel_reduction(

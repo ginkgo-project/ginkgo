@@ -333,7 +333,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * }
  * namespace sycl {
  * void my_kernel(int x) {
- *      // dpcpp code
+ *      // sycl code
  * }
  * }
  * namespace reference {
@@ -837,7 +837,7 @@ protected:
         int device_id = -1;
 
         /**
-         * The type of the device, relevant only for the dpcpp executor.
+         * The type of the device, relevant only for the SYCL executor.
          */
         std::string device_type;
 
@@ -847,7 +847,7 @@ protected:
          * @note In Reference executors this is 1. In Omp executor this is
          *       equivalent to the maximum number of threads. In CUDA and HIP
          *       executors this is the number of Streaming Multiprocessors. In
-         *       DPCPP, this is the number of computing units.
+         *       SYCL, this is the number of computing units.
          */
         int num_computing_units = -1;
 
@@ -857,7 +857,7 @@ protected:
          * @note In CPU executors, it is 1.
          *       In CUDA and HIP executors this is the number of warps
          *       per SM.
-         *       In DPCPP, this is currently number of hardware threads per eu.
+         *       In SYCL, this is currently number of hardware threads per eu.
          *       If the device does not support, it will be set as 1.
          *       (TODO: check)
          */
@@ -868,8 +868,8 @@ protected:
          *
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is invalid.
-         *       In DPCPP, this is the subgroup sizes for the device associated
-         *       with the dpcpp executor.
+         *       In SYCL, this is the subgroup sizes for the device associated
+         *       with the SYCL executor.
          */
         std::vector<int> subgroup_sizes{};
 
@@ -878,8 +878,8 @@ protected:
          *
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the warp size.
-         *       In DPCPP, this is the maximum subgroup size for the device
-         *       associated with the dpcpp executor.
+         *       In SYCL, this is the maximum subgroup size for the device
+         *       associated with the SYCL executor.
          */
         int max_subgroup_size = -1;
 
@@ -889,9 +889,9 @@ protected:
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the maximum number of threads
          *       in each dimension of a block (x, y, z).
-         *       In DPCPP, this is the maximum number of workitems, in each
+         *       In SYCL, this is the maximum number of workitems, in each
          *       direction of the workgroup for the device associated with the
-         *       dpcpp executor.
+         *       SYCL executor.
          */
         std::vector<int> max_workitem_sizes{};
 
@@ -901,7 +901,7 @@ protected:
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the maximum number of threads
          *       in block.
-         *       In DPCPP, this is the maximum number of workitems that are
+         *       In SYCL, this is the maximum number of workitems that are
          *       permitted in a workgroup.
          */
         int max_workgroup_size = -1;
@@ -1750,7 +1750,7 @@ public:
     /**
      * Creates a new SyclExecutor.
      *
-     * @param device_id  the DPCPP device id of this device
+     * @param device_id  the SYCL device id of this device
      * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_type  a string representing the type of device to consider
@@ -1775,9 +1775,9 @@ public:
     std::string get_description() const override;
 
     /**
-     * Get the DPCPP device id of the device associated to this executor.
+     * Get the SYCL device id of the device associated to this executor.
      *
-     * @return the DPCPP device id of the device associated to this executor
+     * @return the SYCL device id of the device associated to this executor
      */
     int get_device_id() const noexcept
     {

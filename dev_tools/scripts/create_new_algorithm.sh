@@ -147,13 +147,13 @@ TEMPLATE_FILES_TYPES=(
     "OpenMP kernel file"
     "CUDA kernel file"
     "HIP kernel file"
-    "DPC++ kernel file"
+    "SYCL kernel file"
     "unit tests for ${name} $source_type"
     "unit tests for ${name} reference kernels"
     "unit tests for ${name} OMP kernels"
     "unit tests for ${name} CUDA kernels"
     "unit tests for ${name} HIP kernels"
-    "unit tests for ${name} DPC++ kernels"
+    "unit tests for ${name} SYCL kernels"
 )
 TEMPLATE_FILES_DESCRIPTIONS=(
     "This is where the ${name} algorithm needs to be implemented."
@@ -163,13 +163,13 @@ TEMPLATE_FILES_DESCRIPTIONS=(
     "OMP kernels for ${name} need to be implemented here."
     "CUDA kernels for ${name} need to be implemented here."
     "HIP kernels for ${name} need to be implemented here."
-    "DPC++ kernels for ${name} need to be implemented here."
+    "SYCL kernels for ${name} need to be implemented here."
     "This is where core related unit tests should be implemented, i.e. relating to the interface without executor usage."
     "This is where tests with the Reference executor should be implemented. Usually, this means comparing against previously known values."
     "This is where tests with the OpenMP executor should be implemented. Usually, this means comparing against a Reference execution."
     "This is where tests with the CUDA executor should be implemented. Usually, this means comparing against a Reference execution."
     "This is where tests with the HIP executor should be implemented. Usually, this means comparing against a Reference execution."
-    "This is where tests with the DPC++ executor should be implemented. Usually, this means comparing against a Reference execution."
+    "This is where tests with the SYCL executor should be implemented. Usually, this means comparing against a Reference execution."
 )
 
 mkdir "${TMPDIR}"

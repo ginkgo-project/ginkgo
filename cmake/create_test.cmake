@@ -450,7 +450,7 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         ${test_target_name}
         PRIVATE ${common_test_ADDITIONAL_LIBRARIES}
     )
-    # use float for DPC++ if necessary
+    # use float for SYCL if necessary
     if((exec STREQUAL "sycl") AND GKO_SYCL_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}

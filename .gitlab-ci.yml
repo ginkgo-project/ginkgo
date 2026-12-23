@@ -392,7 +392,7 @@ tum/sycl/nompi/icpx202521/release/shared:
     MODULE_LOAD: "cmake/3.28.6 intel-oneapi-compilers/2025.2.1 intel-oneapi-dpl/2022.9.0 intel-oneapi-tbb/2022.2.0 intel-oneapi-mkl/2025.2.0"
 
 # TODO: Enable when debug shared library size issues are fixed
-# tum/dpcpp/level_zero_igpu/debug/shared:
+# tum/sycl/level_zero_igpu/debug/shared:
 #   extends:
 #     - .build_and_test_template
 #     - .default_variables

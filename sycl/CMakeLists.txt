@@ -99,7 +99,7 @@ target_sources(
         stop/residual_norm_kernels.sycl.cpp
 )
 
-# TODO: adjust it when dpcpp jacobi supports more block size
+# TODO: adjust it when sycl jacobi supports more block size
 set(GKO_SYCL_JACOBI_BLOCK_SIZES 32)
 set(GKO_SYCL_JACOBI_SOURCES)
 foreach(GKO_JACOBI_BLOCK_SIZE IN LISTS GKO_SYCL_JACOBI_BLOCK_SIZES)
@@ -156,8 +156,8 @@ target_compile_options(ginkgo_sycl PRIVATE "${GKO_SYCL_FLAGS}")
 gko_add_sycl_to_target(TARGET ginkgo_sycl)
 
 ginkgo_add_sycl_device_lib(ginkgo_sycl)
-# When building ginkgo as a static library, we need to use dpcpp and per_kernel
-# link option when the program uses a dpcpp related function.
+# When building ginkgo as a static library, we need to use sycl and per_kernel
+# link option when the program uses a sycl related function.
 if(BUILD_SHARED_LIBS)
     target_link_options(ginkgo_sycl PRIVATE -fsycl-device-code-split=per_kernel)
 else()

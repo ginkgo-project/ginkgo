@@ -83,7 +83,7 @@ protected:
                       exec, I<global_index_type>{0, 2, 4, 8}));
 
         // the default off-diag matrix uses Coo, which does not support half
-        // precision on HIP and DPCPP because of atomic
+        // precision on HIP and SYCL because of atomic
         dist_mat = dist_mtx_type::create(
             exec, comm, csr::create(exec),
             csr::create(exec, gko::matrix::csr::spmv_strategy::classical));

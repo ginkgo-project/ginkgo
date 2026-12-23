@@ -50,7 +50,7 @@ if(NOT DEFINED GKO_BUILD_SYCL)
         CXX_STANDARD 17
     )
     if(GKO_CAN_COMPILE_SYCL)
-        message(STATUS "Enabling DPCPP executor")
+        message(STATUS "Enabling SYCL executor")
         set(GKO_HAS_SYCL ON)
     endif()
 endif()

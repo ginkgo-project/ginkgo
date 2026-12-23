@@ -22,7 +22,7 @@ namespace gko {
  */
 namespace kernels {
 /**
- * @brief The DPCPP namespace.
+ * @brief The SYCL namespace.
  *
  */
 namespace sycl {

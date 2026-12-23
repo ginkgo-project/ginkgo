@@ -87,7 +87,7 @@ TYPED_TEST(PrefixSum, DoesntOverflowFromLastElement)
 
 
 #ifndef GKO_COMPILING_SYCL
-// TODO implement overflow check for DPC++
+// TODO implement overflow check for SYCL
 
 TYPED_TEST(PrefixSum, ThrowsOnOverflow)
 {
