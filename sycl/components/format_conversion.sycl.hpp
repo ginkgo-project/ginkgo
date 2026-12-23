@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_COMPONENTS_FORMAT_CONVERSION_DP_HPP_
-#define GKO_DPCPP_COMPONENTS_FORMAT_CONVERSION_DP_HPP_
+#ifndef GKO_SYCL_COMPONENTS_FORMAT_CONVERSION_SYCL_HPP_
+#define GKO_SYCL_COMPONENTS_FORMAT_CONVERSION_SYCL_HPP_
 
 
 #include <algorithm>
@@ -64,4 +64,4 @@ size_type calculate_nwarps(std::shared_ptr<const SyclExecutor> exec,
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_COMPONENTS_FORMAT_CONVERSION_DP_HPP_
+#endif  // GKO_SYCL_COMPONENTS_FORMAT_CONVERSION_SYCL_HPP_

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_COMPONENTS_SEGMENT_SCAN_DP_HPP_
-#define GKO_DPCPP_COMPONENTS_SEGMENT_SCAN_DP_HPP_
+#ifndef GKO_SYCL_COMPONENTS_SEGMENT_SCAN_SYCL_HPP_
+#define GKO_SYCL_COMPONENTS_SEGMENT_SCAN_SYCL_HPP_
 
 
 #include <sycl/sycl.hpp>
@@ -55,4 +55,4 @@ __dpct_inline__ bool segment_scan(
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_COMPONENTS_SEGMENT_SCAN_DP_HPP_
+#endif  // GKO_SYCL_COMPONENTS_SEGMENT_SCAN_SYCL_HPP_

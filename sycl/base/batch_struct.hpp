@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_BATCH_STRUCT_HPP_
-#define GKO_DPCPP_BASE_BATCH_STRUCT_HPP_
+#ifndef GKO_SYCL_BASE_BATCH_STRUCT_HPP_
+#define GKO_SYCL_BASE_BATCH_STRUCT_HPP_
 
 
 #include <ginkgo/core/base/batch_multi_vector.hpp>
@@ -62,4 +62,4 @@ get_batch_struct(batch::MultiVector<ValueType>* const op)
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_BATCH_STRUCT_HPP_
+#endif  // GKO_SYCL_BASE_BATCH_STRUCT_HPP_

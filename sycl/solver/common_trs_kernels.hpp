@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_SOLVER_COMMON_TRS_KERNELS_HPP_
-#define GKO_DPCPP_SOLVER_COMMON_TRS_KERNELS_HPP_
+#ifndef GKO_SYCL_SOLVER_COMMON_TRS_KERNELS_HPP_
+#define GKO_SYCL_SOLVER_COMMON_TRS_KERNELS_HPP_
 
 
 #include <sycl/sycl.hpp>
@@ -161,4 +161,4 @@ void solve_kernel(std::shared_ptr<const SyclExecutor> exec,
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_SOLVER_COMMON_TRS_KERNELS_HPP_
+#endif  // GKO_SYCL_SOLVER_COMMON_TRS_KERNELS_HPP_

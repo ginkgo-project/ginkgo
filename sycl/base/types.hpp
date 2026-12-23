@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_TYPES_HPP_
-#define GKO_DPCPP_BASE_TYPES_HPP_
+#ifndef GKO_SYCL_BASE_TYPES_HPP_
+#define GKO_SYCL_BASE_TYPES_HPP_
 
 
 #include <type_traits>
@@ -149,4 +149,4 @@ inline device_type<T> as_device_type(T val)
 }  // namespace kernels
 }  // namespace gko
 
-#endif  // GKO_DPCPP_BASE_TYPES_HPP_
+#endif  // GKO_SYCL_BASE_TYPES_HPP_

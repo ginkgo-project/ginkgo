@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_CONFIG_HPP_
-#define GKO_DPCPP_BASE_CONFIG_HPP_
+#ifndef GKO_SYCL_BASE_CONFIG_HPP_
+#define GKO_SYCL_BASE_CONFIG_HPP_
 
 
 #include <ginkgo/core/base/math.hpp>
@@ -128,4 +128,4 @@ using dcfg_1sg_list_t = encode_list<dcfg_1sg_type_list_t>::type;
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_CONFIG_HPP_
+#endif  // GKO_SYCL_BASE_CONFIG_HPP_

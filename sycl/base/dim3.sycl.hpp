@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_DIM3_DP_HPP_
-#define GKO_DPCPP_BASE_DIM3_DP_HPP_
+#ifndef GKO_SYCL_BASE_DIM3_SYCL_HPP_
+#define GKO_SYCL_BASE_DIM3_SYCL_HPP_
 
 
 #include <sycl/sycl.hpp>
@@ -65,4 +65,4 @@ inline ::sycl::nd_range<3> sycl_nd_range(dim3 grid, dim3 block)
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_DIM3_DP_HPP_
+#endif  // GKO_SYCL_BASE_DIM3_SYCL_HPP_

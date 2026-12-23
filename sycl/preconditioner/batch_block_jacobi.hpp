@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
-#define GKO_DPCPP_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
+#ifndef GKO_SYCL_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
+#define GKO_SYCL_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_
 
 
 #include <memory>
@@ -176,4 +176,4 @@ private:
 }  // namespace kernels
 }  // namespace gko
 
-#endif
+#endif  // GKO_SYCL_PRECONDITIONER_BATCH_BLOCK_JACOBI_HPP_

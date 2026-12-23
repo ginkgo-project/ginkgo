@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_COMPLEX_HPP_
-#define GKO_DPCPP_BASE_COMPLEX_HPP_
+#ifndef GKO_SYCL_BASE_COMPLEX_HPP_
+#define GKO_SYCL_BASE_COMPLEX_HPP_
 
 #include <complex>
 
@@ -415,4 +415,4 @@ private:
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_COMPLEX_HPP_
+#endif  // GKO_SYCL_BASE_COMPLEX_HPP_

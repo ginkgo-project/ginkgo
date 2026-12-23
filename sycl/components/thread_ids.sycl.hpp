@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_COMPONENTS_THREAD_IDS_DP_HPP_
-#define GKO_DPCPP_COMPONENTS_THREAD_IDS_DP_HPP_
+#ifndef GKO_SYCL_COMPONENTS_THREAD_IDS_SYCL_HPP_
+#define GKO_SYCL_COMPONENTS_THREAD_IDS_SYCL_HPP_
 
 
 #include <sycl/sycl.hpp>
@@ -294,4 +294,4 @@ __dpct_inline__ IndexType get_subwarp_num_flat(::sycl::nd_item<3> item_ct1)
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_COMPONENTS_THREAD_IDS_DP_HPP_
+#endif  // GKO_SYCL_COMPONENTS_THREAD_IDS_SYCL_HPP_

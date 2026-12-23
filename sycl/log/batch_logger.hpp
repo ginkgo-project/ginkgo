@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_LOG_BATCH_LOGGER_HPP_
-#define GKO_DPCPP_LOG_BATCH_LOGGER_HPP_
+#ifndef GKO_SYCL_LOG_BATCH_LOGGER_HPP_
+#define GKO_SYCL_LOG_BATCH_LOGGER_HPP_
 
 
 #include <ginkgo/config.hpp>
@@ -53,4 +53,4 @@ private:
 }  // namespace kernels
 }  // namespace gko
 
-#endif  // GKO_DPCPP_LOG_BATCH_LOGGER_HPP_
+#endif  // GKO_SYCL_LOG_BATCH_LOGGER_HPP_

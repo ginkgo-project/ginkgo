@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_MATH_HPP_
-#define GKO_DPCPP_BASE_MATH_HPP_
+#ifndef GKO_SYCL_BASE_MATH_HPP_
+#define GKO_SYCL_BASE_MATH_HPP_
 
 #include <climits>
 #include <cmath>
@@ -244,4 +244,4 @@ bool __dpct_inline__ is_finite(const gko::complex<vendor_bf16>& value)
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_MATH_HPP_
+#endif  // GKO_SYCL_BASE_MATH_HPP_

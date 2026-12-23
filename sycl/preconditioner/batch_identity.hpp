@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_PRECONDITIONER_BATCH_IDENTITY_HPP_
-#define GKO_DPCPP_PRECONDITIONER_BATCH_IDENTITY_HPP_
+#ifndef GKO_SYCL_PRECONDITIONER_BATCH_IDENTITY_HPP_
+#define GKO_SYCL_PRECONDITIONER_BATCH_IDENTITY_HPP_
 
 
 #include <memory>
@@ -63,4 +63,4 @@ public:
 }  // namespace gko
 
 
-#endif
+#endif  // GKO_SYCL_PRECONDITIONER_BATCH_IDENTITY_HPP_

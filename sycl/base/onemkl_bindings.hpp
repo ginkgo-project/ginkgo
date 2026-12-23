@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_ONEMKL_BINDINGS_HPP_
-#define GKO_DPCPP_BASE_ONEMKL_BINDINGS_HPP_
+#ifndef GKO_SYCL_BASE_ONEMKL_BINDINGS_HPP_
+#define GKO_SYCL_BASE_ONEMKL_BINDINGS_HPP_
 
 
 #include <type_traits>
@@ -97,4 +97,4 @@ GKO_BIND_DOT(ValueType, conj_dot, detail::not_implemented);
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_ONEMKL_BINDINGS_HPP_
+#endif  // GKO_SYCL_BASE_ONEMKL_BINDINGS_HPP_

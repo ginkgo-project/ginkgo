@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_BASE_HELPER_HPP_
-#define GKO_DPCPP_BASE_HELPER_HPP_
+#ifndef GKO_SYCL_BASE_HELPER_HPP_
+#define GKO_SYCL_BASE_HELPER_HPP_
 
 
 #include <utility>
@@ -197,4 +197,4 @@ std::uint32_t get_first_cfg(const IterArr& arr, Validate verify)
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_BASE_HELPER_HPP_
+#endif  // GKO_SYCL_BASE_HELPER_HPP_

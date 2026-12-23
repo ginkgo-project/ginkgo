@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_COMPONENTS_PREFIX_SUM_DP_HPP_
-#define GKO_DPCPP_COMPONENTS_PREFIX_SUM_DP_HPP_
+#ifndef GKO_SYCL_COMPONENTS_PREFIX_SUM_SYCL_HPP_
+#define GKO_SYCL_COMPONENTS_PREFIX_SUM_SYCL_HPP_
 
 
 #include <type_traits>
@@ -222,4 +222,4 @@ void finalize_prefix_sum(dim3 grid, dim3 block, size_type dynamic_shared_memory,
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_COMPONENTS_PREFIX_SUM_DP_HPP_
+#endif  // GKO_SYCL_COMPONENTS_PREFIX_SUM_SYCL_HPP_

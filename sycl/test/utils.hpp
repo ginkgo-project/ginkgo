@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_TEST_UTILS_HPP_
-#define GKO_DPCPP_TEST_UTILS_HPP_
+#ifndef GKO_SYCL_TEST_UTILS_HPP_
+#define GKO_SYCL_TEST_UTILS_HPP_
 
 
 #include <gtest/gtest.h>
@@ -25,4 +25,4 @@ namespace {
 }  // namespace
 
 
-#endif  // GKO_DPCPP_TEST_UTILS_HPP_
+#endif  // GKO_SYCL_TEST_UTILS_HPP_

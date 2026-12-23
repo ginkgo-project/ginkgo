@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_COMPONENTS_WARP_BLAS_DP_HPP_
-#define GKO_DPCPP_COMPONENTS_WARP_BLAS_DP_HPP_
+#ifndef GKO_SYCL_COMPONENTS_WARP_BLAS_SYCL_HPP_
+#define GKO_SYCL_COMPONENTS_WARP_BLAS_SYCL_HPP_
 
 
 #include <cassert>
@@ -442,4 +442,4 @@ __dpct_inline__ remove_complex<ValueType> compute_infinity_norm(
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_COMPONENTS_WARP_BLAS_DP_HPP_
+#endif  // GKO_SYCL_COMPONENTS_WARP_BLAS_SYCL_HPP_

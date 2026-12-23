@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
-#ifndef GKO_DPCPP_FACTORIZATION_PAR_ILUT_SELECT_COMMON_DP_HPP_
-#define GKO_DPCPP_FACTORIZATION_PAR_ILUT_SELECT_COMMON_DP_HPP_
+#ifndef GKO_SYCL_FACTORIZATION_PAR_ILUT_SELECT_COMMON_SYCL_HPP_
+#define GKO_SYCL_FACTORIZATION_PAR_ILUT_SELECT_COMMON_SYCL_HPP_
 
 
 #include <ginkgo/core/base/executor.hpp>
@@ -48,4 +48,4 @@ sampleselect_bucket<IndexType> sampleselect_find_bucket(
 }  // namespace gko
 
 
-#endif  // GKO_DPCPP_FACTORIZATION_PAR_ILUT_SELECT_COMMON_DP_HPP_
+#endif  // GKO_SYCL_FACTORIZATION_PAR_ILUT_SELECT_COMMON_SYCL_HPP_
