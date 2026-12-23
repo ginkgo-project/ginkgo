@@ -9,7 +9,7 @@ endif()
 if(NOT GKO_BUILD_SYCL)
     add_library(
         ginkgo_dpcpp
-        $<TARGET_OBJECTS:ginkgo_dpcpp_device>
+        $<TARGET_OBJECTS:ginkgo_sycl_device>
         sycl_hooks.cpp
     )
     target_link_libraries(ginkgo_dpcpp PUBLIC ginkgo_device)

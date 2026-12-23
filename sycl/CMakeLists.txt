@@ -26,7 +26,7 @@ add_instantiation_files(
     solver/batch_cg_launch.instantiate.sycl.cpp
     BATCH_CG_INSTANTIATE
 )
-add_library(ginkgo_dpcpp $<TARGET_OBJECTS:ginkgo_dpcpp_device> "")
+add_library(ginkgo_dpcpp $<TARGET_OBJECTS:ginkgo_sycl_device> "")
 target_sources(
     ginkgo_dpcpp
     PRIVATE
@@ -100,9 +100,9 @@ target_sources(
 )
 
 # TODO: adjust it when dpcpp jacobi supports more block size
-set(GKO_DPCPP_JACOBI_BLOCK_SIZES 32)
-set(GKO_DPCPP_JACOBI_SOURCES)
-foreach(GKO_JACOBI_BLOCK_SIZE IN LISTS GKO_DPCPP_JACOBI_BLOCK_SIZES)
+set(GKO_SYCL_JACOBI_BLOCK_SIZES 32)
+set(GKO_SYCL_JACOBI_SOURCES)
+foreach(GKO_JACOBI_BLOCK_SIZE IN LISTS GKO_SYCL_JACOBI_BLOCK_SIZES)
     configure_file(
         preconditioner/jacobi_generate_instantiate.inc.sycl.cpp
         preconditioner/jacobi_generate_instantiate.${GKO_JACOBI_BLOCK_SIZE}.sycl.cpp
@@ -117,19 +117,19 @@ foreach(GKO_JACOBI_BLOCK_SIZE IN LISTS GKO_DPCPP_JACOBI_BLOCK_SIZES)
     )
     list(
         APPEND
-        GKO_DPCPP_JACOBI_SOURCES
+        GKO_SYCL_JACOBI_SOURCES
         ${CMAKE_CURRENT_BINARY_DIR}/preconditioner/jacobi_generate_instantiate.${GKO_JACOBI_BLOCK_SIZE}.sycl.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/preconditioner/jacobi_simple_apply_instantiate.${GKO_JACOBI_BLOCK_SIZE}.sycl.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/preconditioner/jacobi_advanced_apply_instantiate.${GKO_JACOBI_BLOCK_SIZE}.sycl.cpp
     )
 endforeach()
-target_sources(ginkgo_dpcpp PRIVATE ${GKO_DPCPP_JACOBI_SOURCES})
+target_sources(ginkgo_dpcpp PRIVATE ${GKO_SYCL_JACOBI_SOURCES})
 string(
     REPLACE
     ";"
     ","
-    GKO_DPCPP_JACOBI_BLOCK_SIZES_CODE
-    "${GKO_DPCPP_JACOBI_BLOCK_SIZES}"
+    GKO_SYCL_JACOBI_BLOCK_SIZES_CODE
+    "${GKO_SYCL_JACOBI_BLOCK_SIZES}"
 )
 configure_file(
     preconditioner/jacobi_common.hpp.in
@@ -170,12 +170,7 @@ endif()
 target_include_directories(ginkgo_dpcpp PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
 target_link_libraries(ginkgo_dpcpp PUBLIC ginkgo_device)
 target_link_libraries(ginkgo_dpcpp PRIVATE oneDPL)
-# MKL 2024.0+ provides the MKL::MKL_SYCL target, while older versions provide *_DPCPP
-if(MKL_VERSION_MAJOR VERSION_GREATER_EQUAL 2024)
-    target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_SYCL)
-else()
-    target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_DPCPP)
-endif()
+target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_SYCL)
 if(GKO_DPCPP_SINGLE_MODE)
     target_compile_definitions(ginkgo_dpcpp PRIVATE GKO_DPCPP_SINGLE_MODE=1)
 endif()

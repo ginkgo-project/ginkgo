@@ -40,7 +40,7 @@ endif()
 
 if(NOT DEFINED GKO_BUILD_SYCL)
     try_compile(
-        GKO_CAN_COMPILE_DPCPP
+        GKO_CAN_COMPILE_SYCL
         ${PROJECT_BINARY_DIR}/sycl
         SOURCES ${PROJECT_SOURCE_DIR}/sycl/test_sycl.sycl.cpp
         # try_compile will pass the project CMAKE_CXX_FLAGS so passing -DCMAKE_CXX_FLAGS does not affect it.
@@ -49,7 +49,7 @@ if(NOT DEFINED GKO_BUILD_SYCL)
         CMAKE_FLAGS -DCOMPILE_DEFINITIONS=-fsycl
         CXX_STANDARD 17
     )
-    if(GKO_CAN_COMPILE_DPCPP)
+    if(GKO_CAN_COMPILE_SYCL)
         message(STATUS "Enabling DPCPP executor")
         set(GKO_HAS_SYCL ON)
     endif()

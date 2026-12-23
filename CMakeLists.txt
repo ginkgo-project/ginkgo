@@ -448,17 +448,17 @@ if(MSVC)
 endif()
 
 if(GKO_BUILD_SYCL)
-    ginkgo_extract_dpcpp_version(
+    ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
         GKO_DPCPP_MAJOR_VERSION
         __LIBSYCL_MAJOR_VERSION
     )
-    ginkgo_extract_dpcpp_version(
+    ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
         GKO_DPCPP_MINOR_VERSION
         __LIBSYCL_MINOR_VERSION
     )
-    ginkgo_extract_dpcpp_version(
+    ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
         GKO_DPCPP_VERSION
         __SYCL_COMPILER_VERSION
