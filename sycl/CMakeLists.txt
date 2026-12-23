@@ -145,11 +145,11 @@ target_compile_definitions(
         _ONEDPL_COMPILE_KERNEL=0
 )
 
-if(NOT DEFINED GKO_DPCPP_FLAGS)
-    set(GKO_DPCPP_FLAGS "")
+if(NOT DEFINED GKO_SYCL_FLAGS)
+    set(GKO_SYCL_FLAGS "")
 endif()
-set(GKO_DPCPP_FLAGS "${GKO_DPCPP_FLAGS}" PARENT_SCOPE)
-target_compile_options(ginkgo_sycl PRIVATE "${GKO_DPCPP_FLAGS}")
+set(GKO_SYCL_FLAGS "${GKO_SYCL_FLAGS}" PARENT_SCOPE)
+target_compile_options(ginkgo_sycl PRIVATE "${GKO_SYCL_FLAGS}")
 # all file in target ginkgo_sycl are necessarily compiled with sycl, so we can ignore the warning.
 # If we would like to use SOURCES, please use the new files copied from GKO_UNIFIED_COMMON_SOURCES.
 # Otherwise, the source's properties will be changed by add_sycl_to_target
@@ -168,8 +168,8 @@ target_include_directories(ginkgo_sycl PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
 target_link_libraries(ginkgo_sycl PUBLIC ginkgo_device)
 target_link_libraries(ginkgo_sycl PRIVATE oneDPL)
 target_link_libraries(ginkgo_sycl PRIVATE MKL::MKL_SYCL)
-if(GKO_DPCPP_SINGLE_MODE)
-    target_compile_definitions(ginkgo_sycl PRIVATE GKO_DPCPP_SINGLE_MODE=1)
+if(GKO_SYCL_SINGLE_MODE)
+    target_compile_definitions(ginkgo_sycl PRIVATE GKO_SYCL_SINGLE_MODE=1)
 endif()
 
 ginkgo_default_includes(ginkgo_sycl)

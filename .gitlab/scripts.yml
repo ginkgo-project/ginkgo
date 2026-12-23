@@ -60,7 +60,7 @@
         -DGKO_ENABLE_BFLOAT16=${ENABLE_BFLOAT16}
         -DGKO_MIXED_PRECISION=${MIXED_PRECISION}
         -DGKO_CONFIG_LOG_DETAILED=${CONFIG_LOG}
-        -DGKO_DPCPP_SINGLE_MODE=${DPCPP_SINGLE_MODE}
+        -DGKO_SYCL_SINGLE_MODE=${SYCL_SINGLE_MODE}
     - ninja -j${NUM_CORES} -l${CI_LOAD_LIMIT} install
     - awk '!/^#/ { print ($2 - $1)/1000 " " $4 }' .ninja_log | sort -nr
   dependencies: []
@@ -101,7 +101,7 @@
         -DGKO_ENABLE_BFLOAT16=${ENABLE_BFLOAT16}
         -DGKO_MIXED_PRECISION=${MIXED_PRECISION}
         -DGKO_CONFIG_LOG_DETAILED=${CONFIG_LOG}
-        -DGKO_DPCPP_SINGLE_MODE=${DPCPP_SINGLE_MODE}
+        -DGKO_SYCL_SINGLE_MODE=${SYCL_SINGLE_MODE}
     - ninja -j${NUM_CORES} -l${CI_LOAD_LIMIT} install
     - awk '!/^#/ { print ($2 - $1)/1000 " " $4 }' .ninja_log | sort -nr
     - CTEST_JUNIT_DIR=${CI_PROJECT_DIR}/test-results bash ${CI_PROJECT_DIR}/.gitlab/run-ctest.sh
@@ -188,7 +188,7 @@
         -DGKO_ENABLE_BFLOAT16=${ENABLE_BFLOAT16}
         -DGKO_MIXED_PRECISION=${MIXED_PRECISION}
         -DGKO_CONFIG_LOG_DETAILED=${CONFIG_LOG}
-        -DGKO_DPCPP_SINGLE_MODE=${DPCPP_SINGLE_MODE}
+        -DGKO_SYCL_SINGLE_MODE=${SYCL_SINGLE_MODE}
     # just set a lower value of parallel for sycl too many file open
     - if [[ "${BUILD_SYCL}" == "ON" ]]; then
         export NUM_CORES=16;

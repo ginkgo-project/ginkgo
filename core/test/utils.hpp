@@ -328,7 +328,7 @@ using add_inner_wrapper_t =
 
 
 using RealValueTypesBase =
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
     ::testing::Types<float>;
 #else
     ::testing::Types<float, double>;
@@ -341,7 +341,7 @@ using RealValueTypes = ::testing::Types<
 #if GKO_ENABLE_BFLOAT16
     gko::bfloat16,
 #endif
-#if !GKO_DPCPP_SINGLE_MODE
+#if !GKO_SYCL_SINGLE_MODE
     double,
 #endif
     float>;

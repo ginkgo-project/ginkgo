@@ -55,10 +55,10 @@ function(ginkgo_set_test_target_properties test_target_name test_library_suffix)
             PRIVATE GKO_TEST_NONDEFAULT_STREAM
         )
     endif()
-    if(GKO_COMPILING_SYCL_TEST AND GKO_DPCPP_SINGLE_MODE)
+    if(GKO_COMPILING_SYCL_TEST AND GKO_SYCL_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
-            PRIVATE GKO_DPCPP_SINGLE_MODE=1
+            PRIVATE GKO_SYCL_SINGLE_MODE=1
         )
     endif()
     if(GKO_CHECK_CIRCULAR_DEPS)
@@ -246,7 +246,7 @@ endfunction(ginkgo_create_test)
 function(ginkgo_create_sycl_test test_name)
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.sycl.cpp)
-    target_compile_options(${test_target_name} PRIVATE ${GKO_DPCPP_FLAGS})
+    target_compile_options(${test_target_name} PRIVATE ${GKO_SYCL_FLAGS})
     gko_add_sycl_to_target(
         TARGET ${test_target_name}
         SOURCES ${test_name}.sycl.cpp
@@ -451,14 +451,14 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
         PRIVATE ${common_test_ADDITIONAL_LIBRARIES}
     )
     # use float for DPC++ if necessary
-    if((exec STREQUAL "sycl") AND GKO_DPCPP_SINGLE_MODE)
+    if((exec STREQUAL "sycl") AND GKO_SYCL_SINGLE_MODE)
         target_compile_definitions(
             ${test_target_name}
             PRIVATE GKO_COMMON_SINGLE_MODE=1
         )
         target_compile_definitions(
             ${test_target_name}
-            PRIVATE GKO_DPCPP_SINGLE_MODE=1
+            PRIVATE GKO_SYCL_SINGLE_MODE=1
         )
     endif()
     ginkgo_set_test_target_properties(${test_target_name} "_${exec}" ${ARGN})
@@ -498,7 +498,7 @@ function(ginkgo_create_common_device_test test_name)
         )
         target_compile_options(
             ${test_target_name}_sycl
-            PRIVATE ${GKO_DPCPP_FLAGS}
+            PRIVATE ${GKO_SYCL_FLAGS}
         )
         # We need to use a new file to avoid sycl setting in other backends because add_sycl_to_target will change the source property.
         configure_file(${test_name}.cpp ${test_name}.sycl.cpp @ONLY)

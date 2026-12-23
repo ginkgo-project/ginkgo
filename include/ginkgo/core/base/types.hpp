@@ -441,7 +441,7 @@ using supported_value_types =
  *                Should take one argument, which is replaced by the
  *                value type.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_BASE(_macro) \
     template _macro(float);                                          \
     template <>                                                      \
@@ -466,7 +466,7 @@ using supported_value_types =
  *                Should take one argument, which is replaced by the
  *                value type.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_BASE(_macro)          \
     GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_BASE(_macro); \
     template _macro(std::complex<float>);                         \
@@ -503,7 +503,7 @@ using supported_value_types =
  *
  * @note This won't be necessary after upgrading to C++20
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_VARGS_BASE(_macro, \
                                                                    ...)    \
     template GKO_INDIRECT(_macro(float, __VA_ARGS__));                     \
@@ -534,7 +534,7 @@ using supported_value_types =
  *
  * @note This won't be necessary after upgrading to C++20
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE_VARGS_BASE(_macro, ...)          \
     GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_TYPE_VARGS_BASE(_macro,       \
                                                                __VA_ARGS__); \
@@ -570,7 +570,7 @@ using supported_value_types =
  *                Should take two arguments, which are replaced by the
  *                value and scalar type, respectively.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_AND_SCALAR_TYPE_BASE(_macro)         \
     template _macro(float, float);                                          \
     template <>                                                             \
@@ -625,7 +625,7 @@ using supported_value_types =
  *                Should take two arguments, which are replaced by the
  *                value and index types.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE_BASE(_macro) \
     template _macro(float, int32);                                             \
     template <>                                                                \
@@ -647,7 +647,7 @@ using supported_value_types =
     GKO_ADAPT_BF(template _macro(bfloat16, int64));                       \
     GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE_BASE(_macro)
 
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INT32_TYPE_BASE(_macro) \
     template _macro(float, int32);                                 \
     template <>                                                    \
@@ -679,7 +679,7 @@ using supported_value_types =
  *                Should take two arguments, which are replaced by the
  *                value and index types.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE_BASE(_macro)          \
     GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_INDEX_TYPE_BASE(_macro); \
     template _macro(std::complex<float>, int32);                            \
@@ -718,7 +718,7 @@ using supported_value_types =
  *                Should take three arguments, which are replaced by the
  *                value, the local and the global index types.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE_BASE( \
     _macro)                                                                          \
     template _macro(float, int32, int32);                                            \
@@ -761,7 +761,7 @@ using supported_value_types =
  *                Should take two arguments, which are replaced by the
  *                value and index types.
  */
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE_BASE(         \
     _macro)                                                                      \
     GKO_INSTANTIATE_FOR_EACH_NON_COMPLEX_VALUE_AND_LOCAL_GLOBAL_INDEX_TYPE_BASE( \
@@ -804,7 +804,7 @@ using supported_value_types =
     GKO_ADAPT_BF(template _macro(std::complex<bfloat16>, int64, int64))
 
 
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION_BASE(_macro)             \
     template <>                                                            \
     _macro(float, double) GKO_NOT_IMPLEMENTED;                             \
@@ -858,7 +858,7 @@ using supported_value_types =
     template _macro(std::complex<double>, std::complex<double>)
 #endif
 
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define GKO_INSTANTIATE_FOR_EACH_VALUE_CONVERSION(_macro)                      \
     GKO_ADAPT_HF(template <> _macro(float16, double) GKO_NOT_IMPLEMENTED);     \
     GKO_ADAPT_HF(template <> _macro(double, float16) GKO_NOT_IMPLEMENTED);     \

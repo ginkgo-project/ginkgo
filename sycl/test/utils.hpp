@@ -12,7 +12,7 @@
 namespace {
 
 
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 #define SKIP_IF_SINGLE_MODE GTEST_SKIP() << "Skip due to single mode"
 #else
 #define SKIP_IF_SINGLE_MODE                                                  \

@@ -143,8 +143,8 @@ option(
     ${GKO_BUILD_PAPI_SDE_DEFAULT}
 )
 option(
-    GKO_DPCPP_SINGLE_MODE
-    "Do not compile double kernels for the DPC++ backend."
+    GKO_SYCL_SINGLE_MODE
+    "Do not compile double kernels for the SYCL backend."
     OFF
 )
 option(GKO_INSTALL_RPATH "Set the RPATH when installing its libraries." ON)
@@ -450,22 +450,22 @@ endif()
 if(GKO_BUILD_SYCL)
     ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
-        GKO_DPCPP_MAJOR_VERSION
+        GKO_SYCL_MAJOR_VERSION
         __LIBSYCL_MAJOR_VERSION
     )
     ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
-        GKO_DPCPP_MINOR_VERSION
+        GKO_SYCL_MINOR_VERSION
         __LIBSYCL_MINOR_VERSION
     )
     ginkgo_extract_sycl_version(
         ${CMAKE_CXX_COMPILER}
-        GKO_DPCPP_VERSION
+        GKO_SYCL_VERSION
         __SYCL_COMPILER_VERSION
     )
 else()
-    set(GKO_DPCPP_MAJOR_VERSION "0")
-    set(GKO_DPCPP_MINOR_VERSION "0")
+    set(GKO_SYCL_MAJOR_VERSION "0")
+    set(GKO_SYCL_MINOR_VERSION "0")
 endif()
 
 ginkgo_generate_ginkgo_hpp()
