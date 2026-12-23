@@ -23,16 +23,16 @@ namespace detail {
  * Note: If it encounters large launch overhead, we might need to keep the last
  * event in Executor and grab it here rather than creating a new one.
  */
-class DpcppEvent : public Event {
+class SyclEvent : public Event {
 public:
-    DpcppEvent(std::shared_ptr<const gko::SyclExecutor> exec) : exec_(exec)
+    SyclEvent(std::shared_ptr<const gko::SyclExecutor> exec) : exec_(exec)
     {
         event_ = exec_->get_queue()->submit([&](::sycl::handler& cgh) {
             cgh.parallel_for(1, [=](::sycl::id<1> id) {});
         });
     }
 
-    ~DpcppEvent() {}
+    ~SyclEvent() {}
 
     void synchronize() const override { event_.wait_and_throw(); }
 
@@ -55,7 +55,7 @@ namespace event {
 void record_event(std::shared_ptr<const DefaultExecutor> exec,
                   std::shared_ptr<const detail::Event>& event)
 {
-    event = std::make_shared<detail::DpcppEvent>(exec);
+    event = std::make_shared<detail::SyclEvent>(exec);
 }
 
 

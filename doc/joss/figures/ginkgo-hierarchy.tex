@@ -350,11 +350,11 @@ drop shadow, text centered, anchor=north, text=black, text width=4cm]
         {
             \textbf{CudaExecutor}
         };
-    \node (dpcpp) [abstract, rectangle, below=of cuda]
+    \node (sycl) [abstract, rectangle, below=of cuda]
         {
           \textbf{SyclExecutor}
         };
-    \node (hip) [abstract, rectangle, below=of dpcpp]
+    \node (hip) [abstract, rectangle, below=of sycl]
         {
           \textbf{HipExecutor}
         };
@@ -464,7 +464,7 @@ drop shadow, text centered, anchor=north, text=black, text width=4cm]
 
 
     \draw[myarrow] (cuda.west) -- ++(-0.5,0) -- ++(0,0.6) -| (exec.south);
-    \draw[line] (dpcpp.west) -- ++(-0.5,0) -- ([xshift=-0.5cm] dpcpp.west);
+    \draw[line] (sycl.west) -- ++(-0.5,0) -- ([xshift=-0.5cm] sycl.west);
     \draw[line] (hip.west) -- ++(-0.5,0) -- ([xshift=-0.5cm] cuda.west);
     \draw[line] (omp.west) -- ++(-0.5,0) -- ([xshift=-0.5cm] cuda.west);
     \draw[line] (ref.west) -- ++(-0.5,0) -- ([xshift=-0.5cm] cuda.west);

@@ -41,12 +41,12 @@ void SyclExecutor::populate_exec_info()
 
 void ReferenceExecutor::raw_copy_to(const SyclExecutor*, size_type num_bytes,
                                     const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 void OmpExecutor::raw_copy_to(const SyclExecutor*, size_type num_bytes,
                               const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 bool OmpExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
@@ -65,43 +65,42 @@ void SyclExecutor::raw_free(void* ptr) const noexcept
 }
 
 
-void* SyclExecutor::raw_alloc(size_type num_bytes) const
-    GKO_NOT_COMPILED(dpcpp);
+void* SyclExecutor::raw_alloc(size_type num_bytes) const GKO_NOT_COMPILED(sycl);
 
 
 void SyclExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
                                const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 void SyclExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
                                const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 void SyclExecutor::raw_copy_to(const CudaExecutor*, size_type num_bytes,
                                const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 void SyclExecutor::raw_copy_to(const HipExecutor*, size_type num_bytes,
                                const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 void SyclExecutor::raw_copy_to(const SyclExecutor*, size_type num_bytes,
                                const void* src_ptr, void* dest_ptr) const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
-void SyclExecutor::synchronize() const GKO_NOT_COMPILED(dpcpp);
+void SyclExecutor::synchronize() const GKO_NOT_COMPILED(sycl);
 
 
 scoped_device_id_guard SyclExecutor::get_scoped_device_id_guard() const
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
-std::string SyclExecutor::get_description() const GKO_NOT_COMPILED(dpcpp);
+std::string SyclExecutor::get_description() const GKO_NOT_COMPILED(sycl);
 
 
 int SyclExecutor::get_num_devices(std::string) { return 0; }
@@ -127,14 +126,14 @@ bool SyclExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
 
 scoped_device_id_guard::scoped_device_id_guard(const SyclExecutor* exec,
                                                int device_id)
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 namespace kernels {
 namespace sycl {
 
 
-void destroy_event(::sycl::event* event) GKO_NOT_COMPILED(dpcpp);
+void destroy_event(::sycl::event* event) GKO_NOT_COMPILED(sycl);
 
 
 }  // namespace sycl
@@ -142,21 +141,21 @@ void destroy_event(::sycl::event* event) GKO_NOT_COMPILED(dpcpp);
 
 
 SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
-void SyclTimer::init_time_point(time_point&) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::init_time_point(time_point&) GKO_NOT_COMPILED(sycl);
 
 
-void SyclTimer::record(time_point&) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::record(time_point&) GKO_NOT_COMPILED(sycl);
 
 
-void SyclTimer::wait(time_point& time) GKO_NOT_COMPILED(dpcpp);
+void SyclTimer::wait(time_point& time) GKO_NOT_COMPILED(sycl);
 
 
 std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
                                                      const time_point& stop)
-    GKO_NOT_COMPILED(dpcpp);
+    GKO_NOT_COMPILED(sycl);
 
 
 }  // namespace gko

@@ -35,11 +35,11 @@ class CooperativeGroups : public testing::TestWithParam<unsigned int> {
 protected:
     CooperativeGroups()
         : ref(gko::ReferenceExecutor::create()),
-          dpcpp(gko::SyclExecutor::create(0, ref)),
+          sycl(gko::SyclExecutor::create(0, ref)),
           test_case(3),
           max_num(test_case * 64),
           result(ref, max_num),
-          dresult(dpcpp)
+          dresult(sycl)
     {
         for (int i = 0; i < max_num; i++) {
             result.get_data()[i] = false;
@@ -51,14 +51,14 @@ protected:
     void test_all_subgroup(Kernel kernel)
     {
         auto subgroup_size = GetParam();
-        auto queue = dpcpp->get_queue();
+        auto queue = sycl->get_queue();
         if (gko::kernels::sycl::validate(queue, subgroup_size, subgroup_size)) {
             const auto cfg = DCFG_1D::encode(subgroup_size, subgroup_size);
             for (int i = 0; i < test_case * subgroup_size; i++) {
                 result.get_data()[i] = true;
             }
 
-            kernel(cfg, 1, subgroup_size, 0, dpcpp->get_queue(),
+            kernel(cfg, 1, subgroup_size, 0, sycl->get_queue(),
                    dresult.get_data());
 
             // each subgreoup size segment for one test
@@ -72,7 +72,7 @@ protected:
     int test_case;
     int max_num;
     std::shared_ptr<gko::ReferenceExecutor> ref;
-    std::shared_ptr<gko::SyclExecutor> dpcpp;
+    std::shared_ptr<gko::SyclExecutor> sycl;
     gko::array<bool> result;
     gko::array<bool> dresult;
 };

@@ -27,7 +27,7 @@ namespace batch_jacobi {
 namespace {
 
 
-using batch_jacobi_dpcpp_compiled_max_block_sizes =
+using batch_jacobi_sycl_compiled_max_block_sizes =
     gko::kernels::sycl::jacobi::compiled_kernels;
 
 
@@ -165,7 +165,7 @@ void compute_block_jacobi(
     const IndexType* blocks_pattern, ValueType* blocks)
 {
     select_compute_block_jacobi_helper(
-        batch_jacobi_dpcpp_compiled_max_block_sizes(),
+        batch_jacobi_sycl_compiled_max_block_sizes(),
         [&](int compiled_block_size) {
             return user_given_max_block_size <= compiled_block_size;
         },

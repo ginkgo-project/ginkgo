@@ -24,15 +24,15 @@ SyclTimer::SyclTimer(std::shared_ptr<const SyclExecutor> exec)
 
 void SyclTimer::init_time_point(time_point& time)
 {
-    time.type_ = time_point::type::dpcpp;
-    time.data_.dpcpp_event = new ::sycl::event{};
+    time.type_ = time_point::type::sycl;
+    time.data_.sycl_event = new ::sycl::event{};
 }
 
 
 void SyclTimer::record(time_point& time)
 {
-    GKO_ASSERT(time.type_ == time_point::type::dpcpp);
-    *time.data_.dpcpp_event = queue_->submit([&](::sycl::handler& cgh) {
+    GKO_ASSERT(time.type_ == time_point::type::sycl);
+    *time.data_.sycl_event = queue_->submit([&](::sycl::handler& cgh) {
         cgh.parallel_for(1, [=](::sycl::id<1> id) {});
     });
 }
@@ -40,21 +40,21 @@ void SyclTimer::record(time_point& time)
 
 void SyclTimer::wait(time_point& time)
 {
-    GKO_ASSERT(time.type_ == time_point::type::dpcpp);
-    time.data_.dpcpp_event->wait_and_throw();
+    GKO_ASSERT(time.type_ == time_point::type::sycl);
+    time.data_.sycl_event->wait_and_throw();
 }
 
 
 std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
                                                      const time_point& stop)
 {
-    GKO_ASSERT(start.type_ == time_point::type::dpcpp);
-    GKO_ASSERT(stop.type_ == time_point::type::dpcpp);
-    stop.data_.dpcpp_event->wait_and_throw();
-    auto stop_time = stop.data_.dpcpp_event->get_profiling_info<
+    GKO_ASSERT(start.type_ == time_point::type::sycl);
+    GKO_ASSERT(stop.type_ == time_point::type::sycl);
+    stop.data_.sycl_event->wait_and_throw();
+    auto stop_time = stop.data_.sycl_event->get_profiling_info<
         ::sycl::info::event_profiling::command_start>();
     auto start_time =
-        start.data_.dpcpp_event
+        start.data_.sycl_event
             ->get_profiling_info<::sycl::info::event_profiling::command_end>();
     return std::chrono::nanoseconds{static_cast<int64>(stop_time - start_time)};
 }

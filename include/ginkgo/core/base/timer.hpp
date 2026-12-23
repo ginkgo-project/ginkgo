@@ -47,14 +47,14 @@ private:
         /** hipEvent-based timer */
         hip,
         /** sycl::event-based timer */
-        dpcpp,
+        sycl,
     };
 
     type type_;
     union data_union {
         CUevent_st* cuda_event;
         ihipEvent_t* hip_event;
-        sycl::event* dpcpp_event;
+        sycl::event* sycl_event;
         std::chrono::steady_clock::time_point chrono;
 
         data_union();

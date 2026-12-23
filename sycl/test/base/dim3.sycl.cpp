@@ -15,7 +15,7 @@ namespace {
 using namespace gko::kernels::sycl;
 
 
-TEST(DpcppDim3, CanGenerate1DRange)
+TEST(SyclDim3, CanGenerate1DRange)
 {
     dim3 block(3);
     auto sycl_block = block.get_range();
@@ -29,7 +29,7 @@ TEST(DpcppDim3, CanGenerate1DRange)
 }
 
 
-TEST(DpcppDim3, CanGenerate2DRange)
+TEST(SyclDim3, CanGenerate2DRange)
 {
     dim3 block(3, 5);
     auto sycl_block = block.get_range();
@@ -43,7 +43,7 @@ TEST(DpcppDim3, CanGenerate2DRange)
 }
 
 
-TEST(DpcppDim3, CanGenerate3DRange)
+TEST(SyclDim3, CanGenerate3DRange)
 {
     dim3 block(3, 5, 7);
     auto sycl_block = block.get_range();
@@ -57,7 +57,7 @@ TEST(DpcppDim3, CanGenerate3DRange)
 }
 
 
-TEST(DpcppDim3, CanGenerateNDRange)
+TEST(SyclDim3, CanGenerateNDRange)
 {
     dim3 block(3, 5, 7);
     dim3 grid(17, 13, 11);

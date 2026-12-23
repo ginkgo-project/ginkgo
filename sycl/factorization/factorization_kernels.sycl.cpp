@@ -433,10 +433,10 @@ void add_diagonal_elements(
     array<bool> needs_change_device{exec, 1};
     needs_change_device = needs_change_host;
 
-    auto dpcpp_old_values = as_device_type(mtx->get_const_values());
-    auto dpcpp_old_col_idxs = mtx->get_const_col_idxs();
-    auto dpcpp_old_row_ptrs = mtx->get_row_ptrs();
-    auto dpcpp_row_ptrs_add = row_ptrs_addition.get_data();
+    auto sycl_old_values = as_device_type(mtx->get_const_values());
+    auto sycl_old_col_idxs = mtx->get_const_col_idxs();
+    auto sycl_old_row_ptrs = mtx->get_row_ptrs();
+    auto sycl_row_ptrs_add = row_ptrs_addition.get_data();
 
     const dim3 block_dim{default_block_size, 1, 1};
     const dim3 grid_dim{
@@ -445,12 +445,12 @@ void add_diagonal_elements(
     if (is_sorted) {
         kernel::find_missing_diagonal_elements<true, subwarp_size>(
             grid_dim, block_dim, 0, exec->get_queue(), num_rows, num_cols,
-            dpcpp_old_col_idxs, dpcpp_old_row_ptrs, dpcpp_row_ptrs_add,
+            sycl_old_col_idxs, sycl_old_row_ptrs, sycl_row_ptrs_add,
             needs_change_device.get_data());
     } else {
         kernel::find_missing_diagonal_elements<false, subwarp_size>(
             grid_dim, block_dim, 0, exec->get_queue(), num_rows, num_cols,
-            dpcpp_old_col_idxs, dpcpp_old_row_ptrs, dpcpp_row_ptrs_add,
+            sycl_old_col_idxs, sycl_old_row_ptrs, sycl_row_ptrs_add,
             needs_change_device.get_data());
     }
     needs_change_host = needs_change_device;
@@ -458,7 +458,7 @@ void add_diagonal_elements(
         return;
     }
 
-    components::prefix_sum_nonnegative(exec, dpcpp_row_ptrs_add, row_ptrs_size);
+    components::prefix_sum_nonnegative(exec, sycl_row_ptrs_add, row_ptrs_size);
     exec->synchronize();
 
     auto total_additions = get_element(row_ptrs_addition, row_ptrs_size - 1);
@@ -468,19 +468,19 @@ void add_diagonal_elements(
 
     array<ValueType> new_values{exec, new_num_elems};
     array<IndexType> new_col_idxs{exec, new_num_elems};
-    auto dpcpp_new_values = as_device_type(new_values.get_data());
-    auto dpcpp_new_col_idxs = new_col_idxs.get_data();
+    auto sycl_new_values = as_device_type(new_values.get_data());
+    auto sycl_new_col_idxs = new_col_idxs.get_data();
 
     kernel::add_missing_diagonal_elements<subwarp_size>(
-        grid_dim, block_dim, 0, exec->get_queue(), num_rows, dpcpp_old_values,
-        dpcpp_old_col_idxs, dpcpp_old_row_ptrs, dpcpp_new_values,
-        dpcpp_new_col_idxs, dpcpp_row_ptrs_add);
+        grid_dim, block_dim, 0, exec->get_queue(), num_rows, sycl_old_values,
+        sycl_old_col_idxs, sycl_old_row_ptrs, sycl_new_values,
+        sycl_new_col_idxs, sycl_row_ptrs_add);
 
     const dim3 grid_dim_row_ptrs_update{
         static_cast<uint32>(ceildiv(num_rows, block_dim.x)), 1, 1};
     kernel::update_row_ptrs(grid_dim_row_ptrs_update, block_dim, 0,
-                            exec->get_queue(), num_rows + 1, dpcpp_old_row_ptrs,
-                            dpcpp_row_ptrs_add);
+                            exec->get_queue(), num_rows + 1, sycl_old_row_ptrs,
+                            sycl_row_ptrs_add);
 
     mtx_builder->get_value_array() = std::move(new_values);
     mtx_builder->get_col_idx_array() = std::move(new_col_idxs);

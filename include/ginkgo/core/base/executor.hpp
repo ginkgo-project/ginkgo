@@ -592,24 +592,24 @@ public:
      * @tparam ClosureOmp  type of op_omp
      * @tparam ClosureCuda  type of op_cuda
      * @tparam ClosureHip  type of op_hip
-     * @tparam ClosureDpcpp  type of op_dpcpp
+     * @tparam ClosureSycl  type of op_sycl
      *
      *  @param name  the name of the operation
      * @param op_ref  functor to run in case of a ReferenceExecutor
      * @param op_omp  functor to run in case of a OmpExecutor
      * @param op_cuda  functor to run in case of a CudaExecutor
      * @param op_hip  functor to run in case of a HipExecutor
-     * @param op_dpcpp  functor to run in case of a SyclExecutor
+     * @param op_sycl  functor to run in case of a SyclExecutor
      */
     template <typename ClosureReference, typename ClosureOmp,
-              typename ClosureCuda, typename ClosureHip, typename ClosureDpcpp>
+              typename ClosureCuda, typename ClosureHip, typename ClosureSycl>
     void run(std::string name, const ClosureReference& op_ref,
              const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-             const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp) const
+             const ClosureHip& op_hip, const ClosureSycl& op_sycl) const
     {
         LambdaOperation<ClosureReference, ClosureOmp, ClosureCuda, ClosureHip,
-                        ClosureDpcpp>
-            op(std::move(name), op_ref, op_omp, op_cuda, op_hip, op_dpcpp);
+                        ClosureSycl>
+            op(std::move(name), op_ref, op_omp, op_cuda, op_hip, op_sycl);
         this->run(op);
     }
 
@@ -1038,21 +1038,21 @@ private:
      * @tparam ClosureOmp  the type of the first functor
      * @tparam ClosureCuda  the type of the second functor
      * @tparam ClosureHip  the type of the third functor
-     * @tparam ClosureDpcpp  the type of the fourth functor
+     * @tparam ClosureSycl  the type of the fourth functor
      */
     template <typename ClosureReference, typename ClosureOmp,
-              typename ClosureCuda, typename ClosureHip, typename ClosureDpcpp>
+              typename ClosureCuda, typename ClosureHip, typename ClosureSycl>
     class LambdaOperation : public Operation {
     public:
         LambdaOperation(std::string name, const ClosureReference& op_ref,
                         const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-                        const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp)
+                        const ClosureHip& op_hip, const ClosureSycl& op_sycl)
             : name_(std::move(name)),
               op_ref_(op_ref),
               op_omp_(op_omp),
               op_cuda_(op_cuda),
               op_hip_(op_hip),
-              op_dpcpp_(op_dpcpp)
+              op_sycl_(op_sycl)
         {}
 
         void run(std::shared_ptr<const OmpExecutor>) const override
@@ -1077,7 +1077,7 @@ private:
 
         void run(std::shared_ptr<const SyclExecutor>) const override
         {
-            op_dpcpp_();
+            op_sycl_();
         }
 
         const char* get_name() const noexcept override { return name_.c_str(); }
@@ -1088,7 +1088,7 @@ private:
         ClosureOmp op_omp_;
         ClosureCuda op_cuda_;
         ClosureHip op_hip_;
-        ClosureDpcpp op_dpcpp_;
+        ClosureSycl op_sycl_;
     };
 };
 
