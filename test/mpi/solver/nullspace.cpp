@@ -55,6 +55,8 @@ protected:
           x_star{{3, -1, -4, 2, 0, -5, 9, -2, -2}}
     {}
 
+    void SetUp() override { ASSERT_GT(comm.size(), 1); }
+
     // Neumann Laplacians of paths as diagonal blocks, spanning several ranks
     std::shared_ptr<dist_mtx> laplacian(std::vector<int> block_sizes)
     {

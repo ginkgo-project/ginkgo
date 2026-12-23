@@ -17,6 +17,7 @@
 #include <ginkgo/core/stop/iteration.hpp>
 #include <ginkgo/core/stop/residual_norm.hpp>
 
+#include "core/base/vector_collection.hpp"
 #include "core/test/utils.hpp"
 #include "core/utils/matrix_utils.hpp"
 #include "test/utils/common_fixture.hpp"
@@ -25,6 +26,7 @@
 class Gcr : public CommonTestFixture {
 protected:
     using Mtx = gko::matrix::MultiVector<value_type>;
+    using VC = gko::VectorCollection<value_type>;
     using Dense = gko::matrix::Dense<value_type>;
     using Solver = gko::solver::Gcr<value_type>;
     using norm_type = gko::remove_complex<value_type>;
@@ -77,12 +79,18 @@ protected:
         b = gen_mtx(m, nrhs);
         residual = gen_mtx(m, nrhs);
         A_residual = gen_mtx(m, nrhs);
-        p_bases = gen_mtx(m * (gko::solver::gcr_default_krylov_dim + 1), nrhs);
+        p_bases = VC::create_with_config_of(
+            x, gko::solver::gcr_default_krylov_dim + 1);
+        Ap_bases = VC::create_with_config_of(
+            x, gko::solver::gcr_default_krylov_dim + 1);
+        for (gko::size_type i = 0; i < p_bases->get_size(); ++i) {
+            p_bases->at(i)->copy_from(gen_mtx(m, nrhs));
+            Ap_bases->at(i)->copy_from(gen_mtx(m, nrhs));
+        }
         p = gen_mtx(m, nrhs);
-        Ap_bases = gen_mtx(m * (gko::solver::gcr_default_krylov_dim + 1), nrhs);
         Ap = gen_mtx(m, nrhs);
         rAp = gen_mtx(1, nrhs);
-        Ap_norm = gen_mtx(1, nrhs);
+        Ap_norm = gen_mtx<norm_type>(1, nrhs);
 
 
         stop_status = gko::array<gko::stopping_status>(ref, nrhs);
@@ -108,6 +116,17 @@ protected:
         d_final_iter_nums = gko::array<gko::size_type>(exec, final_iter_nums);
     }
 
+    static void assert_bases_near(const std::unique_ptr<VC>& d_bases,
+                                  const std::unique_ptr<VC>& bases)
+    {
+        ASSERT_EQ(d_bases->get_size(), bases->get_size());
+        for (gko::size_type i = 0; i < bases->get_size(); ++i) {
+            GKO_ASSERT_MTX_NEAR(gko::as<Mtx>(d_bases->at(i)),
+                                gko::as<Mtx>(bases->at(i)),
+                                r<value_type>::value);
+        }
+    }
+
     std::default_random_engine rand_engine;
 
     std::shared_ptr<Dense> mtx;
@@ -120,12 +139,12 @@ protected:
     std::unique_ptr<Mtx> b;
     std::unique_ptr<Mtx> residual;
     std::unique_ptr<Mtx> A_residual;
-    std::unique_ptr<Mtx> p_bases;
+    std::unique_ptr<VC> p_bases;
     std::unique_ptr<Mtx> p;
-    std::unique_ptr<Mtx> Ap_bases;
+    std::unique_ptr<VC> Ap_bases;
     std::unique_ptr<Mtx> Ap;
     std::unique_ptr<Mtx> rAp;
-    std::unique_ptr<Mtx> Ap_norm;
+    std::unique_ptr<NormVector> Ap_norm;
     gko::array<gko::stopping_status> stop_status;
     gko::array<gko::size_type> final_iter_nums;
 
@@ -133,12 +152,12 @@ protected:
     std::unique_ptr<Mtx> d_b;
     std::unique_ptr<Mtx> d_residual;
     std::unique_ptr<Mtx> d_A_residual;
-    std::unique_ptr<Mtx> d_p_bases;
+    std::unique_ptr<VC> d_p_bases;
     std::unique_ptr<Mtx> d_p;
-    std::unique_ptr<Mtx> d_Ap_bases;
+    std::unique_ptr<VC> d_Ap_bases;
     std::unique_ptr<Mtx> d_Ap;
     std::unique_ptr<Mtx> d_rAp;
-    std::unique_ptr<Mtx> d_Ap_norm;
+    std::unique_ptr<NormVector> d_Ap_norm;
     gko::array<gko::stopping_status> d_stop_status;
     gko::array<gko::size_type> d_final_iter_nums;
 };
@@ -191,9 +210,8 @@ TEST_F(Gcr, GcrKernelRestartIsEquivalentToRef)
         d_A_residual->get_const_device_view(), d_p_bases->get_device_view(),
         d_Ap_bases->get_device_view(), d_final_iter_nums.get_data());
 
-    GKO_ASSERT_MTX_NEAR(d_A_residual, A_residual, r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(d_p, p, r<value_type>::value);
-    GKO_ASSERT_MTX_NEAR(d_Ap, Ap, r<value_type>::value);
+    assert_bases_near(d_p_bases, p_bases);
+    assert_bases_near(d_Ap_bases, Ap_bases);
     GKO_ASSERT_ARRAY_EQ(d_final_iter_nums, final_iter_nums);
 }
 

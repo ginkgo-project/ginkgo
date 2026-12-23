@@ -21,12 +21,12 @@ namespace nullspace {
 
 
 template <typename ValueType>
-void compute_coefficients(std::shared_ptr<const DefaultExecutor> exec,
-                          matrix::view::dense<const ValueType> x,
-                          matrix::view::dense<const ValueType> basis,
-                          bool has_constant, remove_complex<ValueType> inv_size,
-                          matrix::view::dense<ValueType> coefficients,
-                          array<char>& tmp)
+void compute_coefficients(
+    std::shared_ptr<const DefaultExecutor> exec,
+    matrix::view::dense<const ValueType> x,
+    matrix::view::vector_collection<const ValueType> basis, bool has_constant,
+    remove_complex<ValueType> inv_size,
+    matrix::view::dense<ValueType> coefficients, array<char>& tmp)
 {
     const auto num_rhs = static_cast<int64>(x.size[1]);
     const int64 offset = has_constant ? 1 : 0;
@@ -39,7 +39,7 @@ void compute_coefficients(std::shared_ptr<const DefaultExecutor> exec,
             const auto l = col / num_rhs;
             const auto j = col % num_rhs;
             return l < offset ? x(i, j) * inv_size
-                              : conj(basis(i, l - offset)) * x(i, j);
+                              : conj(basis(l - offset, i, 0)) * x(i, j);
         },
         GKO_KERNEL_REDUCE_SUM(ValueType), coefficients.values,
         dim<2>{x.size[0], coefficients.size[0] * x.size[1]}, tmp, x, basis,
@@ -52,7 +52,7 @@ GKO_INSTANTIATE_FOR_EACH_VALUE_TYPE(
 
 template <typename ValueType>
 void subtract_projection(std::shared_ptr<const DefaultExecutor> exec,
-                         matrix::view::dense<const ValueType> basis,
+                         matrix::view::vector_collection<const ValueType> basis,
                          bool has_constant,
                          matrix::view::dense<const ValueType> coefficients,
                          matrix::view::dense<const ValueType> x,
@@ -64,11 +64,11 @@ void subtract_projection(std::shared_ptr<const DefaultExecutor> exec,
                       auto coefficients, auto x, auto output) {
             auto value = offset > 0 ? coefficients(0, j) : zero(x(i, j));
             for (int64 l = 0; l < num_basis; ++l) {
-                value += basis(i, l) * coefficients(l + offset, j);
+                value += basis(l, i, 0) * coefficients(l + offset, j);
             }
             output(i, j) = x(i, j) - value;
         },
-        x.size, basis, static_cast<int64>(basis.size[1]),
+        x.size, basis, static_cast<int64>(basis.size),
         static_cast<int64>(has_constant ? 1 : 0), coefficients, x, output);
 }
 
