@@ -14,6 +14,7 @@
 #include <ginkgo/core/matrix/dense.hpp>
 
 #include "core/base/kernel_declaration.hpp"
+#include "core/matrix/vector_collection.hpp"
 
 
 namespace gko {
