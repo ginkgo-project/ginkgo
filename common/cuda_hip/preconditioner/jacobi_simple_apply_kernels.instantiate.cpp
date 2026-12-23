@@ -35,13 +35,16 @@ __global__ void __launch_bounds__(warps_per_block* config::warp_size) apply(
     const ValueType* __restrict__ b, int32 b_stride, ValueType* __restrict__ x,
     int32 x_stride)
 {
-    const auto block_id =
-        thread::get_subwarp_id<subwarp_size, warps_per_block>();
+    const auto block_id = static_cast<size_type>(blockIdx.x) * warps_per_block *
+                              (config::warp_size / subwarp_size) +
+                          thread::get_local_subwarp_id<subwarp_size>();
     const auto subwarp =
         group::tiled_partition<subwarp_size>(group::this_thread_block());
     if (block_id >= num_blocks) {
         return;
     }
+    b += blockIdx.y;
+    x += blockIdx.y;
     const auto block_size = block_ptrs[block_id + 1] - block_ptrs[block_id];
     ValueType v = zero<ValueType>();
     if (subwarp.thread_rank() < block_size) {
@@ -68,13 +71,16 @@ __global__ void __launch_bounds__(warps_per_block* config::warp_size)
                    size_type num_blocks, const ValueType* __restrict__ b,
                    int32 b_stride, ValueType* __restrict__ x, int32 x_stride)
 {
-    const auto block_id =
-        thread::get_subwarp_id<subwarp_size, warps_per_block>();
+    const auto block_id = static_cast<size_type>(blockIdx.x) * warps_per_block *
+                              (config::warp_size / subwarp_size) +
+                          thread::get_local_subwarp_id<subwarp_size>();
     const auto subwarp =
         group::tiled_partition<subwarp_size>(group::this_thread_block());
     if (block_id >= num_blocks) {
         return;
     }
+    b += blockIdx.y;
+    x += blockIdx.y;
     const auto block_size = block_ptrs[block_id + 1] - block_ptrs[block_id];
     ValueType v = zero<ValueType>();
     if (subwarp.thread_rank() < block_size) {
@@ -115,25 +121,26 @@ void apply(syn::value_list<int, max_block_size>,
            const preconditioner::block_interleaved_storage_scheme<IndexType>&
                storage_scheme,
            const ValueType* b, size_type b_stride, ValueType* x,
-           size_type x_stride)
+           size_type x_stride, size_type num_rhs)
 {
     constexpr int subwarp_size = get_larger_power(max_block_size);
     constexpr int blocks_per_warp = config::warp_size / subwarp_size;
     const auto grid_size =
         ceildiv(num_blocks, warps_per_block * blocks_per_warp);
+    const dim3 grid(grid_size, num_rhs);
     const dim3 block_size(subwarp_size, blocks_per_warp, warps_per_block);
 
-    if (grid_size > 0) {
+    if (grid_size > 0 && num_rhs > 0) {
         if (block_precisions) {
             kernel::adaptive_apply<max_block_size, subwarp_size,
                                    warps_per_block>
-                <<<grid_size, block_size, 0, exec->get_stream()>>>(
+                <<<grid, block_size, 0, exec->get_stream()>>>(
                     as_device_type(blocks), storage_scheme, block_precisions,
                     block_pointers, num_blocks, as_device_type(b), b_stride,
                     as_device_type(x), x_stride);
         } else {
             kernel::apply<max_block_size, subwarp_size, warps_per_block>
-                <<<grid_size, block_size, 0, exec->get_stream()>>>(
+                <<<grid, block_size, 0, exec->get_stream()>>>(
                     as_device_type(blocks), storage_scheme, block_pointers,
                     num_blocks, as_device_type(b), b_stride, as_device_type(x),
                     x_stride);
@@ -149,7 +156,7 @@ void apply(syn::value_list<int, max_block_size>,
         std::shared_ptr<const DefaultExecutor> exec, size_type,               \
         const precision_reduction*, const IndexType*, const ValueType*,       \
         const preconditioner::block_interleaved_storage_scheme<IndexType>&,   \
-        const ValueType*, size_type, ValueType*, size_type)
+        const ValueType*, size_type, ValueType*, size_type, size_type)
 
 GKO_INSTANTIATE_FOR_EACH_VALUE_AND_INDEX_TYPE(
     DECLARE_JACOBI_SIMPLE_APPLY_INSTANTIATION);
