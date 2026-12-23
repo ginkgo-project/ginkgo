@@ -16,7 +16,7 @@
 namespace gko {
 
 
-version version_info::get_dpcpp_version() noexcept
+version version_info::get_sycl_version() noexcept
 {
     // We just return the version with a special "not compiled" tag in
     // placeholder modules.
