@@ -183,7 +183,7 @@ public:
     /**
      * Contains version information of the DPC++ module.
      *
-     * This is the version of the static/shared library called "ginkgo_dpcpp".
+     * This is the version of the static/shared library called "ginkgo_sycl".
      */
     version dpcpp_version;
 

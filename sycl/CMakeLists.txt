@@ -26,9 +26,9 @@ add_instantiation_files(
     solver/batch_cg_launch.instantiate.sycl.cpp
     BATCH_CG_INSTANTIATE
 )
-add_library(ginkgo_dpcpp $<TARGET_OBJECTS:ginkgo_sycl_device> "")
+add_library(ginkgo_sycl $<TARGET_OBJECTS:ginkgo_sycl_device> "")
 target_sources(
-    ginkgo_dpcpp
+    ginkgo_sycl
     PRIVATE
         ${BATCH_BICGSTAB_INSTANTIATE}
         ${BATCH_CG_INSTANTIATE}
@@ -123,7 +123,7 @@ foreach(GKO_JACOBI_BLOCK_SIZE IN LISTS GKO_SYCL_JACOBI_BLOCK_SIZES)
         ${CMAKE_CURRENT_BINARY_DIR}/preconditioner/jacobi_advanced_apply_instantiate.${GKO_JACOBI_BLOCK_SIZE}.sycl.cpp
     )
 endforeach()
-target_sources(ginkgo_dpcpp PRIVATE ${GKO_SYCL_JACOBI_SOURCES})
+target_sources(ginkgo_sycl PRIVATE ${GKO_SYCL_JACOBI_SOURCES})
 string(
     REPLACE
     ";"
@@ -136,9 +136,9 @@ configure_file(
     preconditioner/jacobi_common.hpp
 )
 
-ginkgo_compile_features(ginkgo_dpcpp)
+ginkgo_compile_features(ginkgo_sycl)
 target_compile_definitions(
-    ginkgo_dpcpp
+    ginkgo_sycl
     PRIVATE
         GKO_COMPILING_SYCL
         GKO_DEVICE_NAMESPACE=sycl
@@ -149,38 +149,35 @@ if(NOT DEFINED GKO_DPCPP_FLAGS)
     set(GKO_DPCPP_FLAGS "")
 endif()
 set(GKO_DPCPP_FLAGS "${GKO_DPCPP_FLAGS}" PARENT_SCOPE)
-target_compile_options(ginkgo_dpcpp PRIVATE "${GKO_DPCPP_FLAGS}")
-# all file in target ginkgo_dpcpp are necessarily compiled with sycl, so we can ignore the warning.
+target_compile_options(ginkgo_sycl PRIVATE "${GKO_DPCPP_FLAGS}")
+# all file in target ginkgo_sycl are necessarily compiled with sycl, so we can ignore the warning.
 # If we would like to use SOURCES, please use the new files copied from GKO_UNIFIED_COMMON_SOURCES.
 # Otherwise, the source's properties will be changed by add_sycl_to_target
-gko_add_sycl_to_target(TARGET ginkgo_dpcpp)
+gko_add_sycl_to_target(TARGET ginkgo_sycl)
 
-ginkgo_add_sycl_device_lib(ginkgo_dpcpp)
+ginkgo_add_sycl_device_lib(ginkgo_sycl)
 # When building ginkgo as a static library, we need to use dpcpp and per_kernel
 # link option when the program uses a dpcpp related function.
 if(BUILD_SHARED_LIBS)
-    target_link_options(
-        ginkgo_dpcpp
-        PRIVATE -fsycl-device-code-split=per_kernel
-    )
+    target_link_options(ginkgo_sycl PRIVATE -fsycl-device-code-split=per_kernel)
 else()
-    target_link_options(ginkgo_dpcpp PUBLIC -fsycl-device-code-split=per_kernel)
+    target_link_options(ginkgo_sycl PUBLIC -fsycl-device-code-split=per_kernel)
 endif()
 # include path for generated headers like jacobi_common.hpp
-target_include_directories(ginkgo_dpcpp PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
-target_link_libraries(ginkgo_dpcpp PUBLIC ginkgo_device)
-target_link_libraries(ginkgo_dpcpp PRIVATE oneDPL)
-target_link_libraries(ginkgo_dpcpp PRIVATE MKL::MKL_SYCL)
+target_include_directories(ginkgo_sycl PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/..)
+target_link_libraries(ginkgo_sycl PUBLIC ginkgo_device)
+target_link_libraries(ginkgo_sycl PRIVATE oneDPL)
+target_link_libraries(ginkgo_sycl PRIVATE MKL::MKL_SYCL)
 if(GKO_DPCPP_SINGLE_MODE)
-    target_compile_definitions(ginkgo_dpcpp PRIVATE GKO_DPCPP_SINGLE_MODE=1)
+    target_compile_definitions(ginkgo_sycl PRIVATE GKO_DPCPP_SINGLE_MODE=1)
 endif()
 
-ginkgo_default_includes(ginkgo_dpcpp)
-ginkgo_install_library(ginkgo_dpcpp)
+ginkgo_default_includes(ginkgo_sycl)
+ginkgo_install_library(ginkgo_sycl)
 
 if(GKO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(
-        ginkgo_dpcpp
+        ginkgo_sycl
         "GKO_COMPILING_SYCL;GKO_DEVICE_NAMESPACE=sycl"
     )
 endif()
