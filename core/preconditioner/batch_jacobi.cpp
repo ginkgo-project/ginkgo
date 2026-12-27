@@ -4,10 +4,10 @@
 
 #include "ginkgo/core/preconditioner/batch_jacobi.hpp"
 
+#include "core/components/find_blocks_kernels.hpp"
 #include "core/matrix/batch_csr_kernels.hpp"
 #include "core/matrix/csr_kernels.hpp"
 #include "core/preconditioner/batch_jacobi_kernels.hpp"
-#include "core/preconditioner/jacobi_kernels.hpp"
 
 
 namespace gko {

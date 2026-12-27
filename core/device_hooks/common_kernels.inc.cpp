@@ -15,6 +15,7 @@
 #include "core/base/mixed_precision_types.hpp"
 #include "core/components/absolute_array_kernels.hpp"
 #include "core/components/fill_array_kernels.hpp"
+#include "core/components/find_blocks_kernels.hpp"
 #include "core/components/format_conversion_kernels.hpp"
 #include "core/components/gather_kernels.hpp"
 #include "core/components/precision_conversion_kernels.hpp"

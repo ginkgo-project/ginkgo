@@ -17,13 +17,6 @@ namespace gko {
 namespace kernels {
 
 
-#define GKO_DECLARE_JACOBI_FIND_BLOCKS_KERNEL(ValueType, IndexType)        \
-    void find_blocks(                                                      \
-        std::shared_ptr<const DefaultExecutor> exec,                       \
-        matrix::view::csr<const ValueType, const IndexType> system_matrix, \
-        uint32 max_block_size, size_type& num_blocks,                      \
-        array<IndexType>& block_pointers)
-
 #define GKO_DECLARE_JACOBI_GENERATE_KERNEL(ValueType, IndexType)           \
     void generate(                                                         \
         std::shared_ptr<const DefaultExecutor> exec,                       \
@@ -140,8 +133,6 @@ namespace kernels {
                   matrix::view::csr<ValueType, IndexType> csr)
 
 #define GKO_DECLARE_ALL_AS_TEMPLATES                                  \
-    template <typename ValueType, typename IndexType>                 \
-    GKO_DECLARE_JACOBI_FIND_BLOCKS_KERNEL(ValueType, IndexType);      \
     template <typename ValueType, typename IndexType>                 \
     GKO_DECLARE_JACOBI_GENERATE_KERNEL(ValueType, IndexType);         \
     template <typename ValueType>                                     \

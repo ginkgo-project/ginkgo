@@ -20,6 +20,7 @@
 #include "core/base/dispatch_helper.hpp"
 #include "core/base/extended_float.hpp"
 #include "core/base/utils.hpp"
+#include "core/components/find_blocks_kernels.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
 #include "core/factorization/factorization_kernels.hpp"

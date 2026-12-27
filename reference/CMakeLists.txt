@@ -10,6 +10,7 @@ target_sources(
         base/version.cpp
         components/absolute_array_kernels.cpp
         components/fill_array_kernels.cpp
+        components/find_blocks_kernels.cpp
         components/format_conversion_kernels.cpp
         components/gather_kernels.cpp
         components/precision_conversion_kernels.cpp

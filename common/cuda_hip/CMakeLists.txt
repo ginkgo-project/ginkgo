@@ -3,6 +3,7 @@ set(CUDA_HIP_SOURCES
     base/batch_multi_vector_kernels.cpp
     base/device_matrix_data_kernels.cpp
     base/index_set_kernels.cpp
+    components/find_blocks_kernels.cpp
     components/prefix_sum_kernels.cpp
     components/bitvector.cpp
     distributed/assembly_kernels.cpp
