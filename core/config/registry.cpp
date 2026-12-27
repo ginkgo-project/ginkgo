@@ -18,12 +18,22 @@ namespace config {
 configuration_map generate_config_map()
 {
     configuration_map map;
+#ifdef GKO_HAS_COMPONENT_SOLVER
     add_solver_entries(map);
+#endif
+#ifdef GKO_HAS_COMPONENT_DIRECT
     add_direct_entries(map);
+#endif
+#ifdef GKO_HAS_COMPONENT_FACTORIZATION
     add_factorization_entries(map);
+#endif
+#ifdef GKO_HAS_COMPONENT_PRECONDITIONER
     add_preconditioner_entries(map);
+#endif
+#ifdef GKO_HAS_COMPONENT_MULTIGRID
     add_multigrid_entries(map);
-#if GINKGO_BUILD_MPI
+#endif
+#ifdef GKO_HAS_COMPONENT_SCHWARZ
     add_schwarz_entries(map);
 #endif
     return map;

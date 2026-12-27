@@ -14,7 +14,9 @@ if(
         isai_half_target
         EXECUTABLE_NAME isai_kernels_float16
     )
-    target_compile_definitions(${isai_half_target} PRIVATE "NVHPC_FLOAT16")
+    if(TARGET ${isai_half_target})
+        target_compile_definitions(${isai_half_target} PRIVATE "NVHPC_FLOAT16")
+    endif()
 endif()
 ginkgo_create_test(jacobi)
 ginkgo_create_test(jacobi_kernels)

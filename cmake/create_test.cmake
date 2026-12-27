@@ -31,6 +31,27 @@ function(ginkgo_get_test_components output test_name)
     set(${output} ${components} PARENT_SCOPE)
 endfunction()
 
+## Checks whether all components needed by a test are enabled
+function(ginkgo_can_build_test output test_name)
+    ginkgo_get_test_components(components ${test_name} ${ARGN})
+    set(${output} ON PARENT_SCOPE)
+    foreach(component IN LISTS components)
+        if(
+            NOT component STREQUAL "ginkgo"
+            AND NOT component IN_LIST GINKGO_ENABLED_COMPONENTS
+        )
+            if(NOT component IN_LIST GINKGO_ALL_COMPONENTS)
+                message(FATAL_ERROR "Unknown test component '${component}'")
+            endif()
+            set(${output} OFF PARENT_SCOPE)
+            message(
+                VERBOSE
+                "Skipping test ${CMAKE_CURRENT_SOURCE_DIR}/${test_name}: component ${component} is disabled"
+            )
+        endif()
+    endforeach()
+endfunction()
+
 ## Replaces / by _ to create valid target names from relative paths
 function(ginkgo_build_test_name test_name target_name)
     cmake_parse_arguments(
@@ -284,6 +305,10 @@ endfunction()
 
 ## Normal test
 function(ginkgo_create_test test_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.cpp)
     target_link_libraries(${test_target_name})
@@ -298,6 +323,10 @@ endfunction(ginkgo_create_test)
 
 ## Test compiled with dpcpp
 function(ginkgo_create_dpcpp_test test_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.dp.cpp)
     target_compile_options(${test_target_name} PRIVATE ${GINKGO_DPCPP_FLAGS})
@@ -338,6 +367,10 @@ endfunction(ginkgo_create_cuda_test)
 
 ## Internal function allowing separate test name, filename and target name
 function(ginkgo_create_cuda_test_internal test_name filename test_target_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     add_executable(${test_target_name} ${filename})
     target_compile_definitions(
         ${test_target_name}
@@ -397,6 +430,10 @@ endfunction(ginkgo_create_hip_test)
 
 ## Internal function allowing separate filename, test name and test target name.
 function(ginkgo_create_hip_test_internal test_name filename test_target_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     set_source_files_properties(${filename} PROPERTIES LANGUAGE HIP)
     add_executable(${test_target_name} ${filename})
     target_compile_definitions(
@@ -436,6 +473,10 @@ function(ginkgo_create_omp_test test_name)
 endfunction()
 
 function(ginkgo_create_omp_test_internal test_name filename test_target_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.cpp)
     target_compile_definitions(
@@ -479,6 +520,10 @@ function(ginkgo_create_common_test test_name)
 endfunction(ginkgo_create_common_test)
 
 function(ginkgo_create_common_test_internal test_name exec_type exec)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     cmake_parse_arguments(
         PARSE_ARGV
         3
@@ -551,6 +596,10 @@ endfunction(ginkgo_create_common_test_internal)
 
 ## Common test compiled with the device compiler, one target for each enabled backend
 function(ginkgo_create_common_device_test test_name)
+    ginkgo_can_build_test(can_build ${test_name} ${ARGN})
+    if(NOT can_build)
+        return()
+    endif()
     cmake_parse_arguments(
         PARSE_ARGV
         1

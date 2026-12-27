@@ -195,7 +195,12 @@ foreach(component IN LISTS GINKGO_ENABLED_COMPONENTS)
     )
         target_sources(ginkgo PRIVATE config/write_${component}.cpp)
     endif()
+    string(TOUPPER ${component} component_upper)
     target_link_libraries(ginkgo PUBLIC ginkgo_${component})
+    target_compile_definitions(
+        ginkgo
+        PRIVATE GKO_HAS_COMPONENT_${component_upper}
+    )
 endforeach()
 ginkgo_compile_features(ginkgo)
 ginkgo_default_includes(ginkgo)

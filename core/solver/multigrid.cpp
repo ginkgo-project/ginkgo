@@ -119,6 +119,7 @@ void handle_list(
 {
     auto list_size = smoother_list.size();
     auto gen_default_smoother = [&]() -> std::shared_ptr<const LinOp> {
+#ifdef GKO_HAS_OPTIONAL_DEPENDS
         auto exec = matrix->get_executor();
 #if GINKGO_BUILD_MPI
         if (distributed::detail::is_distributed(matrix.get())) {
@@ -150,6 +151,11 @@ void handle_list(
                            iteration, casting<ValueType>(relaxation_factor))
                 .get(),
             matrix, reuse_data);
+#else
+        GKO_INVALID_STATE(
+            "This build of Ginkgo has no default smoother for Multigrid, set "
+            "the smoothers explicitly");
+#endif
     };
     if (list_size != 0) {
         auto temp_index = list_size == 1 ? 0 : index;
@@ -792,6 +798,7 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
             // default coarse grid solver, direct LU
             // TODO: maybe remove fixed index type
             auto gen_default_solver = [&]() -> std::unique_ptr<LinOp> {
+#ifdef GKO_HAS_OPTIONAL_DEPENDS
 #if GINKGO_BUILD_MPI
                 if (gko::distributed::detail::is_distributed(matrix.get())) {
                     using absolute_value_type = remove_complex<value_type>;
@@ -864,6 +871,11 @@ std::unique_ptr<LinOp> Multigrid::generate_coarsest_solver(
                             .get(),
                         matrix, reuse_data);
                 }
+#else
+                GKO_INVALID_STATE(
+                    "This build of Ginkgo has no default coarsest solver for "
+                    "Multigrid, set the coarsest solver explicitly");
+#endif
             };
             if (parameters_.coarsest_solver.size() == 0) {
                 coarsest_solver = gen_default_solver();

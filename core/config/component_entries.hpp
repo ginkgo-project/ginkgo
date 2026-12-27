@@ -15,7 +15,8 @@ namespace config {
 
 /**
  * Each function is defined in the library of its component and adds the
- * component's entries to the map.
+ * component's entries to the map. Only the functions of enabled components
+ * exist.
  */
 void add_solver_entries(configuration_map& map);
 

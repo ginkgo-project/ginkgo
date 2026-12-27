@@ -31,7 +31,7 @@ ginkgo_create_common_test(
     preconditioner
 )
 ginkgo_create_common_test(upper_trs_kernels)
-if(GINKGO_BUILD_SYCL)
+if(TARGET test_solver_idr_kernels_dpcpp)
     gko_add_sycl_to_target(
         TARGET test_solver_idr_kernels_dpcpp
         SOURCES idr_kernels.cpp

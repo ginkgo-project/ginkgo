@@ -8,6 +8,7 @@ ginkgo_create_common_and_reference_test(
     distributed
     COMPONENTS
     multigrid
+    ${GINKGO_multigrid_OPTIONAL_DEPENDS}
 )
 ginkgo_create_common_and_reference_test(
     nullspace

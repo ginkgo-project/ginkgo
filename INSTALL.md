@@ -78,6 +78,11 @@ and `Visual Studio` generators. Other CMake generators are untested.
     something like `/usr/local`.
 *   `-DGINKGO_BUILD_REFERENCE={ON, OFF}` builds the reference implementations of
     the kernels, useful for testing, default is `ON`.
+*   `-DGINKGO_COMPONENTS="solver;log"` builds only the given components and those
+    they depend on, default is `all`. See `cmake/components.cmake` for the
+    components and their dependencies. Tests that need other components are
+    skipped. `ctest -L component_solver` runs the tests of one component, the
+    target `ginkgo_tests_solver` builds them.
 *   `-DGINKGO_BUILD_TESTS={ON, OFF}` builds Ginkgo's tests
     (will download googletest), default is `ON`.
 *   `-DGINKGO_FAST_TESTS={ON, OFF}` reduces the input sizes for a few slow tests

@@ -119,6 +119,7 @@ bool is_identity_factory(const LinOpFactory& factory)
 pnode write_config(const LinOpFactory& factory)
 {
     pnode result;
+#ifdef GKO_HAS_COMPONENT_SOLVER
     if (try_write_value_type<solver::Cg>(factory, result) ||
         try_write_value_type<solver::Bicg>(factory, result) ||
         try_write_value_type<solver::Bicgstab>(factory, result) ||
@@ -128,10 +129,23 @@ pnode write_config(const LinOpFactory& factory)
         try_write_value_type<solver::Minres>(factory, result) ||
         try_write_value_type<solver::Gmres>(factory, result) ||
         try_write_value_type<solver::Ir>(factory, result) ||
-        try_write<solver::Multigrid>(factory, result) ||
         try_write_value_and_index_type<solver::LowerTrs>(factory, result) ||
-        try_write_value_and_index_type<solver::UpperTrs>(factory, result) ||
-        try_write_value_and_index_type<preconditioner::Jacobi>(factory,
+        try_write_value_and_index_type<solver::UpperTrs>(factory, result)) {
+        return result;
+    }
+#endif
+#ifdef GKO_HAS_COMPONENT_MULTIGRID
+    if (try_write<solver::Multigrid>(factory, result) ||
+        try_write_value_and_index_type<multigrid::Pgm>(factory, result) ||
+        try_write_value_and_index_type<multigrid::Pmis>(factory, result) ||
+        try_write_value_and_index_type<multigrid::Rs>(factory, result) ||
+        try_write_value_and_index_type<multigrid::UniformCoarsening>(factory,
+                                                                     result)) {
+        return result;
+    }
+#endif
+#ifdef GKO_HAS_COMPONENT_PRECONDITIONER
+    if (try_write_value_and_index_type<preconditioner::Jacobi>(factory,
                                                                result) ||
         try_write_value_and_index_type<forward_ilu>(factory, result) ||
         try_write_value_and_index_type<reverse_ilu>(factory, result) ||
@@ -143,16 +157,16 @@ pnode write_config(const LinOpFactory& factory)
         try_write_value_and_index_type<preconditioner::GeneralIsai>(factory,
                                                                     result) ||
         try_write_value_and_index_type<preconditioner::SpdIsai>(factory,
-                                                                result) ||
-        try_write_value_and_index_type<factorization::Ilu>(factory, result) ||
-        try_write_value_and_index_type<factorization::Ic>(factory, result) ||
-        try_write_value_and_index_type<multigrid::Pgm>(factory, result) ||
-        try_write_value_and_index_type<multigrid::Pmis>(factory, result) ||
-        try_write_value_and_index_type<multigrid::Rs>(factory, result) ||
-        try_write_value_and_index_type<multigrid::UniformCoarsening>(factory,
-                                                                     result)) {
+                                                                result)) {
         return result;
     }
+#endif
+#ifdef GKO_HAS_COMPONENT_FACTORIZATION
+    if (try_write_value_and_index_type<factorization::Ilu>(factory, result) ||
+        try_write_value_and_index_type<factorization::Ic>(factory, result)) {
+        return result;
+    }
+#endif
     GKO_NOT_SUPPORTED(factory);
 }
 
@@ -160,6 +174,7 @@ pnode write_config(const LinOpFactory& factory)
 pnode write_config(const stop::CriterionFactory& factory)
 {
     pnode result;
+#ifdef GKO_HAS_COMPONENT_STOP
     if (try_write<stop::Combined>(factory, result) ||
         try_write<stop::Iteration>(factory, result) ||
         try_write<stop::Time>(factory, result) ||
@@ -167,6 +182,7 @@ pnode write_config(const stop::CriterionFactory& factory)
         try_write_value_type<stop::ImplicitResidualNorm>(factory, result)) {
         return result;
     }
+#endif
     GKO_NOT_SUPPORTED(factory);
 }
 
