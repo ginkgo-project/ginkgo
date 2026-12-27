@@ -481,6 +481,23 @@ TYPED_TEST(Fft, AppliesStridedInverse3DToMultiVector)
 }
 
 
+TYPED_TEST(Fft, AppliesWithUnitDimension)
+{
+    using T = typename TestFixture::value_type;
+    auto fft2 = TestFixture::Mtx2::create(this->exec, 1, this->n);
+    auto fft3 =
+        TestFixture::Mtx3::create(this->exec, this->n1 * this->n2, 1, this->n3);
+    auto out2 = this->amplitude->clone();
+    auto out3 = this->amplitude->clone();
+
+    fft2->apply(this->amplitude, out2);
+    fft3->apply(this->amplitude, out3);
+
+    GKO_ASSERT_MTX_NEAR(out2, this->frequency1, r<T>::value);
+    GKO_ASSERT_MTX_NEAR(out3, this->frequency2, r<T>::value);
+}
+
+
 TYPED_TEST(Fft, Writes1DFFTToMatrixData32)
 {
     using T = typename TestFixture::value_type;

@@ -144,6 +144,27 @@ TYPED_TEST(Fft, ApplyStrided1DInverseIsEqualToReference)
 }
 
 
+TYPED_TEST(Fft, ApplyLarge1DIsEqualToReference)
+{
+    using T = typename TestFixture::value_type;
+    using Vec = typename TestFixture::Vec;
+    using Mtx = typename TestFixture::Mtx;
+    // indices with more than 16 bits
+    const gko::size_type size = 1 << 17;
+    auto in = gko::test::generate_random_matrix<Vec>(
+        size, 1, std::uniform_int_distribution<>(1, 1),
+        std::normal_distribution<>(-1.0, 1.0), this->rand_engine, this->ref);
+    auto din = gko::clone(this->exec, in);
+    auto out = in->clone();
+    auto dout = din->clone();
+
+    Mtx::create(this->ref, size)->apply(in, out);
+    Mtx::create(this->exec, size)->apply(din, dout);
+
+    GKO_ASSERT_MTX_NEAR(out, dout, r<T>::value);
+}
+
+
 TYPED_TEST(Fft, Apply2DIsEqualToReference)
 {
 #if defined(GKO_COMPILING_HIP)
