@@ -8,6 +8,8 @@
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/executor.hpp>
+#include <ginkgo/core/log/convergence.hpp>
+#include <ginkgo/core/log/record.hpp>
 #include <ginkgo/core/matrix/dense.hpp>
 #include <ginkgo/core/matrix/multivector.hpp>
 #include <ginkgo/core/solver/cg.hpp>
@@ -224,6 +226,126 @@ TYPED_TEST(Cg, KernelStep2DivByZero)
 
     GKO_ASSERT_MTX_NEAR(this->small_x, l({{-2.0, -2.0}, {-2.0, -2.0}}), 0);
     GKO_ASSERT_MTX_NEAR(this->small_r, l({{4.0, 4.0}, {4.0, 4.0}}), 0);
+}
+
+
+class CgInitialGuess : public ::testing::Test {
+protected:
+    using Vec = gko::matrix::MultiVector<double>;
+    using Dense = gko::matrix::Dense<double>;
+
+    CgInitialGuess() { preconditioner->add_logger(calls); }
+
+    auto make_solver(
+        gko::deferred_factory_parameter<gko::stop::CriterionFactory> criterion)
+    {
+        return gko::solver::Cg<double>::build()
+            .with_generated_preconditioner(preconditioner)
+            .with_criteria(gko::stop::max_iters(2), criterion)
+            .on(exec)
+            ->generate(matrix);
+    }
+
+    std::shared_ptr<const gko::Executor> exec =
+        gko::ReferenceExecutor::create();
+    std::shared_ptr<Dense> matrix =
+        gko::initialize<Dense>({{2.0, 0.0}, {0.0, 2.0}}, exec);
+    std::shared_ptr<Dense> preconditioner =
+        gko::initialize<Dense>({{4.0, 0.0}, {0.0, 4.0}}, exec);
+    std::shared_ptr<gko::log::Record> calls =
+        gko::log::Record::create(gko::log::Logger::linop_apply_started_mask, 0);
+    std::unique_ptr<Vec> b = gko::initialize<Vec>({2.125, 2.0}, exec);
+    std::unique_ptr<Vec> x = gko::initialize<Vec>({1.0, 1.0}, exec);
+};
+
+
+TEST_F(CgInitialGuess, SkipsPreconditionerForExactInitialGuess)
+{
+    auto solver = gko::solver::Cg<double>::build()
+                      .with_generated_preconditioner(preconditioner)
+                      .with_criteria(gko::stop::relative_residual_norm(1e-8))
+                      .on(exec)
+                      ->generate(matrix);
+    x->at(0) = 1.0625;
+
+    solver->apply(b, x);
+
+    ASSERT_TRUE(calls->get().linop_apply_started.empty());
+    GKO_ASSERT_MTX_NEAR(x, l({1.0625, 1.0}), 0);
+}
+
+
+TEST_F(CgInitialGuess, SkipsPreconditionerWithinTolerance)
+{
+    auto solver = make_solver(gko::stop::absolute_residual_norm(0.1875));
+
+    solver->apply(b, x);
+
+    ASSERT_TRUE(calls->get().linop_apply_started.empty());
+    GKO_ASSERT_MTX_NEAR(x, l({1.0, 1.0}), 0);
+}
+
+
+TEST_F(CgInitialGuess, PreservesStoppedColumnWhileSolvingOtherRhs)
+{
+    auto solver = make_solver(gko::stop::absolute_residual_norm(0.1875));
+    b = gko::initialize<Vec>({{2.125, 4.0}, {2.0, 4.0}}, exec);
+    x = gko::initialize<Vec>({{1.0, 0.0}, {1.0, 0.0}}, exec);
+
+    solver->apply(b, x);
+
+    ASSERT_EQ(calls->get().linop_apply_started.size(), 2);
+    GKO_ASSERT_MTX_NEAR(x, l({{1.0, 2.0}, {1.0, 2.0}}), 0);
+}
+
+
+TEST_F(CgInitialGuess, ChecksPreconditionedImplicitResidual)
+{
+    // ||r|| = 1/8 is below tolerance, but sqrt(r^H z) = 1/4 is not.
+    auto solver =
+        make_solver(gko::stop::absolute_implicit_residual_norm(0.1875));
+
+    solver->apply(b, x);
+
+    ASSERT_EQ(calls->get().linop_apply_started.size(), 2);
+    GKO_ASSERT_MTX_NEAR(x, l({1.0625, 1.0}), 0);
+}
+
+
+TEST_F(CgInitialGuess, LogsPreconditionedResidualForNestedCriterion)
+{
+    auto log = gko::share(gko::log::Convergence<double>::create());
+    auto criterion = gko::stop::absolute_residual_norm(0.1875).on(exec);
+    criterion->add_logger(log);
+    auto solver =
+        make_solver(gko::stop::Combined::build().with_criteria(criterion));
+
+    solver->apply(b, x);
+
+    ASSERT_EQ(calls->get().linop_apply_started.size(), 1);
+    ASSERT_TRUE(log->has_converged());
+    ASSERT_EQ(log->get_num_iterations(), 0);
+    ASSERT_NE(log->get_implicit_sq_resnorm(), nullptr);
+    ASSERT_EQ(gko::as<Vec>(log->get_implicit_sq_resnorm())->at(0), 0.0625);
+}
+
+
+TEST_F(CgInitialGuess, LogsPreconditionedResidualOnceAtIterationZero)
+{
+    auto solver = make_solver(gko::stop::absolute_residual_norm(0.1875));
+    auto log = gko::share(
+        gko::log::Record::create(gko::log::Logger::iteration_complete_mask, 0));
+    solver->add_logger(log);
+
+    solver->apply(b, x);
+
+    ASSERT_EQ(log->get().iteration_completed.size(), 1);
+    const auto& event = log->get().iteration_completed.front();
+    ASSERT_EQ(event->num_iterations, 0);
+    ASSERT_TRUE(event->all_stopped);
+    ASSERT_NE(event->implicit_sq_residual_norm, nullptr);
+    ASSERT_EQ(gko::as<Vec>(event->implicit_sq_residual_norm.get())->at(0),
+              0.0625);
 }
 
 

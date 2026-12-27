@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -54,6 +54,20 @@ TEST_F(Combined, CanCreateCriterion)
 {
     auto criterion = factory_->generate(nullptr, nullptr, nullptr);
     ASSERT_NE(criterion, nullptr);
+}
+
+
+TEST_F(Combined, AllOfChecksGeneratedCriteria)
+{
+    auto combined = factory_->generate(nullptr, nullptr, nullptr);
+
+    ASSERT_TRUE(combined->all_of([](const gko::stop::Criterion& criterion) {
+        return dynamic_cast<const gko::stop::Iteration*>(&criterion) ||
+               dynamic_cast<const gko::stop::Time*>(&criterion);
+    }));
+    ASSERT_FALSE(combined->all_of([](const gko::stop::Criterion& criterion) {
+        return dynamic_cast<const gko::stop::Iteration*>(&criterion);
+    }));
 }
 
 

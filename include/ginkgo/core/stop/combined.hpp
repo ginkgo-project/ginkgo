@@ -6,6 +6,7 @@
 #define GKO_PUBLIC_CORE_STOP_COMBINED_HPP_
 
 
+#include <utility>
 #include <vector>
 
 #include <ginkgo/core/stop/criterion.hpp>
@@ -60,6 +61,23 @@ public:
     static parameters_type build() { return {}; }
 
     const parameters_type& get_parameters() const { return parameters_; }
+
+    /**
+     * Returns whether a predicate holds for every generated subcriterion.
+     *
+     * @param predicate  a callable taking a const Criterion&. Nested combined
+     *                   criteria are passed to the predicate as a whole.
+     */
+    template <typename Predicate>
+    bool all_of(Predicate predicate) const
+    {
+        for (const auto& criterion : criteria_) {
+            if (!predicate(std::as_const(*criterion))) {
+                return false;
+            }
+        }
+        return true;
+    }
 
 protected:
     stopping_indicators check_impl(uint8 stoppingId, bool setFinalized,
