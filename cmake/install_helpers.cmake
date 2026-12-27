@@ -97,13 +97,14 @@ function(ginkgo_install)
     endif()
 
     # install the public header files
-    install(
-        DIRECTORY "${Ginkgo_SOURCE_DIR}/include/"
-        DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
-        COMPONENT Ginkgo_Development
-        FILES_MATCHING
-        PATTERN "*.hpp"
-    )
+    foreach(header IN LISTS GINKGO_INSTALLED_HEADERS)
+        get_filename_component(header_directory "${header}" DIRECTORY)
+        install(
+            FILES "${Ginkgo_SOURCE_DIR}/include/${header}"
+            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/${header_directory}"
+            COMPONENT Ginkgo_Development
+        )
+    endforeach()
     install(
         DIRECTORY "${Ginkgo_BINARY_DIR}/include/"
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"

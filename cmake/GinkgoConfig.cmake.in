@@ -1,5 +1,32 @@
 @PACKAGE_INIT@
 
+set(GINKGO_INSTALLED_COMPONENTS "@GINKGO_ENABLED_COMPONENTS@")
+foreach(_ginkgo_component IN LISTS Ginkgo_FIND_COMPONENTS)
+    set(Ginkgo_${_ginkgo_component}_FOUND FALSE)
+endforeach()
+foreach(_ginkgo_component IN LISTS GINKGO_INSTALLED_COMPONENTS)
+    set(Ginkgo_${_ginkgo_component}_FOUND TRUE)
+endforeach()
+set(_ginkgo_missing_components)
+foreach(_ginkgo_component IN LISTS Ginkgo_FIND_COMPONENTS)
+    if(Ginkgo_FIND_REQUIRED_${_ginkgo_component}
+       AND NOT Ginkgo_${_ginkgo_component}_FOUND)
+        list(APPEND _ginkgo_missing_components ${_ginkgo_component})
+    endif()
+endforeach()
+unset(_ginkgo_component)
+if(_ginkgo_missing_components)
+    string(REPLACE ";" ", " _ginkgo_missing_components "${_ginkgo_missing_components}")
+    string(REPLACE ";" ", " _ginkgo_installed_components "${GINKGO_INSTALLED_COMPONENTS}")
+    set(Ginkgo_FOUND FALSE)
+    set(Ginkgo_NOT_FOUND_MESSAGE
+        "This Ginkgo installation does not contain the requested components: ${_ginkgo_missing_components}. Installed components: ${_ginkgo_installed_components}. Rebuild Ginkgo with the missing components added to GINKGO_COMPONENTS.")
+    unset(_ginkgo_missing_components)
+    unset(_ginkgo_installed_components)
+    return()
+endif()
+unset(_ginkgo_missing_components)
+
 set(GINKGO_PROJECT_NAME "@PROJECT_NAME@")
 set(GINKGO_PROJECT_VERSION @Ginkgo_VERSION@)
 set(GINKGO_PROJECT_DESCRIPTION "@Ginkgo_DESCRIPTION@")
@@ -140,7 +167,7 @@ set(THREADS_PREFER_PTHREAD_FLAG ON)
 #     so `third_party` libraries are currently unneeded.
 
 include(CMakeFindDependencyMacro)
-if(GINKGO_HAVE_PAPI_SDE)
+if(GINKGO_HAVE_PAPI_SDE AND Ginkgo_log_FOUND)
     find_dependency(PAPI 7.0.1.0 COMPONENTS sde)
 endif()
 
@@ -178,11 +205,11 @@ if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_BUILD_SYCL)
     find_dependency(oneDPL HINTS "${GINKGO_DPL_ROOT}")
 endif()
 
-if(GINKGO_HAVE_VTUNE)
+if(GINKGO_HAVE_VTUNE AND Ginkgo_log_FOUND)
     find_dependency(VTune)
 endif()
 
-if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_HAVE_METIS)
+if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_HAVE_METIS AND Ginkgo_reorder_FOUND)
     find_dependency(METIS)
 endif()
 
@@ -190,7 +217,7 @@ if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_HAVE_UMPIRE)
     find_dependency(umpire)
 endif()
 
-if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_HAVE_TAU)
+if((NOT GINKGO_BUILD_SHARED_LIBS) AND GINKGO_HAVE_TAU AND Ginkgo_log_FOUND)
     find_dependency(PerfStubs)
 endif()
 

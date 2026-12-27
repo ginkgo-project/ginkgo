@@ -379,4 +379,8 @@ The following options control the installation:
     be stored in the current user's CMake package registry.
 
 After the installation, CMake can find Ginkgo with `find_package(Ginkgo)`.
+`find_package(Ginkgo COMPONENTS solver)` also checks that the installation
+contains the given components. `Ginkgo::ginkgo` links all installed components,
+`Ginkgo::solver` only one component and its dependencies. The config registry is
+only part of `Ginkgo::ginkgo`.
 An example can be found in the [`test_install`](test/test_install/CMakeLists.txt).

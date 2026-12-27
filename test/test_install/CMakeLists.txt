@@ -5,6 +5,7 @@ project(TestInstall LANGUAGES CXX)
 find_package(
     Ginkgo
     REQUIRED
+    COMPONENTS factorization log multigrid preconditioner solver stop
     PATHS # The Path where ginkgo was installed
     # Alternatively, use `cmake -DCMAKE_PREFIX_PATH=<ginkgo_install_dir>` to specify the install directory
 )
