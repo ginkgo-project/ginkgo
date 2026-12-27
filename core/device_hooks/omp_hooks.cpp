@@ -41,5 +41,5 @@ int OmpExecutor::get_num_omp_threads() { return 1; }
 
 
 #define GKO_HOOK_MODULE omp
-#include "core/device_hooks/common_kernels.inc.cpp"
+#include "core/device_hooks/base_kernels.inc.cpp"
 #undef GKO_HOOK_MODULE

@@ -19,10 +19,14 @@ function(filter_generator_expressions INPUT OUTPUT)
     set(${OUTPUT} "${TMP}" PARENT_SCOPE)
 endfunction()
 
+# Prepends each library after all of its dependencies, so that every library is
+# listed before the ones it depends on, as static linking requires.
 macro(ginkgo_interface_libraries_recursively INTERFACE_LIBS)
-    # always add the interface to the list to keep the order information 
+    # always add the interface to the list to keep the order information
     # Currently, it does not support the circular dependence and MSVC.
-    foreach(_lib ${INTERFACE_LIBS})
+    set(_gko_reversed_libs ${INTERFACE_LIBS})
+    list(REVERSE _gko_reversed_libs)
+    foreach(_lib ${_gko_reversed_libs})
         # hash library, so we don't get any duplicates, based on
         # https://gitlab.kitware.com/cmake/cmake/-/blob/v3.28.1/Modules/CMakeFindDependencyMacro.cmake#L57
         string(SHA256 _gko_interface_lib_hash "${_lib}")
@@ -31,14 +35,10 @@ macro(ginkgo_interface_libraries_recursively INTERFACE_LIBS)
         else()
             set("_GKO_${_gko_interface_lib_hash}_FOUND" ON)
             if(TARGET ${_lib})
+                set("_GKO_LINK_ENTRY_${_lib}" "")
                 if("${_lib}" MATCHES "ginkgo.*")
-                    set(GINKGO_INTERFACE_LIB_NAME
+                    set("_GKO_LINK_ENTRY_${_lib}"
                         "-l${_lib}$<$<CONFIG:Debug>:${CMAKE_DEBUG_POSTFIX}>"
-                    )
-                    list(
-                        APPEND
-                        GINKGO_INTERFACE_LIBS_FOUND
-                        "${GINKGO_INTERFACE_LIB_NAME}"
                     )
                 endif()
                 # Get the link flags and treat them
@@ -75,9 +75,7 @@ macro(ginkgo_interface_libraries_recursively INTERFACE_LIBS)
                         )
                     endif()
                     if(GINKGO_LIBS_IMPORTED_LIBS)
-                        list(
-                            APPEND
-                            GINKGO_INTERFACE_LIBS_FOUND
+                        set("_GKO_LINK_ENTRY_${_lib}"
                             "${GINKGO_LIBS_IMPORTED_LIBS}"
                         )
                     endif()
@@ -159,10 +157,16 @@ macro(ginkgo_interface_libraries_recursively INTERFACE_LIBS)
                     "${GINKGO_LIBS_INTERFACE_LIBS}"
                 )
                 unset(GINKGO_LIBS_INTERFACE_LIBS)
+                list(
+                    PREPEND
+                    GINKGO_INTERFACE_LIBS_FOUND
+                    "${_GKO_LINK_ENTRY_${_lib}}"
+                )
+                unset("_GKO_LINK_ENTRY_${_lib}")
             elseif(EXISTS "${_lib}")
-                list(APPEND GINKGO_INTERFACE_LIBS_FOUND "${_lib}")
+                list(PREPEND GINKGO_INTERFACE_LIBS_FOUND "${_lib}")
             elseif("${_lib}" STREQUAL "${CMAKE_DL_LIBS}")
-                list(APPEND GINKGO_INTERFACE_LIBS_FOUND "-l${_lib}")
+                list(PREPEND GINKGO_INTERFACE_LIBS_FOUND "-l${_lib}")
             endif()
         endif()
         unset(_lib)
@@ -173,12 +177,6 @@ macro(ginkgo_pkg_information)
     set(GINKGO_INTERFACE_LINK_FLAGS "-L\\\${prefix}/${CMAKE_INSTALL_LIBDIR}")
     unset(GINKGO_INTERFACE_LIBS_FOUND)
     unset(GINKGO_INTERFACE_CFLAGS_FOUND)
-    # Prepare recursively populated library list
-    list(
-        APPEND
-        GINKGO_INTERFACE_LIBS_FOUND
-        "-lginkgo$<$<CONFIG:Debug>:${CMAKE_DEBUG_POSTFIX}>"
-    )
     # Prepare recursively populated include directory list
     list(
         APPEND
@@ -198,6 +196,7 @@ macro(ginkgo_pkg_information)
     # keep it as list 
     set(GINKGO_INTERFACE_LINK_FLAGS
         ${GINKGO_INTERFACE_LINK_FLAGS}
+        "-lginkgo$<$<CONFIG:Debug>:${CMAKE_DEBUG_POSTFIX}>"
         ${GINKGO_INTERFACE_LIBS_FOUND}
     )
     unset(GINKGO_INTERFACE_LIBS_FOUND)

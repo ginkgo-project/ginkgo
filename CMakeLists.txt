@@ -221,6 +221,7 @@ include(cmake/install_helpers.cmake)
 include(cmake/umpire_helpers.cmake)
 include(cmake/compiler_features.cmake)
 include(cmake/generate_ginkgo_hpp.cmake)
+include(cmake/components.cmake)
 
 # The standard library of GCC 7 and 8 lacks parts of C++17 that Ginkgo uses,
 # like std::inclusive_scan

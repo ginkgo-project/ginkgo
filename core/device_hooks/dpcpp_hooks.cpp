@@ -163,5 +163,5 @@ std::chrono::nanoseconds SyclTimer::difference_async(const time_point& start,
 
 
 #define GKO_HOOK_MODULE dpcpp
-#include "core/device_hooks/common_kernels.inc.cpp"
+#include "core/device_hooks/base_kernels.inc.cpp"
 #undef GKO_HOOK_MODULE

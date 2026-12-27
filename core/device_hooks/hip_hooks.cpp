@@ -259,5 +259,5 @@ void end_roctx(const char*, profile_event_category) GKO_NOT_COMPILED(hip);
 
 
 #define GKO_HOOK_MODULE hip
-#include "core/device_hooks/common_kernels.inc.cpp"
+#include "core/device_hooks/base_kernels.inc.cpp"
 #undef GKO_HOOK_MODULE

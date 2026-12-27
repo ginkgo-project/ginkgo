@@ -42,11 +42,19 @@ endfunction()
 
 # Handles installation settings for a Ginkgo library.
 #
+# The library ginkgo_<component> is exported as Ginkgo::<component>, all other
+# libraries as Ginkgo::<name>.
+#
 # @param name  the name of the Ginkgo library target
 # @param ARGN  this should contain any external dependency's library PATH
 function(ginkgo_install_library name)
     set_target_properties("${name}" PROPERTIES LINK_DEPENDS_NO_SHARED OFF)
     ginkgo_add_install_rpath("${name}" "${ARGN}")
+
+    string(REGEX REPLACE "^ginkgo_" "" component "${name}")
+    if(component IN_LIST GINKGO_ALL_COMPONENTS)
+        set_target_properties("${name}" PROPERTIES EXPORT_NAME "${component}")
+    endif()
 
     install(
         TARGETS "${name}"

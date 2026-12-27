@@ -1,0 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The Ginkgo authors
+//
+// SPDX-License-Identifier: BSD-3-Clause
+
+#define GKO_HOOK_MODULE @GKO_STUB_BACKEND@
+#include "core/device_hooks/@GKO_STUB_COMPONENT@_kernels.inc.cpp"
