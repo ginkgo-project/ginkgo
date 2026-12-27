@@ -244,58 +244,11 @@ then
                 cmake_file="${GINKGO_ROOT_DIR}/${CMAKE_FILES[$i-1]}"
                 if [[ $cmake_file == *"test/"* ]]
                 then
-                    insert=$(grep -E "\(${sourcename}[_\)]{1}" "$cmake_file" | sed "s/$source_name/$name/")
-                    echo "$insert" >> "$cmake_file"
-                    sort < "$cmake_file" > tmp
-                    mv tmp "$cmake_file"
+                    sed -i -E "s|^([a-z_]+\()${sourcename}([ )].*)$|&\n\1${shortname}\2|" "$cmake_file"
                 elif [[ "$cmake_file" != "${GINKGO_ROOT_DIR}/" ]]
                 then
-                    ## For most directories this works with something of the form:
-                    ##target_sources(
-                    ##     PRIVATE
-                    ##     <lib1>
-                    ##     ...
-                    ##     <libn>)
-                    ## For HIP:
-                    ##set(GINKGO_HIP_SOURCES
-                    ##    <lib1>
-                    ##    ...
-                    ##    <libn>)
-                    if [[ $cmake_file == *"hip/"* ]]
-                    then
-                        list=( $(awk '/^set\(GINKGO_HIP_SOURCES/,/    .*\)/ {if ( match($0, "GINKGO_HIP_SOURCES") == 0 ) { print $0 }}' $cmake_file) )
-                    else
-                        list=( $(awk '/^target_sources/,/    .*\)/ {if ( match($0, "target_sources") == 0 && match($0, "PRIVATE") == 0 ) { print $0 }}' "$cmake_file") )
-                    fi
-
-                    last_elem=$((${#list[@]}-1))
-                    list[$last_elem]=$(echo "${list[$last_elem]}" | tr -d ')')
-                    list+=( "$source_type/${filename}" )
-                    IFS=$'\n' sorted=($(sort <<<"${list[*]}"))
-                    unset IFS
-                    last_elem=$((${#sorted[@]}-1))
-                    sorted[$last_elem]=$(echo "${sorted[$last_elem]})")
-
-                    ## find the correct position and clear up the CMakeList.txt
-                    if [[ $cmake_file == *"hip/"* ]]
-                    then
-                        insert_to=$(grep -n -m 1 "GINKGO_HIP_SOURCES" "$cmake_file" | sed 's/:.*//')
-                        awk '/^set\(GINKGO_HIP_SOURCES/,/    .*\)/ {if (match($0, "GINKGO_HIP_SOURCES") != 0 ){ print $0 }; next}1'  "$cmake_file" > tmp
-                    else
-                        insert_to=$(grep -n -m 1 "target_sources" "$cmake_file" | sed 's/:.*//')
-                        insert_to=$((insert_to + 1)) # account for the "PRIVATE"
-                        awk '/^target_sources/,/    .*\)/ {if (match($0, "target_sources") != 0 || match($0, "PRIVATE") != 0){ print $0 }; next}1'  "$cmake_file" > tmp
-                    fi
-
-                    mytmp=$(mktemp)
-                    head -n$insert_to tmp > "$mytmp"
-                    for line in "${sorted[@]}"
-                    do
-                        echo "    $line" >> "$mytmp"
-                    done
-                    tail -n +$((insert_to+1)) tmp >> "$mytmp"
-                    mv "$mytmp" tmp
-                    mv tmp "$cmake_file"
+                    source_filename="${filename/${name}/${source_name}}"
+                    sed -i -E "s|^( +)${source_type}/${source_filename//./\\.}$|&\n\1${source_type}/${filename}|" "$cmake_file"
                 fi
             done
         done
