@@ -33,7 +33,7 @@ Please delete the irrelevant entries in the following.
 - [ ] ensure they are added in corresponding CMakeLists.txt
 ## Creating/Modifying kernels
 - [ ] have the corresponding entries in
-      `core/device_hooks/common_kernels.inc.cpp`
+      `core/device_hooks/<component>_kernels.inc.cpp`
 - [ ] check whether the changes are also required for other backends
 ## Implementing a new feature, performance improvement, or bug fix
 - [ ] if you are a new contributor, add yourself into `contributors.txt` with

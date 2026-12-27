@@ -118,8 +118,8 @@ The CG solver is a good model for the parts a new kernel consists of:
 * `reference/solver/cg_kernels.cpp` has the reference implementation, and
   `common/unified/solver/cg_kernels.cpp` the implementation for all other
   backends, in the `GKO_DEVICE_NAMESPACE` namespace.
-* `core/device_hooks/common_kernels.inc.cpp` has stubs for the kernels, used
-  when a backend is not built.
+* `core/device_hooks/solver_kernels.inc.cpp` has stubs for the kernels, used
+  when a backend is not built. Each component has its own `*_kernels.inc.cpp`.
 * `core/test/solver/cg.cpp`, `reference/test/solver/cg_kernels.cpp` and
   `test/solver/cg_kernels.cpp` test the class, the reference kernels and the
   device kernels.

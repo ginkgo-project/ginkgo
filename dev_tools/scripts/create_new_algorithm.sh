@@ -13,7 +13,7 @@ function print_help {
     echo -e "\t--dry-run: does a dry run"
     echo -e "\t--help: prints this help"
     echo -e "\t--list: prints the list of possible models"
-    echo -e "\t--no-automatic-additions: do not automatically add generated files to CMakeFiles or common_kernels.inc.cpp file"
+    echo -e "\t--no-automatic-additions: do not automatically add generated files to CMakeFiles or the kernel stubs in core/device_hooks"
     echo -e ""
     echo -e "This script generates a new solver or preconditioner from an"
     echo -e "existing model identified thanks to the --list argument."
@@ -90,6 +90,8 @@ if [ ! -f "${GINKGO_ROOT_DIR}/core/${source_type}/${source_name}.cpp" ]; then
     echo "Use --list to list possible sources."
     exit 1
 fi
+
+kernel_stubs="core/device_hooks/$(basename "$(grep -l "^namespace ${source_name} {$" "${GINKGO_ROOT_DIR}"/core/device_hooks/*_kernels.inc.cpp | head -n1)")"
 
 TEMPLATE_FILES=(
     "${name}.cpp"
@@ -227,7 +229,7 @@ then
     if [ $automatic_additions -eq 1 ]
     then
         ## Try to automatically add the files to CMakeLists
-        echo -e "Modifying CMakeLists.txt and common_kernels.inc.cpp"
+        echo -e "Modifying CMakeLists.txt and ${kernel_stubs}"
         for ((i=1; i<=${#CMAKE_FILES[@]}; i++))
         do
             sourcepath=${TEMPLATE_FILES_LOCATIONS[$i-1]}/${TEMPLATE_FILES[$i-1]}
@@ -254,15 +256,15 @@ then
         done
 
 
-        ## Automatically duplicate the entry of common_kernels.inc.cpp
-        common_kernels_file="${GINKGO_ROOT_DIR}/core/device_hooks/common_kernels.inc.cpp"
+        ## Automatically duplicate the entry of the kernel stubs
+        kernel_stubs_file="${GINKGO_ROOT_DIR}/${kernel_stubs}"
         # add the new kernel file to headers
-        headers=( "$(grep '#include \"' "$common_kernels_file")" )
+        headers=( "$(grep '#include \"' "$kernel_stubs_file")" )
         headers+=( "#include \"core/${source_type}/${name}_kernels.hpp\"")
         IFS=$'\n' headers_sorted=($(sort <<<"${headers[*]}"))
         unset IFS
-        header_block_begin=$(grep -n "#include \"" "$common_kernels_file" | head -n1 | sed 's/:.*//')
-        grep -v '#include "' "$common_kernels_file" > tmp
+        header_block_begin=$(grep -n "#include \"" "$kernel_stubs_file" | head -n1 | sed 's/:.*//')
+        grep -v '#include "' "$kernel_stubs_file" > tmp
 
     mytmp=$(mktemp)
         head -n$((header_block_begin-1)) tmp > "$mytmp"
@@ -272,26 +274,26 @@ then
         done
         tail -n +$((header_block_begin)) tmp >> "$mytmp"
         mv "$mytmp" tmp
-        mv tmp "$common_kernels_file"
+        mv tmp "$kernel_stubs_file"
 
-        ## Automatically duplicate common_kernels.inc.cpp code block
+        ## Automatically duplicate the kernel stubs code block
         IFS=$'\n'
         GLOB_IGNORE='*'
-        old_code_block=( "$(awk '/namespace '"${source_name}"' {/,/}  \/\/ namespace '"${source_name}"'/ {print $0}' "$common_kernels_file")" )
+        old_code_block=( "$(awk '/namespace '"${source_name}"' {/,/}  \/\/ namespace '"${source_name}"'/ {print $0}' "$kernel_stubs_file")" )
         # code_block=( $(echo "${code_block[@]}" ) )
         unset IFS
         unset GLOB_IGNORE
-        old_code_block_end=$(grep -ne "}  // namespace ${source_name}$" "$common_kernels_file" | sed 's/:.*//')
+        old_code_block_end=$(grep -ne "}  // namespace ${source_name}$" "$kernel_stubs_file" | sed 's/:.*//')
 
     mytmp=$(mktemp)
-        head -n"$old_code_block_end" "$common_kernels_file" > "$mytmp"
+        head -n"$old_code_block_end" "$kernel_stubs_file" > "$mytmp"
         echo -e "\n\n// TODO (script:${name}): adapt this block as needed" >> "$mytmp"
         for line in "${old_code_block[@]}"
         do
             echo -e "$line" | sed "s/${source_name^^}/$NAME/g" | sed "s/${source_name}/$name/g" >> "$mytmp"
         done
-        tail -n +$((old_code_block_end+1)) "$common_kernels_file" >> "$mytmp"
-        mv "$mytmp" "$common_kernels_file"
+        tail -n +$((old_code_block_end+1)) "$kernel_stubs_file" >> "$mytmp"
+        mv "$mytmp" "$kernel_stubs_file"
     fi
 
     echo -e "cleaning up temporary files."
@@ -328,7 +330,7 @@ then
             echo "Modified ${CMAKE_FILES[$i-1]}"              | tee -a "todo_${name}.txt"
         fi
     done
-    echo "Modified core/device_hooks/common_kernels.inc.cpp"  | tee -a "todo_${name}.txt"
+    echo "Modified ${kernel_stubs}"                          | tee -a "todo_${name}.txt"
 fi
 
 if [ $automatic_additions -eq 0 ]
@@ -357,7 +359,7 @@ then
     echo ""                                                   | tee -a "todo_${name}.txt"
     echo ""                                                   | tee -a "todo_${name}.txt"
     echo "The following header file has to be modified:"      | tee -a "todo_${name}.txt"
-    echo "core/device_hooks/common_kernels.inc.cpp"           | tee -a "todo_${name}.txt"
+    echo "${kernel_stubs}"                                   | tee -a "todo_${name}.txt"
     echo "Equivalent to the other solvers, the following part has to be appended:"  | tee -a "todo_${name}.txt"
     echo "##################################################" | tee -a "todo_${name}.txt"
     echo "#include #include \"core/solver/test_kernels.hpp\"" | tee -a "todo_${name}.txt"
