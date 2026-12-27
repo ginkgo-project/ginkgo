@@ -5,70 +5,62 @@ list(
     GKO_UNIFIED_COMMON_SOURCES
     ${PROJECT_SOURCE_DIR}/common/unified/matrix/multivector_kernels.instantiate.cpp
 )
-target_sources(
-    ginkgo_omp
-    PRIVATE
-        ${GKO_UNIFIED_COMMON_SOURCES}
-        base/batch_multi_vector_kernels.cpp
-        base/device_matrix_data_kernels.cpp
-        base/event_kernels.cpp
-        base/executor.cpp
-        base/index_set_kernels.cpp
-        base/scoped_device_id.cpp
-        base/version.cpp
-        components/find_blocks_kernels.cpp
-        components/prefix_sum_kernels.cpp
-        distributed/assembly_kernels.cpp
-        distributed/index_map_kernels.cpp
-        distributed/matrix_kernels.cpp
-        distributed/partition_helpers_kernels.cpp
-        distributed/partition_kernels.cpp
-        distributed/vector_kernels.cpp
-        factorization/cholesky_kernels.cpp
-        factorization/elimination_forest_kernels.cpp
-        factorization/factorization_kernels.cpp
-        factorization/ic_kernels.cpp
-        factorization/ilu_kernels.cpp
-        factorization/lu_kernels.cpp
-        factorization/par_ic_kernels.cpp
-        factorization/par_ict_kernels.cpp
-        factorization/par_ilu_kernels.cpp
-        factorization/par_ilut_kernels.cpp
-        matrix/batch_csr_kernels.cpp
-        matrix/batch_dense_kernels.cpp
-        matrix/batch_ell_kernels.cpp
-        matrix/coo_kernels.cpp
-        matrix/csr_kernels.cpp
-        matrix/dense_kernels.cpp
-        matrix/diagonal_kernels.cpp
-        matrix/ell_kernels.cpp
-        matrix/fbcsr_kernels.cpp
-        matrix/fft_kernels.cpp
-        matrix/multivector_kernels.cpp
-        matrix/sellp_kernels.cpp
-        matrix/sparsity_csr_kernels.cpp
-        multigrid/pgm_kernels.cpp
-        multigrid/pmis_kernels.cpp
-        preconditioner/batch_jacobi_kernels.cpp
-        preconditioner/isai_kernels.cpp
-        preconditioner/jacobi_kernels.cpp
-        preconditioner/sor_kernels.cpp
-        reorder/rcm_kernels.cpp
-        solver/batch_bicgstab_kernels.cpp
-        solver/batch_cg_kernels.cpp
-        solver/cb_gmres_kernels.cpp
-        solver/idr_kernels.cpp
-        solver/lower_trs_kernels.cpp
-        solver/multigrid_kernels.cpp
-        solver/upper_trs_kernels.cpp
-        stop/criterion_kernels.cpp
-        stop/residual_norm_kernels.cpp
-)
-
-ginkgo_compile_features(ginkgo_omp)
-target_compile_definitions(
-    ginkgo_omp
-    PRIVATE GKO_COMPILING_OMP GKO_DEVICE_NAMESPACE=omp
+set(omp_sources
+    ${GKO_UNIFIED_COMMON_SOURCES}
+    base/batch_multi_vector_kernels.cpp
+    base/device_matrix_data_kernels.cpp
+    base/event_kernels.cpp
+    base/executor.cpp
+    base/index_set_kernels.cpp
+    base/scoped_device_id.cpp
+    base/version.cpp
+    components/find_blocks_kernels.cpp
+    components/prefix_sum_kernels.cpp
+    distributed/assembly_kernels.cpp
+    distributed/index_map_kernels.cpp
+    distributed/matrix_kernels.cpp
+    distributed/partition_helpers_kernels.cpp
+    distributed/partition_kernels.cpp
+    distributed/vector_kernels.cpp
+    factorization/cholesky_kernels.cpp
+    factorization/elimination_forest_kernels.cpp
+    factorization/factorization_kernels.cpp
+    factorization/ic_kernels.cpp
+    factorization/ilu_kernels.cpp
+    factorization/lu_kernels.cpp
+    factorization/par_ic_kernels.cpp
+    factorization/par_ict_kernels.cpp
+    factorization/par_ilu_kernels.cpp
+    factorization/par_ilut_kernels.cpp
+    matrix/batch_csr_kernels.cpp
+    matrix/batch_dense_kernels.cpp
+    matrix/batch_ell_kernels.cpp
+    matrix/coo_kernels.cpp
+    matrix/csr_kernels.cpp
+    matrix/dense_kernels.cpp
+    matrix/diagonal_kernels.cpp
+    matrix/ell_kernels.cpp
+    matrix/fbcsr_kernels.cpp
+    matrix/fft_kernels.cpp
+    matrix/multivector_kernels.cpp
+    matrix/sellp_kernels.cpp
+    matrix/sparsity_csr_kernels.cpp
+    multigrid/pgm_kernels.cpp
+    multigrid/pmis_kernels.cpp
+    preconditioner/batch_jacobi_kernels.cpp
+    preconditioner/isai_kernels.cpp
+    preconditioner/jacobi_kernels.cpp
+    preconditioner/sor_kernels.cpp
+    reorder/rcm_kernels.cpp
+    solver/batch_bicgstab_kernels.cpp
+    solver/batch_cg_kernels.cpp
+    solver/cb_gmres_kernels.cpp
+    solver/idr_kernels.cpp
+    solver/lower_trs_kernels.cpp
+    solver/multigrid_kernels.cpp
+    solver/upper_trs_kernels.cpp
+    stop/criterion_kernels.cpp
+    stop/residual_norm_kernels.cpp
 )
 
 # Disable warning about ABI changes in GCC 4.4
@@ -99,12 +91,19 @@ endif()
 # piece of code is being executed sequentially, causing race conditions in the
 # reference counters.
 target_link_libraries(ginkgo_omp PUBLIC Threads::Threads)
-target_link_libraries(ginkgo_omp PRIVATE "${OpenMP_CXX_LIBRARIES}")
-target_include_directories(ginkgo_omp PRIVATE "${OpenMP_CXX_INCLUDE_DIRS}")
 # We first separate the arguments, otherwise, the target_compile_options adds it as a string
 # and the compiler is unhappy with the quotation marks.
 separate_arguments(OpenMP_SEP_FLAGS NATIVE_COMMAND "${OpenMP_CXX_FLAGS}")
-target_compile_options(ginkgo_omp PRIVATE "${OpenMP_SEP_FLAGS}")
+function(ginkgo_configure_omp_target target)
+    target_compile_definitions(
+        ${target}
+        PRIVATE GKO_COMPILING_OMP GKO_DEVICE_NAMESPACE=omp
+    )
+    target_link_libraries(${target} PRIVATE "${OpenMP_CXX_LIBRARIES}")
+    target_include_directories(${target} PRIVATE "${OpenMP_CXX_INCLUDE_DIRS}")
+    target_compile_options(${target} PRIVATE "${OpenMP_SEP_FLAGS}")
+endfunction()
+ginkgo_add_kernel_libraries(omp ginkgo_configure_omp_target ${omp_sources})
 
 # Need to link against ginkgo_cuda for the `raw_copy_to(CudaExecutor ...)` method
 target_link_libraries(ginkgo_omp PRIVATE ginkgo_cuda)
@@ -113,9 +112,6 @@ target_link_libraries(ginkgo_omp PRIVATE ginkgo_hip)
 # Need to link against ginkgo_dpcpp for the `raw_copy_to(SyclExecutor ...)` method
 target_link_libraries(ginkgo_omp PRIVATE ginkgo_dpcpp)
 target_link_libraries(ginkgo_omp PUBLIC ginkgo_device)
-
-ginkgo_default_includes(ginkgo_omp)
-ginkgo_install_library(ginkgo_omp)
 
 if(GINKGO_CHECK_CIRCULAR_DEPS)
     ginkgo_check_headers(

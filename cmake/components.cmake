@@ -43,6 +43,10 @@ set(GINKGO_COMPONENTS_WITH_KERNELS
     multigrid
 )
 
+# Backends whose kernels are split into one library per component. All kernels
+# of other enabled backends are in the single library ginkgo_<backend>.
+set(GINKGO_SPLIT_BACKENDS reference omp)
+
 set(GINKGO_ENABLED_COMPONENTS ${GINKGO_ALL_COMPONENTS})
 
 # Maps a source, header or test file to its component. The directory decides,
@@ -98,6 +102,38 @@ function(ginkgo_split_sources prefix)
     endforeach()
 endfunction()
 
+function(ginkgo_kernel_target component backend output)
+    if(component STREQUAL "base" OR NOT backend IN_LIST GINKGO_SPLIT_BACKENDS)
+        set(${output} ginkgo_${backend} PARENT_SCOPE)
+    else()
+        set(${output} ginkgo_${component}_${backend} PARENT_SCOPE)
+    endif()
+endfunction()
+
+# Creates the kernel libraries of a split backend for all enabled components.
+# The target ginkgo_<backend> with the base kernels has to exist already.
+# <configure_function> is called with each target and sets the backend's
+# compile options and dependencies.
+function(ginkgo_add_kernel_libraries backend configure_function)
+    ginkgo_split_sources(kernels ${ARGN})
+    foreach(component IN LISTS GINKGO_ENABLED_COMPONENTS)
+        if(NOT kernels_${component})
+            continue()
+        endif()
+        ginkgo_kernel_target(${component} ${backend} target)
+        if(component STREQUAL "base")
+            target_sources(${target} PRIVATE ${kernels_${component}})
+        else()
+            add_library(${target} ${kernels_${component}})
+            target_link_libraries(${target} PUBLIC ginkgo_${backend})
+        endif()
+        cmake_language(CALL ${configure_function} ${target})
+        ginkgo_compile_features(${target})
+        ginkgo_default_includes(${target})
+        ginkgo_install_library(${target})
+    endforeach()
+endfunction()
+
 function(ginkgo_backend_is_enabled backend output)
     if(backend STREQUAL "dpcpp")
         set(option GINKGO_BUILD_SYCL)
@@ -132,7 +168,8 @@ function(ginkgo_add_component component)
         )
             ginkgo_backend_is_enabled(${backend} is_enabled)
             if(is_enabled OR component STREQUAL "base")
-                target_link_libraries(${target} PUBLIC ginkgo_${backend})
+                ginkgo_kernel_target(${component} ${backend} kernel_target)
+                target_link_libraries(${target} PUBLIC ${kernel_target})
             else()
                 set(GKO_STUB_BACKEND ${backend})
                 set(GKO_STUB_COMPONENT ${component})
