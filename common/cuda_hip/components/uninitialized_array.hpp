@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -6,9 +6,9 @@
 #define GKO_COMMON_CUDA_HIP_COMPONENTS_UNINITIALIZED_ARRAY_HPP_
 
 
-#include <ginkgo/core/base/types.hpp>
+#include <thrust/complex.h>
 
-#include "common/cuda_hip/base/thrust.hpp"
+#include <ginkgo/core/base/types.hpp>
 
 
 namespace gko {
