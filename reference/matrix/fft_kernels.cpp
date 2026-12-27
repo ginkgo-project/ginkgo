@@ -49,21 +49,32 @@ void bfly(matrix::view::dense<ValueType> x, int64 lo, int64 hi, ValueType root)
 template <typename ValueType>
 void bit_rev_swap(matrix::view::dense<ValueType> x, int64 i, int64 rev_i)
 {
-    for (size_type rhs = 0; rhs < x.size[1]; rhs++) {
-        if (i < rev_i) {
+    if (i < rev_i) {
+        for (size_type rhs = 0; rhs < x.size[1]; rhs++) {
             std::swap(x(i, rhs), x(rev_i, rhs));
         }
     }
 }
 
 
-int64 bit_rev(int64 i, int64 size)
+// reverses the num_bits lowest bits of i and drops all higher bits
+inline int64 bit_rev(int64 i, uint32 num_bits)
 {
-    int64 rev{};
-    for (int64 fwd = 1, bwd = size / 2; fwd < size; fwd *= 2, bwd /= 2) {
-        rev |= ((i / fwd) & 1) * bwd;
-    }
-    return rev;
+    // reverse all 64 bits by swapping neighboring groups of 1, 2, ..., 32 bits
+    auto rev = static_cast<uint64>(i);
+    rev = ((rev & 0x5555555555555555ull) << 1) |
+          ((rev >> 1) & 0x5555555555555555ull);
+    rev = ((rev & 0x3333333333333333ull) << 2) |
+          ((rev >> 2) & 0x3333333333333333ull);
+    rev = ((rev & 0x0f0f0f0f0f0f0f0full) << 4) |
+          ((rev >> 4) & 0x0f0f0f0f0f0f0f0full);
+    rev = ((rev & 0x00ff00ff00ff00ffull) << 8) |
+          ((rev >> 8) & 0x00ff00ff00ff00ffull);
+    rev = ((rev & 0x0000ffff0000ffffull) << 16) |
+          ((rev >> 16) & 0x0000ffff0000ffffull);
+    rev = (rev << 32) | (rev >> 32);
+    // split the shift by 64 - num_bits, which is undefined for num_bits = 0
+    return static_cast<int64>((rev >> 1) >> (63 - num_bits));
 }
 
 
@@ -108,8 +119,9 @@ void fft(std::shared_ptr<const DefaultExecutor> exec,
         }
     }
     // bit reversal
+    const auto num_bits = get_significant_bit(size);
     for (int64 k = 0; k < size; k++) {
-        bit_rev_swap(x, k, bit_rev(k, size));
+        bit_rev_swap(x, k, bit_rev(k, num_bits));
     }
 }
 
@@ -170,10 +182,13 @@ void fft2(std::shared_ptr<const DefaultExecutor> exec,
         }
     }
     // bit reversal
+    const auto num_bits1 = get_significant_bit(ssize1);
+    const auto num_bits2 = get_significant_bit(ssize2);
     for (int64 k1 = 0; k1 < ssize1; k1++) {
+        const auto rev_k1 = bit_rev(k1, num_bits1);
         for (int64 k2 = 0; k2 < ssize2; k2++) {
-            bit_rev_swap(x, idx(k1, k2),
-                         idx(bit_rev(k1, ssize1), bit_rev(k2, ssize2)));
+            const auto rev_k2 = bit_rev(k2, num_bits2);
+            bit_rev_swap(x, idx(k1, k2), idx(rev_k1, rev_k2));
         }
     }
 }
@@ -265,12 +280,16 @@ void fft3(std::shared_ptr<const DefaultExecutor> exec,
         }
     }
     // bit reversal
+    const auto num_bits1 = get_significant_bit(ssize1);
+    const auto num_bits2 = get_significant_bit(ssize2);
+    const auto num_bits3 = get_significant_bit(ssize3);
     for (int64 k1 = 0; k1 < ssize1; k1++) {
+        const auto rev_k1 = bit_rev(k1, num_bits1);
         for (int64 k2 = 0; k2 < ssize2; k2++) {
+            const auto rev_k2 = bit_rev(k2, num_bits2);
             for (int64 k3 = 0; k3 < ssize3; k3++) {
-                bit_rev_swap(x, idx(k1, k2, k3),
-                             idx(bit_rev(k1, ssize1), bit_rev(k2, ssize2),
-                                 bit_rev(k3, ssize3)));
+                const auto rev_k3 = bit_rev(k3, num_bits3);
+                bit_rev_swap(x, idx(k1, k2, k3), idx(rev_k1, rev_k2, rev_k3));
             }
         }
     }
