@@ -1,4 +1,4 @@
-ginkgo_create_test(batch_jacobi_kernels)
+ginkgo_create_test(batch_jacobi_kernels COMPONENTS preconditioner)
 ginkgo_create_test(gauss_seidel)
 ginkgo_create_test(ilu)
 ginkgo_create_test(ic)
@@ -18,5 +18,5 @@ if(
 endif()
 ginkgo_create_test(jacobi)
 ginkgo_create_test(jacobi_kernels)
-ginkgo_create_test(nullspace_projection)
+ginkgo_create_test(nullspace_projection COMPONENTS preconditioner)
 ginkgo_create_test(sor_kernels)

@@ -2,7 +2,7 @@ function(add_gtest_main suffix definitions)
     add_library(ginkgo_gtest_main${suffix} STATIC ginkgo_main.cpp resources.cpp)
     target_link_libraries(
         ginkgo_gtest_main${suffix}
-        PUBLIC Ginkgo::ginkgo GTest::GTest
+        PUBLIC Ginkgo::base GTest::GTest
     )
     target_compile_definitions(
         ginkgo_gtest_main${suffix}
@@ -18,7 +18,7 @@ function(add_gtest_main suffix definitions)
         )
         target_link_libraries(
             ginkgo_gtest_main_mpi${suffix}
-            PUBLIC Ginkgo::ginkgo GTest::GTest MPI::MPI_CXX
+            PUBLIC Ginkgo::base GTest::GTest MPI::MPI_CXX
         )
         target_compile_definitions(
             ginkgo_gtest_main_mpi${suffix}

@@ -1,6 +1,6 @@
-ginkgo_create_test(amd)
+ginkgo_create_test(amd COMPONENTS factorization)
 if(GINKGO_HAVE_METIS)
     ginkgo_create_test(nested_dissection)
 endif()
 ginkgo_create_test(rcm)
-ginkgo_create_test(scaled_reordered)
+ginkgo_create_test(scaled_reordered COMPONENTS solver)

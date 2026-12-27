@@ -48,6 +48,11 @@ set(GINKGO_COMPONENTS_WITH_KERNELS
 set(GINKGO_SPLIT_BACKENDS reference omp cuda)
 
 set(GINKGO_ENABLED_COMPONENTS ${GINKGO_ALL_COMPONENTS})
+if(GINKGO_BUILD_TESTS)
+    foreach(component IN LISTS GINKGO_ENABLED_COMPONENTS ITEMS ginkgo)
+        add_custom_target(ginkgo_tests_${component})
+    endforeach()
+endif()
 
 # Maps a source, header or test file to its component. The directory decides,
 # except for features spread over several directories and for files that would

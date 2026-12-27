@@ -14,10 +14,22 @@ ginkgo_create_common_test(gmres_kernels)
 ginkgo_create_common_test(idr_kernels)
 ginkgo_create_common_test(ir_kernels)
 ginkgo_create_common_test(lower_trs_kernels)
-ginkgo_create_common_test(minres_kernels)
-ginkgo_create_common_test(multigrid_kernels DISABLE_EXECUTORS dpcpp)
-ginkgo_create_common_test(nullspace)
-ginkgo_create_common_test(solver DISABLE_EXECUTORS dpcpp)
+ginkgo_create_common_test(minres_kernels COMPONENTS preconditioner)
+ginkgo_create_common_test(
+    multigrid_kernels
+    DISABLE_EXECUTORS
+    dpcpp
+    COMPONENTS
+    preconditioner
+)
+ginkgo_create_common_test(nullspace COMPONENTS preconditioner)
+ginkgo_create_common_test(
+    solver
+    DISABLE_EXECUTORS
+    dpcpp
+    COMPONENTS
+    preconditioner
+)
 ginkgo_create_common_test(upper_trs_kernels)
 if(GINKGO_BUILD_SYCL)
     gko_add_sycl_to_target(

@@ -6,4 +6,6 @@ ginkgo_create_common_and_reference_test(
     dpcpp
     LABELS
     distributed
+    COMPONENTS
+    multigrid
 )

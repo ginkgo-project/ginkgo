@@ -28,6 +28,11 @@ function(create_accessor_test test_name)
         COMMAND "${TEST_TARGET_NAME}"
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:ginkgo>"
     )
+    set_tests_properties(
+        "${REL_BINARY_DIR}/${test_name}"
+        PROPERTIES LABELS component_base
+    )
+    add_dependencies(ginkgo_tests_base "${TEST_TARGET_NAME}")
 endfunction(create_accessor_test)
 
 create_accessor_test(index_span)

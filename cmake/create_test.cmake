@@ -1,9 +1,35 @@
 set(gko_test_resource_args "RESOURCE_LOCAL_CORES;RESOURCE_TYPE")
 set(gko_test_single_args "MPI_SIZE;EXECUTABLE_NAME;${gko_test_resource_args}")
 set(gko_test_multi_args
-    "DISABLE_EXECUTORS;ADDITIONAL_LIBRARIES;ADDITIONAL_INCLUDES;LABELS"
+    "DISABLE_EXECUTORS;ADDITIONAL_LIBRARIES;ADDITIONAL_INCLUDES;LABELS;COMPONENTS"
 )
 set(gko_test_option_args "NO_RESOURCES;NO_GTEST_MAIN")
+
+## Determines the components a test links to. The first one is the component
+## under test. It follows from the path of the test, COMPONENTS adds further ones.
+## With the entry `ginkgo` in COMPONENTS, the umbrella library is under test.
+function(ginkgo_get_test_components output test_name)
+    cmake_parse_arguments(
+        PARSE_ARGV
+        2
+        get_components
+        "${gko_test_option_args}"
+        "${gko_test_single_args}"
+        "${gko_test_multi_args}"
+    )
+    set(components ${get_components_COMPONENTS})
+    if(NOT ginkgo IN_LIST components)
+        file(
+            RELATIVE_PATH
+            test_path
+            ${PROJECT_SOURCE_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/${test_name}
+        )
+        ginkgo_component_of_source("${test_path}" component_under_test)
+        list(PREPEND components ${component_under_test})
+    endif()
+    set(${output} ${components} PARENT_SCOPE)
+endfunction()
 
 ## Replaces / by _ to create valid target names from relative paths
 function(ginkgo_build_test_name test_name target_name)
@@ -37,10 +63,15 @@ endfunction()
 
 ## Set up shared target properties and handle ADDITIONAL_LIBRARIES/ADDITIONAL_INCLUDES
 ## `MPI_SIZE size` causes the tests to be run with `size` MPI processes.
-function(ginkgo_set_test_target_properties test_target_name test_library_suffix)
+function(
+    ginkgo_set_test_target_properties
+    test_name
+    test_target_name
+    test_library_suffix
+)
     cmake_parse_arguments(
         PARSE_ARGV
-        1
+        3
         set_properties
         "${gko_test_option_args}"
         "${gko_test_single_args}"
@@ -93,8 +124,21 @@ function(ginkgo_set_test_target_properties test_target_name test_library_suffix)
     )
     target_link_libraries(
         ${test_target_name}
-        PRIVATE ginkgo GTest::GTest ${set_properties_ADDITIONAL_LIBRARIES}
+        PRIVATE GTest::GTest ${set_properties_ADDITIONAL_LIBRARIES}
     )
+    ginkgo_get_test_components(components ${test_name} ${ARGN})
+    foreach(component IN LISTS components)
+        if(component STREQUAL "ginkgo")
+            target_link_libraries(${test_target_name} PRIVATE ginkgo)
+        else()
+            target_link_libraries(
+                ${test_target_name}
+                PRIVATE ginkgo_${component}
+            )
+        endif()
+    endforeach()
+    list(GET components 0 component_under_test)
+    add_dependencies(ginkgo_tests_${component_under_test} ${test_target_name})
 endfunction()
 
 function(ginkgo_add_resource_requirement test_name)
@@ -158,6 +202,7 @@ endfunction()
 ## - `DISABLE_EXECUTORS exec1 exec2` disables the test for certain backends (if built for multiple)
 ## - `ADDITIONAL_LIBRARIES lib1 lib2` adds additional target link dependencies
 ## - `ADDITIONAL_INCLUDES path1 path2` adds additional target include paths
+## - `COMPONENTS comp1 comp2` links further components, see ginkgo_get_test_components
 function(ginkgo_add_test test_name test_target_name)
     cmake_parse_arguments(
         PARSE_ARGV
@@ -228,12 +273,13 @@ function(ginkgo_add_test test_name test_target_name)
             PROPERTIES ENVIRONMENT LD_PRELOAD=${test_preload}
         )
     endif()
-    if(add_test_LABELS)
-        set_tests_properties(
-            ${REL_BINARY_DIR}/${test_binary_name}
-            PROPERTIES LABELS "${add_test_LABELS}"
-        )
-    endif()
+    ginkgo_get_test_components(components ${test_name} ${ARGN})
+    list(GET components 0 component_under_test)
+    list(APPEND add_test_LABELS component_${component_under_test})
+    set_tests_properties(
+        ${REL_BINARY_DIR}/${test_binary_name}
+        PROPERTIES LABELS "${add_test_LABELS}"
+    )
 endfunction()
 
 ## Normal test
@@ -241,7 +287,12 @@ function(ginkgo_create_test test_name)
     ginkgo_build_test_name(${test_name} test_target_name ${ARGN})
     add_executable(${test_target_name} ${test_name}.cpp)
     target_link_libraries(${test_target_name})
-    ginkgo_set_test_target_properties(${test_target_name} "_cpu" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_cpu"
+        ${ARGN}
+    )
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN})
 endfunction(ginkgo_create_test)
 
@@ -258,7 +309,12 @@ function(ginkgo_create_dpcpp_test test_name)
         ${test_target_name}
         PRIVATE -fsycl-device-code-split=per_kernel
     )
-    ginkgo_set_test_target_properties(${test_target_name} "_dpcpp" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_dpcpp"
+        ${ARGN}
+    )
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN} RESOURCE_TYPE sycl)
     # Note: MKL_ENV is empty on linux. Maybe need to apply MKL_ENV to all test.
     if(MKL_ENV)
@@ -314,7 +370,12 @@ function(ginkgo_create_cuda_test_internal test_name filename test_target_name)
             PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--diag-suppress 997 >
         )
     endif()
-    ginkgo_set_test_target_properties(${test_target_name} "_cuda" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_cuda"
+        ${ARGN}
+    )
     ginkgo_add_test(
         ${test_name}
         ${test_target_name}
@@ -348,7 +409,12 @@ function(ginkgo_create_hip_test_internal test_name filename test_target_name)
             PRIVATE THRUST_CUB_WRAPPED_NAMESPACE=gko
         )
     endif()
-    ginkgo_set_test_target_properties(${test_target_name} "_hip" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_hip"
+        ${ARGN}
+    )
     ginkgo_add_test(
         ${test_name}
         ${test_target_name}
@@ -377,7 +443,12 @@ function(ginkgo_create_omp_test_internal test_name filename test_target_name)
         PRIVATE GKO_COMPILING_OMP GKO_DEVICE_NAMESPACE=omp
     )
     target_link_libraries(${test_target_name} PRIVATE OpenMP::OpenMP_CXX)
-    ginkgo_set_test_target_properties(${test_target_name} "_omp" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_omp"
+        ${ARGN}
+    )
     ginkgo_add_test(${test_name} ${test_target_name} ${ARGN} RESOURCE_TYPE cpu)
 endfunction()
 
@@ -464,7 +535,12 @@ function(ginkgo_create_common_test_internal test_name exec_type exec)
             PRIVATE GINKGO_DPCPP_SINGLE_MODE=1
         )
     endif()
-    ginkgo_set_test_target_properties(${test_target_name} "_${exec}" ${ARGN})
+    ginkgo_set_test_target_properties(
+        ${test_name}
+        ${test_target_name}
+        "_${exec}"
+        ${ARGN}
+    )
     ginkgo_add_test(
         ${test_name}_${exec}
         ${test_target_name}

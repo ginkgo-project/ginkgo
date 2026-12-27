@@ -15,6 +15,7 @@ add_test(
 set_tests_properties(
     omp/test/base/kernel_launch_thread_limited
     PROPERTIES
+        LABELS component_base
         ENVIRONMENT
             "OMP_NUM_THREADS=8;OMP_THREAD_LIMIT=4;OMP_MAX_ACTIVE_LEVELS=1;KMP_WARNINGS=0"
 )
