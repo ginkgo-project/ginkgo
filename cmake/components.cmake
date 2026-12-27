@@ -45,7 +45,7 @@ set(GINKGO_COMPONENTS_WITH_KERNELS
 
 # Backends whose kernels are split into one library per component. All kernels
 # of other enabled backends are in the single library ginkgo_<backend>.
-set(GINKGO_SPLIT_BACKENDS reference omp)
+set(GINKGO_SPLIT_BACKENDS reference omp cuda)
 
 set(GINKGO_ENABLED_COMPONENTS ${GINKGO_ALL_COMPONENTS})
 
