@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -14,6 +14,7 @@
 #include <ginkgo/core/factorization/par_ilu.hpp>
 #include <ginkgo/core/factorization/par_ilut.hpp>
 
+#include "core/config/component_entries.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
 #include "core/config/parse_macro.hpp"
@@ -32,6 +33,20 @@ GKO_PARSE_VALUE_AND_INDEX_TYPE(ParIlu, gko::factorization::ParIlu);
 GKO_PARSE_VALUE_AND_INDEX_TYPE(ParIlut, gko::factorization::ParIlut);
 GKO_PARSE_VALUE_AND_INDEX_TYPE(ParIc, gko::factorization::ParIc);
 GKO_PARSE_VALUE_AND_INDEX_TYPE(ParIct, gko::factorization::ParIct);
+
+
+void add_factorization_entries(configuration_map& map)
+{
+    map.emplace("factorization::Ic", parse<LinOpFactoryType::Factorization_Ic>);
+    map.emplace("factorization::Ilu",
+                parse<LinOpFactoryType::Factorization_Ilu>);
+    map.emplace("factorization::Cholesky", parse<LinOpFactoryType::Cholesky>);
+    map.emplace("factorization::Lu", parse<LinOpFactoryType::Lu>);
+    map.emplace("factorization::ParIc", parse<LinOpFactoryType::ParIc>);
+    map.emplace("factorization::ParIct", parse<LinOpFactoryType::ParIct>);
+    map.emplace("factorization::ParIlu", parse<LinOpFactoryType::ParIlu>);
+    map.emplace("factorization::ParIlut", parse<LinOpFactoryType::ParIlut>);
+}
 
 
 }  // namespace config

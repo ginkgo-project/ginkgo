@@ -1,6 +1,7 @@
 add_subdirectory(device_hooks) # placeholders for disabled modules
 
 set(config_source
+    config/direct_config.cpp
     config/factorization_config.cpp
     config/multigrid_config.cpp
     config/preconditioner_config.cpp

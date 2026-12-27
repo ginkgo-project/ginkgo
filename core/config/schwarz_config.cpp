@@ -7,6 +7,7 @@
 #include <ginkgo/core/config/type_descriptor.hpp>
 #include <ginkgo/core/distributed/preconditioner/schwarz.hpp>
 
+#include "core/config/component_entries.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/dispatch.hpp"
 #include "core/config/type_descriptor_helper.hpp"
@@ -45,6 +46,12 @@ deferred_factory_parameter<gko::LinOpFactory> parse<LinOpFactoryType::Schwarz>(
             make_type_selector(updated.get_global_index_typestr(),
                                syn::type_list<int64>()));
     }
+}
+
+
+void add_schwarz_entries(configuration_map& map)
+{
+    map.emplace("preconditioner::Schwarz", parse<LinOpFactoryType::Schwarz>);
 }
 
 

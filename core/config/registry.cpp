@@ -8,7 +8,7 @@
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/config/config.hpp>
 
-#include "core/config/config_helper.hpp"
+#include "core/config/component_entries.hpp"
 
 
 namespace gko {
@@ -17,53 +17,16 @@ namespace config {
 
 configuration_map generate_config_map()
 {
-    return
-    {
-        {"solver::Cg", parse<LinOpFactoryType::Cg>},
-            {"solver::Bicg", parse<LinOpFactoryType::Bicg>},
-            {"solver::Bicgstab", parse<LinOpFactoryType::Bicgstab>},
-            {"solver::Fcg", parse<LinOpFactoryType::Fcg>},
-            {"solver::PipeCg", parse<LinOpFactoryType::PipeCg>},
-            {"solver::Cgs", parse<LinOpFactoryType::Cgs>},
-            {"solver::Ir", parse<LinOpFactoryType::Ir>},
-            {"solver::Idr", parse<LinOpFactoryType::Idr>},
-            {"solver::Gcr", parse<LinOpFactoryType::Gcr>},
-            {"solver::Gmres", parse<LinOpFactoryType::Gmres>},
-            {"solver::CbGmres", parse<LinOpFactoryType::CbGmres>},
-            {"solver::Minres", parse<LinOpFactoryType::Minres>},
-            {"solver::Direct", parse<LinOpFactoryType::Direct>},
-            {"solver::LowerTrs", parse<LinOpFactoryType::LowerTrs>},
-            {"solver::UpperTrs", parse<LinOpFactoryType::UpperTrs>},
-            {"solver::Chebyshev", parse<LinOpFactoryType::Chebyshev>},
-            {"factorization::Ic", parse<LinOpFactoryType::Factorization_Ic>},
-            {"factorization::Ilu", parse<LinOpFactoryType::Factorization_Ilu>},
-            {"factorization::Cholesky", parse<LinOpFactoryType::Cholesky>},
-            {"factorization::Lu", parse<LinOpFactoryType::Lu>},
-            {"factorization::ParIc", parse<LinOpFactoryType::ParIc>},
-            {"factorization::ParIct", parse<LinOpFactoryType::ParIct>},
-            {"factorization::ParIlu", parse<LinOpFactoryType::ParIlu>},
-            {"factorization::ParIlut", parse<LinOpFactoryType::ParIlut>},
-            {"preconditioner::GaussSeidel",
-             parse<LinOpFactoryType::GaussSeidel>},
-            {"preconditioner::Ic", parse<LinOpFactoryType::Ic>},
-            {"preconditioner::Ilu", parse<LinOpFactoryType::Ilu>},
-            {"preconditioner::Isai", parse<LinOpFactoryType::Isai>},
-            {"preconditioner::Jacobi", parse<LinOpFactoryType::Jacobi>},
-            {"preconditioner::NullspaceProjection",
-             parse<LinOpFactoryType::NullspaceProjection>},
-            {"preconditioner::Sor", parse<LinOpFactoryType::Sor>},
-            {"solver::Multigrid", parse<LinOpFactoryType::Multigrid>},
-            {"multigrid::Pgm", parse<LinOpFactoryType::Pgm>},
-            {"multigrid::Pmis", parse<LinOpFactoryType::Pmis>},
-            {"multigrid::Rs", parse<LinOpFactoryType::Rs>},
-            {"multigrid::UniformCoarsening",
-             parse<LinOpFactoryType::UniformCoarsening>},
+    configuration_map map;
+    add_solver_entries(map);
+    add_direct_entries(map);
+    add_factorization_entries(map);
+    add_preconditioner_entries(map);
+    add_multigrid_entries(map);
 #if GINKGO_BUILD_MPI
-        {
-            "preconditioner::Schwarz", parse<LinOpFactoryType::Schwarz>
-        }
+    add_schwarz_entries(map);
 #endif
-    };
+    return map;
 }
 
 
