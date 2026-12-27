@@ -45,6 +45,7 @@ endfunction()
 # @param name  the name of the Ginkgo library target
 # @param ARGN  this should contain any external dependency's library PATH
 function(ginkgo_install_library name)
+    set_target_properties("${name}" PROPERTIES LINK_DEPENDS_NO_SHARED OFF)
     ginkgo_add_install_rpath("${name}" "${ARGN}")
 
     install(

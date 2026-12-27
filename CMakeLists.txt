@@ -21,6 +21,10 @@ include(cmake/autodetect_executors.cmake)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/Modules/")
 include(cmake/autodetect_system_libs.cmake)
 
+if(NOT DEFINED CMAKE_LINK_DEPENDS_NO_SHARED)
+    set(CMAKE_LINK_DEPENDS_NO_SHARED ON)
+endif()
+
 # Ginkgo configuration options
 option(GINKGO_DEVEL_TOOLS "Add development tools to the build system" OFF)
 option(GINKGO_BUILD_TESTS "Generate build files for unit tests" ON)
