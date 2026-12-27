@@ -5,15 +5,19 @@
 #include "ginkgo/core/solver/cg.hpp"
 
 #include <string>
+#include <typeinfo>
 
 #include <ginkgo/core/base/exception.hpp>
 #include <ginkgo/core/base/exception_helpers.hpp>
 #include <ginkgo/core/base/executor.hpp>
 #include <ginkgo/core/base/math.hpp>
+#include <ginkgo/core/stop/iteration.hpp>
+#include <ginkgo/core/stop/residual_norm.hpp>
 
 #include "core/base/dispatch_helper.hpp"
 #include "core/config/config_helper.hpp"
 #include "core/config/solver_config.hpp"
+#include "core/distributed/helpers.hpp"
 #include "core/solver/cg_kernels.hpp"
 #include "core/solver/solver_boilerplate.hpp"
 
@@ -26,6 +30,24 @@ namespace {
 GKO_REGISTER_OPERATION(initialize, cg::initialize);
 GKO_REGISTER_OPERATION(step_1, cg::step_1);
 GKO_REGISTER_OPERATION(step_2, cg::step_2);
+
+
+// Only reorder checks known to depend on the iteration or explicit residual.
+// A derived or user-defined criterion may read rho or depend on timing.
+template <typename ValueType>
+bool can_check_before_preconditioning(const stop::Criterion& criterion)
+{
+    if (!criterion.get_loggers().empty() ||
+        criterion.get_executor()->should_propagate_log()) {
+        return false;
+    }
+    if (typeid(criterion) == typeid(stop::Combined)) {
+        return static_cast<const stop::Combined&>(criterion).all_of(
+            can_check_before_preconditioning<ValueType>);
+    }
+    return typeid(criterion) == typeid(stop::Iteration) ||
+           typeid(criterion) == typeid(stop::ResidualNorm<ValueType>);
+}
 
 
 }  // anonymous namespace
@@ -134,7 +156,27 @@ void Cg<ValueType>::apply_impl(const AbstractMultiVector* b,
                     converted_b, [](const AbstractMultiVector*) {}),
                 converted_x, r);
 
-            int iter = -1;
+            auto check_stop = [&](int iter,
+                                  const AbstractMultiVector* norm_sq) {
+                return stop_criterion->update()
+                    .num_iterations(iter)
+                    .residual(r)
+                    .implicit_sq_residual_norm(norm_sq)
+                    .solution(converted_x)
+                    .check(RelativeStoppingId, true, &stop_status)
+                    .all_converged;
+            };
+            // Both iteration and criterion loggers can observe rho. Don't
+            // let rank-local logging change the order of MPI collectives.
+            const bool check_initial =
+                !distributed::detail::is_distributed(converted_b) &&
+                this->get_loggers().empty() && !exec->should_propagate_log() &&
+                cg::can_check_before_preconditioning<ValueType>(
+                    *stop_criterion);
+            if (check_initial && check_stop(0, nullptr)) {
+                return;
+            }
+
             /* Memory movement summary:
              * 18n * values + matrix/preconditioner storage
              * 1x SpMV:           2n * values + storage
@@ -144,21 +186,14 @@ void Cg<ValueType>::apply_impl(const AbstractMultiVector* b,
              * 1x step 2 (axpys)  6n
              * 1x norm2 residual   n
              */
-            while (true) {
+            for (int iter = 0;; ++iter) {
                 // z = preconditioner * r
                 this->get_preconditioner()->apply(r, z);
                 // rho = dot(r, z)
                 r->compute_conj_dot(z, rho, reduction_tmp);
 
-                ++iter;
-                bool all_stopped =
-                    stop_criterion->update()
-                        .num_iterations(iter)
-                        .residual(r)
-                        .implicit_sq_residual_norm(rho)
-                        .solution(converted_x)
-                        .check(RelativeStoppingId, true, &stop_status)
-                        .all_converged;
+                const bool all_stopped =
+                    (iter != 0 || !check_initial) && check_stop(iter, rho);
                 this->template log<log::Logger::iteration_complete>(
                     this, converted_b, converted_x, iter, r, nullptr, rho,
                     &stop_status, all_stopped);
