@@ -527,6 +527,12 @@ private:
                 auto entry = entry_reader->read_entry(content);
                 GKO_CHECK_STREAM(content, "error when reading matrix entry " +
                                               std::to_string(i));
+                GKO_CHECK_MATCH(
+                    (row > 0 && col > 0 &&
+                     static_cast<size_type>(row) <= num_rows &&
+                     static_cast<size_type>(col) <= num_cols),
+                    "matrix entry coordinates out of bounds at entry " +
+                        std::to_string(i));
                 modifier->insert_entry(row - 1, col - 1, entry, data);
                 // discards rest of the line
                 content.ignore(max_streamsize, '\n');

@@ -280,6 +280,21 @@ TEST(MtxReader, ReadsSparseRealMtx)
 }
 
 
+TEST(MtxReader, RejectsSparseCoordinatesOutsideMatrix)
+{
+    for (const auto* coordinates : {"0 1", "1 0", "-1 1", "3 1", "1 4"}) {
+        SCOPED_TRACE(coordinates);
+        std::stringstream stream;
+        stream << "%%MatrixMarket matrix coordinate real general\n"
+               << "2 3 1\n"
+               << coordinates << " 1.0\n";
+
+        ASSERT_THROW((gko::read_raw<double, gko::int32>(stream)),
+                     gko::StreamError);
+    }
+}
+
+
 TEST(MtxReader, ReadsSparseRealSymmetricMtx)
 {
     using tpl = gko::matrix_data<double, gko::int32>::nonzero_type;
