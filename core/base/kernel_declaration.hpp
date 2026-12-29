@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -29,7 +29,7 @@
     __VA_ARGS__;                                                             \
     }                                                                        \
     }                                                                        \
-    namespace dpcpp {                                                        \
+    namespace sycl {                                                        \
     namespace _kernel_namespace {                                            \
     __VA_ARGS__;                                                             \
     }                                                                        \

@@ -19,7 +19,7 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#ifndef GKO_COMPILING_DPCPP
+#ifndef GKO_COMPILING_SYCL
 
 
 template <typename ValueLocalGlobalIndexType>
@@ -283,4 +283,4 @@ TYPED_TEST(DistTranspose, ThrowsIfResultUsesAnotherCommunicator)
 }
 
 
-#endif  // GKO_COMPILING_DPCPP
+#endif  // GKO_COMPILING_SYCL

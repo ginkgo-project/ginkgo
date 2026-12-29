@@ -98,9 +98,9 @@ if(GKO_BUILD_TESTS)
     if(GKO_BUILD_HIP AND GKO_BUILD_OMP)
         list(APPEND executors hip)
     endif()
-    # DPC++ support is incomplete
+    # SYCL support is incomplete
     #if(GKO_BUILD_SYCL)
-    #    list(APPEND executors dpcpp)
+    #    list(APPEND executors sycl)
     #endif()
     if(GKO_BUILD_OMP)
         list(APPEND executors omp)

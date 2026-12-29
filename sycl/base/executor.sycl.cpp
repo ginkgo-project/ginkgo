@@ -1,0 +1,322 @@
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
+//
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "ginkgo/core/base/executor.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <iostream>
+#include <map>
+#include <string>
+
+#include <sycl/sycl.hpp>
+
+#include <ginkgo/config.hpp>
+#include <ginkgo/core/base/exception_helpers.hpp>
+
+
+namespace gko {
+namespace detail {
+
+
+const std::vector<::sycl::device> get_devices(std::string device_type)
+{
+    std::map<std::string, ::sycl::info::device_type> device_type_map{
+        {"accelerator", ::sycl::info::device_type::accelerator},
+        {"all", ::sycl::info::device_type::all},
+        {"cpu", ::sycl::info::device_type::cpu},
+        {"host", ::sycl::info::device_type::host},
+        {"gpu", ::sycl::info::device_type::gpu}};
+    std::for_each(device_type.begin(), device_type.end(),
+                  [](char& c) { c = std::tolower(c); });
+    return ::sycl::device::get_devices(device_type_map.at(device_type));
+}
+
+
+}  // namespace detail
+
+
+void ReferenceExecutor::raw_copy_to(const SyclExecutor* dest,
+                                    size_type num_bytes, const void* src_ptr,
+                                    void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        dest->get_queue()->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
+}
+
+
+void OmpExecutor::raw_copy_to(const SyclExecutor* dest, size_type num_bytes,
+                              const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        dest->get_queue()->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
+}
+
+
+bool OmpExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
+{
+    auto device = detail::get_devices(
+        dest_exec->get_device_type())[dest_exec->get_device_id()];
+    return device.is_cpu();
+}
+
+
+std::shared_ptr<SyclExecutor> SyclExecutor::create(
+    int device_id, std::shared_ptr<Executor> host, std::string device_type,
+    sycl_queue_property property)
+{
+    return std::shared_ptr<SyclExecutor>(
+        new SyclExecutor(device_id, std::move(host), device_type, property));
+}
+
+
+void SyclExecutor::populate_exec_info() {}
+
+
+void SyclExecutor::raw_free(void* ptr) const noexcept
+{
+    // the free function may synchronize execution or not, which depends on
+    // implementation or backend, so it is not guaranteed.
+    // TODO: maybe a light wait implementation?
+    try {
+        queue_->wait_and_throw();
+        ::sycl::free(ptr, queue_->get_context());
+    } catch (::sycl::exception& err) {
+#if GKO_VERBOSE_LEVEL >= 1
+        // Unfortunately, if memory free fails, there's not much we can do
+        std::cerr << "Unrecoverable SYCL error on device "
+                  << this->get_device_id() << " in " << __func__ << ": "
+                  << err.what() << std::endl
+                  << "Exiting program" << std::endl;
+#endif  // GKO_VERBOSE_LEVEL >= 1
+        // OpenCL error code use 0 for CL_SUCCESS and negative number for others
+        // error. if the error is not from OpenCL, it will return CL_SUCCESS.
+        int err_code = err.code().value();
+        // if return CL_SUCCESS, exit 1 as SYCL error.
+        if (err_code == 0) {
+            err_code = 1;
+        }
+        std::exit(err_code);
+    }
+}
+
+
+void* SyclExecutor::raw_alloc(size_type num_bytes) const
+{
+    void* dev_ptr = ::sycl::malloc_device(num_bytes, *queue_.get());
+    GKO_ENSURE_ALLOCATED(dev_ptr, "SYCL", num_bytes);
+    return dev_ptr;
+}
+
+
+void SyclExecutor::raw_copy_to(const ReferenceExecutor*, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        queue_->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
+}
+
+
+void SyclExecutor::raw_copy_to(const OmpExecutor*, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        queue_->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+    }
+}
+
+
+void SyclExecutor::raw_copy_to(const CudaExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+{
+    // TODO: later when possible, if we have DPC++ with a CUDA backend
+    // support/compiler, we could maybe support native copies?
+    GKO_NOT_SUPPORTED(dest);
+}
+
+
+void SyclExecutor::raw_copy_to(const HipExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+{
+    GKO_NOT_SUPPORTED(dest);
+}
+
+
+void SyclExecutor::raw_copy_to(const SyclExecutor* dest, size_type num_bytes,
+                               const void* src_ptr, void* dest_ptr) const
+{
+    if (num_bytes > 0) {
+        // If the queue is different and is not cpu/host, the queue can not
+        // transfer the data to another queue (on the same device)
+        // Note. it could be changed when we ensure the behavior is expected.
+        auto queue = this->get_queue();
+        auto dest_queue = dest->get_queue();
+        auto device = queue->get_device();
+        auto dest_device = dest_queue->get_device();
+        if ((device.is_cpu() && dest_device.is_cpu()) ||
+            (queue == dest_queue)) {
+            dest->get_queue()->memcpy(dest_ptr, src_ptr, num_bytes).wait();
+        } else {
+            // the memcpy only support host<->device or itself memcpy
+            GKO_NOT_SUPPORTED(dest);
+        }
+    }
+}
+
+
+void SyclExecutor::synchronize() const { queue_->wait_and_throw(); }
+
+scoped_device_id_guard SyclExecutor::get_scoped_device_id_guard() const
+{
+    return {this, this->get_device_id()};
+}
+
+
+std::string SyclExecutor::get_description() const
+{
+    return "SyclExecutor on device " + std::to_string(this->get_device_id()) +
+           " (" +
+           this->get_queue()
+               ->get_device()
+               .get_info<::sycl::info::device::name>() +
+           ") with host " + this->get_host()->get_description();
+}
+
+
+int SyclExecutor::get_num_devices(std::string device_type)
+{
+    return detail::get_devices(device_type).size();
+}
+
+
+bool SyclExecutor::verify_memory_to(const OmpExecutor* dest_exec) const
+{
+    auto device = detail::get_devices(
+        get_exec_info().device_type)[get_exec_info().device_id];
+    return device.is_cpu();
+}
+
+bool SyclExecutor::verify_memory_to(const SyclExecutor* dest_exec) const
+{
+    // If the queue is different and is not cpu/host, the queue can not access
+    // the data from another queue (on the same device)
+    // Note. it could be changed when we ensure the behavior is expected.
+    auto queue = this->get_queue();
+    auto dest_queue = dest_exec->get_queue();
+    auto device = queue->get_device();
+    auto dest_device = dest_queue->get_device();
+    return (device.is_cpu() && dest_device.is_cpu()) || (queue == dest_queue);
+}
+
+
+namespace detail {
+
+
+void delete_queue(::sycl::queue* queue)
+{
+    queue->wait();
+    delete queue;
+}
+
+
+::sycl::property_list get_property_list(sycl_queue_property property)
+{
+    if (property == sycl_queue_property::in_order) {
+        return {::sycl::property::queue::in_order{}};
+    } else if (property == (sycl_queue_property::in_order |
+                            sycl_queue_property::enable_profiling)) {
+        return {::sycl::property::queue::in_order{},
+                ::sycl::property::queue::enable_profiling{}};
+    } else {
+        GKO_NOT_SUPPORTED(property);
+    }
+}
+
+
+}  // namespace detail
+
+
+void SyclExecutor::set_device_property(sycl_queue_property property)
+{
+    assert(this->get_exec_info().device_id <
+           SyclExecutor::get_num_devices(this->get_exec_info().device_type));
+    auto device = detail::get_devices(
+        this->get_exec_info().device_type)[this->get_exec_info().device_id];
+    try {
+        auto subgroup_sizes =
+            device.get_info<::sycl::info::device::sub_group_sizes>();
+        for (auto& i : subgroup_sizes) {
+            this->get_exec_info().subgroup_sizes.push_back(i);
+        }
+    } catch (::sycl::exception& err) {
+        GKO_NOT_SUPPORTED(device);
+    }
+    this->get_exec_info().num_computing_units = static_cast<int>(
+        device.get_info<::sycl::info::device::max_compute_units>());
+    const auto subgroup_sizes = this->get_exec_info().subgroup_sizes;
+    if (subgroup_sizes.size()) {
+        this->get_exec_info().max_subgroup_size = static_cast<int>(
+            *std::max_element(subgroup_sizes.begin(), subgroup_sizes.end()));
+    }
+    this->get_exec_info().max_workgroup_size = static_cast<int>(
+        device.get_info<::sycl::info::device::max_work_group_size>());
+    auto max_workitem_sizes =
+        device.get_info<::sycl::info::device::max_work_item_sizes<3>>();
+    // Get the max dimension of a sycl::id object
+    auto max_work_item_dimensions =
+        device.get_info<::sycl::info::device::max_work_item_dimensions>();
+    for (uint32 i = 0; i < max_work_item_dimensions; i++) {
+        this->get_exec_info().max_workitem_sizes.push_back(
+            max_workitem_sizes[i]);
+    }
+
+    // Get the hardware threads per eu
+    if (device.has(::sycl::aspect::ext_intel_gpu_hw_threads_per_eu)) {
+        this->get_exec_info().num_pu_per_cu = device.get_info<
+            ::sycl::ext::intel::info::device::gpu_hw_threads_per_eu>();
+    } else {
+        // To make the usage still valid.
+        // TODO: check the value for other vendor gpu or cpu.
+        this->get_exec_info().num_pu_per_cu = 1;
+    }
+
+    // Here we declare the queue with the property `in_order` which ensures the
+    // kernels are executed in the submission order. Otherwise, calls to
+    // `wait()` would be needed after every call to a DPC++ function or kernel.
+    // For example, without `in_order`, doing a copy, a kernel, and a copy, will
+    // not necessarily happen in that order by default, which we need to avoid.
+    // We need to create the context for each device. Otherwise, we get -999
+    // Unknown PI error after second device.
+    // Ref: https://github.com/intel/llvm/issues/10982
+    auto* queue = new ::sycl::queue{::sycl::context(device), device,
+                                    detail::get_property_list(property)};
+    queue_ =
+        std::move(queue_manager<::sycl::queue>{queue, detail::delete_queue});
+}
+
+
+namespace kernels {
+namespace sycl {
+
+
+void destroy_event(::sycl::event* event) { delete event; }
+
+
+std::string get_device_name(int device_id)
+{
+    auto devices = ::gko::detail::get_devices("gpu");
+    if (devices.empty()) {
+        return "CPU";
+    }
+
+    return devices[device_id].get_info<::sycl::info::device::name>();
+}
+
+
+}  // namespace sycl
+}  // namespace kernels
+}  // namespace gko

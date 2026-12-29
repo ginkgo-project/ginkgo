@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2025 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -13,8 +13,8 @@
 #include "common/cuda_hip/components/bitvector.hpp"
 #elif defined(GKO_COMPILING_OMP)
 #include "omp/components/bitvector.hpp"
-#elif defined(GKO_COMPILING_DPCPP)
-#include "dpcpp/components/bitvector.dp.hpp"
+#elif defined(GKO_COMPILING_SYCL)
+#include "sycl/components/bitvector.sycl.hpp"
 #else
 #error "This file should only be used inside Ginkgo device compilation"
 #endif

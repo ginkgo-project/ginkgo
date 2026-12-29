@@ -1,0 +1,1 @@
+ginkgo_create_sycl_test(jacobi_kernels)

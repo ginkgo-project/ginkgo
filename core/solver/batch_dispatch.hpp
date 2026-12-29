@@ -76,14 +76,14 @@ using DeviceValueType = gko::kernels::hip::hip_type<ValueType>;
 }  // namespace gko
 
 
-#elif defined GKO_COMPILING_DPCPP
+#elif defined GKO_COMPILING_SYCL
 
 
-#include "dpcpp/base/batch_struct.hpp"
-#include "dpcpp/log/batch_logger.hpp"
-#include "dpcpp/matrix/batch_struct.hpp"
-#include "dpcpp/preconditioner/batch_preconditioners.hpp"
-#include "dpcpp/stop/batch_criteria.hpp"
+#include "sycl/base/batch_struct.hpp"
+#include "sycl/log/batch_logger.hpp"
+#include "sycl/matrix/batch_struct.hpp"
+#include "sycl/preconditioner/batch_preconditioners.hpp"
+#include "sycl/stop/batch_criteria.hpp"
 
 
 namespace gko {
@@ -91,11 +91,11 @@ namespace batch {
 namespace solver {
 
 
-namespace device = gko::kernels::dpcpp;
+namespace device = gko::kernels::sycl;
 
 
 template <typename ValueType>
-using DeviceValueType = gko::kernels::dpcpp::sycl_type<ValueType>;
+using DeviceValueType = gko::kernels::sycl::sycl_type<ValueType>;
 
 
 }  // namespace solver

@@ -303,7 +303,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  * kernel when the operation is executed.
  *
  * The kernels used to bind the operation are searched in `kernels::DEV_TYPE`
- * namespace, where `DEV_TYPE` is replaced by `omp`, `cuda`, `hip`, `dpcpp` and
+ * namespace, where `DEV_TYPE` is replaced by `omp`, `cuda`, `hip`, `sycl` and
  * `reference`.
  *
  * @param _name  operation name
@@ -331,9 +331,9 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
  *      // hip code
  * }
  * }
- * namespace dpcpp {
+ * namespace sycl {
  * void my_kernel(int x) {
- *      // dpcpp code
+ *      // sycl code
  * }
  * }
  * namespace reference {
@@ -410,7 +410,7 @@ RegisteredOperation<Closure> make_register_operation(const char* name,
                     std::is_same<                                             \
                         exec_type,                                            \
                         std::shared_ptr<const ::gko::SyclExecutor>>::value) { \
-                    ::gko::kernels::dpcpp::_kernel(                           \
+                    ::gko::kernels::sycl::_kernel(                            \
                         std::dynamic_pointer_cast<const ::gko::SyclExecutor>( \
                             exec),                                            \
                         std::forward<Args>(args)...);                         \
@@ -592,24 +592,24 @@ public:
      * @tparam ClosureOmp  type of op_omp
      * @tparam ClosureCuda  type of op_cuda
      * @tparam ClosureHip  type of op_hip
-     * @tparam ClosureDpcpp  type of op_dpcpp
+     * @tparam ClosureSycl  type of op_sycl
      *
      *  @param name  the name of the operation
      * @param op_ref  functor to run in case of a ReferenceExecutor
      * @param op_omp  functor to run in case of a OmpExecutor
      * @param op_cuda  functor to run in case of a CudaExecutor
      * @param op_hip  functor to run in case of a HipExecutor
-     * @param op_dpcpp  functor to run in case of a SyclExecutor
+     * @param op_sycl  functor to run in case of a SyclExecutor
      */
     template <typename ClosureReference, typename ClosureOmp,
-              typename ClosureCuda, typename ClosureHip, typename ClosureDpcpp>
+              typename ClosureCuda, typename ClosureHip, typename ClosureSycl>
     void run(std::string name, const ClosureReference& op_ref,
              const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-             const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp) const
+             const ClosureHip& op_hip, const ClosureSycl& op_sycl) const
     {
         LambdaOperation<ClosureReference, ClosureOmp, ClosureCuda, ClosureHip,
-                        ClosureDpcpp>
-            op(std::move(name), op_ref, op_omp, op_cuda, op_hip, op_dpcpp);
+                        ClosureSycl>
+            op(std::move(name), op_ref, op_omp, op_cuda, op_hip, op_sycl);
         this->run(op);
     }
 
@@ -837,7 +837,7 @@ protected:
         int device_id = -1;
 
         /**
-         * The type of the device, relevant only for the dpcpp executor.
+         * The type of the device, relevant only for the SYCL executor.
          */
         std::string device_type;
 
@@ -847,7 +847,7 @@ protected:
          * @note In Reference executors this is 1. In Omp executor this is
          *       equivalent to the maximum number of threads. In CUDA and HIP
          *       executors this is the number of Streaming Multiprocessors. In
-         *       DPCPP, this is the number of computing units.
+         *       SYCL, this is the number of computing units.
          */
         int num_computing_units = -1;
 
@@ -857,7 +857,7 @@ protected:
          * @note In CPU executors, it is 1.
          *       In CUDA and HIP executors this is the number of warps
          *       per SM.
-         *       In DPCPP, this is currently number of hardware threads per eu.
+         *       In SYCL, this is currently number of hardware threads per eu.
          *       If the device does not support, it will be set as 1.
          *       (TODO: check)
          */
@@ -868,8 +868,8 @@ protected:
          *
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is invalid.
-         *       In DPCPP, this is the subgroup sizes for the device associated
-         *       with the dpcpp executor.
+         *       In SYCL, this is the subgroup sizes for the device associated
+         *       with the SYCL executor.
          */
         std::vector<int> subgroup_sizes{};
 
@@ -878,8 +878,8 @@ protected:
          *
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the warp size.
-         *       In DPCPP, this is the maximum subgroup size for the device
-         *       associated with the dpcpp executor.
+         *       In SYCL, this is the maximum subgroup size for the device
+         *       associated with the SYCL executor.
          */
         int max_subgroup_size = -1;
 
@@ -889,9 +889,9 @@ protected:
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the maximum number of threads
          *       in each dimension of a block (x, y, z).
-         *       In DPCPP, this is the maximum number of workitems, in each
+         *       In SYCL, this is the maximum number of workitems, in each
          *       direction of the workgroup for the device associated with the
-         *       dpcpp executor.
+         *       SYCL executor.
          */
         std::vector<int> max_workitem_sizes{};
 
@@ -901,7 +901,7 @@ protected:
          * @note In CPU executors this is invalid.
          *       In CUDA and HIP executors this is the maximum number of threads
          *       in block.
-         *       In DPCPP, this is the maximum number of workitems that are
+         *       In SYCL, this is the maximum number of workitems that are
          *       permitted in a workgroup.
          */
         int max_workgroup_size = -1;
@@ -1038,21 +1038,21 @@ private:
      * @tparam ClosureOmp  the type of the first functor
      * @tparam ClosureCuda  the type of the second functor
      * @tparam ClosureHip  the type of the third functor
-     * @tparam ClosureDpcpp  the type of the fourth functor
+     * @tparam ClosureSycl  the type of the fourth functor
      */
     template <typename ClosureReference, typename ClosureOmp,
-              typename ClosureCuda, typename ClosureHip, typename ClosureDpcpp>
+              typename ClosureCuda, typename ClosureHip, typename ClosureSycl>
     class LambdaOperation : public Operation {
     public:
         LambdaOperation(std::string name, const ClosureReference& op_ref,
                         const ClosureOmp& op_omp, const ClosureCuda& op_cuda,
-                        const ClosureHip& op_hip, const ClosureDpcpp& op_dpcpp)
+                        const ClosureHip& op_hip, const ClosureSycl& op_sycl)
             : name_(std::move(name)),
               op_ref_(op_ref),
               op_omp_(op_omp),
               op_cuda_(op_cuda),
               op_hip_(op_hip),
-              op_dpcpp_(op_dpcpp)
+              op_sycl_(op_sycl)
         {}
 
         void run(std::shared_ptr<const OmpExecutor>) const override
@@ -1077,7 +1077,7 @@ private:
 
         void run(std::shared_ptr<const SyclExecutor>) const override
         {
-            op_dpcpp_();
+            op_sycl_();
         }
 
         const char* get_name() const noexcept override { return name_.c_str(); }
@@ -1088,7 +1088,7 @@ private:
         ClosureOmp op_omp_;
         ClosureCuda op_cuda_;
         ClosureHip op_hip_;
-        ClosureDpcpp op_dpcpp_;
+        ClosureSycl op_sycl_;
     };
 };
 
@@ -1750,7 +1750,7 @@ public:
     /**
      * Creates a new SyclExecutor.
      *
-     * @param device_id  the DPCPP device id of this device
+     * @param device_id  the SYCL device id of this device
      * @param host  an executor on the host that is used to invoke the device
      *                kernels
      * @param device_type  a string representing the type of device to consider
@@ -1775,9 +1775,9 @@ public:
     std::string get_description() const override;
 
     /**
-     * Get the DPCPP device id of the device associated to this executor.
+     * Get the SYCL device id of the device associated to this executor.
      *
-     * @return the DPCPP device id of the device associated to this executor
+     * @return the SYCL device id of the device associated to this executor
      */
     int get_device_id() const noexcept
     {
@@ -1908,9 +1908,9 @@ private:
 
 
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 using DefaultExecutor = SyclExecutor;
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 
 

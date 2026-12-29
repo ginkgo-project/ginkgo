@@ -22,11 +22,11 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#if GKO_DPCPP_SINGLE_MODE
+#if GKO_SYCL_SINGLE_MODE
 using solver_value_type = float;
 #else
 using solver_value_type = double;
-#endif  // GKO_DPCPP_SINGLE_MODE
+#endif  // GKO_SYCL_SINGLE_MODE
 
 
 template <typename ValueLocalGlobalIndexType>

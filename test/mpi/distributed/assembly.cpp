@@ -22,7 +22,7 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#ifndef GKO_COMPILING_DPCPP
+#ifndef GKO_COMPILING_SYCL
 
 
 template <typename ValueLocalGlobalIndexType>

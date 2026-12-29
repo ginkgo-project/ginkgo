@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# convert_source.sh converts cuda (and c++ code) to dpcpp code with ginkgo design.
+# convert_source.sh converts cuda (and c++ code) to sycl code with ginkgo design.
 
 # Usage:
 # EnvironmentSet ./dev_tools/oneapi/convert_source.sh <the_file_in_cuda>
@@ -126,7 +126,7 @@ convert_regex_allowed() {
 }
 
 # Transfer header file to the correct location
-# cuda -> dpcpp
+# cuda -> sycl
 # add sycl header
 
 input="$1"
@@ -249,23 +249,23 @@ fi
 OUTPUT_FOLDER="output"
 if [[ "${VERBOSE}" == 1 ]]; then
     echo "The dpct calling:"
-    echo "dpct --extra-arg=\"-std=c++14\" --extra-arg=\"-I ${ROOT_DIR}\" --extra-arg=\"-I ${ROOT_DIR}/include\" --extra-arg=\"-I ${ROOT_BUILD_DIR}/include\" --extra-arg=\"-I ${ROOT_DIR}/dev_tools/oneapi\" --extra-arg=\"-I ${GTEST_HEADER_DIR}\" --cuda-include-path=\"${CUDA_HEADER_DIR}\" --format-range=none ${OUTPUT_FILE} --suppress-warnings=1049 --out-root=${OUTPUT_FOLDER}"
+    echo "dpct --extra-arg=\"-std=c++14\" --extra-arg=\"-I ${ROOT_DIR}\" --extra-arg=\"-I ${ROOT_DIR}/include\" --extra-arg=\"-I ${ROOT_BUILD_DIR}/include\" --extra-arg=\"-I ${ROOT_DIR}/dev_tools/oneapi\" --extra-arg=\"-I ${GTEST_HEADER_DIR}\" --cuda-include-path=\"${CUDA_HEADER_DIR}\" --format-range=none ${OUTPUT_FILE} --suppress-warnings=1049 --sycl-file-extension=sycl-cpp --out-root=${OUTPUT_FOLDER}"
 fi
 
 # Delete output/source.cpp
 rm "${OUTPUT_FOLDER}/${OUTPUT_FILE}"
-rm "${OUTPUT_FOLDER}/${OUTPUT_FILE}.dp.cpp"
+rm "${OUTPUT_FOLDER}/${OUTPUT_FILE}.sycl.cpp"
 
 # Call DPCT
 echo "# Call DPCT on the previously generated file."
 echo "############################################"
-dpct --extra-arg="-std=c++14" --extra-arg="-I ${ROOT_DIR}" --extra-arg="-I ${ROOT_DIR}/include" --extra-arg="-I ${ROOT_BUILD_DIR}/include" --extra-arg="-I ${ROOT_DIR}/dev_tools/oneapi" --extra-arg="-I ${GTEST_HEADER_DIR}" --cuda-include-path="${CUDA_HEADER_DIR}" --format-range=none ${OUTPUT_FILE} --suppress-warnings=1049 --out-root=${OUTPUT_FOLDER}
+dpct --extra-arg="-std=c++14" --extra-arg="-I ${ROOT_DIR}" --extra-arg="-I ${ROOT_DIR}/include" --extra-arg="-I ${ROOT_BUILD_DIR}/include" --extra-arg="-I ${ROOT_DIR}/dev_tools/oneapi" --extra-arg="-I ${GTEST_HEADER_DIR}" --cuda-include-path="${CUDA_HEADER_DIR}" --format-range=none ${OUTPUT_FILE} --suppress-warnings=1049 --sycl-file-extension=sycl-cpp --out-root=${OUTPUT_FOLDER}
 echo "############################################"
 echo "# The DPCT process is end"
 
 dpct_file=""
-if [ -f "${OUTPUT_FOLDER}/${OUTPUT_FILE}.dp.cpp" ]; then
-    dpct_file="${OUTPUT_FOLDER}/${OUTPUT_FILE}.dp.cpp"
+if [ -f "${OUTPUT_FOLDER}/${OUTPUT_FILE}.sycl.cpp" ]; then
+    dpct_file="${OUTPUT_FOLDER}/${OUTPUT_FILE}.sycl.cpp"
 elif [ -f "${OUTPUT_FOLDER}/${OUTPUT_FILE}" ]; then
     dpct_file="${OUTPUT_FOLDER}/${OUTPUT_FILE}"
 else
@@ -281,7 +281,7 @@ fi
 
 # global reverse fix
 replace_regex="s/dim3_t/dim3/g"
-replace_regex="${replace_regex};s|trick/dim3\.hpp|dpcpp/base/dim3.dp.hpp|g"
+replace_regex="${replace_regex};s|trick/dim3\.hpp|sycl/base/dim3.sycl.hpp|g"
 replace_regex="${replace_regex};s/this_thread_block_t/this_thread_block/g"
 replace_regex="${replace_regex};s/thread_t::/thread::/g"
 replace_regex="${replace_regex};s/this_grid_t/this_grid/g"
@@ -292,30 +292,30 @@ replace_regex="${replace_regex};s/sycl::nd_range<3>.*, *$/sycl_nd_range(grid, bl
 # do not use c-style casting. use .get() to get the pointer.
 replace_regex="${replace_regex};s/\(uninitialized_array<.*> \*\)(.*\.get_pointer\(\))/\1.get()/g"
 replace_regex="${replace_regex};s/tiled_partition_t/tiled_partition/g"
-replace_regex="${replace_regex};s|trick/thread_ids.hpp|dpcpp/components/thread_ids.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/cooperative_groups\.hpp|dpcpp/components/cooperative_groups.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/sorting\.hpp|dpcpp/components/sorting.dp.hpp|g"
-replace_regex="${replace_regex};s|trick/reduction\.hpp|dpcpp/components/reduction.dp.hpp|g"
+replace_regex="${replace_regex};s|trick/thread_ids.hpp|sycl/components/thread_ids.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/cooperative_groups\.hpp|sycl/components/cooperative_groups.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/sorting\.hpp|sycl/components/sorting.sycl.hpp|g"
+replace_regex="${replace_regex};s|trick/reduction\.hpp|sycl/components/reduction.sycl.hpp|g"
 replace_regex="${replace_regex};s|cuda/base/math\.hpp|limits|g"
 replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::inf(,|;)|std::numeric_limits\1::infinity()\3|g"
 replace_regex="${replace_regex};s|device_numeric_limits(<.*>)::(.*)(,|;)|std::numeric_limits\1::\2()\3|g"
 replace_regex="${replace_regex};s/#define GET_QUEUE 0//g"
 replace_regex="${replace_regex};s/GET_QUEUE/exec->get_queue()/g"
 replace_regex="${replace_regex};s/CudaExecutor/SyclExecutor/g"
-replace_regex="${replace_regex};s/cuda/dpcpp/g"
-replace_regex="${replace_regex};s/Cuda/Dpcpp/g"
-replace_regex="${replace_regex};s/CUDA/DPCPP/g"
+replace_regex="${replace_regex};s/cuda/sycl/g"
+replace_regex="${replace_regex};s/Cuda/Sycl/g"
+replace_regex="${replace_regex};s/CUDA/SYCL/g"
 replace_regex="${replace_regex};s/(cusparse|cublas)_bindings/onemkl_bindings/g"
-replace_regex="${replace_regex};s/\.cuh/.dp.hpp/g"
-replace_regex="${replace_regex};s/\.cu/.dp.cpp/g"
+replace_regex="${replace_regex};s/\.cuh/.sycl.hpp/g"
+replace_regex="${replace_regex};s/\.cu/.sycl.cpp/g"
 replace_regex="${replace_regex};s/${HOST_SUFFIX}//g"
 replace_regex="${replace_regex};s|#include <dpct/dpct\.hpp>||g"
-replace_regex="${replace_regex};s|#include \"dpcpp/base/types\.hpp\"||g"
-replace_regex="${replace_regex};s|#include \"dpcpp/test/utils\.hpp\"|#include \"core/test/utils.hpp\"|g"
-# remove as_dpcpp_type\(content\) -> content
+replace_regex="${replace_regex};s|#include \"sycl/base/types\.hpp\"||g"
+replace_regex="${replace_regex};s|#include \"sycl/test/utils\.hpp\"|#include \"core/test/utils.hpp\"|g"
+# remove as_sycl_type\(content\) -> content
 # If the content use some brackets, only allowed one nested bracket now.
-replace_regex="${replace_regex};s/as_dpcpp_type\((([^()]*(\([^()]*\))[^()]*)*)\)/\1/g"
-replace_regex="${replace_regex};s/as_dpcpp_type\(([^()]*)\)/\1/g"
+replace_regex="${replace_regex};s/as_sycl_type\((([^()]*(\([^()]*\))[^()]*)*)\)/\1/g"
+replace_regex="${replace_regex};s/as_sycl_type\(([^()]*)\)/\1/g"
 # dcpt can not convert idx in static_cast of nested template
 # It should be fixed already, but let's keep it
 replace_regex="${replace_regex};s/threadIdx\.x/item_ct1.get_local_id(2)/g"
@@ -350,7 +350,7 @@ sed -i -E "${replace_regex}" "${dpct_file}"
 need_dpct=$(grep -Eq "__(dpct_align|dpct_inline)__" ${dpct_file})
 if grep -Eq "__(dpct_align|dpct_inline)__" ${dpct_file}; then
     # Found
-    sed -i '1 i#include "dpcpp/base/dpct.hpp"' ${dpct_file}
+    sed -i '1 i#include "sycl/base/dpct.hpp"' ${dpct_file}
 fi
 
 # extract device_code
@@ -358,7 +358,7 @@ if [ "${EXTRACT_KERNEL}" = "true" ]; then
     IFS=';' read -ra individual_device <<< "${DEVICE_FILE}"
     for variable in "${individual_device[@]}"; do
         device_regex=$(convert_regex_allowed "${variable}")
-        dpct_device_path=$(echo "${variable}" | sed 's/common/dpcpp_code/g')
+        dpct_device_path=$(echo "${variable}" | sed 's/common/sycl_code/g')
         dpct_device_file=$(echo "${dpct_device_path}" | sed 's|/|@|g')
         dpct_device_file="output/${dpct_device_file}"
         cat "${dpct_file}" | sed -n "/${device_regex} - start/,/${device_regex} - end/p" | sed "1d;\$d" > "${dpct_device_file}"
@@ -370,7 +370,7 @@ if [ "${EXTRACT_KERNEL}" = "true" ]; then
 fi
 
 # Integrate the new DPC++ file into the correct place
-target_file=$(echo "${input}" | sed 's|cuda/|dpcpp/|g;s/\.cuh/\.dp\.hpp/g;s/\.cu/.dp.cpp/g')
+target_file=$(echo "${input}" | sed 's|cuda/|sycl/|g;s/\.cuh/\.sycl\.hpp/g;s/\.cu/.sycl.cpp/g')
 target_dir=$(dirname "${target_file}")
 mkdir -p "${ROOT_DIR}/${target_dir}"
 echo "cp ${dpct_file} ${ROOT_DIR}/${target_file}"

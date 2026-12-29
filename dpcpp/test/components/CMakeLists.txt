@@ -1,1 +1,0 @@
-ginkgo_create_dpcpp_test(cooperative_groups)

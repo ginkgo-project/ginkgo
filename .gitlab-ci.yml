@@ -367,7 +367,7 @@ tum/sycl-fp32-omp/nompi/icpx202421/release/shared:
     BUILD_SYCL: "ON"
     BUILD_OMP: "ON"
     BUILD_TYPE: "Release"
-    DPCPP_SINGLE_MODE: "ON"
+    SYCL_SINGLE_MODE: "ON"
     ENABLE_HALF: "OFF"
     ENABLE_BFLOAT16: "OFF"
     ONEAPI_DEVICE_SELECTOR: "level_zero:gpu"
@@ -392,7 +392,7 @@ tum/sycl/nompi/icpx202521/release/shared:
     MODULE_LOAD: "cmake/3.28.6 intel-oneapi-compilers/2025.2.1 intel-oneapi-dpl/2022.9.0 intel-oneapi-tbb/2022.2.0 intel-oneapi-mkl/2025.2.0"
 
 # TODO: Enable when debug shared library size issues are fixed
-# tum/dpcpp/level_zero_igpu/debug/shared:
+# tum/sycl/level_zero_igpu/debug/shared:
 #   extends:
 #     - .build_and_test_template
 #     - .default_variables
@@ -404,7 +404,7 @@ tum/sycl/nompi/icpx202521/release/shared:
 #     BUILD_SYCL: "ON"
 #     BUILD_TYPE: "Debug"
 #     BUILD_SHARED_LIBS: "ON"
-#     DPCPP_SINGLE_MODE: "ON"
+#     SYCL_SINGLE_MODE: "ON"
 #     ONEAPI_DEVICE_SELECTOR: "level_zero:gpu"
 
 # It gives two available backends of GPU on tests
@@ -421,7 +421,7 @@ tum/sycl/nompi/dpcpp/release/shared:
     BUILD_TYPE: "Release"
     # static builds take too long
     BUILD_SHARED_LIBS: "ON"
-    DPCPP_SINGLE_MODE: "ON"
+    SYCL_SINGLE_MODE: "ON"
     ONEAPI_DEVICE_SELECTOR: "*:gpu"
 
 # windows jobs

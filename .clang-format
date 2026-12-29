@@ -81,7 +81,7 @@ IncludeCategories:
   - Regex:    '^.*'
     Priority: 8
 IncludeIsMainRegex: '(_(stub|kernels|kernels2|test))?$'
-IncludeIsMainSourceRegex: '\.cu$|_kernels\.hpp$|\.dp\.cpp$'
+IncludeIsMainSourceRegex: '\.cu$|_kernels\.hpp$|\.sycl\.cpp$'
 IndentCaseLabels: false
 IndentWidth:     4
 IndentWrappedFunctionNames: false

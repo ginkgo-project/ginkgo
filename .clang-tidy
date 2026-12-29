@@ -46,6 +46,6 @@ CheckOptions:
   # local scratch arrays in kernels are filled before use
   - key: cppcoreguidelines-pro-type-member-init.IgnoreArrays
     value: true
-HeaderFilterRegex: '(include/ginkgo|core|common|reference|omp|cuda|hip|dpcpp|accessor|benchmark|examples)/'
+HeaderFilterRegex: '(include/ginkgo|core|common|reference|omp|cuda|hip|sycl|accessor|benchmark|examples)/'
 WarningsAsErrors: ''
 FormatStyle: none

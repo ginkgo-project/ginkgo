@@ -27,6 +27,8 @@ list(FILTER GKO_OLD_PREFIX_OPTIONS INCLUDE REGEX "^GINKGO_")
 list(REMOVE_ITEM GKO_OLD_PREFIX_OPTIONS GINKGO_ROOT)
 foreach(old_name IN LISTS GKO_OLD_PREFIX_OPTIONS)
     string(REGEX REPLACE "^GINKGO_" "GKO_" new_name "${old_name}")
+    string(REGEX REPLACE "^GKO_DPCPP_" "GKO_SYCL_" new_name "${new_name}")
+    list(APPEND GKO_NEW_PREFIX_OPTIONS ${new_name})
     set(value "${${old_name}}")
     if(DEFINED ${new_name} AND NOT "${${new_name}}" STREQUAL "${value}")
         message(
@@ -46,9 +48,10 @@ foreach(old_name IN LISTS GKO_OLD_PREFIX_OPTIONS)
 endforeach()
 if(GKO_OLD_PREFIX_OPTIONS)
     list(JOIN GKO_OLD_PREFIX_OPTIONS ", " old_prefix_options)
+    list(JOIN GKO_NEW_PREFIX_OPTIONS ", " new_prefix_options)
     message(
         WARNING
         "The GINKGO_ prefix of the options was renamed to GKO_. "
-        "The values of ${old_prefix_options} were moved to the GKO_ names."
+        "The values of ${old_prefix_options} were moved to ${new_prefix_options}."
     )
 endif()

@@ -154,49 +154,44 @@ macro(ginkgo_modify_flags name)
     endif()
 endmacro()
 
-# Extract the DPC++ version
-function(
-    ginkgo_extract_dpcpp_version
-    DPCPP_COMPILER
-    GKO_DPCPP_VERSION
-    MACRO_VAR
-)
-    set(DPCPP_VERSION_PROG
+# Extract the SYCL compiler version
+function(ginkgo_extract_sycl_version SYCL_COMPILER GKO_SYCL_VERSION MACRO_VAR)
+    set(SYCL_VERSION_PROG
         "#include <sycl/sycl.hpp>\n#include <iostream>\n"
         "int main() {std::cout << ${MACRO_VAR} << '\\n'\;"
         "return 0\;}"
     )
     file(
         WRITE
-        "${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver.cpp"
-        ${DPCPP_VERSION_PROG}
+        "${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver.cpp"
+        ${SYCL_VERSION_PROG}
     )
     # we always add -fsycl
     execute_process(
         COMMAND
-            ${DPCPP_COMPILER} -fsycl
-            ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver.cpp -o
-            ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver
-        ERROR_VARIABLE DPCPP_EXTRACT_VER_ERROR
+            ${SYCL_COMPILER} -fsycl
+            ${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver.cpp -o
+            ${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver
+        ERROR_VARIABLE SYCL_EXTRACT_VER_ERROR
     )
     execute_process(
-        COMMAND ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver
-        OUTPUT_VARIABLE FOUND_DPCPP_VERSION
+        COMMAND ${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver
+        OUTPUT_VARIABLE FOUND_SYCL_VERSION
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_STRIP_TRAILING_WHITESPACE
     )
 
-    set(${GKO_DPCPP_VERSION} "${FOUND_DPCPP_VERSION}" PARENT_SCOPE)
-    file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver.cpp)
-    file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_dpcpp_ver)
+    set(${GKO_SYCL_VERSION} "${FOUND_SYCL_VERSION}" PARENT_SCOPE)
+    file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver.cpp)
+    file(REMOVE ${CMAKE_CURRENT_BINARY_DIR}/extract_sycl_ver)
 endfunction()
 
-# Add `-fsycl-device-lib=all` before icpx 2026 (before GKO_DPCPP_MAJOR_VERSION 9).
+# Add `-fsycl-device-lib=all` before icpx 2026 (before GKO_SYCL_MAJOR_VERSION 9).
 # Intel mark `-fsycl-device-lib` deprecated in 2025.3.
 # The 2025.3 compiler's detectable version is 8.0.0 which is the same as the 2025.2 compiler.
 # However, `-fsycl-device-lib` is not deprecated in 2025.2, so we can only remove it from 2026 not 2025.3
 function(ginkgo_add_sycl_device_lib target)
-    if(GKO_DPCPP_MAJOR_VERSION VERSION_LESS_EQUAL "8")
+    if(GKO_SYCL_MAJOR_VERSION VERSION_LESS_EQUAL "8")
         # Note: add MKL as PRIVATE not PUBLIC (MKL example shows) to avoid propagating
         # find_package(MKL) everywhere when linking ginkgo (see the MKL example
         # https://software.intel.com/content/www/us/en/develop/documentation/onemkl-windows-developer-guide/top/getting-started/cmake-config-for-onemkl.html)

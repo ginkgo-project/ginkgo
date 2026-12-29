@@ -1,0 +1,1 @@
+ginkgo_add_object_library(ginkgo_sycl_device executor.cpp)

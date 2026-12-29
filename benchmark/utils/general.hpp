@@ -336,7 +336,7 @@ const std::map<std::string, std::function<std::shared_ptr<gko::Executor>(bool)>>
                                              gko::OmpExecutor::create(),
                                              create_hip_allocator());
          }},
-        {"dpcpp", [](bool use_gpu_timer) {
+        {"sycl", [](bool use_gpu_timer) {
              auto property = sycl_queue_property::in_order;
              if (use_gpu_timer) {
                  property = sycl_queue_property::in_order |
@@ -372,7 +372,7 @@ const std::map<std::string,
                                              gko::ReferenceExecutor::create(),
                                              create_hip_allocator());
          }},
-        {"dpcpp", [](MPI_Comm comm) {
+        {"sycl", [](MPI_Comm comm) {
              if (gko::SyclExecutor::get_num_devices("gpu")) {
                  FLAGS_device_id = gko::mpi::map_rank_to_device_id(
                      comm, gko::SyclExecutor::get_num_devices("gpu"));

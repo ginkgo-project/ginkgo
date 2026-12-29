@@ -92,7 +92,7 @@ enum class spmv_strategy {
      * - reference/omp: ginkgo's classical spmv
      * - cuda: cuSPARSE
      * - hip: hipSPARSE
-     * - dpcpp: oneMKL
+     * - sycl: oneMKL
      */
     sparselib
 };

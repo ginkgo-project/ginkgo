@@ -110,8 +110,8 @@ const device_type<ValueType>* row_vector(
 
 #if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
 #include "common/cuda_hip/base/kernel_launch_solver.hpp"
-#elif defined(GKO_COMPILING_DPCPP)
-#include "dpcpp/base/kernel_launch_solver.dp.hpp"
+#elif defined(GKO_COMPILING_SYCL)
+#include "sycl/base/kernel_launch_solver.sycl.hpp"
 #elif defined(GKO_COMPILING_OMP)
 #include "omp/base/kernel_launch_solver.hpp"
 #endif

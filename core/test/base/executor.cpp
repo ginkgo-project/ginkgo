@@ -215,18 +215,18 @@ TEST(HipExecutor, KnowsItsDeviceId)
 TEST(SyclExecutor, KnowsItsHost)
 {
     auto ref = gko::ReferenceExecutor::create();
-    exec_ptr dpcpp = gko::SyclExecutor::create(0, ref);
+    exec_ptr sycl = gko::SyclExecutor::create(0, ref);
 
-    ASSERT_EQ(ref, dpcpp->get_host());
+    ASSERT_EQ(ref, sycl->get_host());
 }
 
 
 TEST(SyclExecutor, KnowsItsDeviceId)
 {
     auto ref = gko::ReferenceExecutor::create();
-    auto dpcpp = gko::SyclExecutor::create(0, ref);
+    auto sycl = gko::SyclExecutor::create(0, ref);
 
-    ASSERT_EQ(0, dpcpp->get_device_id());
+    ASSERT_EQ(0, sycl->get_device_id());
 }
 
 
@@ -241,23 +241,23 @@ TEST(Executor, CanVerifyMemory)
     auto cuda2 = gko::CudaExecutor::create(0, ref);
     auto hip_1 = gko::HipExecutor::create(1, ref);
     auto cuda_1 = gko::CudaExecutor::create(1, ref);
-    std::shared_ptr<gko::SyclExecutor> host_dpcpp;
-    std::shared_ptr<gko::SyclExecutor> cpu_dpcpp;
-    std::shared_ptr<gko::SyclExecutor> gpu_dpcpp;
-    std::shared_ptr<gko::SyclExecutor> host_dpcpp_dup;
-    std::shared_ptr<gko::SyclExecutor> cpu_dpcpp_dup;
-    std::shared_ptr<gko::SyclExecutor> gpu_dpcpp_dup;
+    std::shared_ptr<gko::SyclExecutor> host_sycl;
+    std::shared_ptr<gko::SyclExecutor> cpu_sycl;
+    std::shared_ptr<gko::SyclExecutor> gpu_sycl;
+    std::shared_ptr<gko::SyclExecutor> host_sycl_dup;
+    std::shared_ptr<gko::SyclExecutor> cpu_sycl_dup;
+    std::shared_ptr<gko::SyclExecutor> gpu_sycl_dup;
     if (gko::SyclExecutor::get_num_devices("host")) {
-        host_dpcpp = gko::SyclExecutor::create(0, ref, "host");
-        host_dpcpp_dup = gko::SyclExecutor::create(0, ref, "host");
+        host_sycl = gko::SyclExecutor::create(0, ref, "host");
+        host_sycl_dup = gko::SyclExecutor::create(0, ref, "host");
     }
     if (gko::SyclExecutor::get_num_devices("cpu")) {
-        cpu_dpcpp = gko::SyclExecutor::create(0, ref, "cpu");
-        cpu_dpcpp_dup = gko::SyclExecutor::create(0, ref, "cpu");
+        cpu_sycl = gko::SyclExecutor::create(0, ref, "cpu");
+        cpu_sycl_dup = gko::SyclExecutor::create(0, ref, "cpu");
     }
     if (gko::SyclExecutor::get_num_devices("gpu")) {
-        gpu_dpcpp = gko::SyclExecutor::create(0, ref, "gpu");
-        gpu_dpcpp_dup = gko::SyclExecutor::create(0, ref, "gpu");
+        gpu_sycl = gko::SyclExecutor::create(0, ref, "gpu");
+        gpu_sycl_dup = gko::SyclExecutor::create(0, ref, "gpu");
     }
 
     ASSERT_EQ(false, ref->memory_accessible(omp));
@@ -271,28 +271,28 @@ TEST(Executor, CanVerifyMemory)
     ASSERT_EQ(false, omp->memory_accessible(cuda));
     ASSERT_EQ(false, cuda->memory_accessible(omp));
     if (gko::SyclExecutor::get_num_devices("host")) {
-        ASSERT_EQ(false, host_dpcpp->memory_accessible(ref));
-        ASSERT_EQ(false, ref->memory_accessible(host_dpcpp));
-        ASSERT_EQ(true, host_dpcpp->memory_accessible(omp));
-        ASSERT_EQ(true, omp->memory_accessible(host_dpcpp));
-        ASSERT_EQ(true, host_dpcpp->memory_accessible(host_dpcpp_dup));
-        ASSERT_EQ(true, host_dpcpp_dup->memory_accessible(host_dpcpp));
+        ASSERT_EQ(false, host_sycl->memory_accessible(ref));
+        ASSERT_EQ(false, ref->memory_accessible(host_sycl));
+        ASSERT_EQ(true, host_sycl->memory_accessible(omp));
+        ASSERT_EQ(true, omp->memory_accessible(host_sycl));
+        ASSERT_EQ(true, host_sycl->memory_accessible(host_sycl_dup));
+        ASSERT_EQ(true, host_sycl_dup->memory_accessible(host_sycl));
     }
     if (gko::SyclExecutor::get_num_devices("cpu")) {
-        ASSERT_EQ(false, ref->memory_accessible(cpu_dpcpp));
-        ASSERT_EQ(false, cpu_dpcpp->memory_accessible(ref));
-        ASSERT_EQ(true, cpu_dpcpp->memory_accessible(omp));
-        ASSERT_EQ(true, omp->memory_accessible(cpu_dpcpp));
-        ASSERT_EQ(true, cpu_dpcpp->memory_accessible(cpu_dpcpp_dup));
-        ASSERT_EQ(true, cpu_dpcpp_dup->memory_accessible(cpu_dpcpp));
+        ASSERT_EQ(false, ref->memory_accessible(cpu_sycl));
+        ASSERT_EQ(false, cpu_sycl->memory_accessible(ref));
+        ASSERT_EQ(true, cpu_sycl->memory_accessible(omp));
+        ASSERT_EQ(true, omp->memory_accessible(cpu_sycl));
+        ASSERT_EQ(true, cpu_sycl->memory_accessible(cpu_sycl_dup));
+        ASSERT_EQ(true, cpu_sycl_dup->memory_accessible(cpu_sycl));
     }
     if (gko::SyclExecutor::get_num_devices("gpu")) {
-        ASSERT_EQ(false, gpu_dpcpp->memory_accessible(ref));
-        ASSERT_EQ(false, ref->memory_accessible(gpu_dpcpp));
-        ASSERT_EQ(false, gpu_dpcpp->memory_accessible(omp));
-        ASSERT_EQ(false, omp->memory_accessible(gpu_dpcpp));
-        ASSERT_EQ(false, gpu_dpcpp->memory_accessible(gpu_dpcpp_dup));
-        ASSERT_EQ(false, gpu_dpcpp_dup->memory_accessible(gpu_dpcpp));
+        ASSERT_EQ(false, gpu_sycl->memory_accessible(ref));
+        ASSERT_EQ(false, ref->memory_accessible(gpu_sycl));
+        ASSERT_EQ(false, gpu_sycl->memory_accessible(omp));
+        ASSERT_EQ(false, omp->memory_accessible(gpu_sycl));
+        ASSERT_EQ(false, gpu_sycl->memory_accessible(gpu_sycl_dup));
+        ASSERT_EQ(false, gpu_sycl_dup->memory_accessible(gpu_sycl));
     }
     ASSERT_EQ(false, hip->memory_accessible(cuda));
     ASSERT_EQ(false, cuda->memory_accessible(hip));

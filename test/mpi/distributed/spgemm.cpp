@@ -24,7 +24,7 @@
 #include "test/utils/mpi/common_fixture.hpp"
 
 
-#ifndef GKO_COMPILING_DPCPP
+#ifndef GKO_COMPILING_SYCL
 
 
 // The distributed spgemm runs a local csr::spgemm in LocalIndexType, so it can

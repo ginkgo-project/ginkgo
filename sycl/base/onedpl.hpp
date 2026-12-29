@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
+//
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef GKO_SYCL_BASE_ONEDPL_HPP_
+#define GKO_SYCL_BASE_ONEDPL_HPP_
+
+
+#include <oneapi/dpl/execution>
+
+#include <ginkgo/core/base/executor.hpp>
+
+
+namespace gko {
+namespace kernels {
+namespace sycl {
+
+
+inline auto onedpl_policy(std::shared_ptr<const SyclExecutor> exec)
+{
+    return oneapi::dpl::execution::make_device_policy(*exec->get_queue());
+}
+
+
+}  // namespace sycl
+}  // namespace kernels
+}  // namespace gko
+
+
+#endif  // GKO_SYCL_BASE_ONEDPL_HPP_

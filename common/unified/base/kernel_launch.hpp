@@ -68,17 +68,17 @@ GKO_INLINE GKO_ATTRIBUTES constexpr unpack_member_type<T> unpack_member(T value)
 }  // namespace gko
 
 
-#elif defined(GKO_COMPILING_DPCPP)
+#elif defined(GKO_COMPILING_SYCL)
 
 #define GKO_KERNEL
 
 
-#include "dpcpp/base/math.hpp"
-#include "dpcpp/base/types.hpp"
+#include "sycl/base/math.hpp"
+#include "sycl/base/types.hpp"
 
 namespace gko {
 namespace kernels {
-namespace dpcpp {
+namespace sycl {
 
 
 template <typename T>
@@ -91,7 +91,7 @@ GKO_INLINE GKO_ATTRIBUTES constexpr unpack_member_type<T> unpack_member(T value)
 }
 
 
-}  // namespace dpcpp
+}  // namespace sycl
 }  // namespace kernels
 }  // namespace gko
 
@@ -252,8 +252,8 @@ typename to_device_type_impl<T>::type map_to_device(T&& param)
 
 #if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
 #include "common/cuda_hip/base/kernel_launch.hpp"
-#elif defined(GKO_COMPILING_DPCPP)
-#include "dpcpp/base/kernel_launch.dp.hpp"
+#elif defined(GKO_COMPILING_SYCL)
+#include "sycl/base/kernel_launch.sycl.hpp"
 #elif defined(GKO_COMPILING_OMP)
 #include "omp/base/kernel_launch.hpp"
 #endif

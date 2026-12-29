@@ -198,7 +198,7 @@ if(GKO_BUILD_HIP)
 endif()
 
 if(GKO_BUILD_SYCL)
-    include(dpcpp/get_info.cmake)
+    include(sycl/get_info.cmake)
 endif()
 
 ginkgo_print_generic_header(${minimal_log} "  Developer Tools:")

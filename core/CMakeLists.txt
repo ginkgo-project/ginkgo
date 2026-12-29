@@ -218,7 +218,7 @@ target_link_libraries(
         ginkgo_cuda
         ginkgo_reference
         ginkgo_hip
-        ginkgo_dpcpp
+        ginkgo_sycl
 )
 if(GKO_HAVE_PAPI_SDE)
     target_link_libraries(${ginkgo_core} PUBLIC PAPI::PAPI_SDE)

@@ -24,8 +24,8 @@
 #endif
 
 
-#if GKO_COMPILING_DPCPP
-#include "dpcpp/base/device.hpp"
+#if GKO_COMPILING_SYCL
+#include "sycl/base/device.hpp"
 #endif
 
 

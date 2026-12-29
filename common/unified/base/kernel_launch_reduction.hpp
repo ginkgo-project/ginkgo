@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2017 - 2024 The Ginkgo authors
+// SPDX-FileCopyrightText: 2017 - 2026 The Ginkgo authors
 //
 // SPDX-License-Identifier: BSD-3-Clause
 
@@ -21,8 +21,8 @@
 
 #if defined(GKO_COMPILING_CUDA) || defined(GKO_COMPILING_HIP)
 #include "common/cuda_hip/base/kernel_launch_reduction.hpp"
-#elif defined(GKO_COMPILING_DPCPP)
-#include "dpcpp/base/kernel_launch_reduction.dp.hpp"
+#elif defined(GKO_COMPILING_SYCL)
+#include "sycl/base/kernel_launch_reduction.sycl.hpp"
 #elif defined(GKO_COMPILING_OMP)
 #include "omp/base/kernel_launch_reduction.hpp"
 #endif
