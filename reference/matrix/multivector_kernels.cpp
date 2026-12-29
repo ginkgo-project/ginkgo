@@ -236,16 +236,23 @@ void compute_norm2(std::shared_ptr<const ReferenceExecutor> exec,
                    matrix::view::dense<remove_complex<ValueType>> result,
                    array<char>&)
 {
+    using real_type = remove_complex<ValueType>;
+    // Keep the reduction in a type that can represent the square of half
+    // values.  Accumulating in half overflows for values >= 256.
+    using accumulation_type =
+        std::conditional_t<std::is_same_v<real_type, half>, float, real_type>;
     for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = zero<remove_complex<ValueType>>();
-    }
-    for (size_type i = 0; i < x.size[0]; ++i) {
-        for (size_type j = 0; j < x.size[1]; ++j) {
-            result(0, j) += squared_norm(x(i, j));
+        accumulation_type sum{};
+        for (size_type i = 0; i < x.size[0]; ++i) {
+            if constexpr (std::is_same_v<real_type, half> &&
+                          !is_complex_s<ValueType>::value) {
+                const auto value = static_cast<float>(x(i, j));
+                sum += value * value;
+            } else {
+                sum += static_cast<accumulation_type>(squared_norm(x(i, j)));
+            }
         }
-    }
-    for (size_type j = 0; j < x.size[1]; ++j) {
-        result(0, j) = sqrt(result(0, j));
+        result(0, j) = static_cast<real_type>(sqrt(sum));
     }
 }
 
