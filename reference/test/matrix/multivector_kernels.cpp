@@ -4,6 +4,7 @@
 
 #include "core/matrix/multivector_kernels.hpp"
 
+#include <cmath>
 #include <complex>
 #include <memory>
 #include <numeric>
@@ -523,6 +524,27 @@ TYPED_TEST(MultiVector, ComputesNorm2)
 
     EXPECT_EQ(result->at(0, 0), T_nc{3.0});
     EXPECT_EQ(result->at(0, 1), T_nc{5.0});
+}
+
+
+TYPED_TEST(MultiVector, ComputesNorm2WithoutHalfOverflow)
+{
+    using Mtx = typename TestFixture::Mtx;
+    using T = typename TestFixture::value_type;
+    using T_nc = gko::remove_complex<T>;
+    if constexpr (gko::is_complex_s<T>::value) {
+        GTEST_SKIP() << "This regression covers real half values";
+    } else {
+        using NormVector = gko::matrix::MultiVector<T_nc>;
+        auto mtx = gko::initialize<Mtx>({{T{256.0}}, {T{256.0}}},
+                                        this->exec);
+        auto result = NormVector::create(this->exec, gko::dim<2>{1, 1});
+
+        mtx->compute_norm2(result);
+
+        EXPECT_NEAR(static_cast<float>(result->at(0, 0)),
+                    256.0f * std::sqrt(2.0f), 1.0f);
+    }
 }
 
 
