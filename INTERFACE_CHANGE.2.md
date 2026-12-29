@@ -416,3 +416,16 @@ The CMake options, the variables set by `GinkgoConfig.cmake` and the macros in `
 instead of `GINKGO_HAVE_GPU_AWARE_MPI`. Options that are still set with the old name, e.g. in an existing build
 directory, are moved to the new name with a warning. `GinkgoConfig.cmake` and `ginkgo/config.hpp` still define the old
 names, but they are deprecated: reading a `GINKGO_` variable from `GinkgoConfig.cmake` prints a deprecation warning.
+
+## The SYCL backend uses `sycl` instead of `dpcpp` in its names [#2260](https://github.com/ginkgo-project/ginkgo/pull/2260)
+The names of the SYCL backend no longer contain `dpcpp`:
+- the library `ginkgo_dpcpp` is now `ginkgo_sycl`, with the CMake target `Ginkgo::ginkgo_sycl`, and
+  `version_info::dpcpp_version` is now `version_info::sycl_version`.
+- the kernel namespace `gko::kernels::dpcpp` is now `gko::kernels::sycl`. Operations registered with
+  `GKO_REGISTER_OPERATION` need their SYCL kernels in the new namespace.
+- the executor name `dpcpp` of the examples and benchmarks, e.g. `--executor=dpcpp`, is now `sycl`.
+- the option `GINKGO_DPCPP_SINGLE_MODE` is now `GKO_SYCL_SINGLE_MODE`, the variables `GINKGO_DPCPP_VERSION`,
+  `GINKGO_DPCPP_MAJOR_VERSION` and `GINKGO_DPCPP_FLAGS` of `GinkgoConfig.cmake` are now `GKO_SYCL_VERSION`,
+  `GKO_SYCL_MAJOR_VERSION` and `GKO_SYCL_FLAGS`, and the macros `GINKGO_DPCPP_MAJOR_VERSION` and
+  `GINKGO_DPCPP_MINOR_VERSION` of `ginkgo/config.hpp` are now `GKO_SYCL_MAJOR_VERSION` and `GKO_SYCL_MINOR_VERSION`.
+  The old names are handled like the other `GINKGO_` names above.
